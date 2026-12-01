@@ -1,5 +1,6 @@
 # Copy to .dev.vars for local development. Never commit .dev.vars.
 ENVIRONMENT=development
+MONTHLY_HARD_CAP_USD=100
 PWA_ORIGIN=http://localhost:5173
 MCP_AUTH_TOKEN=dev-only-mcp-token-not-for-production
 JOB_TOKEN_SIGNING_KEY=dev-only-signing-key-not-for-production

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { ApiError, api } from "../api";
-import { MODEL_LABEL } from "../format";
+import { MODEL_LABEL, usd } from "../format";
 import { usePolling } from "../hooks";
 import { Loading, Notice, PageTitle } from "../ui";
 
@@ -44,7 +44,8 @@ export function Settings() {
 
   const budgetNum = Number(budget);
   const multNum = Number(multiplier);
-  const budgetValid = budget.trim() !== "" && Number.isFinite(budgetNum) && budgetNum >= 0;
+  const hardCapUsd = data.monthly_hard_cap_micro / 1_000_000;
+  const budgetValid = budget.trim() !== "" && Number.isFinite(budgetNum) && budgetNum >= 0 && budgetNum <= hardCapUsd;
   const multValid = Number.isFinite(multNum) && multNum >= 1 && multNum <= 10;
   const repoValid = REPO_RE.test(newRepo.trim());
   const { pricing, pricing_age_days: age } = data;
@@ -77,8 +78,13 @@ export function Settings() {
         <h2>งบและเพดาน</h2>
         <label className="field">
           <span>งบรายเดือน (USD)</span>
-          <input type="number" inputMode="decimal" min="0" step="1" value={budget} onChange={(e) => setBudget(e.target.value)} aria-invalid={!budgetValid} />
+          <input type="number" inputMode="decimal" min="0" max={hardCapUsd} step="1" value={budget} onChange={(e) => setBudget(e.target.value)} aria-invalid={!budgetValid} />
         </label>
+        {!budgetValid && <p className="field-error">กรอกงบตั้งแต่ 0 ถึง {usd(data.monthly_hard_cap_micro)}</p>}
+        <p className="hint">
+          เพดานแข็งรายเดือน {usd(data.monthly_hard_cap_micro)} ล็อกไว้ตอน deploy แก้จากแอปนี้ไม่ได้ เมื่อยอดใช้ของเดือนถึงเพดาน ระบบหยุดเรียก Claude API ทุกงาน
+          งบที่ตั้งตรงนี้ลดเพดานลงได้ แต่เพิ่มเกินนี้ไม่ได้
+        </p>
         <label className="field">
           <span>ค่าเริ่มต้นของเพดานต่องาน (เท่าของราคาประเมินสูงสุด)</span>
           <input type="number" inputMode="decimal" min="1" max="10" step="0.1" value={multiplier} onChange={(e) => setMultiplier(e.target.value)} aria-invalid={!multValid} />

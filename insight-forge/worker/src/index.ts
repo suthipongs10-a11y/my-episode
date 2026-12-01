@@ -2,6 +2,7 @@ import { authenticateOwner } from "./api/auth";
 import { handleApi } from "./api/routes";
 import { handleProxy } from "./claude/proxy";
 import { buildServices, type Overrides } from "./context";
+import { parseHardCapMicro } from "./core/budget";
 import { ForgeError } from "./core/errors";
 import { deliverCallback, startJob, tick } from "./core/runner";
 import type { Env } from "./env";
@@ -55,6 +56,7 @@ export function createHandler(overrides: Overrides = {}): ExportedHandler<Env> {
             db: svc.db,
             registry: svc.registry,
             pricing: svc.pricing,
+            monthlyHardCapMicro: parseHardCapMicro(env.MONTHLY_HARD_CAP_USD),
             now: svc.now,
             startInBackground: (jobId) => ctx.waitUntil(startJob(svc.runner, jobId).catch(() => undefined)),
           });

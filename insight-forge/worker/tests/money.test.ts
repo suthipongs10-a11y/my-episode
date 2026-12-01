@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { ClaudeGateway } from "../src/claude/client";
 import { handleProxy } from "../src/claude/proxy";
 import { issueJobToken, JOB_TOKEN_TTL_MS, revokeJobTokens, verifyJobToken } from "../src/claude/tokens";
-import { budgetSummary, getSettings, updateSettings } from "../src/core/budget";
+import { budgetSummary, getSettings, parseHardCapMicro, updateSettings } from "../src/core/budget";
 import { costMicro, estimateRange, maxRequestCostMicro, pricingAgeDays, resolveModel, type Pricing } from "../src/core/estimator";
 import { getJob } from "../src/core/jobs";
 import pricingFile from "../../config/pricing.json";
@@ -13,8 +13,8 @@ const db = env.DB;
 const KEY = env.JOB_TOKEN_SIGNING_KEY;
 const params = (max_tokens = 100, model = "haiku") => ({ model, max_tokens, messages: [{ role: "user", content: "hi" }] });
 
-function gateway(fetchImpl: typeof fetch, pricing: Pricing = PRICING) {
-  return new ClaudeGateway({ db, pricing, apiKey: "sk-ant-test-not-a-real-key", fetch: fetchImpl, now: () => T0 });
+function gateway(fetchImpl: typeof fetch, pricing: Pricing = PRICING, monthlyHardCapMicro = 1_000_000_000) {
+  return new ClaudeGateway({ db, pricing, monthlyHardCapMicro, apiKey: "sk-ant-test-not-a-real-key", fetch: fetchImpl, now: () => T0 });
 }
 
 describe("estimator", () => {
@@ -159,7 +159,69 @@ describe("ceiling enforcement", () => {
     const sum = await db.prepare("SELECT SUM(cost_micro) AS total, COUNT(*) AS n FROM ledger WHERE job_id = ?").bind(job.id).first<{ total: number; n: number }>();
     expect(sum).toEqual({ total: expected, n: 20 });
     expect((await getJob(db, job.id)).spent_micro).toBe(expected);
-    expect((await budgetSummary(db, T0)).spent_micro).toBe(expected);
+    expect((await budgetSummary(db, T0, 1_000_000_000)).spent_micro).toBe(expected);
+  });
+});
+
+describe("monthly ceiling", () => {
+  const usage = () => claudeMessage({ input_tokens: 1000, output_tokens: 1000 }); // 6,000 micro each
+
+  it("stops spending across all jobs once the month's total would pass the hard ceiling", async () => {
+    const a = await running(10_000_000);
+    const b = await running(10_000_000);
+    const { fetch, calls } = fakeFetch(usage);
+    const gw = gateway(fetch, PRICING, 19_000); // $0.019 for the whole month
+    await gw.messages(a.id, params(1000));
+    await gw.messages(b.id, params(1000)); // 12,000 spent; a third could cost up to ~7,200 more
+    await expect(gw.messages(a.id, params(1000))).rejects.toMatchObject({ code: "monthly_budget_exceeded" });
+    expect(calls).toHaveLength(2);
+    expect((await getJob(db, a.id)).status).toBe("budget_stopped");
+    const total = await db.prepare("SELECT SUM(cost_micro) AS t FROM ledger").first<{ t: number }>();
+    expect(total?.t).toBe(12_000);
+  });
+
+  it("concurrent requests on different jobs cannot together pass the monthly ceiling", async () => {
+    const jobs = await Promise.all(Array.from({ length: 5 }, () => running(10_000_000)));
+    const { fetch, calls } = fakeFetch(async () => {
+      await new Promise((r) => setTimeout(r, 20));
+      return usage();
+    });
+    const gw = gateway(fetch, PRICING, 16_000); // room for two worst-case reservations (~7,200 each)
+    const results = await Promise.allSettled(jobs.map((j) => gw.messages(j.id, params(1000))));
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(2);
+    expect(calls).toHaveLength(2);
+  });
+
+  it("the owner can lower the monthly limit but never raise it past the hard ceiling", async () => {
+    await expect(updateSettings(db, { monthly_budget_micro: 100_000_001 }, OWNER, T0, 100_000_000)).rejects.toMatchObject({ code: "invalid" });
+    await updateSettings(db, { monthly_budget_micro: 5_000 }, OWNER, T0, 100_000_000);
+    const job = await running(10_000_000);
+    const { fetch, calls } = fakeFetch(usage);
+    await expect(gateway(fetch, PRICING, 100_000_000).messages(job.id, params(1000))).rejects.toMatchObject({ code: "monthly_budget_exceeded" });
+    expect(calls).toHaveLength(0);
+    expect(await budgetSummary(db, T0, 100_000_000)).toMatchObject({ hard_cap_micro: 100_000_000, enforced_cap_micro: 5_000 });
+  });
+
+  it("a budget row above the hard ceiling in the database is still capped", async () => {
+    await db.prepare("INSERT INTO settings (key, value, updated_at) VALUES ('monthly_budget_micro', '999000000', ?)").bind(T0).run();
+    const job = await running(10_000_000);
+    const { fetch, calls } = fakeFetch(usage);
+    await expect(gateway(fetch, PRICING, 1_000).messages(job.id, params(1000))).rejects.toMatchObject({ code: "monthly_budget_exceeded" });
+    expect(calls).toHaveLength(0);
+  });
+
+  it("last month's spending does not count, and a missing ceiling means no calls at all", async () => {
+    const job = await running(10_000_000);
+    await db.prepare("INSERT INTO ledger (job_id, at, model, input_tokens, output_tokens, cache_write_tokens, cache_read_tokens, cost_micro) VALUES (?, ?, 'haiku', 0, 0, 0, 0, 90000000)")
+      .bind(job.id, T0 - 40 * 86_400_000).run();
+    const { fetch, calls } = fakeFetch(usage);
+    await expect(gateway(fetch, PRICING, 100_000_000).messages(job.id, params(1000))).resolves.toBeDefined();
+    expect(calls).toHaveLength(1);
+    for (const raw of [undefined, "", "abc", "-5", "NaN"]) expect(parseHardCapMicro(raw)).toBe(0);
+    expect(parseHardCapMicro("100")).toBe(100_000_000);
+    const other = await running(10_000_000);
+    await expect(gateway(fetch, PRICING, parseHardCapMicro(undefined)).messages(other.id, params(1))).rejects.toMatchObject({ code: "monthly_budget_exceeded" });
+    expect(calls).toHaveLength(1);
   });
 });
 
@@ -171,7 +233,7 @@ describe("budget settings", () => {
     await expect(updateSettings(db, { cap_multiplier: 0.5 }, OWNER, T0)).rejects.toMatchObject({ code: "invalid" });
     const s = await updateSettings(db, { monthly_budget_micro: 50_000_000, allowed_repos: ["owner/wuxia-game"] }, OWNER, T0);
     expect(s).toMatchObject({ monthly_budget_micro: 50_000_000, allowed_repos: ["owner/wuxia-game"], kill_switch: false, cap_multiplier: 1.3 });
-    expect((await budgetSummary(db, T0)).remaining_micro).toBe(50_000_000);
+    expect((await budgetSummary(db, T0, 100_000_000)).remaining_micro).toBe(50_000_000);
   });
 
   it("a corrupt stop-switch row reads as ON", async () => {

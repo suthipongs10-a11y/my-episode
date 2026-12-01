@@ -16,6 +16,7 @@ export interface ApiDeps {
   db: D1Database;
   registry: Registry;
   pricing: Pricing;
+  monthlyHardCapMicro: number;
   now: () => number;
   /** Starts an approved job without holding up the response. */
   startInBackground(jobId: string): void;
@@ -76,7 +77,7 @@ export async function handleApi(request: Request, path: string, owner: Caller, d
   }
 
   if (method === "GET" && path === "/summary") {
-    const [budget, counts, running] = await Promise.all([budgetSummary(db, now), countByStatus(db), listJobs(db, "running", 20)]);
+    const [budget, counts, running] = await Promise.all([budgetSummary(db, now, deps.monthlyHardCapMicro), countByStatus(db), listJobs(db, "running", 20)]);
     return Response.json({
       owner: owner.kind === "owner" ? owner.email : null,
       budget,
@@ -116,7 +117,7 @@ export async function handleApi(request: Request, path: string, owner: Caller, d
 
   if (path === "/settings") {
     if (method === "GET") {
-      return Response.json({ settings: await getSettings(db), pricing: deps.pricing, pricing_age_days: pricingAgeDays(deps.pricing, now) });
+      return Response.json({ settings: await getSettings(db), monthly_hard_cap_micro: deps.monthlyHardCapMicro, pricing: deps.pricing, pricing_age_days: pricingAgeDays(deps.pricing, now) });
     }
     if (method === "PUT") {
       const body = await readJson(request);
@@ -129,7 +130,7 @@ export async function handleApi(request: Request, path: string, owner: Caller, d
       if (body.allowed_repos !== undefined) patch.allowed_repos = body.allowed_repos as string[];
       if (body.kill_switch !== undefined) patch.kill_switch = body.kill_switch as boolean;
       if (body.cap_multiplier !== undefined) patch.cap_multiplier = body.cap_multiplier as number;
-      return Response.json({ settings: await updateSettings(db, patch, owner, now) });
+      return Response.json({ settings: await updateSettings(db, patch, owner, now, deps.monthlyHardCapMicro) });
     }
   }
 

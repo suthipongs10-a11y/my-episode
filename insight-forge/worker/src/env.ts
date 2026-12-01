@@ -7,6 +7,8 @@ export interface Env {
   /** Cloudflare Access team domain and application audience tag. */
   ACCESS_TEAM_DOMAIN?: string;
   ACCESS_AUD?: string;
+  /** Hard monthly ceiling in USD. Only changeable by a deploy. */
+  MONTHLY_HARD_CAP_USD?: string;
   /** "development" enables the local owner bypass. Unset in production. */
   ENVIRONMENT?: string;
 

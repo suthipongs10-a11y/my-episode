@@ -1,7 +1,7 @@
 import pricingJson from "../../config/pricing.json";
 import { ClaudeGateway } from "./claude/client";
 import { revokeJobTokens } from "./claude/tokens";
-import { getSettings } from "./core/budget";
+import { getSettings, parseHardCapMicro } from "./core/budget";
 import type { Pricing } from "./core/estimator";
 import type { JobRow } from "./core/jobs";
 import type { JobContext, JobType, Registry } from "./core/registry";
@@ -40,6 +40,7 @@ export function buildServices(env: Env, overrides: Overrides = {}): Services {
   const gateway = new ClaudeGateway({
     db,
     pricing,
+    monthlyHardCapMicro: parseHardCapMicro(env.MONTHLY_HARD_CAP_USD),
     apiKey: env.ANTHROPIC_API_KEY,
     baseURL: env.ANTHROPIC_BASE_URL || undefined,
     fetch: overrides.fetch,

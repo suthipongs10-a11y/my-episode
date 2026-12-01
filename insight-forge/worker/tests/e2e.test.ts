@@ -320,7 +320,8 @@ describe("owner API", () => {
   it("settings: budget, repos, stop switch; refuses bad ceilings", async () => {
     const put = await api("PUT", "/settings", { monthly_budget_usd: 40, allowed_repos: [REPO], kill_switch: true, cap_multiplier: 1.5 });
     expect(put.json.settings).toEqual({ monthly_budget_micro: 40_000_000, allowed_repos: [REPO], kill_switch: true, cap_multiplier: 1.5 });
-    expect((await api("GET", "/summary")).json.budget).toMatchObject({ budget_micro: 40_000_000, spent_micro: 0, remaining_micro: 40_000_000, kill_switch: true });
+    expect((await api("GET", "/summary")).json.budget).toMatchObject({ budget_micro: 40_000_000, hard_cap_micro: 100_000_000, enforced_cap_micro: 40_000_000, spent_micro: 0, remaining_micro: 40_000_000, kill_switch: true });
+    expect((await api("PUT", "/settings", { monthly_budget_usd: 100.01 })).status).toBe(400);
     expect((await api("PUT", "/settings", { monthly_budget_usd: -3 })).status).toBe(400);
     const id = (await tool("forge_propose_job", { order: order() })).data.job_id;
     for (const bad of [-1, "5", null, 1e40]) expect((await api("POST", `/jobs/${id}/approve`, { cap_usd: bad })).status).toBe(400);

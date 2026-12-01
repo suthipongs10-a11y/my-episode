@@ -11,7 +11,8 @@ export function Home() {
   if (!data) return <Notice tone="bad">{error}</Notice>;
 
   const { budget, counts, running, pricing } = data;
-  const pct = budget.budget_micro > 0 ? Math.min(100, Math.round((budget.spent_micro / budget.budget_micro) * 100)) : 0;
+  const cap = budget.enforced_cap_micro;
+  const pct = cap > 0 ? Math.min(100, Math.round((budget.spent_micro / cap) * 100)) : 0;
   const pricingUnset = pricing.age_days === null;
   const pricingStale = pricing.age_days !== null && pricing.age_days > 30;
 
@@ -31,18 +32,18 @@ export function Home() {
             <span className="figure-label">ใช้ไป</span>
           </div>
           <div>
-            <span className="figure">{budget.budget_micro > 0 ? usd(budget.remaining_micro) : "–"}</span>
+            <span className="figure">{usd(budget.remaining_micro)}</span>
             <span className="figure-label">คงเหลือโดยประมาณ</span>
           </div>
         </div>
-        {budget.budget_micro > 0 ? (
-          <div className="progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label="สัดส่วนงบที่ใช้ไป">
-            <div className={`progress-bar ${pct >= 90 ? "progress-bad" : ""}`} style={{ width: `${pct}%` }} />
-            <span className="progress-text">{pct}% ของ {usd(budget.budget_micro)}</span>
-          </div>
-        ) : (
-          <p className="hint">ยังไม่ได้ตั้งงบรายเดือน <a href="#/settings">ตั้งค่า</a></p>
-        )}
+        <div className="progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label="สัดส่วนงบที่ใช้ไป">
+          <div className={`progress-bar ${pct >= 90 ? "progress-bad" : ""}`} style={{ width: `${pct}%` }} />
+          <span className="progress-text">{pct}% ของ {usd(cap)}</span>
+        </div>
+        <p className="hint">
+          ระบบหยุดเรียก Claude API เองเมื่อยอดเดือนนี้ถึง {usd(cap)}
+          {budget.budget_micro === 0 || cap === budget.hard_cap_micro ? " (เพดานแข็งที่ล็อกไว้)" : ` (เพดานแข็ง ${usd(budget.hard_cap_micro)})`}
+        </p>
         <p className="hint">
           ยอดในแอปนี้เป็นค่าประมาณจากสมุดบัญชีของ Forge ยอดเครดิตจริงดูที่{" "}
           <a href={BILLING_URL} target="_blank" rel="noreferrer">หน้า Billing ของ Claude Console</a>

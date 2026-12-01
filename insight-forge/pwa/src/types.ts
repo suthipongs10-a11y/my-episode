@@ -48,6 +48,8 @@ export interface Budget {
   month_start: number;
   budget_micro: number;
   spent_micro: number;
+  hard_cap_micro: number;
+  enforced_cap_micro: number;
   remaining_micro: number;
   kill_switch: boolean;
 }
@@ -77,6 +79,7 @@ export interface ModelPrice {
 
 export interface SettingsResponse {
   settings: Settings;
+  monthly_hard_cap_micro: number;
   pricing: { updated_at: string; batch_discount_multiplier: number | null; models: Record<string, ModelPrice> };
   pricing_age_days: number | null;
 }

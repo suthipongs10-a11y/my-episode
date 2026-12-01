@@ -39,11 +39,27 @@ export async function getSettings(db: D1Database): Promise<Settings> {
 }
 
 /** Settings can only be changed by the owner; every change is audited. */
-export async function updateSettings(db: D1Database, patch: Partial<Settings>, caller: Caller, now: number): Promise<Settings> {
+/** Parses the deploy-time hard ceiling. Anything unusable means zero: fail closed. */
+export function parseHardCapMicro(raw: string | undefined): number {
+  const usd = Number(raw);
+  if (raw === undefined || raw.trim() === "" || !Number.isFinite(usd) || usd < 0) return 0;
+  const micro = Math.round(usd * 1_000_000);
+  return isAmountMicro(micro) ? micro : 0;
+}
+
+/** The monthly limit actually enforced: the owner's budget, never above the hard ceiling. */
+export function effectiveMonthlyCapMicro(settings: Settings, hardCapMicro: number): number {
+  return settings.monthly_budget_micro > 0 ? Math.min(settings.monthly_budget_micro, hardCapMicro) : hardCapMicro;
+}
+
+export async function updateSettings(db: D1Database, patch: Partial<Settings>, caller: Caller, now: number, hardCapMicro?: number): Promise<Settings> {
   if (caller.kind !== "owner") throw forbidden("only the owner can change settings, from the PWA");
   const clean: Partial<Settings> = {};
   if (patch.monthly_budget_micro !== undefined) {
     if (!isAmountMicro(patch.monthly_budget_micro)) throw invalid("monthly budget must be a non-negative amount");
+    if (hardCapMicro !== undefined && patch.monthly_budget_micro > hardCapMicro) {
+      throw invalid(`monthly budget cannot exceed the hard ceiling of ${hardCapMicro / 1_000_000} USD set at deploy time`);
+    }
     clean.monthly_budget_micro = patch.monthly_budget_micro;
   }
   if (patch.allowed_repos !== undefined) {
@@ -82,12 +98,15 @@ export interface BudgetSummary {
   month_start: number;
   budget_micro: number;
   spent_micro: number;
+  /** Deploy-time hard ceiling, and the limit actually enforced this month. */
+  hard_cap_micro: number;
+  enforced_cap_micro: number;
   /** Approximate: Forge's own ledger, not the Console's balance. */
   remaining_micro: number;
   kill_switch: boolean;
 }
 
-export async function budgetSummary(db: D1Database, now: number): Promise<BudgetSummary> {
+export async function budgetSummary(db: D1Database, now: number, hardCapMicro: number): Promise<BudgetSummary> {
   const settings = await getSettings(db);
   const start = monthStart(now);
   const row = await db.prepare("SELECT COALESCE(SUM(cost_micro), 0) AS spent FROM ledger WHERE at >= ?").bind(start).first<{ spent: number }>();
@@ -96,7 +115,9 @@ export async function budgetSummary(db: D1Database, now: number): Promise<Budget
     month_start: start,
     budget_micro: settings.monthly_budget_micro,
     spent_micro: spent,
-    remaining_micro: Math.max(0, settings.monthly_budget_micro - spent),
+    hard_cap_micro: hardCapMicro,
+    enforced_cap_micro: effectiveMonthlyCapMicro(settings, hardCapMicro),
+    remaining_micro: Math.max(0, effectiveMonthlyCapMicro(settings, hardCapMicro) - spent),
     kill_switch: settings.kill_switch,
   };
 }

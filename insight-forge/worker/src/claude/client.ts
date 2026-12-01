@@ -1,5 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { isKilled, stopForBudget } from "../core/budget";
+import { effectiveMonthlyCapMicro, getSettings, monthStart, stopForBudget } from "../core/budget";
 import { ForgeError } from "../core/errors";
 import { costMicro, maxRequestCostMicro, resolveModel, type Pricing, type Usage } from "../core/estimator";
 
@@ -25,6 +25,8 @@ export const MAX_TOKENS_LIMIT = 64_000;
 export interface GatewayDeps {
   db: D1Database;
   pricing: Pricing;
+  /** Deploy-time hard monthly ceiling across all jobs, in micro-USD. */
+  monthlyHardCapMicro: number;
   apiKey: string | undefined;
   baseURL?: string;
   fetch?: typeof fetch;
@@ -38,7 +40,7 @@ export interface CallLimits {
 }
 
 export class BudgetError extends ForgeError {
-  constructor(code: "budget_exceeded" | "budget_busy" | "kill_switch" | "job_not_running", message: string) {
+  constructor(code: "budget_exceeded" | "monthly_budget_exceeded" | "budget_busy" | "kill_switch" | "job_not_running", message: string) {
     super(code, message, code === "budget_busy" ? 429 : 402);
   }
 }
@@ -88,7 +90,10 @@ export class ClaudeGateway {
     if (limits.models && !limits.models.includes(rates.key)) {
       throw new ForgeError("forbidden", `model "${rates.key}" is not allowed for this job`, 403);
     }
-    if (await isKilled(db)) throw new BudgetError("kill_switch", "the owner's stop-all switch is on; no Claude API calls are made");
+    const settings = await getSettings(db);
+    if (settings.kill_switch) throw new BudgetError("kill_switch", "the owner's stop-all switch is on; no Claude API calls are made");
+    const monthlyCap = effectiveMonthlyCapMicro(settings, this.deps.monthlyHardCapMicro);
+    const since = monthStart(this.deps.now());
 
     const body = { ...params, model: rates.apiId };
     // A token is at least one byte of the serialised request, so the byte
@@ -98,12 +103,17 @@ export class ClaudeGateway {
 
     const reserved = await db
       .prepare(
+        // One statement, so the job ceiling and the monthly ceiling across all
+        // jobs are checked and the reservation taken atomically.
         `UPDATE jobs SET reserved_micro = reserved_micro + ?1
-         WHERE id = ?2 AND status = 'running' AND spent_micro + reserved_micro + ?1 <= cap_micro`,
+         WHERE id = ?2 AND status = 'running' AND spent_micro + reserved_micro + ?1 <= cap_micro
+           AND (SELECT COALESCE(SUM(cost_micro), 0) FROM ledger WHERE at >= ?3)
+             + (SELECT COALESCE(SUM(reserved_micro), 0) FROM jobs WHERE status = 'running')
+             + ?1 <= ?4`,
       )
-      .bind(reserve, jobId)
+      .bind(reserve, jobId, since, monthlyCap)
       .run();
-    if (reserved.meta.changes !== 1) await this.refuse(jobId, reserve);
+    if (reserved.meta.changes !== 1) await this.refuse(jobId, reserve, since, monthlyCap);
 
     let message: Anthropic.Message;
     try {
@@ -140,7 +150,7 @@ export class ClaudeGateway {
   }
 
   /** Works out why a reservation failed and raises the matching error. */
-  private async refuse(jobId: string, reserve: number): Promise<never> {
+  private async refuse(jobId: string, reserve: number, since: number, monthlyCap: number): Promise<never> {
     const job = await this.deps.db
       .prepare("SELECT status, spent_micro, reserved_micro, cap_micro FROM jobs WHERE id = ?")
       .bind(jobId)
@@ -151,6 +161,14 @@ export class ClaudeGateway {
     if (job.spent_micro + reserve > job.cap_micro) {
       await stopForBudget(this.deps.db, jobId, "ceiling reached: the next request could exceed the job's budget", this.deps.now());
       throw new BudgetError("budget_exceeded", `job ${jobId} reached its budget ceiling and was stopped`);
+    }
+    const month = await this.deps.db
+      .prepare("SELECT COALESCE(SUM(cost_micro), 0) AS spent FROM ledger WHERE at >= ?")
+      .bind(since)
+      .first<{ spent: number }>();
+    if ((month?.spent ?? 0) + reserve > monthlyCap) {
+      await stopForBudget(this.deps.db, jobId, "monthly ceiling reached: the next request could exceed this month's budget", this.deps.now());
+      throw new BudgetError("monthly_budget_exceeded", "Forge reached its monthly budget ceiling; the job was stopped");
     }
     // Only in-flight reservations are in the way; the caller may retry.
     throw new BudgetError("budget_busy", `job ${jobId} has requests in flight that reserve the rest of its budget; retry shortly`);

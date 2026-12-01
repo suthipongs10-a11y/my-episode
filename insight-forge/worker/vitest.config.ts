@@ -13,6 +13,7 @@ export default defineConfig(async () => ({
           // Test-only values. Real secrets are set with `wrangler secret put`.
           // Pinned so a developer's local .dev.vars cannot switch tests into the dev bypass.
           ENVIRONMENT: "test",
+          MONTHLY_HARD_CAP_USD: "100",
           PWA_ORIGIN: "https://forge.test",
           ACCESS_TEAM_DOMAIN: "team.test",
           ACCESS_AUD: "test-aud",
