@@ -1522,3 +1522,12 @@ export const TESTER_PEOPLE_TEXT = {
   qiTitle: "ปราณสะสม",
   qiNote: "ใช้เหตุการณ์ทดสอบ “ชุดทดสอบทะลวงขั้น” เพื่อเติมปราณ ตำรา และยา",
 } as const;
+
+/**
+ * Story text as it is laid out: the repeat mark (mai yamok) is written with a
+ * space before it, and a line must not break there and leave the mark alone at
+ * the start of the next line.
+ */
+export function layoutStory(text: string): string {
+  return text.replace(/ (?=\u0e46)/g, "\u00a0");
+}

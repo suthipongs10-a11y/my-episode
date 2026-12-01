@@ -9,7 +9,7 @@ import { useReveal } from "../events/useReveal";
 import { sceneArtFor } from "../layout/sceneArt";
 import { data } from "../store/instance";
 import { gameActions, useGame } from "../store/useGame";
-import { EVENT_UI as T, reasonSentence, relationLevelName } from "../text/thai";
+import { EVENT_UI as T, layoutStory, reasonSentence, relationLevelName } from "../text/thai";
 import "../styles/events.css";
 
 /** The picture of the event, with the character standing on it when there is one. */
@@ -77,7 +77,7 @@ function Outcome({ view, tale, names, stage, scroll }: { view: EventView; tale: 
       ) : null}
       {tale.outcome !== null && reached("outcome") ? (
         <p className="ev-outcome" data-part="outcome">
-          {tale.outcome}
+          {layoutStory(tale.outcome)}
         </p>
       ) : null}
       {tale.lines.length > 0 && reached("line0") ? <h3 className="ev-changes-title">{T.changes}</h3> : null}
@@ -153,7 +153,7 @@ export function EventScreen() {
           ) : (
             <Panel className="ev-story" label={view.title}>
               <h2 className="ev-title">{view.title}</h2>
-              <p className="ev-text">{view.text}</p>
+              <p className="ev-text">{layoutStory(view.text)}</p>
             </Panel>
           )}
         </div>

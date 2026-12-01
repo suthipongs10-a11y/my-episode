@@ -310,3 +310,11 @@ describe("names and unlock conditions", () => {
     for (const cond of rest) expectPlayerText(describeCondition(cond, ctx));
   });
 });
+
+describe("story layout", () => {
+  it("keeps the repeat mark on the line of the word it repeats", async () => {
+    const { layoutStory } = await import("../src/ui/text/thai");
+    expect(layoutStory("นั่งหายใจให้ยาว ๆ คนเรา")).toBe("นั่งหายใจให้ยาว ๆ คนเรา");
+    expect(layoutStory("ไม่มีไม้ยมก")).toBe("ไม่มีไม้ยมก");
+  });
+});
