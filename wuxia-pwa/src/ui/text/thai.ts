@@ -15,6 +15,7 @@
 import type { ActionType, EquipSlot, TesterActionType, LoadErrorCode, Reason, ReasonCode, StepEvent, StepEventType } from "../../engine";
 import type { BrewSize, CheckStat, CostLack, CostPart, Fire, SeekAction } from "../../engine";
 import type { Action, ConditionPart, CoreStats, MonsterCard, PlayerView, TimeSlot } from "../../engine";
+import type { ContributionSource, ExamStage, SectRank, TournamentResult } from "../../engine";
 import type { gameData } from "../../data";
 import type { ElementName } from "../battle/fx";
 import type { ReportKind } from "../store/fightReport";
@@ -75,6 +76,25 @@ export const EQUIP_SLOT_NAME: Record<EquipSlot, string> = {
 export const PROTAGONIST_NAME: Record<PlayerView["protagonist"], string> = {
   p_male: "ชายหนุ่ม",
   p_female: "หญิงสาว",
+};
+
+/** P4-02: a disciple's ranks, and how the tournament went. */
+export const SECT_RANK_NAME: Record<SectRank, string> = { none: "ยังไม่ใช่ศิษย์", outer: "ศิษย์นอก", inner: "ศิษย์ใน" };
+export const TOURNAMENT_RESULT_NAME: Record<TournamentResult, string> = {
+  none: "ยังไม่ได้ประลอง",
+  champion: "ชนะเลิศ",
+  runner_up: "รองชนะเลิศ",
+  out: "ตกรอบ",
+};
+const EXAM_STAGE_NAME: Record<ExamStage, string> = { qi: "ด่านปราณ", wit: "ด่านไหวพริบ", body: "ด่านกาย" };
+const CONTRIBUTION_FROM: Record<ContributionSource, string> = {
+  offering: "จากของที่ส่งให้สำนัก",
+  duty: "จากเวรของสำนัก",
+  tournament: "จากชัยในการประลอง",
+  exchange: "เพื่อแลกของ",
+  training: "เพื่อใช้ห้องฝึก",
+  breakthrough: "เพื่อทะลวงขั้นในห้องฝึก",
+  neglect: "เพราะละเลยเวร",
 };
 
 /** Item kinds, for the tag in the bag. */
@@ -224,6 +244,11 @@ export function describeCondition(cond: Condition, c: TextCtx): string {
   for (const [npc, level] of Object.entries(cond.relationMin ?? {})) {
     parts.push(`ต้องสนิทกับ${npcName(c, npc)}ถึงระดับ ${level}`);
   }
+  if (cond.sectRankMin !== undefined) parts.push(`ต้องเป็น${SECT_RANK_NAME[cond.sectRankMin]}ขึ้นไป`);
+  if (cond.sectRankMax !== undefined) {
+    parts.push(cond.sectRankMax === "none" ? "เฉพาะผู้ที่ยังไม่ได้เป็นศิษย์สำนัก" : `ต้องไม่สูงกว่า${SECT_RANK_NAME[cond.sectRankMax]}`);
+  }
+  if (cond.tournament !== undefined) parts.push(`ผลการประลองต้องเป็น${cond.tournament.map((r) => TOURNAMENT_RESULT_NAME[r]).join("หรือ")}`);
   return parts.length > 0 ? parts.join(" และ") : "ยังไม่ถึงเวลา";
 }
 
@@ -548,6 +573,72 @@ export const REASON_TEXT: { [K in ReasonCode]: ReasonSpec<Extract<Reason, { code
     sentence: (r, c) => `ช่างไม่รับทำ${itemName(c, r.item)}`,
     short: () => "ช่างไม่รับทำ",
   },
+  // P4-02: the sect. Plain sentences; P4-04 polishes them.
+  not_disciple: {
+    sentence: () => "เรื่องนี้เป็นของศิษย์สำนัก เจ้าต้องสอบเข้าให้ผ่านเสียก่อน",
+    short: () => "ต้องเป็นศิษย์",
+  },
+  already_disciple: {
+    sentence: (r) => `เจ้าเป็น${SECT_RANK_NAME[r.rank]}อยู่แล้ว ไม่ต้องสอบอีก`,
+    short: () => "เป็นศิษย์แล้ว",
+  },
+  exam_wait: {
+    sentence: (r) => `ผู้คุมสอบให้เจ้ากลับมาสอบใหม่ในวันที่ ${r.day}`,
+    short: (r) => `สอบใหม่วันที่ ${r.day}`,
+  },
+  rank_max: {
+    sentence: (r) => `เจ้าเป็น${SECT_RANK_NAME[r.rank]} สูงสุดที่สำนักสาขาจะให้ได้แล้ว`,
+    short: () => "สูงสุดแล้ว",
+  },
+  promotion_locked: {
+    sentence: (r, c) => {
+      const parts: string[] = [];
+      if (r.earned.have < r.earned.need) parts.push(`แต้มผลงานที่เคยได้ ${r.earned.have}/${r.earned.need}`);
+      if (r.realm.have < r.realm.need) parts.push(`ต้องบรรลุขั้น${realmName(c, r.realm.need)}`);
+      return `ยังเลื่อนเป็นศิษย์ในไม่ได้ ${parts.join(" และ")}`;
+    },
+    short: () => "ยังเลื่อนไม่ได้",
+  },
+  not_enough_contribution: {
+    sentence: (r) => `แต้มผลงานไม่พอ ต้องใช้ ${r.need} เจ้ามี ${r.have}`,
+    short: (r) => `ต้องใช้ ${r.need} แต้ม`,
+  },
+  not_offering: {
+    sentence: (r, c) => `สำนักไม่รับ${itemName(c, r.item)}`,
+    short: () => "สำนักไม่รับ",
+  },
+  duty_done_today: {
+    sentence: () => "วันนี้เจ้าทำเวรของสำนักไปแล้ว พรุ่งนี้ค่อยมาใหม่",
+    short: () => "ทำเวรแล้ววันนี้",
+  },
+  unknown_offer: {
+    sentence: () => "สำนักไม่มีสิ่งนั้นให้แลก",
+    short: () => "ไม่มีให้แลก",
+  },
+  rank_too_low: {
+    sentence: (r) => `ต้องเป็น${SECT_RANK_NAME[r.need]}ขึ้นไป เจ้ายังเป็น${SECT_RANK_NAME[r.have]}`,
+    short: (r) => `เฉพาะ${SECT_RANK_NAME[r.need]}`,
+  },
+  realm_too_low: {
+    sentence: (r, c) => `ต้องบรรลุขั้น${realmName(c, r.need)}ก่อนจึงจะลงประลองได้`,
+    short: (r, c) => `ต้องถึง${realmName(c, r.need)}`,
+  },
+  tournament_done: {
+    sentence: () => "การประลองศิษย์ใหม่ลงได้เพียงครั้งเดียว เจ้าลงไปแล้ว",
+    short: () => "ลงไปแล้ว",
+  },
+  tournament_hours: {
+    sentence: (r) => `การประลองเปิดรับเฉพาะเช้าตรู่ถึงยาม${TIME_SLOT_NAME[r.last]} วันนี้สายเกินไปแล้ว`,
+    short: () => "สายเกินไป",
+  },
+  in_tournament: {
+    sentence: () => "การประลองยังไม่จบ ระหว่างรอบเจ้าทำได้เพียงจัดวิชา เข็มขัด ของสวมใส่ กินยา แล้วขึ้นเวทีรอบถัดไป",
+    short: () => "ยังประลองอยู่",
+  },
+  not_between_rounds: {
+    sentence: () => "ตอนนี้ไม่มีรอบใดรอให้เจ้าขึ้นเวที",
+    short: () => "ไม่มีรอบรอ",
+  },
 };
 
 type AnySpec = ReasonSpec<Reason>;
@@ -786,6 +877,8 @@ export const EVENT_TEXT: { [K in StepEventType]: (e: Extract<StepEvent, { type: 
         return "เจ้าถอยออกจากศึก";
       case "foe_fled":
         return "คู่ต่อสู้หนีไปได้ ศึกจบลง";
+      case "time_up":
+        return "หมดเวลาของศึกนี้ คู่ต่อสู้ยังยืนอยู่";
     }
   },
   loot_lost: (e, c) => `สัมภาระเต็ม เจ้าต้องทิ้ง${itemName(c, e.item)}ไว้`,
@@ -856,6 +949,25 @@ export const EVENT_TEXT: { [K in StepEventType]: (e: Extract<StepEvent, { type: 
   alchemy_xp: (e) => `ฝีมือปรุงยาของเจ้าเพิ่มขึ้น ${e.delta} รวม ${e.xp} อยู่ระดับ ${e.level}`,
   alchemy_level: (e) => `ฝีมือปรุงยาของเจ้าขึ้นสู่ระดับ ${e.level}`,
   crafted: (e, c) => `ช่างตีขึ้นรูป${itemName(c, e.item)}เสร็จ เจ้ารับของมาไว้ในมือ`,
+  // P4-02. Plain sentences; P4-04 polishes them.
+  fight_time_up: (e) => `ครบ ${e.rounds} ตาแล้ว ผู้คุมสั่งหยุดมือ`,
+  fight_spared: () => "เจ้าล้มลงกลางลาน แต่ไม่มีใครหามเจ้ากลับ เจ้าลุกขึ้นได้เอง ไม่เสียสิ่งใด",
+  contribution: (e) =>
+    e.delta >= 0
+      ? `แต้มผลงานเพิ่ม ${e.delta} ${CONTRIBUTION_FROM[e.source]} รวม ${e.total}`
+      : `แต้มผลงานลด ${-e.delta} ${CONTRIBUTION_FROM[e.source]} เหลือ ${e.total}`,
+  sect_exam_stage: (e) =>
+    `${EXAM_STAGE_NAME[e.stage]}${e.chance === null ? "" : ` โอกาส ${e.chance}%`} ${e.passed ? "ผ่าน" : "ไม่ผ่าน"}`,
+  sect_exam_ended: (e) =>
+    e.passed
+      ? "ผู้คุมสอบพยักหน้า เจ้าสอบเข้าสำนักสาขาได้"
+      : `เจ้าสอบเข้าไม่ผ่าน กลับมาสอบใหม่ได้ในวันที่ ${e.retryDay ?? 0}`,
+  sect_rank: (e) => `บัดนี้เจ้าเป็น${SECT_RANK_NAME[e.rank]}ของสำนักสาขา`,
+  sect_neglect: (e) => `เจ้าไม่ได้ทำเวรของสำนักมา ${e.days} วัน ศิษย์พี่ตักเตือนและหักแต้มผลงาน ${e.lost} เหลือ ${e.total}`,
+  tournament_started: (e) => `การประลองศิษย์ใหม่เริ่มขึ้น เจ้าต้องชนะ ${e.rounds.length} รอบจึงจะได้ตำแหน่งชนะเลิศ`,
+  tournament_round: (e, c) => `รอบที่ ${e.round} เจ้าขึ้นเวทีพบ${monsterName(c, e.foe)}`,
+  tournament_round_won: (e, c) => `เจ้าชนะ${monsterName(c, e.foe)}ในรอบที่ ${e.round}`,
+  tournament_ended: (e) => `การประลองของเจ้าจบลงที่รอบที่ ${e.round} ได้ตำแหน่ง${TOURNAMENT_RESULT_NAME[e.place]}`,
 };
 
 /** The first line of the story of an action, before what happened. null: the events say it all. */
@@ -889,6 +1001,16 @@ export const ACTION_LEAD: { [K in ActionType]: string | null } = {
   learn_recipe: "เจ้าขอเรียนสูตรยาจากหมอยาเฒ่า",
   brew: "เจ้าก่อไฟใต้เตา ใส่วัตถุดิบทีละอย่าง",
   craft: "เจ้านำวัตถุดิบไปให้ช่างที่ตลาด",
+  // P4-02
+  sect_exam: "เจ้ายืนเข้าแถวรอสอบเข้าสำนักสาขา",
+  sect_promote: "เจ้าขอเข้าพบเจ้าสำนักสาขาเพื่อเลื่อนขั้น",
+  sect_offer: "เจ้านำของไปส่งให้สำนัก",
+  sect_duty: "เจ้ากวาดลาน หาบน้ำ และเฝ้ายามตามเวรของสำนัก",
+  sect_exchange: "เจ้านำแต้มผลงานไปแลกที่หอเก็บของสำนัก",
+  sect_train: "เจ้านั่งฝึกในห้องฝึกของสำนัก",
+  sect_breakthrough: "เจ้าขอใช้ห้องฝึกของสำนักเพื่อทะลวงขั้น",
+  tournament_enter: "เจ้าลงชื่อเข้าประลองศิษย์ใหม่",
+  tournament_next: "เจ้าขึ้นเวทีรอบถัดไป",
 };
 
 /** The same for the tester's group, which only a page opened with ?dev=1 can do. */
@@ -1479,6 +1601,8 @@ export const NEWS_TEXT = {
   greeting: "เถ้าแก่กระซิบ \"ข่าวของข้าแพงกว่าสุรา แต่ช่วยชีวิตคนได้มากกว่า\"",
   groups: { normal: "อสูรทั่วไป", strong: "จ่าฝูงและเหนือกว่า" },
   depthGroup: (name: string) => `ป่า${name}`,
+  // P4-02: the tournament's opponents, grouped under the sect's place.
+  placeGroup: (name: string) => `ผู้ลงประลองที่${name}`,
   orWins: (n: number) => `หรือชนะมัน ${n} ครั้ง`,
   orFights: (n: number) => `หรือสู้กับมัน ${n} ครั้ง`,
   orNote: "ไม่ต้องจ่าย",
@@ -1666,7 +1790,7 @@ export const BREAKTHROUGH_UI = {
   unmet: "ยังขาด",
   usedUp: (name: string) => `${name}จะถูกใช้หมดเมื่อสำเร็จ`,
   chanceTitle: "โอกาสสำเร็จ",
-  part: { base: "พื้นฐาน", mind: "จิต", failures: "ชดเชยจากครั้งก่อน", pill: "ยาทะลวงขั้น" },
+  part: { base: "พื้นฐาน", mind: "จิต", failures: "ชดเชยจากครั้งก่อน", pill: "ยาทะลวงขั้น", sect: "ห้องฝึกของสำนัก" },
   capped: (cap: number) => `โอกาสสูงสุดไม่เกิน ${cap}%`,
   pillTitle: "ยาทะลวงขั้น",
   pillSwitch: (name: string) => `กิน${name}`,
@@ -1724,6 +1848,15 @@ export function requirementLine(p: ConditionPart, c: TextCtx): { text: string; p
         text: `สนิทกับ${npcName(c, p.npc)}ให้ถึงระดับ${relationLevelName(p.needLevel)}`,
         progress: `${p.have}/${p.need}`,
       };
+    case "sectRankMin":
+      return { text: `เป็น${SECT_RANK_NAME[p.needRank]}ของสำนักสาขาขึ้นไป`, progress: SECT_RANK_NAME[p.rank] };
+    case "sectRankMax":
+      return {
+        text: p.needRank === "none" ? "ยังไม่ได้เป็นศิษย์สำนัก" : `ไม่สูงกว่า${SECT_RANK_NAME[p.needRank]}`,
+        progress: SECT_RANK_NAME[p.rank],
+      };
+    case "tournament":
+      return { text: `ผลการประลองเป็น${p.allowed.map((r) => TOURNAMENT_RESULT_NAME[r]).join("หรือ")}`, progress: TOURNAMENT_RESULT_NAME[p.result] };
   }
 }
 
@@ -1744,3 +1877,68 @@ export const TESTER_PEOPLE_TEXT = {
 export function layoutStory(text: string): string {
   return text.replace(/ (?=\u0e46)/g, "\u00a0");
 }
+
+// ---------------------------------------------------------------------------
+// P4-02: the sect's interim screens. Plain lines; P4-04 replaces the screens.
+
+export const SECT_TEXT = {
+  hallTitle: "ลานสำนักสาขา",
+  trainTitle: "ห้องฝึกของสำนัก",
+  exchangeTitle: "หอแลกของสำนัก",
+  tournamentTitle: "ประลองศิษย์ใหม่",
+  rank: (name: string) => `ฐานะของเจ้า: ${name}`,
+  points: (now: number, earned: number) => `แต้มผลงาน ${now} (เคยได้รวม ${earned})`,
+  hint: "ทุกปุ่มบอกเหตุผลเมื่อยังทำไม่ได้",
+  examTitle: "สอบเข้าสำนัก",
+  examRule: (pass: number, slots: number) => `สามด่าน ผ่าน ${pass} ด่านขึ้นไปถือว่าผ่าน ใช้ ${slots} ยาม`,
+  examQi: (have: number, need: number, ok: boolean) => `ด่านปราณ: ปราณสะสม ${have}/${need} ${ok ? "ผ่านแน่" : "ยังไม่ถึง"}`,
+  examWit: (stat: string, value: number, dc: number, chance: number) => `ด่านไหวพริบ: ${stat} ${value} เทียบเกณฑ์ ${dc} โอกาส ${chance}%`,
+  examBody: (name: string, rounds: number) => `ด่านกาย: ทำลาย${name}ให้ได้ภายใน ${rounds} ตา`,
+  examReward: (skill: string, fame: number, extra: number) => `ผ่านแล้วได้วิชา${skill} ชื่อเสียง ${fame} ผ่านครบสามด่านได้เพิ่มอีก ${extra}`,
+  examRetry: (day: number) => `สอบใหม่ได้ตั้งแต่วันที่ ${day}`,
+  examGo: "เข้าสอบ",
+  promoteTitle: "เลื่อนเป็นศิษย์ใน",
+  promoteEarned: (have: number, need: number) => `แต้มผลงานที่เคยได้ ${have}/${need}`,
+  promoteRealm: (name: string, ok: boolean) => `ขั้นพลัง${name} ${ok ? "ถึงแล้ว" : "ยังไม่ถึง"}`,
+  promoteGo: "ขอเลื่อนขั้น",
+  dutyTitle: "เวรของสำนัก",
+  dutyLine: (points: number, slots: number) => `ทำเวร ${slots} ยาม ได้แต้ม ${points} วันละครั้ง`,
+  dutyIdle: (idle: number, days: number, penalty: number) => `ไม่ได้ทำเวรมา ${idle} วัน ครบ ${days} วันจะถูกหัก ${penalty} แต้ม`,
+  dutyGo: "ทำเวร",
+  offerTitle: "ส่งของให้สำนัก",
+  offerLine: (name: string, points: number, have: number) => `${name} ชิ้นละ ${points} แต้ม (มี ${have})`,
+  offerOne: "ส่งหนึ่งชิ้น",
+  offerAll: "ส่งทั้งหมด",
+  trainLine: (cost: number, qi: number, slots: number) => `ใช้ ${cost} แต้ม ${slots} ยาม ได้ปราณสะสม ${qi}`,
+  trainGo: "ฝึกในห้องฝึก",
+  btTitle: "ทะลวงขั้นในห้องฝึก",
+  btLine: (cost: number, percent: number) => `ใช้ ${cost} แต้มต่อครั้ง ไม่ว่าสำเร็จหรือไม่ โอกาสเพิ่ม ${percent}%`,
+  btChance: (chance: number) => `โอกาสสำเร็จ ${chance}%`,
+  btStat: "ค่าหลักที่จะเสริม",
+  btGo: "ทะลวงขั้น",
+  btNone: "เจ้าอยู่ขั้นสูงสุดแล้ว",
+  cost: (n: number) => `${n} แต้ม`,
+  forRank: (name: string) => `สำหรับ${name}`,
+  known: "มีแล้ว",
+  exchangeGo: "แลก",
+  status: {
+    closed: "ยังลงประลองไม่ได้",
+    open: "เปิดรับผู้ลงประลอง",
+    fighting: "กำลังประลอง",
+    between: "พักระหว่างรอบ",
+    done: "การประลองจบแล้ว",
+  },
+  round: (n: number, name: string) => `รอบที่ ${n}: ${name}`,
+  roundState: { won: "ชนะแล้ว", lost: "แพ้รอบนี้", current: "รอบนี้", ahead: "" },
+  knownLevel: (name: string) => `ความรู้: ${name}`,
+  news: (price: number) => `ข่าวที่หอสุรา ${price} อีแปะ`,
+  rules: (realm: string, rank: string, slot: string) => `เฉพาะ${rank}ที่บรรลุ${realm}ขึ้นไป เริ่มได้ตั้งแต่เช้าตรู่ถึงยาม${slot} ใช้ทั้งวัน`,
+  heal: (percent: number) => `ระหว่างรอบเลือดฟื้น ${percent}% ของเลือดสูงสุด ปราณไม่ฟื้น ยาในเข็มขัดใช้ได้`,
+  you: (hp: number, maxHp: number, qi: number, maxQi: number) => `เลือด ${hp}/${maxHp} ปราณ ${qi}/${maxQi}`,
+  prize: (place: string, items: string, fame: number) => `${place}: ${items}${items ? " " : ""}ชื่อเสียง ${fame}`,
+  winPoints: (n: number) => `ชนะแต่ละรอบได้แต้มผลงาน ${n}`,
+  result: (name: string) => `ผลของเจ้า: ${name}`,
+  enter: "ลงประลอง",
+  next: "ขึ้นเวทีรอบถัดไป",
+  loadout: "จัดวิชาและเข็มขัด",
+} as const;

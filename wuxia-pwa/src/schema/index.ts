@@ -2,6 +2,7 @@
 // from "src/schema" rather than from the individual files.
 export * from "./common";
 export * from "./itemKinds";
+export * from "./sect";
 export * from "./conditions";
 export * from "./realm";
 export * from "./location";

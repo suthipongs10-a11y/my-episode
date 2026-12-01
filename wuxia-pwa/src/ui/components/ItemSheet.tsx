@@ -111,7 +111,9 @@ export function ItemSheet({ entry, game, onClose, onDone }: ItemSheetProps) {
   };
 
   // A pill that heals, restores qi or cures can be taken here; the engine says whether it would do anything.
-  const take = item.kind === "pill" ? canDo(game, data, { type: "use_item", item: item.id }) : null;
+  // P4-02: so can a miscellaneous item with a use (a spirit stone, a skill manual).
+  const usable = item.kind === "pill" || (item.kind === "misc" && item.use !== undefined);
+  const take = usable ? canDo(game, data, { type: "use_item", item: item.id }) : null;
   const canTake = take !== null && (take.ok || take.reason.code === "no_effect");
 
   const wearRows = slot !== null && entry.worn === null ? diffAfter(game, { type: "equip", item: item.id }) : null;

@@ -88,6 +88,15 @@ export const foeStateSchema = z.strictObject({
 
 export const FIGHT_KINDS = ["hunt", "challenge", "streak", "scripted"] as const;
 
+/**
+ * P4-02: what losing does. "carried_home": the player is carried home, the
+ * day is over, a share of the coins and this outing's loot are lost (every
+ * fight before P4-02). "stay": the fight ends where it is, nothing is taken,
+ * and hp is left at COMBAT.lossHp (the sect's exam and tournament).
+ */
+export const LOSS_RULES = ["carried_home", "stay"] as const;
+export type LossRule = (typeof LOSS_RULES)[number];
+
 export const fightStateSchema = z.strictObject({
   /** How it began. */
   kind: z.enum(FIGHT_KINDS),
@@ -107,6 +116,14 @@ export const fightStateSchema = z.strictObject({
   guarded: z.boolean(),
   /** Pills taken off the belt by the opponent; they come back when it is beaten. */
   stolen: z.array(z.strictObject({ item: idSchema, qty: z.int().positive() })),
+  /**
+   * P4-02: the fight ends ("time_up", not a win) once this many rounds are
+   * over with the foe still standing; null for no limit. Chosen by whoever
+   * starts the fight.
+   */
+  roundLimit: z.int().positive().nullable(),
+  /** P4-02: what losing does (LOSS_RULES). */
+  onLoss: z.enum(LOSS_RULES),
 });
 
 export type StatusInst = z.infer<typeof statusInstSchema>;

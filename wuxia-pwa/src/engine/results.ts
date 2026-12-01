@@ -8,7 +8,7 @@
 // A new code or event type in a later phase is added to these unions; the
 // screen's translation table is typed against them, so it stops compiling
 // until the new case has its sentence.
-import type { CombatStatus, CoreStat, Condition, Element, ModStat } from "../schema";
+import type { CombatStatus, CoreStat, Condition, Element, ModStat, SectRank, TournamentPlace } from "../schema";
 import type { BrewSize, EquipSlot, Fire } from "./action";
 import type { DAY_SLOTS } from "./rules";
 import type { ChancePart } from "./breakthrough";
@@ -184,7 +184,39 @@ export type Reason =
 
   // P4-01: crafting
   /** The craftsman does not make this item. */
-  | { code: "not_craftable"; item: string };
+  | { code: "not_craftable"; item: string }
+
+  // P4-02: the sect
+  /** Only a disciple can do this at the sect (everything but the exam). */
+  | { code: "not_disciple" }
+  /** The exam, by someone who is already a disciple. */
+  | { code: "already_disciple"; rank: SectRank }
+  /** A failed exam can be taken again from day `day`. */
+  | { code: "exam_wait"; day: number }
+  /** Promotion at the top rank. */
+  | { code: "rank_max"; rank: SectRank }
+  /** Promotion before its two conditions hold: points ever earned, and the realm. */
+  | { code: "promotion_locked"; earned: { need: number; have: number }; realm: { need: number; have: number } }
+  /** Not enough sect points (contribution) now. */
+  | { code: "not_enough_contribution"; need: number; have: number }
+  /** The sect takes nothing but its offerings (the beast cores of the data). */
+  | { code: "not_offering"; item: string }
+  /** Today's duty is done. */
+  | { code: "duty_done_today"; limit: number }
+  /** The exchange has no offer of this skill or item. */
+  | { code: "unknown_offer"; offer: string }
+  /** The offer, or the tournament, is for a higher rank. */
+  | { code: "rank_too_low"; need: SectRank; have: SectRank }
+  /** The tournament needs a higher realm. */
+  | { code: "realm_too_low"; need: number; have: number }
+  /** The tournament is entered once: it is on now, or over. */
+  | { code: "tournament_done" }
+  /** The tournament starts from dawn up to `last`; later in the day it is too late. */
+  | { code: "tournament_hours"; last: TimeSlot }
+  /** Between two rounds of the tournament only the next round, the loadout, the belt, gear and pills are open. */
+  | { code: "in_tournament" }
+  /** tournament_next when no round is waiting to be fought. */
+  | { code: "not_between_rounds" };
 
 /** An item short of what is needed (P4-01). */
 export interface ItemLack {
@@ -384,7 +416,42 @@ export type StepEvent =
   /** The alchemy skill went up a level. */
   | { type: "alchemy_level"; level: number }
   /** The craftsman made `item` (after the item events of the materials and the coins of the fee). */
-  | { type: "crafted"; item: string; labor: number };
+  | { type: "crafted"; item: string; labor: number }
+
+  // P4-02: fights with rules of their own
+  /** The fight's round limit ran out (`rounds`), the foe still standing; fight_ended "time_up" follows. */
+  | { type: "fight_time_up"; rounds: number }
+  /** Lost a fight whose loss does not carry the player home: nothing taken, hp now `hp`. After fight_ended "lost". */
+  | { type: "fight_spared"; hp: number }
+
+  // P4-02: the sect. The exam gives, in order:
+  //   sect_exam_stage (qi) sect_exam_stage (wit) fight_started ... (the body stage is a fight)
+  // and when that fight ends: sect_exam_stage (body) sect_exam_ended
+  //   [sect_rank] [skill_learned] [fame]
+  /** Sect points changed by `delta` (never 0), now `total`; `earned` is every point ever earned. */
+  | { type: "contribution"; delta: number; total: number; earned: number; source: ContributionSource }
+  /** A stage of the exam was decided. `chance`: the percent rolled (the wit stage), null for one decided without a roll. */
+  | { type: "sect_exam_stage"; stage: ExamStage; passed: boolean; chance: number | null }
+  /** The exam is over. `retryDay`: the first day it can be taken again, null when passed. */
+  | { type: "sect_exam_ended"; passed: boolean; qi: boolean; wit: boolean; body: boolean; retryDay: number | null }
+  /** The player's rank in the sect is now `rank` (joined, or promoted). */
+  | { type: "sect_rank"; rank: SectRank }
+  /** A disciple who did no duty for `days` days lost `lost` points (now `total`): the sect's warning. */
+  | { type: "sect_neglect"; days: number; lost: number; total: number }
+  // The tournament: tournament_started tournament_round fight_started ...; when a round's fight
+  // ends: tournament_round_won [contribution] [hp] (next round waits), or tournament_ended
+  // [item ...] [fame] [flag] time_passed.
+  | { type: "tournament_started"; rounds: string[] }
+  /** Round `round` (from 1) begins, against `foe`. */
+  | { type: "tournament_round"; round: number; foe: string }
+  | { type: "tournament_round_won"; round: number; foe: string }
+  /** The tournament is over: the place reached, and the round it ended at. */
+  | { type: "tournament_ended"; place: TournamentPlace; round: number };
+
+/** Where sect points came from, or went (P4-02). */
+export type ContributionSource = "offering" | "duty" | "tournament" | "exchange" | "training" | "breakthrough" | "neglect";
+/** The three stages of the sect's exam, in order (P4-02). */
+export type ExamStage = "qi" | "wit" | "body";
 
 /** What a check in an event can test: a core stat or fame. */
 export type CheckStat = CoreStat | "fame";
@@ -424,8 +491,12 @@ export type TurnKind =
   | "escape";
 export type Advantage = "strong" | "weak" | "none";
 export type StatusChange = "added" | "removed" | "resisted" | "immune";
-/** won: every opponent beaten (or gone as a win); lost: the player fell; fled: the player ran; foe_fled: it got away. */
-export type FightOutcome = "won" | "lost" | "fled" | "foe_fled";
+/**
+ * won: every opponent beaten (or gone as a win); lost: the player fell; fled:
+ * the player ran; foe_fled: it got away; time_up (P4-02): the fight's round
+ * limit ran out with the foe still standing.
+ */
+export type FightOutcome = "won" | "lost" | "fled" | "foe_fled" | "time_up";
 
 export type StepEventType = StepEvent["type"];
 

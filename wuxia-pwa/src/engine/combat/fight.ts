@@ -27,7 +27,7 @@ import type { FightOutcome, ItemQty, Side, TurnKind } from "../results";
 import type { Rng } from "../rng";
 import { COMBAT, DAY_SLOTS, HOME, KNOWLEDGE, SECOND_PHASE, STREAK } from "../rules";
 import type { GameState } from "../state";
-import type { FightKind, FightState, FoeState, SideState } from "./fightState";
+import type { FightKind, FightState, FoeState, LossRule, SideState } from "./fightState";
 import {
   baseDamage,
   capDodge,
@@ -387,6 +387,10 @@ export interface FightSetup {
   kind: FightKind;
   /** The forest depth, null for a fight elsewhere. */
   depth: number | null;
+  /** P4-02: end the fight as "time_up" after this many rounds; absent or null for no limit. */
+  roundLimit?: number | null;
+  /** P4-02: what losing does; absent means "carried_home", as every fight before P4-02. */
+  onLoss?: LossRule;
 }
 
 /** The current slot counts as evening or night. */
@@ -414,6 +418,8 @@ export function startFight(draft: GameState, data: GameData, setup: FightSetup, 
     lastSkill: null,
     guarded: false,
     stolen: [],
+    roundLimit: setup.roundLimit ?? null,
+    onLoss: setup.onLoss ?? "carried_home",
   };
   ctx.emit({ type: "fight_started", foe: monster.id, kind: setup.kind, night: draft.fight.night });
   if (firstMeeting) ctx.emit({ type: "knowledge", monster: monster.id, level: 0 });
@@ -522,8 +528,21 @@ function endFight(draft: GameState, outcome: FightOutcome, foe: string, ctx: Ste
 }
 
 /**
+ * P4-02: the round limit was reached with the foe still standing. Counted as
+ * a fight not won; nothing is gained or lost.
+ */
+function timeUp(draft: GameState, data: GameData, ctx: StepContext): void {
+  const f = draft.fight;
+  if (!f || f.roundLimit === null) return;
+  ctx.emit({ type: "fight_time_up", rounds: f.roundLimit });
+  countFight(draft, data, f.foe.id, false, ctx);
+  endFight(draft, "time_up", f.foe.id, ctx);
+}
+
+/**
  * The player fell: carried home with COMBAT.lossHp, the rest of the day gone,
- * a share of the coins and this outing's loot lost. Not death.
+ * a share of the coins and this outing's loot lost. Not death. P4-02: a fight
+ * whose `onLoss` is "stay" ends there instead, hp at COMBAT.lossHp, nothing taken.
  */
 function loseFight(draft: GameState, data: GameData, ctx: StepContext): void {
   const f = draft.fight;
@@ -532,6 +551,11 @@ function loseFight(draft: GameState, data: GameData, ctx: StepContext): void {
   countFight(draft, data, foe, false, ctx);
   draft.fight = null;
   ctx.emit({ type: "fight_ended", outcome: "lost", foe });
+  if (f.onLoss === "stay") {
+    draft.hp = COMBAT.lossHp;
+    ctx.emit({ type: "fight_spared", hp: draft.hp });
+    return;
+  }
   const coinsLost = Math.floor(draft.coins * COMBAT.lossCoinFraction);
   changeCoins(draft, -coinsLost, ctx);
   const taken: ItemQty[] = [];
@@ -1192,5 +1216,9 @@ function endRound(draft: GameState, data: GameData, rc: RoundCtx, ctx: StepConte
   });
   f.guarded = rc.stance === "guard";
   f.round += 1;
+  if (f.roundLimit !== null && f.round > f.roundLimit) {
+    timeUp(draft, data, ctx);
+    return;
+  }
   planFoe(draft, data, ctx);
 }

@@ -16,6 +16,7 @@ import { spendSlots } from "./mutate";
 import type { FightKind } from "./combat/fightState";
 import type { FightOutcome, Reason, StepEvent, StepResult, Verdict } from "./results";
 import { createRng } from "./rng";
+import { sectBusy, sectHold, settleSectFight } from "./sect";
 import { DAY_SLOTS } from "./rules";
 import { type GameState, newGame, type Origin } from "./state";
 
@@ -34,6 +35,9 @@ function checkAction(state: GameState, data: GameData, raw: unknown): Checked {
   // So does an event waiting for a choice (P3-01).
   const waiting = pendingEventOf(state, data);
   if (waiting && action.type !== "choose") return { ok: false, reason: { code: "in_event", event: waiting.id } };
+  // P4-02: and the wait between two rounds of the tournament, to its own few actions.
+  const held = sectHold(state, action);
+  if (held) return { ok: false, reason: held };
   const handler = HANDLERS[action.type] as ActionHandler<Action>;
   if (handler.at !== null && state.location !== handler.at) {
     return { ok: false, reason: { code: "wrong_location", need: handler.at } };
@@ -118,8 +122,11 @@ export function step(state: GameState, data: GameData, action: Action): StepResu
 
   c.handler.apply(draft, data, c.action, ctx);
   spendSlots(draft, c.handler.slots, ctx);
+  // P4-02: a fight that ended may be the sect's exam or a tournament round.
+  if (ended !== null) settleSectFight(draft, data, ended, ctx);
   const wayside = bringsWayside(state, c.action, c.handler, ended);
-  eventsAfterStep(draft, data, { wayside, depth: depthOf(state, data, c.action) }, ctx);
+  // No event comes during the tournament (P4-02).
+  if (!sectBusy(draft)) eventsAfterStep(draft, data, { wayside, depth: depthOf(state, data, c.action) }, ctx);
   draft.rng = rng.state;
   return { ok: true, state: draft, events };
 }

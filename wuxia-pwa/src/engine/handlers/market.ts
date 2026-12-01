@@ -25,6 +25,10 @@ export const buy: ActionHandler<ActionOf<"buy">> = {
     }
     // A sale whose condition does not hold is not shown, and not sold.
     if (!saleOpen(state, data, sale)) return { code: "not_for_sale", item: id };
+    // P4-02: a manual of a skill already known is not sold.
+    if (item.kind === "misc" && item.use?.type === "learnSkill" && state.skills.includes(item.use.skill)) {
+      return { code: "skill_already_learned", skill: item.use.skill };
+    }
     const cost = item.price * qty;
     if (state.coins < cost) return { code: "not_enough_coins", need: cost, have: state.coins };
     const capacity = bagCapacity(state, data);

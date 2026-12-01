@@ -56,7 +56,11 @@
         {"item": "a_leather_armor"},
         {"item": "it_pet_food"},
         {"item": "acc_hawk_eye_ring", "requires": {"realmMin": 4}},
-        {"item": "it_tomb_token", "requires": {"realmMin": 4}}
+        {"item": "it_tomb_token", "requires": {"realmMin": 4}},
+        {"item": "it_skill_manual_rock_fall", "requires": {"realmMin": 4}},
+        {"item": "it_skill_manual_stone_skin", "requires": {"realmMin": 4}},
+        {"item": "it_skill_manual_flow_step", "requires": {"realmMin": 4}},
+        {"item": "it_skill_manual_lion_roar", "requires": {"realmMin": 4, "sectRankMax": "none"}}
       ],
       "buys": ["weapon", "armor", "accessory", "pill", "material", "misc"]
     }
@@ -95,7 +99,45 @@
     ],
     "unlock": {"realmMin": 3},
     "art": "bg/bg_sect_yard.webp",
-    "arenaArt": "bg/bg_arena.webp"
+    "arenaArt": "bg/bg_arena.webp",
+    "sect": {
+      "exam": {
+        "qi": {"cultivatedQi": 350},
+        "wit": {"stat": "wit", "dc": 6},
+        "body": {"monster": "h05_training_dummy", "rounds": 8},
+        "reward": {"skill": "s_lion_roar", "fame": 5, "perfectFame": 5}
+      },
+      "promote": {"earned": 150, "realmMin": 5},
+      "offerings": [
+        {"item": "mat_beast_core_low", "points": 3},
+        {"item": "mat_beast_core_mid", "points": 10}
+      ],
+      "duty": {"points": 6},
+      "training": {"cost": 5, "qi": 50},
+      "breakthrough": {"cost": 10, "percent": 10},
+      "exchange": [
+        {"skill": "s_flow_step", "cost": 30, "rank": "outer"},
+        {"skill": "s_rock_fall", "cost": 40, "rank": "outer"},
+        {"skill": "s_stone_skin", "cost": 40, "rank": "outer"},
+        {"item": "acc_calm_beads", "qty": 1, "cost": 40, "rank": "outer"},
+        {"item": "a_sect_robe", "qty": 1, "cost": 60, "rank": "outer"},
+        {"item": "pill_heal", "qty": 1, "cost": 8, "rank": "outer"},
+        {"item": "pill_qi", "qty": 1, "cost": 8, "rank": "outer"},
+        {"item": "w_sect_sword", "qty": 1, "cost": 80, "rank": "inner"},
+        {"item": "pill_breakthrough", "qty": 1, "cost": 50, "rank": "inner"}
+      ],
+      "tournament": {
+        "rank": "outer",
+        "realmMin": 4,
+        "rounds": ["h06_new_disciple", "h02_rival_disciple", "h03_senior_arrogant"],
+        "winPoints": 15,
+        "prizes": {
+          "champion": {"items": [{"item": "pill_foundation_mid", "qty": 1}], "fame": 30, "flag": "tournament_champion"},
+          "runner_up": {"items": [{"item": "it_spirit_stone", "qty": 20}], "fame": 10},
+          "out": {"items": [], "fame": 3}
+        }
+      }
+    }
   },
   {
     "id": "forest",

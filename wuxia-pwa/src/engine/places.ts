@@ -20,7 +20,20 @@ export type PlaceActionSpec =
   | { kind: "closed"; phase: number };
 
 /** Screens a panel action opens. */
-export type PanelId = "storage" | "trade" | "hunt" | "news" | "explore" | "recipes" | "brew" | "craft";
+export type PanelId =
+  | "storage"
+  | "trade"
+  | "hunt"
+  | "news"
+  | "explore"
+  | "recipes"
+  | "brew"
+  | "craft"
+  // P4-02: the sect yard's four screens (interim until P4-04)
+  | "sect_exam"
+  | "sect_train"
+  | "sect_exchange"
+  | "tournament";
 
 /** Full screens a `screen` place action opens (P3-08); each is a screen id of the UI as well. */
 export type PlaceScreenId = "breakthrough";
@@ -53,10 +66,12 @@ export const PLACE_ACTIONS: { readonly [K in LocationActionId]: PlaceActionSpec 
   // home: the house's own furnace (from the level that has one; the brew screen says when there is none)
   home_brew: { kind: "panel", panel: "brew" },
   // sect_yard
-  sect_exam: { kind: "closed", phase: 4 },
-  sect_train: { kind: "closed", phase: 4 },
-  sect_exchange: { kind: "closed", phase: 4 },
-  tournament: { kind: "closed", phase: 4 },
+  // P4-02: the exam and the sect's hall (rank, duty, offerings); the training
+  // room; the exchange; the tournament. Each screen's buttons are the actions.
+  sect_exam: { kind: "panel", panel: "sect_exam" },
+  sect_train: { kind: "panel", panel: "sect_train" },
+  sect_exchange: { kind: "panel", panel: "sect_exchange" },
+  tournament: { kind: "panel", panel: "tournament" },
   // forest
   hunt: { kind: "panel", panel: "hunt" },
   gather: { kind: "closed", phase: 3 },

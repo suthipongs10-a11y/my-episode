@@ -24,6 +24,17 @@ import {
   testerStartFight,
   testerTriggerEvent,
 } from "./tester";
+import {
+  sectBreakthroughHandler,
+  sectDuty,
+  sectExam,
+  sectExchange,
+  sectOffer,
+  sectPromote,
+  sectTrain,
+  tournamentEnter,
+  tournamentNext,
+} from "./sect";
 import { travel } from "./travel";
 import { work } from "./work";
 
@@ -54,6 +65,15 @@ export const HANDLERS: HandlerTable = {
   learn_recipe: learnRecipe,
   brew,
   craft,
+  sect_exam: sectExam,
+  sect_promote: sectPromote,
+  sect_offer: sectOffer,
+  sect_duty: sectDuty,
+  sect_exchange: sectExchange,
+  sect_train: sectTrain,
+  sect_breakthrough: sectBreakthroughHandler,
+  tournament_enter: tournamentEnter,
+  tournament_next: tournamentNext,
   tester_add_coins: testerAddCoins,
   tester_set_realm: testerSetRealm,
   tester_give_item: testerGiveItem,

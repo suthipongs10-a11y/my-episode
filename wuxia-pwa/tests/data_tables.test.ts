@@ -70,7 +70,8 @@ describe("locations.json", () => {
 });
 
 describe("monsters.json", () => {
-  it("has the 22 opponents", () => {
+  it("has the 24 opponents", () => {
+    // P4-02: the training dummy and the new disciple of the sect
     expect(ids(monsters)).toEqual([
       "m01_rat_ironfang", "m02_snake_mistgreen", "m03_boar_stonehide", "m04_crow_shadow",
       "m05_wolf_silverfur", "m06_ape_cliff", "m07_spider_mistweb", "m08_deer_jadehorn",
@@ -78,22 +79,25 @@ describe("monsters.json", () => {
       "e01_alpha_silverwolf", "e02_queen_mistspider", "e03_elder_flametiger", "e04_centipede_thousand",
       "k01_ape_whitemist", "b01_guardian_stone",
       "h01_bandit_forest", "h02_rival_disciple", "h03_senior_arrogant", "h04_tomb_raider",
+      "h05_training_dummy", "h06_new_disciple",
     ]);
   });
   it("matches the GDD column totals", () => {
     // hp and atk as tuned in P2-05 (GDD 7 table updated with them); def and spd untouched
-    expect(sum(monsters, (m) => m.stats.hp)).toBe(8120);
-    expect(sum(monsters, (m) => m.stats.atk)).toBe(700);
-    expect(sum(monsters, (m) => m.stats.def)).toBe(280);
-    expect(sum(monsters, (m) => m.stats.spd)).toBe(267);
+    // P4-02: + the dummy (hp 200 as tuned, atk 8, def 12, spd 1) and the new disciple (260, 24, 12, 13)
+    expect(sum(monsters, (m) => m.stats.hp)).toBe(8580);
+    expect(sum(monsters, (m) => m.stats.atk)).toBe(732);
+    expect(sum(monsters, (m) => m.stats.def)).toBe(304);
+    expect(sum(monsters, (m) => m.stats.spd)).toBe(281);
   });
   it("matches the qiReward column of P2-01", () => {
-    expect(sum(monsters, (m) => m.qiReward)).toBe(417);
+    expect(sum(monsters, (m) => m.qiReward)).toBe(429); // P4-02: the new disciple gives 12, the dummy 0
   });
   it("matches the tier and element counts", () => {
-    expect(count(monsters, "tier")).toEqual({ normal: 14, elite: 6, king: 1, boss: 1 });
-    expect(count(monsters, "element")).toEqual({ earth: 6, metal: 4, water: 4, fire: 4, wood: 3, none: 1 });
-    expect(count(monsters, "spawn")).toEqual({ wild: 16, scripted: 6 });
+    // P4-02: two more normal, scripted opponents, one of no element and one of water
+    expect(count(monsters, "tier")).toEqual({ normal: 16, elite: 6, king: 1, boss: 1 });
+    expect(count(monsters, "element")).toEqual({ earth: 6, metal: 4, water: 5, fire: 4, wood: 3, none: 2 });
+    expect(count(monsters, "spawn")).toEqual({ wild: 16, scripted: 8 });
   });
   it("has 9 ultimates, two of them on the boss", () => {
     expect(monsters.flatMap((m) => ids(m.ultimates))).toEqual([
@@ -138,12 +142,13 @@ describe("skills.json", () => {
 });
 
 describe("items.json and recipes.json", () => {
-  it("has 51 items in 6 kinds", () => {
+  it("has 55 items in 6 kinds", () => {
     // P4-01: 14 pieces of gear (5 weapons, 3 armours, 6 accessories) and the mid and high foundation pills
-    expect(count(items, "kind")).toEqual({ weapon: 8, armor: 6, accessory: 8, pill: 10, material: 12, misc: 7 });
-    expect(new Set(ids(items)).size).toBe(51);
+    // P4-02: four skill manuals (misc) sold at the market
+    expect(count(items, "kind")).toEqual({ weapon: 8, armor: 6, accessory: 8, pill: 10, material: 12, misc: 11 });
+    expect(new Set(ids(items)).size).toBe(55);
     // P4-01: prices of every material, pill, the spirit stone, pet food, the hawk eye ring and the spirit gourd
-    expect(sum(items, (i) => i.price ?? 0)).toBe(7790);
+    expect(sum(items, (i) => i.price ?? 0)).toBe(8840); // P4-02: three manuals at 250, the lion's roar at 300
   });
   it("has the 8 recipes", () => {
     expect(ids(recipes)).toEqual([

@@ -26,7 +26,7 @@ import {
   slotListSchema,
   thaiText,
 } from "./common";
-import { conditionSchema, conditionShape, realmOrderMessage, realmOrderOk } from "./conditions";
+import { conditionSchema, conditionShape, realmOrderMessage, realmOrderOk, sectRankOrderMessage, sectRankOrderOk } from "./conditions";
 
 export const UNLOCK_KINDS = ["skill", "recipe", "location", "pet"] as const;
 
@@ -206,7 +206,8 @@ export const eventWhenSchema = z
     /** Relative weight in the random draw among events that may happen. */
     weight: positiveInt,
   })
-  .refine(realmOrderOk, realmOrderMessage);
+  .refine(realmOrderOk, realmOrderMessage)
+  .refine(sectRankOrderOk, sectRankOrderMessage);
 
 export const eventSchema = z.strictObject({
   id: idSchema,

@@ -373,6 +373,51 @@ export function validateData(input: Readonly<Record<string, string>>): Validatio
     });
   }
 
+  // P4-02: the sect's table names real opponents, skills and items; an item's
+  // own `contribution` price agrees with the exchange; misc items' uses name
+  // real player skills; at most one place keeps a sect.
+  const needPlayerSkill = (a: At, id: string) => {
+    if (!playerSkillIds.has(id)) fail(a, `skill "${id}" is not a player skill in skills.json`);
+  };
+  const itemContribution = new Map(
+    rawOf("items.json")
+      .filter(isRecord)
+      .flatMap((r) => (typeof r.id === "string" && typeof r.contribution === "number" ? [[r.id, r.contribution] as const] : [])),
+  );
+  const sects = locations.filter((e) => e.value.sect !== undefined);
+  if (sects.length > 1) for (const e of sects.slice(1)) fail(at(e, "sect"), "only one place may keep a sect");
+  for (const e of sects) {
+    const sect = e.value.sect;
+    if (!sect) continue;
+    needMonster(at(e, "sect", "exam", "body", "monster"), sect.exam.body.monster);
+    needPlayerSkill(at(e, "sect", "exam", "reward", "skill"), sect.exam.reward.skill);
+    needRealm(at(e, "sect", "promote", "realmMin"), sect.promote.realmMin);
+    sect.offerings.forEach((o, i) => needItem(at(e, "sect", "offerings", i, "item"), o.item));
+    const seen = new Set<string>();
+    sect.exchange.forEach((o, i) => {
+      const a = at(e, "sect", "exchange", i);
+      const id = o.skill ?? o.item ?? "";
+      if (seen.has(id)) fail(a, `"${id}" is offered twice`);
+      seen.add(id);
+      if (o.skill !== undefined) needPlayerSkill(sub(a, "skill"), o.skill);
+      if (o.item !== undefined) {
+        needItem(sub(a, "item"), o.item);
+        const own = itemContribution.get(o.item);
+        if (own !== undefined && own !== o.cost) fail(sub(a, "cost"), `item "${o.item}" says it costs ${own} points, the exchange ${o.cost}`);
+      }
+    });
+    const t = sect.tournament;
+    needRealm(at(e, "sect", "tournament", "realmMin"), t.realmMin);
+    t.rounds.forEach((id, i) => needMonster(at(e, "sect", "tournament", "rounds", i), id));
+    for (const place of ["champion", "runner_up", "out"] as const) {
+      t.prizes[place].items.forEach((it, i) => needItem(at(e, "sect", "tournament", "prizes", place, "items", i, "item"), it.item));
+    }
+  }
+  for (const e of items) {
+    const it = e.value;
+    if (it.kind === "misc" && it.use?.type === "learnSkill") needPlayerSkill(at(e, "use", "skill"), it.use.skill);
+  }
+
   for (const e of npcs) {
     if (e.value.location !== null && !locationIds.has(e.value.location)) {
       fail(at(e, "location"), `location "${e.value.location}" is not in locations.json`);

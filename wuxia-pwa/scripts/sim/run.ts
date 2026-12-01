@@ -45,6 +45,8 @@ export interface Row {
   item: string | null;
   kind: RowKind;
   target: Target | null;
+  /** P4-02: the fight ends after this many rounds (the sect exam's body stage); null for none. */
+  roundLimit: number | null;
   /**
    * The opponent runs away by nature (behavior.escape): its getting away is
    * the designed end of the fight, so the row is judged on fights not lost
@@ -77,6 +79,15 @@ function runsAway(data: GameData, foe: string): boolean {
   return m.skills.some((id) => data.skills.find((k) => k.id === id)?.effects?.some((e) => e.kind === "escape") ?? false);
 }
 
+/**
+ * P4-02: the exam's opponent is fought as the exam fights it, within its round
+ * limit (the sect's data); every other opponent has none.
+ */
+function examRounds(data: GameData, foe: string): number | null {
+  const sect = data.locations.find((l) => l.sect !== undefined)?.sect;
+  return sect && sect.exam.body.monster === foe ? sect.exam.body.rounds : null;
+}
+
 function makeRow(data: GameData, foe: string, s: Side, kind: RowKind, night: boolean, item: string | null): Row {
   return {
     key: [foe, s.player, s.policy, night ? "night" : "day", item ?? "-"].join("|"),
@@ -87,6 +98,7 @@ function makeRow(data: GameData, foe: string, s: Side, kind: RowKind, night: boo
     item,
     kind,
     target: night ? nightTarget(data, foe, s.target) : s.target,
+    roundLimit: examRounds(data, foe),
     fleeCounts: runsAway(data, foe),
   };
 }
@@ -173,7 +185,7 @@ export function playFight(data: GameData, base: GameState, row: Row, seed: numbe
   const ultimateIds = new Set(data.monsters.flatMap((m) => m.ultimates.map((u) => u.id)));
   const playerSkillIds = new Set(skillCost.keys());
 
-  startFight(draft, data, { opponents: [row.foe], kind: "scripted", depth: null }, ctx);
+  startFight(draft, data, { opponents: [row.foe], kind: "scripted", depth: null, roundLimit: row.roundLimit }, ctx);
   const rec: FightRecord = {
     outcome: "unfinished",
     rounds: 0,
@@ -215,7 +227,8 @@ export function playFight(data: GameData, base: GameState, row: Row, seed: numbe
   for (const e of events) {
     switch (e.type) {
       case "fight_ended":
-        rec.outcome = e.outcome;
+        // P4-02: a round limit that ran out is a fight not finished in time.
+        rec.outcome = e.outcome === "time_up" ? "unfinished" : e.outcome;
         break;
       case "fight_turn":
         if (e.side === "player") {

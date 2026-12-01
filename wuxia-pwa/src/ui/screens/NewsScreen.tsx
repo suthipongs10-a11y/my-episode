@@ -67,10 +67,12 @@ export function NewsScreen() {
   };
 
   // One group for each forest depth the engine says the opponent lives in (its depthName), shallowest first.
-  const depths = [...new Set(offers.map((o) => o.depth))].sort((x, y) => x - y);
+  // P4-02: the tournament's opponents that live in no open depth (depth null) come last, under the sect's place.
+  const depths = [...new Set(offers.map((o) => o.depth))].sort((x, y) => (x ?? Infinity) - (y ?? Infinity));
   const groups = depths.map((depth) => {
     const list = offers.filter((o) => o.depth === depth);
-    return { id: `d${depth}`, title: T.depthGroup(list[0]?.depthName ?? ""), list };
+    const name = list[0]?.depthName ?? "";
+    return { id: `d${depth ?? "sect"}`, title: depth === null ? T.placeGroup(name) : T.depthGroup(name), list };
   });
   const opened = just ? OPENED[just.level] : undefined;
 

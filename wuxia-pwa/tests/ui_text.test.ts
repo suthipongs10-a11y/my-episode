@@ -127,6 +127,22 @@ const REASONS: { [K in ReasonCode]: Extract<Reason, { code: K }> } = {
   bad_choice: { code: "bad_choice", recipe: "pill_foundation", item: "mat_iron_fang", options: ["mat_whitemist_fruit", "mat_stone_heart"] },
   single_brew: { code: "single_brew", recipe: "pill_foundation" },
   not_craftable: { code: "not_craftable", item: "w_iron_sword" },
+  // P4-02
+  not_disciple: { code: "not_disciple" },
+  already_disciple: { code: "already_disciple", rank: "outer" },
+  exam_wait: { code: "exam_wait", day: 14 },
+  rank_max: { code: "rank_max", rank: "inner" },
+  promotion_locked: { code: "promotion_locked", earned: { need: 150, have: 42 }, realm: { need: 5, have: 4 } },
+  not_enough_contribution: { code: "not_enough_contribution", need: 40, have: 12 },
+  not_offering: { code: "not_offering", item: "mat_iron_fang" },
+  duty_done_today: { code: "duty_done_today", limit: 1 },
+  unknown_offer: { code: "unknown_offer", offer: "it_nothing" },
+  rank_too_low: { code: "rank_too_low", need: "inner", have: "outer" },
+  realm_too_low: { code: "realm_too_low", need: 4, have: 3 },
+  tournament_done: { code: "tournament_done" },
+  tournament_hours: { code: "tournament_hours", last: "noon" },
+  in_tournament: { code: "in_tournament" },
+  not_between_rounds: { code: "not_between_rounds" },
 };
 
 const EVENTS: { [K in StepEventType]: Extract<StepEvent, { type: K }> } = {
@@ -211,6 +227,18 @@ const EVENTS: { [K in StepEventType]: Extract<StepEvent, { type: K }> } = {
   alchemy_xp: { type: "alchemy_xp", delta: 2, xp: 6, level: 2 },
   alchemy_level: { type: "alchemy_level", level: 2 },
   crafted: { type: "crafted", item: "w_fang_dagger", labor: 40 },
+  // P4-02
+  fight_time_up: { type: "fight_time_up", rounds: 8 },
+  fight_spared: { type: "fight_spared", hp: 1 },
+  contribution: { type: "contribution", delta: 6, total: 18, earned: 30, source: "duty" },
+  sect_exam_stage: { type: "sect_exam_stage", stage: "wit", passed: true, chance: 40 },
+  sect_exam_ended: { type: "sect_exam_ended", passed: false, qi: true, wit: false, body: false, retryDay: 14 },
+  sect_rank: { type: "sect_rank", rank: "outer" },
+  sect_neglect: { type: "sect_neglect", days: 7, lost: 10, total: 5 },
+  tournament_started: { type: "tournament_started", rounds: ["h06_new_disciple", "h02_rival_disciple", "h03_senior_arrogant"] },
+  tournament_round: { type: "tournament_round", round: 2, foe: "h02_rival_disciple" },
+  tournament_round_won: { type: "tournament_round_won", round: 1, foe: "h06_new_disciple" },
+  tournament_ended: { type: "tournament_ended", place: "runner_up", round: 3 },
 };
 
 /** Every line a player could be shown must be Thai and must not leak a code. */
@@ -275,6 +303,9 @@ describe("events and actions", () => {
         "breakthrough",
         // P4-01
         "learn_recipe", "brew", "craft",
+        // P4-02
+        "sect_exam", "sect_promote", "sect_offer", "sect_duty", "sect_exchange", "sect_train", "sect_breakthrough",
+        "tournament_enter", "tournament_next",
       ].sort(),
     );
     for (const t of types) if (ACTION_LEAD[t] !== null) expectPlayerText(ACTION_LEAD[t]);

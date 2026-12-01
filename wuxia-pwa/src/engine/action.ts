@@ -143,6 +143,31 @@ export const actionSchema = z.discriminatedUnion("type", [
   /** Have the market's craftsman make a piece of gear from materials and a fee. Free, never fails. */
   z.object({ type: z.literal("craft"), item: idSchema }),
 
+  // P4-02: the branch sect, at the place whose data has a `sect` (the sect yard)
+  /** The entrance exam: qi and wit decided at once, then the body stage is a fight the player plays. Two slots. */
+  z.object({ type: z.literal("sect_exam") }),
+  /** Outer to inner disciple, once its conditions hold. Free. */
+  z.object({ type: z.literal("sect_promote") }),
+  /** Hand in `qty` of an offering item (a beast core) for points. Free. */
+  z.object({ type: z.literal("sect_offer"), item: idSchema, qty }),
+  /** The day's duty for points: one slot, once a day. */
+  z.object({ type: z.literal("sect_duty") }),
+  /** Buy one exchange offer with points; `offer` is its skill id or item id. Free. */
+  z.object({ type: z.literal("sect_exchange"), offer: idSchema }),
+  /** One slot in the training room: points for cultivated qi. */
+  z.object({ type: z.literal("sect_train") }),
+  /** A breakthrough in the training room: as at home (same fields), plus the room's percent, for points. One slot. */
+  z.object({
+    type: z.literal("sect_breakthrough"),
+    pill: idSchema.nullable(),
+    stat: coreStatSchema.nullable(),
+    foundation: idSchema.nullable().optional(),
+  }),
+  /** Enter the tournament and fight its first round. Free; it ends the day when it is over. */
+  z.object({ type: z.literal("tournament_enter") }),
+  /** Fight the next round of the tournament. Free. */
+  z.object({ type: z.literal("tournament_next") }),
+
   // The tester's own group (handlers/tester.ts). Every one marks the game as
   // one that used it, for good. The screens offer them only behind ?dev=1.
   /** Adds coins. Anywhere, free. */

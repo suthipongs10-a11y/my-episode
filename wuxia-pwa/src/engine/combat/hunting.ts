@@ -3,7 +3,7 @@
 // screens' views both call these, so a button and its action never disagree.
 import type { GameData, Habitat, Monster } from "../../schema";
 import type { FightCommand } from "../action";
-import { unmetParts } from "../conditions";
+import { evaluateCondition, unmetParts } from "../conditions";
 import { findItem, findLocation } from "../derived";
 import type { Reason } from "../results";
 import { COMBAT, DAY_SLOTS, FOREST, KNOWLEDGE, STREAK } from "../rules";
@@ -144,6 +144,21 @@ export function inOpenForest(state: GameState, data: GameData, m: Monster): bool
   return m.habitats.some((h) => h.location === FOREST && (h.depth === undefined ? open.length > 0 : open.includes(h.depth)));
 }
 
+/**
+ * P4-02: `m` fights in a round of the sect's tournament, and the place that
+ * holds it is open: the inn sells news of it before the tournament.
+ */
+export function inOpenTournament(state: GameState, data: GameData, m: Monster): boolean {
+  return data.locations.some(
+    (l) => l.sect !== undefined && l.sect.tournament.rounds.includes(m.id) && evaluateCondition(l.unlock, state, data),
+  );
+}
+
+/** The inn has news of `m`: it lives in an open forest depth, or fights in the tournament (P4-02). */
+export function newsOnSale(state: GameState, data: GameData, m: Monster): boolean {
+  return inOpenForest(state, data, m) || inOpenTournament(state, data, m);
+}
+
 /** The price of news of `level` about `m`. */
 export function newsPrice(m: Monster, level: number): number {
   const table = m.tier === "normal" ? KNOWLEDGE.newsPrice.normal : KNOWLEDGE.newsPrice.strong;
@@ -153,7 +168,7 @@ export function newsPrice(m: Monster, level: number): number {
 export function newsReason(state: GameState, data: GameData, id: string, level: number): Reason | null {
   const m = findMonster(data, id);
   if (!m) return { code: "unknown_monster", monster: id };
-  if (!inOpenForest(state, data, m)) return { code: "news_unavailable", monster: id };
+  if (!newsOnSale(state, data, m)) return { code: "news_unavailable", monster: id };
   const have = knowledgeLevel(state, data, id) ?? 0;
   if (have >= level) return { code: "already_known", monster: id, level: have };
   if (have < level - 1) return { code: "knowledge_needed", monster: id, need: level - 1 };

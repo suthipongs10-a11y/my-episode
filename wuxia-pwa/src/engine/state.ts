@@ -12,7 +12,7 @@
 // never undefined, so a JSON round trip gives back exactly the same object.
 import { z } from "zod";
 import type { GameData } from "../schema";
-import { idSchema } from "../schema";
+import { idSchema, sectRankSchema, tournamentResultSchema } from "../schema";
 import { actionSchema } from "./action";
 import { fightStateSchema } from "./combat/fightState";
 import { combatStats } from "./derived";
@@ -91,6 +91,32 @@ export const unlockedSchema = z.strictObject({
   pets: z.array(idSchema),
 });
 export type Unlocked = z.infer<typeof unlockedSchema>;
+
+/** P4-02: the player and the branch sect. */
+export const sectStateSchema = z.strictObject({
+  rank: sectRankSchema,
+  /** Points ever earned (handed-in items, duty, tournament wins); spending and penalties do not lower it. Promotion reads it. */
+  earned: count,
+  /**
+   * The last day counted as served: the day of the last duty, of joining, or
+   * the day before a penalty. null for someone who is not a disciple.
+   */
+  servedDay: z.int().min(FIRST_DAY).nullable(),
+  /** The day the last exam was failed, null when none was (or it was passed). */
+  examFailedDay: z.int().min(FIRST_DAY).nullable(),
+  /** The exam in progress (its body stage is the fight on): the two stages already decided. */
+  exam: z.strictObject({ qi: z.boolean(), wit: z.boolean() }).nullable(),
+  /** The tournament in progress: the round being fought (`fighting`) or to be fought next. null when none is on. */
+  tournament: z.strictObject({ round: z.int().positive(), fighting: z.boolean() }).nullable(),
+  /** How the tournament went; "none" until it is over. */
+  result: tournamentResultSchema,
+});
+export type SectState = z.infer<typeof sectStateSchema>;
+
+/** The sect state of a new game (and of an older save). */
+export function newSectState(): SectState {
+  return { rank: "none", earned: 0, servedDay: null, examFailedDay: null, exam: null, tournament: null, result: "none" };
+}
 
 export const gameStateSchema = z
   .strictObject({
@@ -188,6 +214,10 @@ export const gameStateSchema = z
      */
     alchemyXp: count,
 
+    // Phase 4, P4-02 (save version 7)
+    /** Rank, points earned, duty, the exam and the tournament. The current points are `contribution`. */
+    sect: sectStateSchema,
+
     /** Every action that succeeded, in order. */
     log: z.array(actionSchema),
   })
@@ -266,6 +296,7 @@ export function newGame(data: GameData, setup: NewGameSetup): GameState {
     pillUses: {},
     met: [],
     alchemyXp: 0,
+    sect: newSectState(),
     log: [],
   };
   const max = combatStats(state, data);

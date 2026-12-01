@@ -13,10 +13,10 @@
 // version-`old + 1` one. Chains run one step at a time, so every old save
 // still loads.
 import { BELT_SIZE, LOADOUT_SIZE, RELATION, START_SKILLS } from "./rules";
-import { type GameState, gameStateSchema } from "./state";
+import { type GameState, gameStateSchema, newSectState } from "./state";
 
 export const SAVE_GAME_ID = "wuxia-pwa";
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 
 /** Turns the `state` of a version-N save into the `state` of a version N+1 save. */
 export type Migration = (state: unknown) => unknown;
@@ -101,6 +101,17 @@ export function migrateV5toV6(state: unknown): unknown {
   return { ...state, alchemyXp: 0 };
 }
 
+/**
+ * 6 -> 7 (P4-02, the sect): not a disciple, no points earned, no exam or
+ * tournament. A fight in progress gets the rules every fight had before:
+ * no round limit, a loss carries the player home.
+ */
+export function migrateV6toV7(state: unknown): unknown {
+  if (!isObject(state)) return state;
+  const fight = isObject(state.fight) ? { ...state.fight, roundLimit: null, onLoss: "carried_home" } : state.fight;
+  return { ...state, fight, sect: newSectState() };
+}
+
 /** MIGRATIONS[n] upgrades version n to n + 1. */
 export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   1: migrateV1toV2,
@@ -108,6 +119,7 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   3: migrateV3toV4,
   4: migrateV4toV5,
   5: migrateV5toV6,
+  6: migrateV6toV7,
 };
 
 /** The version a loader writes and reads up to, and how it upgrades older saves. */

@@ -54,6 +54,8 @@ const OUTCOME_KIND: Record<FightOutcome, ReportKind> = {
   lost: "lost",
   fled: "fled",
   foe_fled: "foe_fled",
+  // P4-02: a round limit ran out; nothing was lost, as after running away.
+  time_up: "fled",
 };
 
 /**

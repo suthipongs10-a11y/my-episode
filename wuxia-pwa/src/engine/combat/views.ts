@@ -14,7 +14,7 @@ import type { FightKind } from "./fightState";
 import { findStatus, skillPowerFactor } from "../events/statuses";
 import { decideFoe, playerActsFirst, runChanceNow, skillMultNow } from "./fight";
 import { capDodge, dodgeCommandChance, hpPercent } from "./formulas";
-import { inOpenForest, newsPrice, openDepths, respawnDays } from "./hunting";
+import { newsOnSale, newsPrice, openDepths, respawnDays } from "./hunting";
 import {
   findMonster,
   knowledgeLevel,
@@ -153,6 +153,10 @@ export interface FightView {
    * days) and what they do to skills in this fight; null when there are none.
    */
   outside: OutsideStatusesView | null;
+  /** P4-02: the fight ends as "time_up" after this round; null for no limit. */
+  roundLimit: number | null;
+  /** P4-02: losing carries the player home ("carried_home") or ends the fight where it is ("stay"). */
+  onLoss: "carried_home" | "stay";
 }
 
 /** One out-of-combat status on the player, seen from a fight (P3-08). */
@@ -260,6 +264,8 @@ export function fightView(state: GameState, data: GameData): FightView | null {
     night: f.night,
     round: f.round,
     depth: f.depth,
+    roundLimit: f.roundLimit,
+    onLoss: f.onLoss,
     player: {
       hp: state.hp,
       maxHp: p.maxHp,
@@ -485,7 +491,7 @@ export function bestiaryView(state: GameState, data: GameData): BestiaryEntry[] 
         fights: Object.hasOwn(state.fights, m.id) ? (state.fights[m.id] ?? 0) : 0,
         next: nextLevel(state, m, level),
         news:
-          nextNews <= KNOWLEDGE.newsMaxLevel && inOpenForest(state, data, m)
+          nextNews <= KNOWLEDGE.newsMaxLevel && newsOnSale(state, data, m)
             ? {
                 level: nextNews,
                 price: newsPrice(m, nextNews),
@@ -509,8 +515,12 @@ export interface NewsOffer {
   level: number;
   price: number;
   verdict: Verdict;
-  /** The shallowest open forest depth it lives in, and that depth's name (as huntView gives it). */
-  depth: number;
+  /**
+   * The shallowest open forest depth it lives in, and that depth's name (as
+   * huntView gives it). P4-02: null for an opponent of the sect's tournament
+   * that lives in no open depth; depthName is then the name of the sect's place.
+   */
+  depth: number | null;
   depthName: string;
   /** What the next level needs by wins or fights instead of buying, as bestiaryView says; null at level 3. */
   next: NextLevel | null;
@@ -525,13 +535,14 @@ export interface NewsOffer {
 export function newsView(state: GameState, data: GameData): NewsOffer[] {
   const open = openDepths(state, data);
   const forestDepths = findLocation(data, FOREST)?.depths ?? [];
+  const sectPlace = data.locations.find((l) => l.sect !== undefined);
   return data.monsters.flatMap((m) => {
-    if (!inOpenForest(state, data, m)) return [];
+    if (!newsOnSale(state, data, m)) return [];
     const have = knowledgeLevel(state, data, m.id) ?? 0;
     const level = have + 1;
     if (level > KNOWLEDGE.newsMaxLevel) return [];
     const lives = open.filter((d) => m.habitats.some((h) => h.location === FOREST && (h.depth === undefined || h.depth === d)));
-    const depth = Math.min(...lives);
+    const depth = lives.length > 0 ? Math.min(...lives) : null;
     return [
       {
         monster: monsterCard(data, m, have),
@@ -540,7 +551,7 @@ export function newsView(state: GameState, data: GameData): NewsOffer[] {
         price: newsPrice(m, level),
         verdict: canDo(state, data, { type: "buy_news", monster: m.id, level }),
         depth,
-        depthName: forestDepths.find((d) => d.depth === depth)?.name ?? "",
+        depthName: depth === null ? (sectPlace?.name ?? "") : (forestDepths.find((d) => d.depth === depth)?.name ?? ""),
         next: nextLevel(state, m, have),
       },
     ];

@@ -5,7 +5,8 @@
 // P3-02 added the training pills: `cultivate` (cultivated qi, at most
 // `dailyLimit` a day) and `statUp` (a core stat for good, at most `maxUses` in
 // a whole game). Both limits are the pill's own data.
-import type { GameData, Item, PillItem } from "../../schema";
+import type { GameData, Item, MiscItem, PillItem } from "../../schema";
+import { findPlayerSkill } from "../combat/numbers";
 import type { ActionOf } from "../action";
 import { combatStats, countItem, findItem } from "../derived";
 import type { ActionHandler } from "../handler";
@@ -39,9 +40,23 @@ function usable(item: Item): item is PillItem {
   return item.kind === "pill" && (USE_EFFECTS as readonly string[]).includes(item.effect.type);
 }
 
+/** P4-02: a miscellaneous item with a `use` (a spirit stone, a manual). */
+function usableMisc(item: Item): item is MiscItem & { use: NonNullable<MiscItem["use"]> } {
+  return item.kind === "misc" && item.use !== undefined;
+}
+
 function useItemReason(state: GameState, data: GameData, id: string): Reason | null {
   const item = findItem(data, id);
   if (!item) return { code: "unknown_item", item: id };
+  if (usableMisc(item)) {
+    const have = countItem(state, id);
+    if (have === 0) return { code: "not_enough_items", item: id, need: 1, have };
+    if (item.use.type === "learnSkill") {
+      if (!findPlayerSkill(data, item.use.skill)) return { code: "unknown_skill", skill: item.use.skill };
+      if (state.skills.includes(item.use.skill)) return { code: "skill_already_learned", skill: item.use.skill };
+    }
+    return null;
+  }
   if (!usable(item)) return { code: "cannot_use_item", item: id };
   const have = countItem(state, id);
   if (have === 0) return { code: "not_enough_items", item: id, need: 1, have };
@@ -67,6 +82,17 @@ export const useItem: ActionHandler<ActionOf<"use_item">> = {
   check: (state, data, { item }) => useItemReason(state, data, item),
   apply(draft, data, { item: id }, ctx) {
     const item = findItem(data, id);
+    if (item && usableMisc(item)) {
+      changeItem(draft, id, -1, ctx);
+      ctx.emit({ type: "item_used", item: id, hpGained: 0, qiGained: 0, hp: draft.hp, castingQi: draft.castingQi });
+      const u = item.use;
+      if (u.type === "cultivate") changeCultivatedQi(draft, u.value, ctx);
+      else if (!draft.skills.includes(u.skill)) {
+        draft.skills = [...draft.skills, u.skill];
+        ctx.emit({ type: "skill_learned", skill: u.skill });
+      }
+      return;
+    }
     if (!item || item.kind !== "pill") return;
     const g = gains(draft, data, item);
     changeItem(draft, id, -1, ctx);

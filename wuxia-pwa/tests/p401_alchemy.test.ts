@@ -336,7 +336,7 @@ describe("learning recipes", () => {
 
 describe("criterion 3: saves and replays", () => {
   it("the version is 6; a version 5 save starts with no alchemy experience and plays on", () => {
-    expect(SAVE_VERSION).toBe(6);
+    expect(SAVE_VERSION).toBe(7); // P4-02 added the sect
     const s = run(start(), { type: "travel", to: "village_square" }, { type: "work" });
     const { alchemyXp, ...v5 } = s;
     void alchemyXp;

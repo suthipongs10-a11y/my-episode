@@ -333,3 +333,36 @@ export const CRAFT = {
   place: MARKET,
   slots: 0,
 } as const;
+
+// ---------------------------------------------------------------------------
+// The branch sect (P4-02). GDD 11 fixes the three exam stages, passing two of
+// three, and the half of max hp between tournament rounds; the work order P4-02
+// decided the rest. What the sect costs and gives (points, thresholds,
+// exchange, prizes, opponents) is the `sect` table of the sect yard in
+// locations.json; these are the rules around it.
+
+export const SECT = {
+  /** The phase a data set without a sect says the sect opens in (not_open_yet). */
+  phase: 4,
+  /** The entrance exam takes this many slots (its fight is played inside them). */
+  examSlots: 2,
+  /** Stages passed (of three) to pass the exam. */
+  examPass: 2,
+  /** After a failed exam, the next one can be taken this many days after the day it failed. */
+  examRetryDays: 5,
+  /** The day's duty, the training room and a training-room breakthrough take one slot each. */
+  dutySlots: SLOTS_PER_ACTION,
+  trainSlots: SLOTS_PER_ACTION,
+  /** GameState.daily key that counts today's duty; and how many a day. */
+  dutyKey: "sect_duty",
+  dutyPerDay: 1,
+  /** A disciple who has done no duty for this many whole days in a row loses `neglectPenalty` points (never below 0). */
+  neglectDays: 7,
+  neglectPenalty: 10,
+  /** The tournament can be entered from dawn up to and including this slot. */
+  tournamentLastSlot: "noon",
+  /** Between rounds: this fraction of max hp back (rounded down, never above max); casting qi comes back by nothing. */
+  tournamentHeal: 0.5,
+  /** Actions allowed between two rounds of the tournament (a fight or an event holds the game on its own). */
+  betweenRounds: ["tournament_next", "set_skill", "set_belt", "use_item", "equip", "unequip", "choose"],
+} as const satisfies { tournamentLastSlot: Exclude<Slot, "any"> } & Record<string, unknown>;

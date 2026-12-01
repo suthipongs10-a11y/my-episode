@@ -16,6 +16,7 @@ import { loadGameData } from "./sim/data";
 import { gearJson, gearMarkdown, simulateGear } from "./sim/gear";
 import { causeText, reportJson, reportMarkdown, summaryText } from "./sim/report";
 import { expandRows, simulateRow } from "./sim/run";
+import { simulateTournament, tournamentJson, tournamentMarkdown } from "./sim/tournament";
 import { DEFAULT_RUNS } from "./sim/tables";
 
 const OUT_DIR = fileURLToPath(new URL("../docs/balance/", import.meta.url));
@@ -70,7 +71,13 @@ function main(): void {
     const gear = simulateGear(data, results, args.runs);
     writeFileSync(join(OUT_DIR, "sim_gear.md"), gearMarkdown(data, gear, args.runs));
     writeFileSync(join(OUT_DIR, "sim_gear.json"), gearJson(gear, args.runs));
-    console.log("\nเขียน docs/balance/sim_report.md docs/balance/sim_report.json docs/balance/sim_gear.md และ docs/balance/sim_gear.json แล้ว");
+    // P4-02: the whole tournament, in files of its own as well.
+    const tournament = simulateTournament(data, args.runs);
+    writeFileSync(join(OUT_DIR, "sim_tournament.md"), tournamentMarkdown(data, tournament, args.runs));
+    writeFileSync(join(OUT_DIR, "sim_tournament.json"), tournamentJson(tournament, args.runs));
+    console.log(
+      "\nเขียน docs/balance/sim_report.md docs/balance/sim_report.json docs/balance/sim_gear.md docs/balance/sim_gear.json docs/balance/sim_tournament.md และ docs/balance/sim_tournament.json แล้ว",
+    );
   }
   // On the screen only, never in the files: the files must not change between runs.
   const seconds = (performance.now() - started) / 1000;

@@ -3,6 +3,7 @@
 // (P3-01) and the validator checks their references in one place.
 import { z } from "zod";
 import { coreStatSchema, idSchema, positiveInt, tierSchema } from "./common";
+import { SECT_RANKS, sectRankSchema, tournamentResultSchema } from "./sect";
 
 /** Minimum core stats, e.g. `{ "mind": 8 }`. */
 export const statMinSchema = z
@@ -50,14 +51,33 @@ export const conditionShape = {
   defeat: defeatSchema.optional(),
   /** P3-02: relationship levels with characters. */
   relationMin: relationMinSchema.optional(),
+  /** P4-02: the disciple's rank at least this (SECT_RANKS order: none, outer, inner). */
+  sectRankMin: sectRankSchema.optional(),
+  /** P4-02: the disciple's rank at most this; "none" holds only for someone who is not a disciple. */
+  sectRankMax: sectRankSchema.optional(),
+  /** P4-02: how the tournament went is one of these ("none": not entered, or not over yet). */
+  tournament: z
+    .array(tournamentResultSchema)
+    .min(1)
+    .refine((a) => new Set(a).size === a.length, { message: "tournament must not repeat a result" })
+    .optional(),
 };
 
 const realmOrderOk = (c: { realmMin?: number | undefined; realmMax?: number | undefined }) =>
   c.realmMin === undefined || c.realmMax === undefined || c.realmMin <= c.realmMax;
 export const realmOrderMessage = { message: "realmMin must not be greater than realmMax", path: ["realmMax"] };
 
-export const conditionSchema = z.strictObject(conditionShape).refine(realmOrderOk, realmOrderMessage);
-export { realmOrderOk };
+const sectRankOrderOk = (c: { sectRankMin?: string | undefined; sectRankMax?: string | undefined }) =>
+  c.sectRankMin === undefined ||
+  c.sectRankMax === undefined ||
+  SECT_RANKS.indexOf(c.sectRankMin as (typeof SECT_RANKS)[number]) <= SECT_RANKS.indexOf(c.sectRankMax as (typeof SECT_RANKS)[number]);
+export const sectRankOrderMessage = { message: "sectRankMin must not be above sectRankMax", path: ["sectRankMax"] };
+
+export const conditionSchema = z
+  .strictObject(conditionShape)
+  .refine(realmOrderOk, realmOrderMessage)
+  .refine(sectRankOrderOk, sectRankOrderMessage);
+export { realmOrderOk, sectRankOrderOk };
 
 export type StatMin = z.infer<typeof statMinSchema>;
 export type RelationMin = z.infer<typeof relationMinSchema>;

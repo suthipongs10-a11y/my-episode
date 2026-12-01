@@ -1,0 +1,274 @@
+// What the sect's screens draw (P4-02). Every number and verdict comes from the
+// functions of sect.ts and canDo(), the same ones the actions run, so a
+// screen never holds a rule of its own: the wit chance shown is the chance
+// rolled, the price shown is the price paid.
+import type { CoreStat, GameData, SectRank, TournamentPlace, TournamentPrize, TournamentResult } from "../schema";
+import { type BreakthroughView, breakthroughView } from "./breakthroughView";
+import { findMonster, knowledgeLevel, type MonsterCard, monsterCard } from "./combat/knowledge";
+import { newsPrice } from "./combat/hunting";
+import { combatStats, countItem } from "./derived";
+import { checkValue } from "./events/choices";
+import { doneToday } from "./mutate";
+import type { CheckStat, TimeSlot, Verdict } from "./results";
+import { KNOWLEDGE, SECT } from "./rules";
+import { daysWithoutDuty, examChance, examRetryDay, nextRank, sectOf } from "./sect";
+import type { GameState } from "./state";
+import { canDo } from "./step";
+
+export interface ExamView {
+  /** Slots the exam takes. */
+  slots: number;
+  /** Stages to pass, of the three. */
+  passNeed: number;
+  /** Qi: passed at once when `have` (cultivated qi) reaches `need`. */
+  qi: { need: number; have: number; passes: boolean };
+  /** Wit: one roll; `chance` (percent) is exactly what the roll uses. */
+  wit: { stat: CheckStat; dc: number; value: number; chance: number };
+  /** Body: beat `monster` within `rounds` rounds; `card` as known now (level 0 when never met). */
+  body: { monster: string; rounds: number; card: MonsterCard | null };
+  /** The two stages already decided while the body fight is on; null otherwise. */
+  inProgress: { qi: boolean; wit: boolean } | null;
+  /** The first day a new exam may be taken after a failure; null when there is no wait. */
+  retryDay: number | null;
+  reward: { skill: string; fame: number; perfectFame: number };
+  verdict: Verdict;
+}
+
+export interface TournamentRoundView {
+  /** From 1. */
+  round: number;
+  foe: string;
+  /** As known now (level 0: picture, name, tier). */
+  card: MonsterCard | null;
+  level: number;
+  /** The next news the inn sells of it, bought at the inn; null when it sells none higher. */
+  news: { level: number; price: number; verdict: Verdict } | null;
+  /** This round: won, lost, being fought or waiting to be, or still to come. */
+  state: "won" | "lost" | "current" | "ahead";
+}
+
+export interface TournamentView {
+  /**
+   * closed: cannot be entered now (see `enter`); open: can be entered;
+   * fighting: a round's fight is on; between: a round is won and the next one
+   * waits (tournament_next); done: over (`result`).
+   */
+  status: "closed" | "open" | "fighting" | "between" | "done";
+  /** The round being fought or waiting; null outside the tournament. */
+  round: number | null;
+  rounds: TournamentRoundView[];
+  result: TournamentResult;
+  /** hp and casting qi now: between rounds casting qi comes back by nothing. */
+  hp: number;
+  maxHp: number;
+  castingQi: number;
+  maxCastingQi: number;
+  /** Fraction of max hp given back between rounds. */
+  heal: number;
+  /** Points per round won. */
+  winPoints: number;
+  prizes: Record<TournamentPlace, TournamentPrize>;
+  /** Who may enter: rank and realm; and the last slot of the day it can start in. */
+  rank: SectRank;
+  realmMin: number;
+  lastSlot: TimeSlot;
+  enter: Verdict;
+  next: Verdict;
+}
+
+export interface ExchangeView {
+  /** The id the action takes: the skill's or the item's. */
+  offer: string;
+  kind: "skill" | "item";
+  qty: number;
+  cost: number;
+  rank: SectRank;
+  /** A skill already known, or how many of the item are carried. */
+  known: boolean;
+  have: number;
+  verdict: Verdict;
+}
+
+export interface SectView {
+  place: string;
+  rank: SectRank;
+  contribution: number;
+  earned: number;
+  /** The next rank and how far the player is toward it; null at the top or for someone not a disciple. */
+  promotion: { to: SectRank; earned: { need: number; have: number }; realm: { need: number; have: number }; verdict: Verdict } | null;
+  duty: {
+    points: number;
+    slots: number;
+    doneToday: boolean;
+    verdict: Verdict;
+    /** Whole days without duty so far; null for someone not a disciple. */
+    idleDays: number | null;
+    /** Days without duty that cost `penalty` points. */
+    neglectDays: number;
+    penalty: number;
+  };
+  offerings: { item: string; points: number; have: number; verdict: Verdict }[];
+  exchange: ExchangeView[];
+  training: { cost: number; qi: number; slots: number; verdict: Verdict };
+  /** The training room's breakthrough: its price and percent, and the breakthrough screen's view with the room's part in it. */
+  breakthrough: { cost: number; percent: number; view: BreakthroughView | null; verdict: Verdict };
+  exam: ExamView;
+  tournament: TournamentView;
+}
+
+const ANY_STAT: CoreStat = "body";
+
+function examView(state: GameState, data: GameData): ExamView | null {
+  const s = sectOf(data);
+  if (!s) return null;
+  const e = s.sect.exam;
+  const foe = findMonster(data, e.body.monster);
+  return {
+    slots: SECT.examSlots,
+    passNeed: SECT.examPass,
+    qi: { need: e.qi.cultivatedQi, have: state.cultivatedQi, passes: state.cultivatedQi >= e.qi.cultivatedQi },
+    wit: { stat: e.wit.stat, dc: e.wit.dc, value: checkValue(state, data, e.wit.stat), chance: examChance(state, data, s.sect) },
+    body: {
+      monster: e.body.monster,
+      rounds: e.body.rounds,
+      card: foe ? monsterCard(data, foe, knowledgeLevel(state, data, foe.id) ?? 0) : null,
+    },
+    inProgress: state.sect.exam,
+    retryDay: examRetryDay(state),
+    reward: { ...e.reward },
+    verdict: canDo(state, data, { type: "sect_exam" }),
+  };
+}
+
+function tournamentView(state: GameState, data: GameData): TournamentView | null {
+  const s = sectOf(data);
+  if (!s) return null;
+  const t = s.sect.tournament;
+  const on = state.sect.tournament;
+  const enter = canDo(state, data, { type: "tournament_enter" });
+  const status: TournamentView["status"] =
+    on !== null ? (on.fighting ? "fighting" : "between") : state.sect.result !== "none" ? "done" : enter.ok ? "open" : "closed";
+  const endedAt = (() => {
+    if (state.sect.result === "none") return null;
+    if (state.sect.result === "champion") return t.rounds.length + 1;
+    if (state.sect.result === "runner_up") return t.rounds.length;
+    return null;
+  })();
+  const max = combatStats(state, data);
+  return {
+    status,
+    round: on?.round ?? null,
+    rounds: t.rounds.map((id, i) => {
+      const round = i + 1;
+      const m = findMonster(data, id);
+      const level = knowledgeLevel(state, data, id) ?? 0;
+      const nextNews = level + 1;
+      const roundState: TournamentRoundView["state"] =
+        on !== null
+          ? round < on.round
+            ? "won"
+            : round === on.round
+              ? "current"
+              : "ahead"
+          : endedAt !== null
+            ? round < endedAt
+              ? "won"
+              : round === endedAt
+                ? "lost"
+                : "ahead"
+            : "ahead";
+      return {
+        round,
+        foe: id,
+        card: m ? monsterCard(data, m, level) : null,
+        level,
+        news:
+          m && nextNews <= KNOWLEDGE.newsMaxLevel
+            ? { level: nextNews, price: newsPrice(m, nextNews), verdict: canDo(state, data, { type: "buy_news", monster: id, level: nextNews }) }
+            : null,
+        state: roundState,
+      };
+    }),
+    result: state.sect.result,
+    hp: state.hp,
+    maxHp: max.maxHp,
+    castingQi: state.castingQi,
+    maxCastingQi: max.maxCastingQi,
+    heal: SECT.tournamentHeal,
+    winPoints: t.winPoints,
+    prizes: t.prizes,
+    rank: t.rank,
+    realmMin: t.realmMin,
+    lastSlot: SECT.tournamentLastSlot,
+    enter,
+    next: canDo(state, data, { type: "tournament_next" }),
+  };
+}
+
+/** Everything the sect's screens show; null when the data has no sect. */
+export function sectView(state: GameState, data: GameData): SectView | null {
+  const s = sectOf(data);
+  const exam = examView(state, data);
+  const tournament = tournamentView(state, data);
+  if (!s || !exam || !tournament) return null;
+  const to = state.sect.rank === "none" ? null : nextRank(state.sect.rank);
+  const p = s.sect.promote;
+  const bt = breakthroughView(state, data, "sect");
+  return {
+    place: s.place.id,
+    rank: state.sect.rank,
+    contribution: state.contribution,
+    earned: state.sect.earned,
+    promotion:
+      to === null
+        ? null
+        : {
+            to,
+            earned: { need: p.earned, have: state.sect.earned },
+            realm: { need: p.realmMin, have: state.realm },
+            verdict: canDo(state, data, { type: "sect_promote" }),
+          },
+    duty: {
+      points: s.sect.duty.points,
+      slots: SECT.dutySlots,
+      doneToday: doneToday(state, SECT.dutyKey) >= SECT.dutyPerDay,
+      verdict: canDo(state, data, { type: "sect_duty" }),
+      idleDays: daysWithoutDuty(state),
+      neglectDays: SECT.neglectDays,
+      penalty: SECT.neglectPenalty,
+    },
+    offerings: s.sect.offerings.map((o) => ({
+      item: o.item,
+      points: o.points,
+      have: countItem(state, o.item),
+      verdict: canDo(state, data, { type: "sect_offer", item: o.item, qty: 1 }),
+    })),
+    exchange: s.sect.exchange.map((o): ExchangeView => {
+      const offer = o.skill ?? o.item ?? "";
+      return {
+        offer,
+        kind: o.skill !== undefined ? "skill" : "item",
+        qty: o.qty ?? 1,
+        cost: o.cost,
+        rank: o.rank,
+        known: o.skill !== undefined && state.skills.includes(o.skill),
+        have: o.item !== undefined ? countItem(state, o.item) : 0,
+        verdict: canDo(state, data, { type: "sect_exchange", offer }),
+      };
+    }),
+    training: {
+      cost: s.sect.training.cost,
+      qi: s.sect.training.qi,
+      slots: SECT.trainSlots,
+      verdict: canDo(state, data, { type: "sect_train" }),
+    },
+    breakthrough: {
+      cost: s.sect.breakthrough.cost,
+      percent: s.sect.breakthrough.percent,
+      view: bt,
+      verdict: bt?.verdict ?? canDo(state, data, { type: "sect_breakthrough", pill: null, stat: ANY_STAT }),
+    },
+    exam,
+    tournament,
+  };
+}

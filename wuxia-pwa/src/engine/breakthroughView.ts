@@ -26,6 +26,7 @@ import type { ItemQty, Verdict } from "./results";
 import { BREAKTHROUGH } from "./rules";
 import type { GameState } from "./state";
 import { canDo } from "./step";
+import { sectChanceParts } from "./sect";
 
 export interface RealmCard {
   order: number;
@@ -123,7 +124,16 @@ function power(state: GameState, data: GameData): PowerStats {
 /** A stat to ask canDo() with when the attempt is a step inside a stage. */
 const ANY_STAT: CoreStat = "body";
 
-export function breakthroughView(state: GameState, data: GameData): BreakthroughView | null {
+/**
+ * P4-02: `where` "sect" is the attempt in the sect's training room: its parts
+ * include the room's percent, and `verdict` is the sect_breakthrough action's.
+ */
+export function breakthroughView(state: GameState, data: GameData, where: "home" | "sect" = "home"): BreakthroughView | null {
+  const extra = where === "sect" ? sectChanceParts(data) : [];
+  const ask = (pill: string | null, stat: CoreStat | null, foundation?: string | null) =>
+    where === "sect"
+      ? canDo(state, data, { type: "sect_breakthrough", pill, stat, foundation })
+      : canDo(state, data, { type: "breakthrough", pill, stat, foundation });
   const realm = findRealm(data, state.realm);
   if (!realm) return null;
   const next = nextRealmOf(state, data) ?? null;
@@ -149,7 +159,7 @@ export function breakthroughView(state: GameState, data: GameData): Breakthrough
       chance: { parts: [], withoutPill: 0, cap: BREAKTHROUGH.cap, pills: [] },
       failure,
       fails: state.breakthroughFails,
-      verdict: canDo(state, data, { type: "breakthrough", pill: null, stat: null }),
+      verdict: ask(null, null),
     };
   }
 
@@ -165,7 +175,7 @@ export function breakthroughView(state: GameState, data: GameData): Breakthrough
   };
   for (const { stat, delta } of statGains(next, null)) after.stats[stat] += delta;
 
-  const parts = chanceParts(state, data, next, null);
+  const parts = chanceParts(state, data, next, null, extra);
   return {
     realm: card(realm),
     next: card(next),
@@ -192,11 +202,11 @@ export function breakthroughView(state: GameState, data: GameData): Breakthrough
         item: p.id,
         have: countItem(state, p.id),
         percent: pillPercent(data, p.id),
-        chance: chanceOf(chanceParts(state, data, next, p.id)),
+        chance: chanceOf(chanceParts(state, data, next, p.id, extra)),
       })),
     },
     failure,
     fails: state.breakthroughFails,
-    verdict: canDo(state, data, { type: "breakthrough", pill: null, stat: next.major ? null : ANY_STAT, foundation: choice }),
+    verdict: ask(null, next.major ? null : ANY_STAT, choice),
   };
 }

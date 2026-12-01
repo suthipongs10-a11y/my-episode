@@ -1,7 +1,7 @@
 // Read-only answers for screens, so a screen draws buttons, maps and panels
 // without any game rule of its own. Every "can I?" comes from canDo(), the
 // same check step() runs, so a button and its action can never disagree.
-import type { GameData, HomeLevel, Item, Location, LocationActionId, Npc, Realm, Status } from "../schema";
+import type { GameData, HomeLevel, Item, Location, LocationActionId, Npc, Realm, SectRank, Status } from "../schema";
 import { findStatus } from "./events/statuses";
 import { relationInfo } from "./relations";
 import type { Action, EquipSlot } from "./action";
@@ -168,6 +168,8 @@ export interface PlayerView {
   coins: number;
   fame: number;
   contribution: number;
+  /** P4-02: the rank in the branch sect ("none" for someone who is not a disciple). */
+  sectRank: SectRank;
   virtue: number;
   /** What is worn in each slot. */
   equipment: Record<EquipSlot, Item | null>;
@@ -227,6 +229,7 @@ export function playerView(state: GameState, data: GameData): PlayerView {
     coins: state.coins,
     fame: state.fame,
     contribution: state.contribution,
+    sectRank: state.sect.rank,
     virtue: state.virtue,
     equipment: { weapon: worn("weapon"), armor: worn("armor"), accessory: worn("accessory") },
     home: findHomeLevel(data, state.homeLevel) ?? null,

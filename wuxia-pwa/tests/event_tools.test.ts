@@ -281,7 +281,7 @@ describe("criterion 3: saves and replays", () => {
   });
 
   it("the version is 5; a version 4 save counts everyone with a relationship as met, loads and plays on", () => {
-    expect(SAVE_VERSION).toBe(6); // P4-01 added alchemy experience
+    expect(SAVE_VERSION).toBe(7); // P4-02 added the sect
     const s = start(gameData);
     const { met, ...v4 } = s;
     void met;

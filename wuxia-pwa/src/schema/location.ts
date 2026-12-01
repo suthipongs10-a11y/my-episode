@@ -5,6 +5,7 @@ import { z } from "zod";
 import { artPath, idSchema, nonNegativeInt, positiveInt, thaiText } from "./common";
 import { ITEM_KINDS } from "./itemKinds";
 import { conditionSchema } from "./conditions";
+import { sectSchema } from "./sect";
 
 export const homeLevelSchema = z.strictObject({
   level: positiveInt,
@@ -89,6 +90,8 @@ export const locationSchema = z.strictObject({
   shop: shopSchema.optional(),
   /** P4-01: the place has a furnace anyone may brew at (the home's is a house level's `furnace`). */
   furnace: z.literal(true).optional(),
+  /** P4-02: the branch sect that keeps this place: its exam, points, exchange, training room and tournament. */
+  sect: sectSchema.optional(),
 });
 
 export type LocationActionId = z.infer<typeof locationActionIdSchema>;

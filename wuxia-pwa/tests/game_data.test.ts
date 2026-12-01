@@ -10,7 +10,7 @@ describe("gameData", () => {
     expect(Object.keys(gameData).sort()).toEqual(
       ["artManifest", "events", "items", "locations", "monsters", "npcs", "pets", "realms", "recipes", "skills", "statuses"],
     );
-    expect(gameData.items).toHaveLength(51); // P4-01: 14 pieces of gear, two foundation grades
+    expect(gameData.items).toHaveLength(55); // P4-01: 14 pieces of gear, two foundation grades; P4-02: four skill manuals
     expect(gameData.locations).toHaveLength(8);
   });
 

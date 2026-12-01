@@ -5,6 +5,7 @@ import { ExploreScreen } from "./ExploreScreen";
 import { HuntScreen } from "./HuntScreen";
 import { MarketScreen } from "./MarketScreen";
 import { NewsScreen } from "./NewsScreen";
+import { SectExchangeScreen, SectHallScreen, SectTrainScreen, TournamentScreen } from "./SectScreens";
 
 // What a panel button of a place opens, chosen by the panel's id from the
 // engine (PanelId in src/engine/places.ts): the market's shop, the forest's
@@ -19,5 +20,10 @@ export function PanelScreen() {
   if (panel?.id === "recipes") return <RecipesScreen />;
   if (panel?.id === "brew") return <BrewScreen />;
   if (panel?.id === "craft") return <CraftScreen />;
+  // P4-02: interim screens of the sect yard
+  if (panel?.id === "sect_exam") return <SectHallScreen />;
+  if (panel?.id === "sect_train") return <SectTrainScreen />;
+  if (panel?.id === "sect_exchange") return <SectExchangeScreen />;
+  if (panel?.id === "tournament") return <TournamentScreen />;
   return panel?.id === "trade" ? <MarketScreen /> : <BagScreen />;
 }

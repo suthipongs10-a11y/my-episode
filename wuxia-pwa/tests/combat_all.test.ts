@@ -25,8 +25,8 @@ const PLAYERS: Record<string, PlayerSetup> = {
   },
 };
 
-describe("acceptance 5: all 22 opponents, 20 seeds, two players", () => {
-  it("has 22 opponents", () => expect(data.monsters).toHaveLength(22));
+describe("acceptance 5: all 24 opponents (P4-02 added two), 20 seeds, two players", () => {
+  it("has 24 opponents", () => expect(data.monsters).toHaveLength(24)); // P4-02: the training dummy and the new disciple
 
   for (const [who, setup] of Object.entries(PLAYERS)) {
     it(`${who}: every fight ends without an error within 200 rounds`, () => {
@@ -46,7 +46,7 @@ describe("acceptance 5: all 22 opponents, 20 seeds, two players", () => {
           rounds.push(lastRound.n);
         }
       }
-      expect(rounds).toHaveLength(22 * 20);
+      expect(rounds).toHaveLength(data.monsters.length * 20);
     });
   }
 });

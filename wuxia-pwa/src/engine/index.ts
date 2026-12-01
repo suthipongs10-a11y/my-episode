@@ -188,3 +188,25 @@ export type { FoundationPillOption } from "./breakthroughView";
 export type { Fire, BrewSize } from "./action";
 export { ALCHEMY, CRAFT, FIRES, BREW_SIZES } from "./rules";
 export type { ItemLack } from "./results";
+
+// The branch sect, its exam and tournament (P4-02)
+export { sectView } from "./sectView";
+export type { SectView, ExamView, TournamentView, TournamentRoundView, ExchangeView } from "./sectView";
+export {
+  sectOf,
+  rankIndex,
+  nextRank,
+  isDisciple,
+  examChance,
+  examRetryDay,
+  daysWithoutDuty,
+  findOffer,
+  offeringPoints,
+  sectChanceParts,
+} from "./sect";
+export { SECT } from "./rules";
+export { newSectState } from "./state";
+export type { SectState } from "./state";
+export type { LossRule } from "./combat/fightState";
+export type { ContributionSource, ExamStage } from "./results";
+export type { SectRank, TournamentResult, TournamentPlace, Sect, ExchangeOffer, TournamentPrize } from "../schema";

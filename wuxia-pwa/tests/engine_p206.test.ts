@@ -263,6 +263,14 @@ describe("8 and 9. news: the depth, and what the next level needs instead", () =
       const offers = newsView(s, data);
       expect(offers.length).toBeGreaterThan(0);
       for (const o of offers) {
+        // P4-02: the inn also sells news of the tournament's opponents that live in no
+        // open depth; they have no depth and are named after the sect's place.
+        if (o.depth === null) {
+          const sect = data.locations.find((l) => l.sect !== undefined);
+          expect(sect?.sect?.tournament.rounds).toContain(o.monster.id);
+          expect(o.depthName).toBe(sect?.name);
+          continue;
+        }
         const m = data.monsters.find((x) => x.id === o.monster.id);
         const lives = open.filter((d) =>
           m?.habitats.some((h) => h.location === FOREST && (h.depth === undefined || h.depth === d)),

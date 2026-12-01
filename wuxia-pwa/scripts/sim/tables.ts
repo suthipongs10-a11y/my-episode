@@ -117,6 +117,14 @@ export const MATCHUPS: Matchup[] = [
   { foes: ["h03_senior_arrogant"], main: side("R5", "aware", ELITE), extra: [side("R6")] },
   { foes: ["k01_ape_whitemist"], main: side("R6", "aware", KING), extra: [side("R6", "novice")] },
   { foes: ["b01_guardian_stone"], main: side("R6", "novice", BOSS_BLIND), extra: [side("R6W", "aware", BOSS_KNOWING)] },
+  // P4-02: the sect. Last, so every row before keeps its place in sim_report.json.
+  // The dummy is fought within the exam's round limit (the sect's data): "unfinished" there is "not destroyed in time".
+  {
+    foes: ["h05_training_dummy"],
+    main: side("R3", "aware", { win: { min: 0.5, max: 0.7 }, rounds: null }),
+    extra: [side("R4", "aware", { win: { min: 0.9, max: null }, rounds: null })],
+  },
+  { foes: ["h06_new_disciple"], main: side("R4", "aware", NORMAL), extra: [side("R3")] },
 ];
 
 /** Opponents that also get a row with this item in the bag (the silver wolf's pack stays away from a torch). */

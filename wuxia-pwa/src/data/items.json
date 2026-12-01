@@ -422,6 +422,7 @@
     "kind": "misc",
     "name": "หินปราณ",
     "price": 25,
+    "use": {"type": "cultivate", "value": 15},
     "art": "icon/it_spirit_stone.webp"
   },
   {
@@ -443,5 +444,41 @@
     "name": "อาหารสัตว์คู่กาย",
     "price": 15,
     "art": "icon/it_pet_food.webp"
+  },
+  {
+    "id": "it_skill_manual_rock_fall",
+    "kind": "misc",
+    "name": "คัมภีร์ศิลาถล่ม",
+    "price": 250,
+    "story": true,
+    "use": {"type": "learnSkill", "skill": "s_rock_fall"},
+    "art": "icon/it_skill_manual.webp"
+  },
+  {
+    "id": "it_skill_manual_stone_skin",
+    "kind": "misc",
+    "name": "คัมภีร์กายาศิลา",
+    "price": 250,
+    "story": true,
+    "use": {"type": "learnSkill", "skill": "s_stone_skin"},
+    "art": "icon/it_skill_manual.webp"
+  },
+  {
+    "id": "it_skill_manual_flow_step",
+    "kind": "misc",
+    "name": "คัมภีร์ย่างก้าวสายน้ำ",
+    "price": 250,
+    "story": true,
+    "use": {"type": "learnSkill", "skill": "s_flow_step"},
+    "art": "icon/it_skill_manual.webp"
+  },
+  {
+    "id": "it_skill_manual_lion_roar",
+    "kind": "misc",
+    "name": "คัมภีร์สิงห์คำราม",
+    "price": 300,
+    "story": true,
+    "use": {"type": "learnSkill", "skill": "s_lion_roar"},
+    "art": "icon/it_skill_manual.webp"
   }
 ]

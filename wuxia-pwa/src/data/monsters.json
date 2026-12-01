@@ -409,5 +409,37 @@
     "qiReward": 28,
     "behavior": {"startEffects": [{"kind": "status", "target": "enemy", "status": "bind", "turns": 1}]},
     "art": "char/h04_tomb_raider.webp"
+  },
+  {
+    "id": "h05_training_dummy",
+    "name": "หุ่นฝึก",
+    "tier": "normal",
+    "element": "none",
+    "stats": {"hp": 200, "atk": 8, "def": 12, "spd": 1},
+    "spawn": "scripted",
+    "habitats": [{"location": "sect_yard", "slots": ["any"]}],
+    "traits": ["ไม้เนื้อแข็งพันเชือก ทนทานแต่ตีกลับเบามือ"],
+    "hiddenWeakness": "ไม่หลบ ไม่ตั้งรับ ใครตีถี่ก็ล้มเร็ว",
+    "skills": [],
+    "ultimates": [],
+    "drops": [],
+    "qiReward": 0,
+    "art": "char/h05_training_dummy.webp"
+  },
+  {
+    "id": "h06_new_disciple",
+    "name": "ศิษย์ใหม่",
+    "tier": "normal",
+    "element": "water",
+    "stats": {"hp": 260, "atk": 24, "def": 12, "spd": 13},
+    "spawn": "scripted",
+    "habitats": [{"location": "sect_yard", "slots": ["any"]}],
+    "traits": ["เท้าไวดังสายน้ำ หลบได้เป็นพัก ๆ"],
+    "hiddenWeakness": "ท่าหลบของมันอยู่ได้เพียงตาเดียว รอให้หมดก่อนแล้วค่อยปล่อยวิชาแรง",
+    "skills": ["leap_evade"],
+    "ultimates": [],
+    "drops": [],
+    "qiReward": 12,
+    "art": "char/h06_new_disciple.webp"
   }
 ]

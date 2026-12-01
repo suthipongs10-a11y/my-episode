@@ -407,7 +407,7 @@ describe("criterion 10: the training pills", () => {
 
 describe("criterion 3: saves", () => {
   it("a version 3 save (and through it a version 2 one) loads and plays on (P3-08 raised the version to 5)", () => {
-    expect(SAVE_VERSION).toBe(6); // P4-01 added alchemy experience
+    expect(SAVE_VERSION).toBe(7); // P4-02 added the sect
     const s = at(1);
     const { breakthroughFails, foundation, pillUses, met, ...v3 } = s;
     void [breakthroughFails, foundation, pillUses, met];

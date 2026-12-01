@@ -32,7 +32,7 @@ import { BREAKTHROUGH, CHAPTER } from "./rules";
 import type { GameState } from "./state";
 
 /** Where a part of the chance comes from. */
-export type ChanceSource = "base" | "mind" | "failures" | "pill";
+export type ChanceSource = "base" | "mind" | "failures" | "pill" | "sect";
 
 /** One part of a breakthrough chance, in whole percent. */
 export interface ChancePart {
@@ -51,6 +51,8 @@ export interface Attempt {
    * (or absent) uses the one carried when only one grade is.
    */
   foundation?: string | null;
+  /** P4-02: parts the place adds (the sect's training room), after the others. */
+  extra?: readonly ChancePart[];
 }
 
 // ---------------------------------------------------------------------------
@@ -115,14 +117,20 @@ export function pillPercent(data: GameData, id: string): number {
 }
 
 /** The parts of the chance of breaking through to `next` now, with `pill` taken or not (null). */
-export function chanceParts(state: GameState, data: GameData, next: Realm, pill: string | null): ChancePart[] {
+export function chanceParts(
+  state: GameState,
+  data: GameData,
+  next: Realm,
+  pill: string | null,
+  extra: readonly ChancePart[] = [],
+): ChancePart[] {
   const parts: ChancePart[] = [
     { source: "base", percent: next.major ? BREAKTHROUGH.baseMajor : BREAKTHROUGH.baseMinor },
     { source: "mind", percent: effectiveStats(state, data).mind * BREAKTHROUGH.perMind },
     { source: "failures", percent: state.breakthroughFails * BREAKTHROUGH.perFailure },
   ];
   if (pill !== null) parts.push({ source: "pill", percent: pillPercent(data, pill) });
-  return parts;
+  return [...parts, ...extra];
 }
 
 /** The chance the parts give: their sum, never above BREAKTHROUGH.cap nor below 0. */
@@ -220,7 +228,7 @@ export function attemptBreakthrough(draft: GameState, data: GameData, a: Attempt
   const next = nextRealmOf(draft, data);
   if (!next) return;
   const from = draft.realm;
-  const parts = chanceParts(draft, data, next, a.pill);
+  const parts = chanceParts(draft, data, next, a.pill, a.extra ?? []);
   const chance = chanceOf(parts);
   const success = ctx.rng.int(0, 99) < chance;
   ctx.emit({ type: "breakthrough_rolled", from, to: next.order, chance, parts, pill: a.pill, success });

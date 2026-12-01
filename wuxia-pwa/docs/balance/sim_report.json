@@ -4166,6 +4166,218 @@
           "share": 0.1639
         }
       ]
+    },
+    {
+      "key": "h05_training_dummy|R3|aware|day|-",
+      "foe": "h05_training_dummy",
+      "player": "R3",
+      "policy": "aware",
+      "night": false,
+      "item": null,
+      "kind": "main",
+      "target": {
+        "win": {
+          "min": 0.5,
+          "max": 0.7
+        },
+        "rounds": null
+      },
+      "verdict": {
+        "judged": true,
+        "ok": true,
+        "winGap": 0,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 597,
+        "lost": 0,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 403
+      },
+      "winRate": 0.597,
+      "fleeCounts": false,
+      "judgedRate": 0.597,
+      "rounds": {
+        "p10": 7,
+        "p50": 8,
+        "p90": 8
+      },
+      "hpLeftWin": 0.9595,
+      "qiSpent": 48,
+      "starvedShare": 0.2375,
+      "commands": {
+        "attack": 0.2375,
+        "skill": 0.7625
+      },
+      "dealtPerRound": 25.6749,
+      "takenPerRound": 0.947,
+      "ultimate": null,
+      "sources": [
+        {
+          "source": "attack",
+          "share": 1
+        }
+      ]
+    },
+    {
+      "key": "h05_training_dummy|R4|aware|day|-",
+      "foe": "h05_training_dummy",
+      "player": "R4",
+      "policy": "aware",
+      "night": false,
+      "item": null,
+      "kind": "extra",
+      "target": {
+        "win": {
+          "min": 0.9,
+          "max": null
+        },
+        "rounds": null
+      },
+      "verdict": {
+        "judged": true,
+        "ok": true,
+        "winGap": 0,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 1000,
+        "lost": 0,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 1,
+      "fleeCounts": false,
+      "judgedRate": 1,
+      "rounds": {
+        "p10": 4,
+        "p50": 5,
+        "p90": 5
+      },
+      "hpLeftWin": 0.9837,
+      "qiSpent": 40,
+      "starvedShare": 0,
+      "commands": {
+        "skill": 1
+      },
+      "dealtPerRound": 49.7109,
+      "takenPerRound": 0.8064,
+      "ultimate": null,
+      "sources": [
+        {
+          "source": "attack",
+          "share": 1
+        }
+      ]
+    },
+    {
+      "key": "h06_new_disciple|R4|aware|day|-",
+      "foe": "h06_new_disciple",
+      "player": "R4",
+      "policy": "aware",
+      "night": false,
+      "item": null,
+      "kind": "main",
+      "target": {
+        "win": {
+          "min": 0.85,
+          "max": null
+        },
+        "rounds": {
+          "min": 3,
+          "max": 6
+        }
+      },
+      "verdict": {
+        "judged": true,
+        "ok": true,
+        "winGap": 0,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 1000,
+        "lost": 0,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 1,
+      "fleeCounts": false,
+      "judgedRate": 1,
+      "rounds": {
+        "p10": 5,
+        "p50": 5,
+        "p90": 6
+      },
+      "hpLeftWin": 0.8204,
+      "qiSpent": 50,
+      "starvedShare": 0.0083,
+      "commands": {
+        "attack": 0.0083,
+        "skill": 0.9917
+      },
+      "dealtPerRound": 53.959,
+      "takenPerRound": 7.5012,
+      "ultimate": null,
+      "sources": [
+        {
+          "source": "attack",
+          "share": 1
+        }
+      ]
+    },
+    {
+      "key": "h06_new_disciple|R3|aware|day|-",
+      "foe": "h06_new_disciple",
+      "player": "R3",
+      "policy": "aware",
+      "night": false,
+      "item": null,
+      "kind": "extra",
+      "target": null,
+      "verdict": {
+        "judged": false,
+        "ok": true,
+        "winGap": 0,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 456,
+        "lost": 544,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 0.456,
+      "fleeCounts": false,
+      "judgedRate": 0.456,
+      "rounds": {
+        "p10": 12,
+        "p50": 13,
+        "p90": 14
+      },
+      "hpLeftWin": 0.0983,
+      "qiSpent": 48,
+      "starvedShare": 0.5318,
+      "commands": {
+        "attack": 0.5318,
+        "skill": 0.4682
+      },
+      "dealtPerRound": 19.6497,
+      "takenPerRound": 13.2324,
+      "ultimate": null,
+      "sources": [
+        {
+          "source": "attack",
+          "share": 1
+        }
+      ]
     }
   ]
 }

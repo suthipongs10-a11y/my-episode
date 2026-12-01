@@ -126,7 +126,18 @@ export const pillSchema = z.strictObject({
   desc: descText,
 });
 export const materialSchema = z.strictObject({ ...base, kind: z.literal("material") });
-export const miscItemSchema = z.strictObject({ ...base, kind: z.literal("misc") });
+
+/**
+ * P4-02: what using a miscellaneous item does, outside a fight (the use_item
+ * action): add cultivated qi (a spirit stone, no daily limit), or teach a
+ * player skill (a manual; refused once the skill is known). Used up either way.
+ */
+export const miscUseSchema = z.discriminatedUnion("type", [
+  z.strictObject({ type: z.literal("cultivate"), value: positiveInt }),
+  z.strictObject({ type: z.literal("learnSkill"), skill: idSchema }),
+]);
+
+export const miscItemSchema = z.strictObject({ ...base, kind: z.literal("misc"), use: miscUseSchema.optional() });
 
 export const itemSchema = z
   .discriminatedUnion("kind", [weaponSchema, armorSchema, accessorySchema, pillSchema, materialSchema, miscItemSchema])
@@ -149,6 +160,7 @@ export type EquipmentItem = z.infer<typeof weaponSchema> | z.infer<typeof armorS
 export type PillItem = z.infer<typeof pillSchema>;
 export type MaterialItem = z.infer<typeof materialSchema>;
 export type MiscItem = z.infer<typeof miscItemSchema>;
+export type MiscUse = z.infer<typeof miscUseSchema>;
 export type Item = z.infer<typeof itemSchema>;
 export type GearSpecial = z.infer<typeof gearSpecialSchema>;
 export type Craft = z.infer<typeof craftSchema>;

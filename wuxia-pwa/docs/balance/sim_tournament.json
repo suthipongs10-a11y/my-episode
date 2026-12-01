@@ -1,0 +1,195 @@
+{
+  "runs": 1000,
+  "seeds": {
+    "first": 1,
+    "last": 1000
+  },
+  "rows": [
+    {
+      "player": "R4",
+      "pills": 0,
+      "pillsUsed": null,
+      "runs": 1000,
+      "places": {
+        "champion": 0,
+        "runner_up": 689,
+        "out": 311
+      },
+      "shares": {
+        "champion": 0,
+        "runner_up": 0.689,
+        "out": 0.311
+      },
+      "roundsWon": [
+        1000,
+        689,
+        0
+      ],
+      "hpAtStart": [
+        1,
+        1,
+        0.6531
+      ],
+      "qiAtStart": [
+        1,
+        0.1667,
+        0
+      ]
+    },
+    {
+      "player": "R5",
+      "pills": 0,
+      "pillsUsed": null,
+      "runs": 1000,
+      "places": {
+        "champion": 0,
+        "runner_up": 1000,
+        "out": 0
+      },
+      "shares": {
+        "champion": 0,
+        "runner_up": 1,
+        "out": 0
+      },
+      "roundsWon": [
+        1000,
+        1000,
+        0
+      ],
+      "hpAtStart": [
+        1,
+        1,
+        1
+      ],
+      "qiAtStart": [
+        1,
+        0.4286,
+        0
+      ]
+    },
+    {
+      "player": "R6",
+      "pills": 0,
+      "pillsUsed": null,
+      "runs": 1000,
+      "places": {
+        "champion": 980,
+        "runner_up": 20,
+        "out": 0
+      },
+      "shares": {
+        "champion": 0.98,
+        "runner_up": 0.02,
+        "out": 0
+      },
+      "roundsWon": [
+        1000,
+        1000,
+        980
+      ],
+      "hpAtStart": [
+        1,
+        1,
+        1
+      ],
+      "qiAtStart": [
+        1,
+        0.7,
+        0.25
+      ]
+    },
+    {
+      "player": "R4",
+      "pills": 6,
+      "pillsUsed": 4,
+      "runs": 1000,
+      "places": {
+        "champion": 0,
+        "runner_up": 1000,
+        "out": 0
+      },
+      "shares": {
+        "champion": 0,
+        "runner_up": 1,
+        "out": 0
+      },
+      "roundsWon": [
+        1000,
+        1000,
+        0
+      ],
+      "hpAtStart": [
+        1,
+        1,
+        1
+      ],
+      "qiAtStart": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "player": "R5",
+      "pills": 6,
+      "pillsUsed": 3,
+      "runs": 1000,
+      "places": {
+        "champion": 540,
+        "runner_up": 460,
+        "out": 0
+      },
+      "shares": {
+        "champion": 0.54,
+        "runner_up": 0.46,
+        "out": 0
+      },
+      "roundsWon": [
+        1000,
+        1000,
+        540
+      ],
+      "hpAtStart": [
+        1,
+        1,
+        1
+      ],
+      "qiAtStart": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "player": "R6",
+      "pills": 6,
+      "pillsUsed": 2,
+      "runs": 1000,
+      "places": {
+        "champion": 1000,
+        "runner_up": 0,
+        "out": 0
+      },
+      "shares": {
+        "champion": 1,
+        "runner_up": 0,
+        "out": 0
+      },
+      "roundsWon": [
+        1000,
+        1000,
+        1000
+      ],
+      "hpAtStart": [
+        1,
+        1,
+        1
+      ],
+      "qiAtStart": [
+        1,
+        1,
+        1
+      ]
+    }
+  ]
+}

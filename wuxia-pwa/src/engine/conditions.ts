@@ -4,7 +4,8 @@
 // unmetParts() returns the part of a condition that does not hold, in the
 // same shape, so a screen can say exactly what is missing ("from day 2",
 // "realm 3") without knowing the rules. An empty object means it holds.
-import type { Condition, DefeatCondition, GameData, RelationMin, StatMin } from "../schema";
+import type { Condition, DefeatCondition, GameData, RelationMin, SectRank, StatMin, TournamentResult } from "../schema";
+import { SECT_RANKS } from "../schema";
 import { countItem, effectiveStats } from "./derived";
 import { relationLevel, relationValue, valueForLevel } from "./relations";
 import { RELATION } from "./rules";
@@ -57,6 +58,11 @@ export function unmetParts(cond: Condition, state: GameState, data: GameData): C
     }
     if (Object.keys(short).length > 0) out.relationMin = short;
   }
+  // P4-02: the sect
+  const rank = SECT_RANKS.indexOf(state.sect.rank);
+  if (cond.sectRankMin !== undefined && rank < SECT_RANKS.indexOf(cond.sectRankMin)) out.sectRankMin = cond.sectRankMin;
+  if (cond.sectRankMax !== undefined && rank > SECT_RANKS.indexOf(cond.sectRankMax)) out.sectRankMax = cond.sectRankMax;
+  if (cond.tournament !== undefined && !cond.tournament.includes(state.sect.result)) out.tournament = cond.tournament;
   return out;
 }
 
@@ -79,7 +85,31 @@ export type ConditionProgress =
    * P3-02: a relationship level. `have` is the relationship value now and
    * `need` the value that reaches `needLevel`; `level` is the level now.
    */
-  | { kind: "relationMin"; npc: string; level: number; needLevel: number; have: number; need: number };
+  | { kind: "relationMin"; npc: string; level: number; needLevel: number; have: number; need: number }
+  /**
+   * P4-02: the sect rank. `have` and `need` are places in SECT_RANKS (0 none,
+   * 1 outer, 2 inner); `rank` is the rank now and `needRank` the one asked.
+   * For sectRankMax `need` is the most allowed.
+   */
+  | { kind: "sectRankMin"; rank: SectRank; needRank: SectRank; have: number; need: number }
+  | { kind: "sectRankMax"; rank: SectRank; needRank: SectRank; have: number; need: number }
+  /** P4-02: how the tournament went (`result`), and the results that hold; have 1 when it is one of them. */
+  | { kind: "tournament"; result: TournamentResult; allowed: TournamentResult[]; have: number; need: number };
+
+const rankPart = (kind: "sectRankMin" | "sectRankMax", state: GameState, needRank: SectRank): ConditionProgress => ({
+  kind,
+  rank: state.sect.rank,
+  needRank,
+  have: SECT_RANKS.indexOf(state.sect.rank),
+  need: SECT_RANKS.indexOf(needRank),
+});
+const tournamentPart = (state: GameState, allowed: TournamentResult[]): ConditionProgress => ({
+  kind: "tournament",
+  result: state.sect.result,
+  allowed,
+  have: allowed.includes(state.sect.result) ? 1 : 0,
+  need: 1,
+});
 
 /** Progress toward a relationship level, as a ConditionProgress. */
 function relationProgress(state: GameState, npc: string, needLevel: number): ConditionProgress {
@@ -115,6 +145,9 @@ export function conditionProgress(cond: Condition, state: GameState, data: GameD
   for (const flag of unmet.flags ?? []) out.push({ kind: "flags", flag, have: 0, need: 1 });
   for (const flag of unmet.flagsNot ?? []) out.push({ kind: "flagsNot", flag, have: 1, need: 0 });
   for (const [npc, level] of Object.entries(unmet.relationMin ?? {})) out.push(relationProgress(state, npc, level));
+  if (unmet.sectRankMin !== undefined) out.push(rankPart("sectRankMin", state, unmet.sectRankMin));
+  if (unmet.sectRankMax !== undefined) out.push(rankPart("sectRankMax", state, unmet.sectRankMax));
+  if (unmet.tournament !== undefined) out.push(tournamentPart(state, unmet.tournament));
   return out;
 }
 
@@ -153,6 +186,9 @@ export function conditionParts(cond: Condition, state: GameState, data: GameData
     all.push({ kind: "flagsNot", flag, have: state.flags.includes(flag) ? 1 : 0, need: 0 });
   }
   for (const [npc, level] of Object.entries(cond.relationMin ?? {})) all.push(relationProgress(state, npc, level));
+  if (cond.sectRankMin !== undefined) all.push(rankPart("sectRankMin", state, cond.sectRankMin));
+  if (cond.sectRankMax !== undefined) all.push(rankPart("sectRankMax", state, cond.sectRankMax));
+  if (cond.tournament !== undefined) all.push(tournamentPart(state, cond.tournament));
   return all.map((p) => ({ ...p, met: !unmetKeys.has(key(p)) }));
 }
 

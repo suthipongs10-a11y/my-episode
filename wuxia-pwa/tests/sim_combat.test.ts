@@ -262,7 +262,7 @@ describe("acceptance 4: the report has every row of the work order", () => {
       }
     }
     const foes = MATCHUPS.flatMap((m) => m.foes);
-    expect(foes).toHaveLength(22);
+    expect(foes).toHaveLength(24); // P4-02: the training dummy and the new disciple
     for (const id of ["m05", "m06", "m07", "m08", "m09", "m10", "m11", "m12"]) expect(foes.some((f) => f.startsWith(id))).toBe(true);
   });
 
