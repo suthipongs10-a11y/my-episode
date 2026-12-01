@@ -101,8 +101,13 @@ export const COMBAT = {
   dropPerLuck: 0.02,
   /** Damage an interrupt must deal, as a fraction of the opponent's max hp. */
   interruptThreshold: 0.08,
-  /** Turns an interrupted opponent is stunned. */
+  /**
+   * Actions an interrupted opponent loses after the one its cancelled move
+   * would have taken (P2-02: the cancelled release itself is lost too).
+   */
   interruptStun: 1,
+  /** Pills the steal effect takes from one belt slot (P2-02). */
+  stealQty: 1,
   /** Burn: fraction of the victim's max hp lost each turn. */
   burnFraction: 0.03,
   /** Speed multiplier while slowed. */

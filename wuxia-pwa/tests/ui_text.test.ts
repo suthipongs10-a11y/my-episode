@@ -81,6 +81,9 @@ const REASONS: { [K in ReasonCode]: Extract<Reason, { code: K }> } = {
   already_known: { code: "already_known", monster: "m01_rat_ironfang", level: 2 },
   knowledge_needed: { code: "knowledge_needed", monster: "m01_rat_ironfang", need: 1 },
   not_met: { code: "not_met", monster: "m01_rat_ironfang" },
+  // P2-02
+  cannot_use_item: { code: "cannot_use_item", item: "pill_boost" },
+  no_effect: { code: "no_effect", item: "pill_heal" },
 };
 
 const EVENTS: { [K in StepEventType]: Extract<StepEvent, { type: K }> } = {
@@ -122,6 +125,8 @@ const EVENTS: { [K in StepEventType]: Extract<StepEvent, { type: K }> } = {
   skill_learned: { type: "skill_learned", skill: "s_iron_palm" },
   loadout_set: { type: "loadout_set", slot: 1, skill: "s_iron_palm" },
   belt_set: { type: "belt_set", slot: 0, item: "pill_heal" },
+  // P2-02
+  item_used: { type: "item_used", item: "pill_heal", hpGained: 60, qiGained: 0, hp: 100, castingQi: 50 },
 };
 
 /** Every line a player could be shown must be Thai and must not leak a code. */
@@ -178,6 +183,8 @@ describe("events and actions", () => {
         "buy", "equip", "meditate", "sell", "sleep", "travel", "unequip", "upgrade_home", "work",
         // P2-01
         "hunt", "challenge", "hunt_streak", "fight", "set_skill", "set_belt", "buy_news", "use_hunter_notes",
+        // P2-02
+        "use_item",
       ].sort(),
     );
     for (const t of types) if (ACTION_LEAD[t] !== null) expectPlayerText(ACTION_LEAD[t]);

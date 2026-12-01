@@ -80,6 +80,13 @@ export const actionSchema = z.discriminatedUnion("type", [
   /** Read a hunter's notes: knowledge level 3 of an opponent already met. Uses one. Anywhere, free. */
   z.object({ type: z.literal("use_hunter_notes"), monster: idSchema }),
 
+  // P2-02
+  /**
+   * Take a pill from the bag that heals, restores qi or cures. Anywhere, free,
+   * never during a fight (there it is the `item` fight command, from the belt).
+   */
+  z.object({ type: z.literal("use_item"), item: idSchema }),
+
   // The tester's own group (handlers/tester.ts). Every one marks the game as
   // one that used it, for good. The screens offer them only behind ?dev=1.
   /** Adds coins. Anywhere, free. */
@@ -92,6 +99,11 @@ export const actionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("tester_next_day") }),
   /** Teaches a player skill. Anywhere, free. */
   z.object({ type: z.literal("tester_learn_skill"), skill: idSchema }),
+  /**
+   * Starts a fight against any opponent by id, scripted ones included, with
+   * its pack (P2-02). Anywhere, free; ignores habitats, time and respawn.
+   */
+  z.object({ type: z.literal("tester_start_fight"), monster: idSchema }),
 ]);
 
 export type Action = z.infer<typeof actionSchema>;

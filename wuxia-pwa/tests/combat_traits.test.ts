@@ -86,12 +86,12 @@ describe("acceptance 4: monster skills", () => {
     expect(ofType(again.events, "fight_turn").find((e) => e.side === "foe")?.kind).toBe("attack");
   });
 
-  it("snatch_item: takes a belt slot's pills; they come back when it is beaten", () => {
+  it("snatch_item: takes one pill of a belt slot (P2-02); the rest stay usable; it comes back when it is beaten", () => {
     const setup = { bag: { pill_heal: 3 }, belt: ["pill_heal"] };
     const r = foeUses("m06_ape_cliff", "snatch_item", setup);
-    expect(ofType(r.events, "fight_stolen")).toEqual([{ type: "fight_stolen", item: "pill_heal", qty: 3 }]);
-    expect(r.state.bag.pill_heal).toBeUndefined();
-    expect(canDo(r.state, data, { type: "fight", command: { kind: "item", item: "pill_heal" } })).toMatchObject({ ok: false });
+    expect(ofType(r.events, "fight_stolen")).toEqual([{ type: "fight_stolen", item: "pill_heal", qty: 1 }]);
+    expect(r.state.bag.pill_heal).toBe(2);
+    expect(canDo(r.state, data, { type: "fight", command: { kind: "item", item: "pill_heal" } })).toEqual({ ok: true });
     const win = round(withFoe(r.state, (f) => (f.hp = 1)), { kind: "attack" }, seqRng());
     expect(ofType(win.events, "fight_ended")[0]?.outcome).toBe("won");
     expect(win.state.bag.pill_heal).toBe(3);
@@ -103,12 +103,12 @@ describe("acceptance 4: monster skills", () => {
     expect(canDo(r.state, data, { type: "fight", command: { kind: "dodge" } })).toEqual({ ok: false, reason: { code: "bound" } });
   });
 
-  it("flee: below 40% hp it leaves the fight and the player gets nothing; not while slowed", () => {
+  it("flee: below 40% hp it leaves the fight: a win for knowledge and its qi (P2-02), no drops; not while slowed", () => {
     const low = (s: GameState) => withFoe(s, (f) => (f.hp = 50));
     const r = foeUses("m08_deer_jadehorn", "attack", {}, low);
     expect(ofType(r.events, "fight_ended")).toEqual([{ type: "fight_ended", outcome: "foe_fled", foe: "m08_deer_jadehorn" }]);
-    expect(r.state.defeats).toEqual({});
-    expect(r.state.cultivatedQi).toBe(0);
+    expect(r.state.defeats).toEqual({ m08_deer_jadehorn: 1 });
+    expect(r.state.cultivatedQi).toBe(10);
     const slowed = foeUses("m08_deer_jadehorn", "attack", {}, (s) =>
       withFoe(low(s), (f) => f.statuses.push({ status: "slow", turns: 2, fresh: false, perTurn: 0 })),
     );

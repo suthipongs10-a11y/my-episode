@@ -1,0 +1,78 @@
+// npm run sim                      every row; summary on screen, the full report
+//                                  in docs/balance/sim_report.md and the raw
+//                                  numbers in docs/balance/sim_report.json
+// npm run sim -- <opponent id>     only that opponent's rows, on screen only
+// npm run sim -- --runs 200        fights per row (default 1000)
+//
+// Exits 0 whenever it ran to the end: a row off target is a finding, not an
+// error of the tool. It exits 1 only for bad arguments or broken data.
+// `npm run check` does not run it; tuning is judged by a person.
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { loadGameData } from "./sim/data";
+import { causeText, reportJson, reportMarkdown, summaryText } from "./sim/report";
+import { expandRows, simulateRow } from "./sim/run";
+import { DEFAULT_RUNS } from "./sim/tables";
+
+const OUT_DIR = fileURLToPath(new URL("../docs/balance/", import.meta.url));
+
+interface Args {
+  runs: number;
+  foe: string | null;
+}
+
+function parseArgs(argv: readonly string[]): Args {
+  const args: Args = { runs: DEFAULT_RUNS, foe: null };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i] ?? "";
+    if (a === "--runs") {
+      const n = Number(argv[++i]);
+      if (!Number.isInteger(n) || n < 1) throw new Error(`--runs needs a whole number of 1 or more, got "${argv[i] ?? ""}"`);
+      args.runs = n;
+    } else if (a.startsWith("--")) {
+      throw new Error(`unknown option ${a}`);
+    } else if (args.foe === null) {
+      args.foe = a;
+    } else {
+      throw new Error(`one opponent id at a time (got "${args.foe}" and "${a}")`);
+    }
+  }
+  return args;
+}
+
+function main(): void {
+  const started = performance.now();
+  const args = parseArgs(process.argv.slice(2));
+  const data = loadGameData();
+  let rows = expandRows(data);
+  if (args.foe !== null) {
+    const foe = args.foe;
+    rows = rows.filter((r) => r.foe === foe);
+    if (rows.length === 0) {
+      const known = data.monsters.some((m) => m.id === foe);
+      throw new Error(known ? `${foe} has no row in scripts/sim/tables.ts` : `no opponent "${foe}" in monsters.json`);
+    }
+  }
+  const results = rows.map((row) => simulateRow(data, row, args.runs));
+
+  console.log(summaryText(results));
+  if (args.foe !== null) {
+    console.log(`\n${causeText(data, results)}`);
+  } else {
+    mkdirSync(OUT_DIR, { recursive: true });
+    writeFileSync(join(OUT_DIR, "sim_report.md"), reportMarkdown(data, results, args.runs));
+    writeFileSync(join(OUT_DIR, "sim_report.json"), reportJson(results, args.runs));
+    console.log("\nเขียน docs/balance/sim_report.md และ docs/balance/sim_report.json แล้ว");
+  }
+  // On the screen only, never in the files: the files must not change between runs.
+  const seconds = (performance.now() - started) / 1000;
+  console.error(`${rows.length} แถว x ${args.runs} รอบ ใช้เวลา ${seconds.toFixed(1)} วินาที`);
+}
+
+try {
+  main();
+} catch (err) {
+  console.error(`sim: ${err instanceof Error ? err.message : String(err)}`);
+  process.exit(1);
+}

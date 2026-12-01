@@ -14,8 +14,9 @@ const count = z.int().nonnegative();
 /**
  * A status on one side. `fresh` is true in the round it was put on: it does
  * not tick or count down at the end of that round, so "2 turns" means the two
- * full rounds after the one it landed in. Stun is the exception: it is used
- * up when its holder skips its next action, whenever that is.
+ * full rounds after the one it landed in. Stun is the exception: `turns` is
+ * the number of its holder's next actions it costs, whenever they come, and it
+ * goes down by one with each action skipped.
  */
 export const statusInstSchema = z.strictObject({
   status: combatStatusSchema,

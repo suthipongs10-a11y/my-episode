@@ -86,7 +86,7 @@ export type Reason =
   | { code: "not_belt_item"; item: string }
   /** A fight command with a pill that is not on the belt. */
   | { code: "not_in_belt"; item: string }
-  /** The opponent took the pills of that belt slot. */
+  /** The opponent holds every pill of that belt slot that was left. */
   | { code: "item_stolen"; item: string }
   /** Bound: the dodge command cannot be used. */
   | { code: "bound" }
@@ -99,7 +99,16 @@ export type Reason =
   /** Deep news needs the level before it first. */
   | { code: "knowledge_needed"; monster: string; need: number }
   /** Hunter's notes are only for an opponent already fought. */
-  | { code: "not_met"; monster: string };
+  | { code: "not_met"; monster: string }
+
+  // P2-02
+  /** use_item with an item that is not a pill that heals, restores qi or cures. */
+  | { code: "cannot_use_item"; item: string }
+  /**
+   * use_item would change nothing: hp (or casting qi) is already full, or it
+   * cures poison and burn, which only exist during a fight.
+   */
+  | { code: "no_effect"; item: string };
 
 export type ReasonCode = Reason["code"];
 
@@ -169,7 +178,7 @@ export type StepEvent =
   /** An interrupt skill hit a move being gathered. `need` is the damage the cancel needed (0: any hit). */
   | { type: "fight_interrupt"; move: string; success: boolean; damage: number; need: number }
   | { type: "fight_phase"; foe: string; phase: number }
-  /** The foe took the pills of a belt slot. */
+  /** The foe took pills (one, COMBAT.stealQty) from a belt slot. */
   | { type: "fight_stolen"; item: string; qty: number }
   | { type: "fight_run"; success: boolean; chance: number }
   /** An opponent is out of the fight: beaten, or gone with the player rewarded (`escaped`). */
@@ -185,7 +194,11 @@ export type StepEvent =
   | { type: "streak_summary"; monster: string; planned: number; fought: number; won: number; hpLost: number; lost: boolean }
   | { type: "skill_learned"; skill: string }
   | { type: "loadout_set"; slot: number; skill: string | null }
-  | { type: "belt_set"; slot: number; item: string | null };
+  | { type: "belt_set"; slot: number; item: string | null }
+
+  // P2-02
+  /** A pill taken outside a fight: what it gave, and hp and casting qi now. */
+  | { type: "item_used"; item: string; hpGained: number; qiGained: number; hp: number; castingQi: number };
 
 /** The two sides of a fight. */
 export type Side = "player" | "foe";

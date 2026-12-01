@@ -189,6 +189,11 @@ export function addStatus(
   if (target === "foe") reactToOwnStatus(draft, data, status, ctx);
 }
 
+/** A stunned side skipped one action: its stun's `turns` (actions still to lose) goes down by one. */
+function loseStunnedAction(statuses: SideState["statuses"]): SideState["statuses"] {
+  return statuses.flatMap((s) => (s.status !== "stun" ? [s] : s.turns > 1 ? [{ ...s, turns: s.turns - 1 }] : []));
+}
+
 function removeStatuses(draft: GameState, target: Side, statuses: readonly CombatStatus[], ctx: StepContext): void {
   const f = draft.fight;
   if (!f) return;
@@ -324,17 +329,22 @@ function applyEffects(
   return result;
 }
 
-/** The foe takes every pill of one belt slot that still has some, chosen at random. */
+/**
+ * The foe takes one pill from a belt slot that still has some, the slot chosen
+ * at random (P2-02: one pill, not the whole slot). The rest of that slot stays
+ * usable; what it took comes back when it is beaten.
+ */
 function stealFromBelt(draft: GameState, ctx: StepContext): void {
   const f = draft.fight;
   if (!f) return;
-  const taken = new Set(f.stolen.map((s) => s.item));
-  const slots = draft.belt.filter((id): id is string => id !== null && !taken.has(id) && bagHas(draft, id));
+  const slots = draft.belt.filter((id): id is string => id !== null && bagHas(draft, id));
   const item = ctx.rng.pick(slots, () => 1);
   if (item === undefined) return;
-  const qty = carried(draft, item);
+  const qty = COMBAT.stealQty;
   changeItem(draft, item, -qty, ctx);
-  f.stolen.push({ item, qty });
+  const held = f.stolen.find((s) => s.item === item);
+  if (held) held.qty += qty;
+  else f.stolen.push({ item, qty });
   ctx.emit({ type: "fight_stolen", item, qty });
 }
 
@@ -477,7 +487,11 @@ function foeOut(draft: GameState, data: GameData, how: "defeated" | "escapedWin"
     for (const s of f.stolen) changeItem(draft, s.item, s.qty, ctx);
     f.stolen = [];
   } else {
-    countFight(draft, data, monster.id, false, ctx);
+    // Got away (P2-02): counted as a win for knowledge and streak unlocks, and
+    // its qiReward is earned, but no drops or coins (those reward knowing its
+    // weakness) and no respawn wait. Pills it stole leave with it.
+    countFight(draft, data, monster.id, true, ctx);
+    changeCultivatedQi(draft, monster.qiReward, ctx);
   }
   const nextId = f.queue[0];
   const next = nextId === undefined ? undefined : findMonster(data, nextId);
@@ -747,7 +761,7 @@ function foeAct(draft: GameState, data: GameData, rc: RoundCtx, ctx: StepContext
     ctx.emit(turnEvent("foe", kind, move, null, ultimate));
   switch (d.kind) {
     case "stunned":
-      foe.statuses = foe.statuses.filter((s) => s.status !== "stun");
+      foe.statuses = loseStunnedAction(foe.statuses);
       turn("stunned", null);
       return;
     case "gathering":
@@ -959,7 +973,10 @@ function tryInterrupt(draft: GameState, data: GameData, damage: number, ctx: Ste
   const foe = f.foe;
   foe.charge = null;
   if (mode === "threshold") {
-    addStatus(draft, data, "foe", "stun", COMBAT.interruptStun, 0, ctx, { resistible: false, fresh: false });
+    // P2-02: the action the cancelled move would have taken is lost, and then
+    // COMBAT.interruptStun more, so the player wins a free round. (Before, the
+    // stun fell on the cancelled action itself and changed nothing.)
+    addStatus(draft, data, "foe", "stun", 1 + COMBAT.interruptStun, 0, ctx, { resistible: false, fresh: false });
   }
   if (charge.kind === "ultimate") {
     const onInterrupted = monster.behavior?.onInterrupted;
@@ -982,7 +999,7 @@ function playerAct(draft: GameState, data: GameData, cmd: FightCommand | null, c
   const f = live(draft);
   if (!f) return;
   if (hasStatus(f.player, "stun")) {
-    f.player.statuses = f.player.statuses.filter((s) => s.status !== "stun");
+    f.player.statuses = loseStunnedAction(f.player.statuses);
     ctx.emit(turnEvent("player", "stunned", null, null, false));
     return;
   }

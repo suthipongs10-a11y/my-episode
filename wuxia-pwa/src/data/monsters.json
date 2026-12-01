@@ -72,7 +72,7 @@
     "stats": {"hp": 120, "atk": 16, "def": 7, "spd": 13},
     "spawn": "wild",
     "habitats": [{"location": "forest", "depth": 2, "slots": ["any"]}],
-    "traits": ["มาเป็นคู่ ตัวที่สองเข้ามาเมื่อตัวแรกเลือดต่ำกว่า 50%"],
+    "traits": ["มาเป็นคู่ ตัวที่สองเข้าสู้ต่อทันทีเมื่อตัวแรกล้ม"],
     "hiddenWeakness": "กลัวไฟ ถือคบไฟแล้วตัวที่สองไม่มา",
     "skills": ["bite_tear", "howl_rally"],
     "ultimates": [],

@@ -6,7 +6,8 @@ import { buyNews, challenge, fight, hunt, huntStreak, setBelt, setSkill, useHunt
 import { equip, unequip } from "./equipment";
 import { meditate, sleep, upgradeHome } from "./home";
 import { buy, sell } from "./market";
-import { testerAddCoins, testerGiveItem, testerLearnSkill, testerNextDay, testerSetRealm } from "./tester";
+import { useItem } from "./items";
+import { testerAddCoins, testerGiveItem, testerLearnSkill, testerNextDay, testerSetRealm, testerStartFight } from "./tester";
 import { travel } from "./travel";
 import { work } from "./work";
 
@@ -28,9 +29,11 @@ export const HANDLERS: HandlerTable = {
   set_belt: setBelt,
   buy_news: buyNews,
   use_hunter_notes: useHunterNotes,
+  use_item: useItem,
   tester_add_coins: testerAddCoins,
   tester_set_realm: testerSetRealm,
   tester_give_item: testerGiveItem,
   tester_next_day: testerNextDay,
   tester_learn_skill: testerLearnSkill,
+  tester_start_fight: testerStartFight,
 };

@@ -109,9 +109,11 @@ export function commandReason(state: GameState, data: GameData, cmd: FightComman
     case "item": {
       if (!findItem(data, cmd.item)) return { code: "unknown_item", item: cmd.item };
       if (!state.belt.includes(cmd.item)) return { code: "not_in_belt", item: cmd.item };
-      if (f.stolen.some((s) => s.item === cmd.item)) return { code: "item_stolen", item: cmd.item };
       const have = carried(state, cmd.item);
-      return have === 0 ? { code: "not_enough_items", item: cmd.item, need: 1, have } : null;
+      if (have > 0) return null;
+      // Every pill of that slot is in the foe's hands: say so rather than "none left".
+      if (f.stolen.some((s) => s.item === cmd.item)) return { code: "item_stolen", item: cmd.item };
+      return { code: "not_enough_items", item: cmd.item, need: 1, have };
     }
   }
 }

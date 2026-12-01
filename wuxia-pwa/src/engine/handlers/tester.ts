@@ -6,6 +6,8 @@
 // Anywhere, free, even after the night slot. Nothing here is reachable from the
 // game's own screens; the UI offers them only behind ?dev=1.
 import type { ActionOf } from "../action";
+import { startFight } from "../combat/fight";
+import { findMonster } from "../combat/knowledge";
 import { findPlayerSkill } from "../combat/numbers";
 import { bagCapacity, bagUsed, combatStats, countItem, findItem, findRealm } from "../derived";
 import type { ActionHandler } from "../handler";
@@ -91,5 +93,23 @@ export const testerLearnSkill: ActionHandler<ActionOf<"tester_learn_skill">> = {
     markTester(draft);
     draft.skills = [...draft.skills, skill];
     ctx.emit({ type: "skill_learned", skill });
+  },
+};
+
+/**
+ * Starts a fight against any opponent by id, its pack included, as a scripted
+ * fight (P2-02): the owner tries bosses and human opponents before the phase
+ * that opens them. Anywhere, free; habitats, time of day and respawn do not
+ * apply. step() already refuses it while a fight is on.
+ */
+export const testerStartFight: ActionHandler<ActionOf<"tester_start_fight">> = {
+  at: null,
+  slots: 0,
+  check(_state, data, { monster }) {
+    return findMonster(data, monster) ? null : { code: "unknown_monster", monster };
+  },
+  apply(draft, data, { monster }, ctx) {
+    markTester(draft);
+    startFight(draft, data, { opponents: [monster], kind: "scripted", depth: null }, ctx);
   },
 };

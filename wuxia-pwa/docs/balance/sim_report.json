@@ -1,0 +1,4096 @@
+{
+  "runs": 1000,
+  "seeds": {
+    "first": 1,
+    "last": 1000
+  },
+  "rows": [
+    {
+      "key": "m01_rat_ironfang|R1|aware|day|-",
+      "foe": "m01_rat_ironfang",
+      "player": "R1",
+      "policy": "aware",
+      "night": false,
+      "item": null,
+      "kind": "main",
+      "target": {
+        "win": {
+          "min": 0.85,
+          "max": null
+        },
+        "rounds": {
+          "min": 3,
+          "max": 6
+        }
+      },
+      "verdict": {
+        "judged": true,
+        "ok": true,
+        "winGap": 0,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 1000,
+        "lost": 0,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 1,
+      "rounds": {
+        "p10": 3,
+        "p50": 3,
+        "p90": 3
+      },
+      "hpLeftWin": 0.92,
+      "qiSpent": 24,
+      "starvedShare": 0,
+      "commands": {
+        "skill": 1
+      },
+      "dealtPerRound": 15.764,
+      "takenPerRound": 2.5572,
+      "ultimate": null,
+      "sources": [
+        {
+          "source": "attack",
+          "share": 0.5955
+        },
+        {
+          "source": "bite_double",
+          "share": 0.4045
+        }
+      ]
+    },
+    {
+      "key": "m01_rat_ironfang|R1|aware|night|-",
+      "foe": "m01_rat_ironfang",
+      "player": "R1",
+      "policy": "aware",
+      "night": true,
+      "item": null,
+      "kind": "night",
+      "target": {
+        "win": {
+          "min": 0.85,
+          "max": null
+        },
+        "rounds": {
+          "min": 3,
+          "max": 6
+        }
+      },
+      "verdict": {
+        "judged": true,
+        "ok": true,
+        "winGap": 0,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 1000,
+        "lost": 0,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 1,
+      "rounds": {
+        "p10": 3,
+        "p50": 3,
+        "p90": 3
+      },
+      "hpLeftWin": 0.9,
+      "qiSpent": 24,
+      "starvedShare": 0,
+      "commands": {
+        "skill": 1
+      },
+      "dealtPerRound": 15.764,
+      "takenPerRound": 3.0857,
+      "ultimate": null,
+      "sources": [
+        {
+          "source": "attack",
+          "share": 0.6566
+        },
+        {
+          "source": "bite_double",
+          "share": 0.3434
+        }
+      ]
+    },
+    {
+      "key": "m01_rat_ironfang|R1|novice|day|-",
+      "foe": "m01_rat_ironfang",
+      "player": "R1",
+      "policy": "novice",
+      "night": false,
+      "item": null,
+      "kind": "extra",
+      "target": {
+        "win": {
+          "min": 0.75,
+          "max": null
+        },
+        "rounds": null
+      },
+      "verdict": {
+        "judged": true,
+        "ok": true,
+        "winGap": 0,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 1000,
+        "lost": 0,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 1,
+      "rounds": {
+        "p10": 3,
+        "p50": 3,
+        "p90": 3
+      },
+      "hpLeftWin": 0.92,
+      "qiSpent": 24,
+      "starvedShare": 0,
+      "commands": {
+        "skill": 1
+      },
+      "dealtPerRound": 15.764,
+      "takenPerRound": 2.5572,
+      "ultimate": null,
+      "sources": [
+        {
+          "source": "attack",
+          "share": 0.5955
+        },
+        {
+          "source": "bite_double",
+          "share": 0.4045
+        }
+      ]
+    },
+    {
+      "key": "m02_snake_mistgreen|R1|aware|day|-",
+      "foe": "m02_snake_mistgreen",
+      "player": "R1",
+      "policy": "aware",
+      "night": false,
+      "item": null,
+      "kind": "main",
+      "target": {
+        "win": {
+          "min": 0.85,
+          "max": null
+        },
+        "rounds": {
+          "min": 3,
+          "max": 6
+        }
+      },
+      "verdict": {
+        "judged": true,
+        "ok": true,
+        "winGap": 0,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 1000,
+        "lost": 0,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 1,
+      "rounds": {
+        "p10": 3,
+        "p50": 3,
+        "p90": 3
+      },
+      "hpLeftWin": 0.88,
+      "qiSpent": 24,
+      "starvedShare": 0,
+      "commands": {
+        "skill": 1
+      },
+      "dealtPerRound": 20.0086,
+      "takenPerRound": 4.0135,
+      "ultimate": null,
+      "sources": [
+        {
+          "source": "attack",
+          "share": 0.3682
+        },
+        {
+          "source": "strike_venom",
+          "share": 0.358
+        },
+        {
+          "source": "coil_bind",
+          "share": 0.1841
+        },
+        {
+          "source": "tick:poison",
+          "share": 0.0897
+        }
+      ]
+    },
+    {
+      "key": "m02_snake_mistgreen|R1|aware|night|-",
+      "foe": "m02_snake_mistgreen",
+      "player": "R1",
+      "policy": "aware",
+      "night": true,
+      "item": null,
+      "kind": "night",
+      "target": {
+        "win": {
+          "min": 0.85,
+          "max": null
+        },
+        "rounds": {
+          "min": 3,
+          "max": 6
+        }
+      },
+      "verdict": {
+        "judged": true,
+        "ok": true,
+        "winGap": 0,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 1000,
+        "lost": 0,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 1,
+      "rounds": {
+        "p10": 3,
+        "p50": 3,
+        "p90": 3
+      },
+      "hpLeftWin": 0.85,
+      "qiSpent": 24,
+      "starvedShare": 0,
+      "commands": {
+        "skill": 1
+      },
+      "dealtPerRound": 20.0086,
+      "takenPerRound": 4.9353,
+      "ultimate": null,
+      "sources": [
+        {
+          "source": "attack",
+          "share": 0.3742
+        },
+        {
+          "source": "strike_venom",
+          "share": 0.3652
+        },
+        {
+          "source": "coil_bind",
+          "share": 0.1876
+        },
+        {
+          "source": "tick:poison",
+          "share": 0.0729
+        }
+      ]
+    },
+    {
+      "key": "m02_snake_mistgreen|R1|novice|day|-",
+      "foe": "m02_snake_mistgreen",
+      "player": "R1",
+      "policy": "novice",
+      "night": false,
+      "item": null,
+      "kind": "extra",
+      "target": {
+        "win": {
+          "min": 0.75,
+          "max": null
+        },
+        "rounds": null
+      },
+      "verdict": {
+        "judged": true,
+        "ok": true,
+        "winGap": 0,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 1000,
+        "lost": 0,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 1,
+      "rounds": {
+        "p10": 3,
+        "p50": 3,
+        "p90": 3
+      },
+      "hpLeftWin": 0.88,
+      "qiSpent": 24,
+      "starvedShare": 0,
+      "commands": {
+        "skill": 1
+      },
+      "dealtPerRound": 20.0086,
+      "takenPerRound": 4.0135,
+      "ultimate": null,
+      "sources": [
+        {
+          "source": "attack",
+          "share": 0.3682
+        },
+        {
+          "source": "strike_venom",
+          "share": 0.358
+        },
+        {
+          "source": "coil_bind",
+          "share": 0.1841
+        },
+        {
+          "source": "tick:poison",
+          "share": 0.0897
+        }
+      ]
+    },
+    {
+      "key": "m03_boar_stonehide|R2|aware|day|-",
+      "foe": "m03_boar_stonehide",
+      "player": "R2",
+      "policy": "aware",
+      "night": false,
+      "item": null,
+      "kind": "main",
+      "target": {
+        "win": {
+          "min": 0.85,
+          "max": null
+        },
+        "rounds": {
+          "min": 3,
+          "max": 6
+        }
+      },
+      "verdict": {
+        "judged": true,
+        "ok": true,
+        "winGap": 0,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 1000,
+        "lost": 0,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 1,
+      "rounds": {
+        "p10": 4,
+        "p50": 5,
+        "p90": 6
+      },
+      "hpLeftWin": 0.8846,
+      "qiSpent": 32,
+      "starvedShare": 0,
+      "commands": {
+        "guard": 0.2645,
+        "skill": 0.7355
+      },
+      "dealtPerRound": 17.2043,
+      "takenPerRound": 2.7084,
+      "ultimate": null,
+      "sources": [
+        {
+          "source": "attack",
+          "share": 0.5102
+        },
+        {
+          "source": "charge_ram",
+          "share": 0.4898
+        }
+      ]
+    },
+    {
+      "key": "m03_boar_stonehide|R2|aware|night|-",
+      "foe": "m03_boar_stonehide",
+      "player": "R2",
+      "policy": "aware",
+      "night": true,
+      "item": null,
+      "kind": "night",
+      "target": {
+        "win": {
+          "min": 0.85,
+          "max": null
+        },
+        "rounds": {
+          "min": 3,
+          "max": 6
+        }
+      },
+      "verdict": {
+        "judged": true,
+        "ok": true,
+        "winGap": 0,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 1000,
+        "lost": 0,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 1,
+      "rounds": {
+        "p10": 4,
+        "p50": 5,
+        "p90": 6
+      },
+      "hpLeftWin": 0.8615,
+      "qiSpent": 32,
+      "starvedShare": 0,
+      "commands": {
+        "guard": 0.2645,
+        "skill": 0.7355
+      },
+      "dealtPerRound": 17.2043,
+      "takenPerRound": 3.3422,
+      "ultimate": null,
+      "sources": [
+        {
+          "source": "attack",
+          "share": 0.529
+        },
+        {
+          "source": "charge_ram",
+          "share": 0.471
+        }
+      ]
+    },
+    {
+      "key": "m03_boar_stonehide|R1|aware|day|-",
+      "foe": "m03_boar_stonehide",
+      "player": "R1",
+      "policy": "aware",
+      "night": false,
+      "item": null,
+      "kind": "extra",
+      "target": null,
+      "verdict": {
+        "judged": false,
+        "ok": true,
+        "winGap": 0,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 1000,
+        "lost": 0,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 1,
+      "rounds": {
+        "p10": 6,
+        "p50": 8,
+        "p90": 10
+      },
+      "hpLeftWin": 0.72,
+      "qiSpent": 48,
+      "starvedShare": 0,
+      "commands": {
+        "guard": 0.2954,
+        "skill": 0.7046
+      },
+      "dealtPerRound": 9.4829,
+      "takenPerRound": 3.3723,
+      "ultimate": null,
+      "sources": [
+        {
+          "source": "attack",
+          "share": 0.524
+        },
+        {
+          "source": "charge_ram",
+          "share": 0.476
+        }
+      ]
+    },
+    {
+      "key": "m04_crow_shadow|R2|aware|day|-",
+      "foe": "m04_crow_shadow",
+      "player": "R2",
+      "policy": "aware",
+      "night": false,
+      "item": null,
+      "kind": "main",
+      "target": {
+        "win": {
+          "min": 0.85,
+          "max": null
+        },
+        "rounds": {
+          "min": 3,
+          "max": 6
+        }
+      },
+      "verdict": {
+        "judged": true,
+        "ok": true,
+        "winGap": 0,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 1000,
+        "lost": 0,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 1,
+      "rounds": {
+        "p10": 2,
+        "p50": 3,
+        "p90": 6
+      },
+      "hpLeftWin": 0.9077,
+      "qiSpent": 24,
+      "starvedShare": 0.0535,
+      "commands": {
+        "attack": 0.0535,
+        "skill": 0.9465
+      },
+      "dealtPerRound": 14.8456,
+      "takenPerRound": 4.1267,
+      "ultimate": null,
+      "sources": [
+        {
+          "source": "attack",
+          "share": 0.6258
+        },
+        {
+          "source": "peck_eyes",
+          "share": 0.3742
+        }
+      ]
+    },
+    {
+      "key": "m04_crow_shadow|R2|aware|night|-",
+      "foe": "m04_crow_shadow",
+      "player": "R2",
+      "policy": "aware",
+      "night": true,
+      "item": null,
+      "kind": "night",
+      "target": {
+        "win": {
+          "min": 0.85,
+          "max": null
+        },
+        "rounds": {
+          "min": 3,
+          "max": 6
+        }
+      },
+      "verdict": {
+        "judged": true,
+        "ok": true,
+        "winGap": 0,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 1000,
+        "lost": 0,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 1,
+      "rounds": {
+        "p10": 2,
+        "p50": 3,
+        "p90": 6
+      },
+      "hpLeftWin": 0.8769,
+      "qiSpent": 24,
+      "starvedShare": 0.0535,
+      "commands": {
+        "attack": 0.0535,
+        "skill": 0.9465
+      },
+      "dealtPerRound": 14.8456,
+      "takenPerRound": 5.4456,
+      "ultimate": null,
+      "sources": [
+        {
+          "source": "attack",
+          "share": 0.6043
+        },
+        {
+          "source": "peck_eyes",
+          "share": 0.3957
+        }
+      ]
+    },
+    {
+      "key": "m04_crow_shadow|R1|aware|day|-",
+      "foe": "m04_crow_shadow",
+      "player": "R1",
+      "policy": "aware",
+      "night": false,
+      "item": null,
+      "kind": "extra",
+      "target": null,
+      "verdict": {
+        "judged": false,
+        "ok": true,
+        "winGap": 0,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 998,
+        "lost": 2,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 0.998,
+      "rounds": {
+        "p10": 3,
+        "p50": 5,
+        "p90": 10
+      },
+      "hpLeftWin": 0.74,
+      "qiSpent": 40,
+      "starvedShare": 0.1774,
+      "commands": {
+        "attack": 0.1771,
+        "skill": 0.8229
+      },
+      "dealtPerRound": 8.4157,
+      "takenPerRound": 5.1937,
+      "ultimate": null,
+      "sources": [
+        {
+          "source": "attack",
+          "share": 0.5968
+        },
+        {
+          "source": "peck_eyes",
+          "share": 0.4032
+        }
+      ]
+    },
+    {
+      "key": "h01_bandit_forest|R2|aware|day|-",
+      "foe": "h01_bandit_forest",
+      "player": "R2",
+      "policy": "aware",
+      "night": false,
+      "item": null,
+      "kind": "main",
+      "target": {
+        "win": {
+          "min": 0.85,
+          "max": null
+        },
+        "rounds": {
+          "min": 3,
+          "max": 6
+        }
+      },
+      "verdict": {
+        "judged": true,
+        "ok": true,
+        "winGap": 0,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 1000,
+        "lost": 0,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 1,
+      "rounds": {
+        "p10": 3,
+        "p50": 3,
+        "p90": 4
+      },
+      "hpLeftWin": 0.9077,
+      "qiSpent": 24,
+      "starvedShare": 0,
+      "commands": {
+        "skill": 1
+      },
+      "dealtPerRound": 22.8927,
+      "takenPerRound": 3.6546,
+      "ultimate": null,
+      "sources": [
+        {
+          "source": "saber_slash",
+          "share": 0.5717
+        },
+        {
+          "source": "attack",
+          "share": 0.4283
+        }
+      ]
+    },
+    {
+      "key": "h01_bandit_forest|R1|aware|day|-",
+      "foe": "h01_bandit_forest",
+      "player": "R1",
+      "policy": "aware",
+      "night": false,
+      "item": null,
+      "kind": "extra",
+      "target": null,
+      "verdict": {
+        "judged": false,
+        "ok": true,
+        "winGap": 0,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 1000,
+        "lost": 0,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 1,
+      "rounds": {
+        "p10": 4,
+        "p50": 5,
+        "p90": 6
+      },
+      "hpLeftWin": 0.76,
+      "qiSpent": 40,
+      "starvedShare": 0.0076,
+      "commands": {
+        "attack": 0.0076,
+        "skill": 0.9924
+      },
+      "dealtPerRound": 13.5758,
+      "takenPerRound": 5.1549,
+      "ultimate": null,
+      "sources": [
+        {
+          "source": "saber_slash",
+          "share": 0.5662
+        },
+        {
+          "source": "attack",
+          "share": 0.4338
+        }
+      ]
+    },
+    {
+      "key": "m05_wolf_silverfur|R4|aware|day|-",
+      "foe": "m05_wolf_silverfur",
+      "player": "R4",
+      "policy": "aware",
+      "night": false,
+      "item": null,
+      "kind": "main",
+      "target": {
+        "win": {
+          "min": 0.85,
+          "max": null
+        },
+        "rounds": {
+          "min": 3,
+          "max": 6
+        }
+      },
+      "verdict": {
+        "judged": true,
+        "ok": true,
+        "winGap": 0,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 1000,
+        "lost": 0,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 1,
+      "rounds": {
+        "p10": 5,
+        "p50": 6,
+        "p90": 6
+      },
+      "hpLeftWin": 0.8939,
+      "qiSpent": 48,
+      "starvedShare": 0,
+      "commands": {
+        "skill": 1
+      },
+      "dealtPerRound": 51.625,
+      "takenPerRound": 4.5083,
+      "ultimate": null,
+      "sources": [
+        {
+          "source": "bite_tear",
+          "share": 0.5837
+        },
+        {
+          "source": "attack",
+          "share": 0.4163
+        }
+      ]
+    },
+    {
+      "key": "m05_wolf_silverfur|R4|aware|day|it_torch",
+      "foe": "m05_wolf_silverfur",
+      "player": "R4",
+      "policy": "aware",
+      "night": false,
+      "item": "it_torch",
+      "kind": "item",
+      "target": {
+        "win": {
+          "min": 0.85,
+          "max": null
+        },
+        "rounds": {
+          "min": 3,
+          "max": 6
+        }
+      },
+      "verdict": {
+        "judged": true,
+        "ok": true,
+        "winGap": 0,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 1000,
+        "lost": 0,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 1,
+      "rounds": {
+        "p10": 2,
+        "p50": 3,
+        "p90": 3
+      },
+      "hpLeftWin": 0.9469,
+      "qiSpent": 24,
+      "starvedShare": 0,
+      "commands": {
+        "skill": 1
+      },
+      "dealtPerRound": 51.7059,
+      "takenPerRound": 4.488,
+      "ultimate": null,
+      "sources": [
+        {
+          "source": "bite_tear",
+          "share": 0.5714
+        },
+        {
+          "source": "attack",
+          "share": 0.4286
+        }
+      ]
+    },
+    {
+      "key": "m05_wolf_silverfur|R4|aware|night|-",
+      "foe": "m05_wolf_silverfur",
+      "player": "R4",
+      "policy": "aware",
+      "night": true,
+      "item": null,
+      "kind": "night",
+      "target": {
+        "win": {
+          "min": 0.85,
+          "max": null
+        },
+        "rounds": {
+          "min": 3,
+          "max": 6
+        }
+      },
+      "verdict": {
+        "judged": true,
+        "ok": true,
+        "winGap": 0,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 1000,
+        "lost": 0,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 1,
+      "rounds": {
+        "p10": 5,
+        "p50": 6,
+        "p90": 6
+      },
+      "hpLeftWin": 0.8612,
+      "qiSpent": 48,
+      "starvedShare": 0,
+      "commands": {
+        "skill": 1
+      },
+      "dealtPerRound": 51.625,
+      "takenPerRound": 5.8381,
+      "ultimate": null,
+      "sources": [
+        {
+          "source": "bite_tear",
+          "share": 0.5731
+        },
+        {
+          "source": "attack",
+          "share": 0.4269
+        }
+      ]
+    },
+    {
+      "key": "m05_wolf_silverfur|R3|aware|day|-",
+      "foe": "m05_wolf_silverfur",
+      "player": "R3",
+      "policy": "aware",
+      "night": false,
+      "item": null,
+      "kind": "extra",
+      "target": {
+        "win": {
+          "min": 0.55,
+          "max": null
+        },
+        "rounds": null
+      },
+      "verdict": {
+        "judged": true,
+        "ok": true,
+        "winGap": 0,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 1000,
+        "lost": 0,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 1,
+      "rounds": {
+        "p10": 9,
+        "p50": 11,
+        "p90": 12
+      },
+      "hpLeftWin": 0.4913,
+      "qiSpent": 48,
+      "starvedShare": 0.4442,
+      "commands": {
+        "attack": 0.4442,
+        "skill": 0.5558
+      },
+      "dealtPerRound": 24.6686,
+      "takenPerRound": 8.1686,
+      "ultimate": null,
+      "sources": [
+        {
+          "source": "bite_tear",
+          "share": 0.5612
+        },
+        {
+          "source": "attack",
+          "share": 0.4388
+        }
+      ]
+    },
+    {
+      "key": "m06_ape_cliff|R4|aware|day|-",
+      "foe": "m06_ape_cliff",
+      "player": "R4",
+      "policy": "aware",
+      "night": false,
+      "item": null,
+      "kind": "main",
+      "target": {
+        "win": {
+          "min": 0.85,
+          "max": null
+        },
+        "rounds": {
+          "min": 3,
+          "max": 6
+        }
+      },
+      "verdict": {
+        "judged": true,
+        "ok": true,
+        "winGap": 0,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 1000,
+        "lost": 0,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 1,
+      "rounds": {
+        "p10": 3,
+        "p50": 3,
+        "p90": 3
+      },
+      "hpLeftWin": 0.9592,
+      "qiSpent": 24,
+      "starvedShare": 0,
+      "commands": {
+        "skill": 1
+      },
+      "dealtPerRound": 50.7754,
+      "takenPerRound": 3.3726,
+      "ultimate": null,
+      "sources": [
+        {
+          "source": "throw_rock",
+          "share": 0.5235
+        },
+        {
+          "source": "attack",
+          "share": 0.4092
+        },
+        {
+          "source": "snatch_item",
+          "share": 0.0673
+        }
+      ]
+    },
+    {
+      "key": "m06_ape_cliff|R4|aware|night|-",
+      "foe": "m06_ape_cliff",
+      "player": "R4",
+      "policy": "aware",
+      "night": true,
+      "item": null,
+      "kind": "night",
+      "target": {
+        "win": {
+          "min": 0.85,
+          "max": null
+        },
+        "rounds": {
+          "min": 3,
+          "max": 6
+        }
+      },
+      "verdict": {
+        "judged": true,
+        "ok": true,
+        "winGap": 0,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 1000,
+        "lost": 0,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 1,
+      "rounds": {
+        "p10": 3,
+        "p50": 3,
+        "p90": 3
+      },
+      "hpLeftWin": 0.9469,
+      "qiSpent": 24,
+      "starvedShare": 0,
+      "commands": {
+        "skill": 1
+      },
+      "dealtPerRound": 50.7754,
+      "takenPerRound": 4.4967,
+      "ultimate": null,
+      "sources": [
+        {
+          "source": "throw_rock",
+          "share": 0.5242
+        },
+        {
+          "source": "attack",
+          "share": 0.4253
+        },
+        {
+          "source": "snatch_item",
+          "share": 0.0504
+        }
+      ]
+    },
+    {
+      "key": "m06_ape_cliff|R3|aware|day|-",
+      "foe": "m06_ape_cliff",
+      "player": "R3",
+      "policy": "aware",
+      "night": false,
+      "item": null,
+      "kind": "extra",
+      "target": {
+        "win": {
+          "min": 0.55,
+          "max": null
+        },
+        "rounds": null
+      },
+      "verdict": {
+        "judged": true,
+        "ok": true,
+        "winGap": 0,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 1000,
+        "lost": 0,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 1,
+      "rounds": {
+        "p10": 5,
+        "p50": 5,
+        "p90": 6
+      },
+      "hpLeftWin": 0.8439,
+      "qiSpent": 40,
+      "starvedShare": 0,
+      "commands": {
+        "skill": 1
+      },
+      "dealtPerRound": 29.6532,
+      "takenPerRound": 5.0731,
+      "ultimate": null,
+      "sources": [
+        {
+          "source": "throw_rock",
+          "share": 0.5226
+        },
+        {
+          "source": "attack",
+          "share": 0.4232
+        },
+        {
+          "source": "snatch_item",
+          "share": 0.0542
+        }
+      ]
+    },
+    {
+      "key": "m07_spider_mistweb|R4|aware|day|-",
+      "foe": "m07_spider_mistweb",
+      "player": "R4",
+      "policy": "aware",
+      "night": false,
+      "item": null,
+      "kind": "main",
+      "target": {
+        "win": {
+          "min": 0.85,
+          "max": null
+        },
+        "rounds": {
+          "min": 3,
+          "max": 6
+        }
+      },
+      "verdict": {
+        "judged": true,
+        "ok": false,
+        "winGap": 0,
+        "roundsGap": -1
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 1000,
+        "lost": 0,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 1,
+      "rounds": {
+        "p10": 2,
+        "p50": 2,
+        "p90": 2
+      },
+      "hpLeftWin": 0.9796,
+      "qiSpent": 20,
+      "starvedShare": 0,
+      "commands": {
+        "skill": 1
+      },
+      "dealtPerRound": 62.2648,
+      "takenPerRound": 1.3651,
+      "ultimate": null,
+      "sources": [
+        {
+          "source": "attack",
+          "share": 0.508
+        },
+        {
+          "source": "bite_venom",
+          "share": 0.4898
+        },
+        {
+          "source": "tick:poison",
+          "share": 0.0022
+        }
+      ]
+    },
+    {
+      "key": "m07_spider_mistweb|R4|aware|night|-",
+      "foe": "m07_spider_mistweb",
+      "player": "R4",
+      "policy": "aware",
+      "night": true,
+      "item": null,
+      "kind": "night",
+      "target": {
+        "win": {
+          "min": 0.85,
+          "max": null
+        },
+        "rounds": {
+          "min": 3,
+          "max": 6
+        }
+      },
+      "verdict": {
+        "judged": true,
+        "ok": false,
+        "winGap": 0,
+        "roundsGap": -1
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 1000,
+        "lost": 0,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 1,
+      "rounds": {
+        "p10": 2,
+        "p50": 2,
+        "p90": 2
+      },
+      "hpLeftWin": 0.9755,
+      "qiSpent": 20,
+      "starvedShare": 0,
+      "commands": {
+        "skill": 1
+      },
+      "dealtPerRound": 62.2648,
+      "takenPerRound": 1.9553,
+      "ultimate": null,
+      "sources": [
+        {
+          "source": "attack",
+          "share": 0.5076
+        },
+        {
+          "source": "bite_venom",
+          "share": 0.4909
+        },
+        {
+          "source": "tick:poison",
+          "share": 0.0015
+        }
+      ]
+    },
+    {
+      "key": "m07_spider_mistweb|R3|aware|day|-",
+      "foe": "m07_spider_mistweb",
+      "player": "R3",
+      "policy": "aware",
+      "night": false,
+      "item": null,
+      "kind": "extra",
+      "target": {
+        "win": {
+          "min": 0.55,
+          "max": null
+        },
+        "rounds": null
+      },
+      "verdict": {
+        "judged": true,
+        "ok": true,
+        "winGap": 0,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 1000,
+        "lost": 0,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 1,
+      "rounds": {
+        "p10": 4,
+        "p50": 4,
+        "p90": 4
+      },
+      "hpLeftWin": 0.8844,
+      "qiSpent": 32,
+      "starvedShare": 0,
+      "commands": {
+        "skill": 1
+      },
+      "dealtPerRound": 30.8894,
+      "takenPerRound": 4.9531,
+      "ultimate": null,
+      "sources": [
+        {
+          "source": "attack",
+          "share": 0.4294
+        },
+        {
+          "source": "bite_venom",
+          "share": 0.4022
+        },
+        {
+          "source": "tick:poison",
+          "share": 0.1685
+        }
+      ]
+    },
+    {
+      "key": "m08_deer_jadehorn|R4|aware|day|-",
+      "foe": "m08_deer_jadehorn",
+      "player": "R4",
+      "policy": "aware",
+      "night": false,
+      "item": null,
+      "kind": "main",
+      "target": {
+        "win": {
+          "min": 0.85,
+          "max": null
+        },
+        "rounds": {
+          "min": 3,
+          "max": 6
+        }
+      },
+      "verdict": {
+        "judged": true,
+        "ok": false,
+        "winGap": -49.7,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 353,
+        "lost": 0,
+        "fled": 0,
+        "foe_fled": 647,
+        "unfinished": 0
+      },
+      "winRate": 0.353,
+      "rounds": {
+        "p10": 2,
+        "p50": 3,
+        "p90": 3
+      },
+      "hpLeftWin": 0.9673,
+      "qiSpent": 16,
+      "starvedShare": 0,
+      "commands": {
+        "skill": 1
+      },
+      "dealtPerRound": 49.5722,
+      "takenPerRound": 3.2006,
+      "ultimate": null,
+      "sources": [
+        {
+          "source": "gore",
+          "share": 0.6364
+        },
+        {
+          "source": "attack",
+          "share": 0.3636
+        }
+      ]
+    },
+    {
+      "key": "m08_deer_jadehorn|R3|aware|day|-",
+      "foe": "m08_deer_jadehorn",
+      "player": "R3",
+      "policy": "aware",
+      "night": false,
+      "item": null,
+      "kind": "extra",
+      "target": {
+        "win": {
+          "min": 0.55,
+          "max": null
+        },
+        "rounds": null
+      },
+      "verdict": {
+        "judged": true,
+        "ok": false,
+        "winGap": -51.9,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 31,
+        "lost": 0,
+        "fled": 0,
+        "foe_fled": 969,
+        "unfinished": 0
+      },
+      "winRate": 0.031,
+      "rounds": {
+        "p10": 3,
+        "p50": 4,
+        "p90": 4
+      },
+      "hpLeftWin": 0.8902,
+      "qiSpent": 24,
+      "starvedShare": 0,
+      "commands": {
+        "skill": 1
+      },
+      "dealtPerRound": 28.7585,
+      "takenPerRound": 4.7086,
+      "ultimate": null,
+      "sources": [
+        {
+          "source": "gore",
+          "share": 0.598
+        },
+        {
+          "source": "attack",
+          "share": 0.402
+        }
+      ]
+    },
+    {
+      "key": "m09_tiger_flamestripe|R5|aware|day|-",
+      "foe": "m09_tiger_flamestripe",
+      "player": "R5",
+      "policy": "aware",
+      "night": false,
+      "item": null,
+      "kind": "main",
+      "target": {
+        "win": {
+          "min": 0.85,
+          "max": null
+        },
+        "rounds": {
+          "min": 3,
+          "max": 6
+        }
+      },
+      "verdict": {
+        "judged": true,
+        "ok": true,
+        "winGap": 0,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 1000,
+        "lost": 0,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 1,
+      "rounds": {
+        "p10": 5,
+        "p50": 5,
+        "p90": 6
+      },
+      "hpLeftWin": 0.7764,
+      "qiSpent": 50,
+      "starvedShare": 0,
+      "commands": {
+        "skill": 1
+      },
+      "dealtPerRound": 53.789,
+      "takenPerRound": 13.159,
+      "ultimate": null,
+      "sources": [
+        {
+          "source": "claw_flame",
+          "share": 0.5268
+        },
+        {
+          "source": "attack",
+          "share": 0.3341
+        },
+        {
+          "source": "tick:burn",
+          "share": 0.1391
+        }
+      ]
+    },
+    {
+      "key": "m09_tiger_flamestripe|R5|aware|night|-",
+      "foe": "m09_tiger_flamestripe",
+      "player": "R5",
+      "policy": "aware",
+      "night": true,
+      "item": null,
+      "kind": "night",
+      "target": {
+        "win": {
+          "min": 0.85,
+          "max": null
+        },
+        "rounds": {
+          "min": 3,
+          "max": 6
+        }
+      },
+      "verdict": {
+        "judged": true,
+        "ok": true,
+        "winGap": 0,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 1000,
+        "lost": 0,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 1,
+      "rounds": {
+        "p10": 5,
+        "p50": 5,
+        "p90": 6
+      },
+      "hpLeftWin": 0.7298,
+      "qiSpent": 50,
+      "starvedShare": 0,
+      "commands": {
+        "skill": 1
+      },
+      "dealtPerRound": 53.789,
+      "takenPerRound": 15.8897,
+      "ultimate": null,
+      "sources": [
+        {
+          "source": "claw_flame",
+          "share": 0.5348
+        },
+        {
+          "source": "attack",
+          "share": 0.3501
+        },
+        {
+          "source": "tick:burn",
+          "share": 0.1152
+        }
+      ]
+    },
+    {
+      "key": "m09_tiger_flamestripe|R4|aware|day|-",
+      "foe": "m09_tiger_flamestripe",
+      "player": "R4",
+      "policy": "aware",
+      "night": false,
+      "item": null,
+      "kind": "extra",
+      "target": null,
+      "verdict": {
+        "judged": false,
+        "ok": true,
+        "winGap": 0,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 1000,
+        "lost": 0,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 1,
+      "rounds": {
+        "p10": 6,
+        "p50": 7,
+        "p90": 8
+      },
+      "hpLeftWin": 0.5388,
+      "qiSpent": 60,
+      "starvedShare": 0.1366,
+      "commands": {
+        "attack": 0.1366,
+        "skill": 0.8634
+      },
+      "dealtPerRound": 39.3437,
+      "takenPerRound": 15.9778,
+      "ultimate": null,
+      "sources": [
+        {
+          "source": "claw_flame",
+          "share": 0.5442
+        },
+        {
+          "source": "attack",
+          "share": 0.3609
+        },
+        {
+          "source": "tick:burn",
+          "share": 0.0949
+        }
+      ]
+    },
+    {
+      "key": "m09_tiger_flamestripe|R6|aware|day|-",
+      "foe": "m09_tiger_flamestripe",
+      "player": "R6",
+      "policy": "aware",
+      "night": false,
+      "item": null,
+      "kind": "extra",
+      "target": null,
+      "verdict": {
+        "judged": false,
+        "ok": true,
+        "winGap": 0,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 1000,
+        "lost": 0,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 1,
+      "rounds": {
+        "p10": 2,
+        "p50": 3,
+        "p90": 3
+      },
+      "hpLeftWin": 0.9399,
+      "qiSpent": 36,
+      "starvedShare": 0,
+      "commands": {
+        "skill": 1
+      },
+      "dealtPerRound": 106.6739,
+      "takenPerRound": 9.9199,
+      "ultimate": null,
+      "sources": [
+        {
+          "source": "claw_flame",
+          "share": 0.5592
+        },
+        {
+          "source": "attack",
+          "share": 0.3694
+        },
+        {
+          "source": "tick:burn",
+          "share": 0.0714
+        }
+      ]
+    },
+    {
+      "key": "m10_centipede_blackarmor|R5|aware|day|-",
+      "foe": "m10_centipede_blackarmor",
+      "player": "R5",
+      "policy": "aware",
+      "night": false,
+      "item": null,
+      "kind": "main",
+      "target": {
+        "win": {
+          "min": 0.85,
+          "max": null
+        },
+        "rounds": {
+          "min": 3,
+          "max": 6
+        }
+      },
+      "verdict": {
+        "judged": true,
+        "ok": true,
+        "winGap": 0,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 1000,
+        "lost": 0,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 1,
+      "rounds": {
+        "p10": 5,
+        "p50": 6,
+        "p90": 6
+      },
+      "hpLeftWin": 0.8106,
+      "qiSpent": 48,
+      "starvedShare": 0,
+      "commands": {
+        "skill": 1
+      },
+      "dealtPerRound": 58.9029,
+      "takenPerRound": 10.9995,
+      "ultimate": null,
+      "sources": [
+        {
+          "source": "attack",
+          "share": 0.4014
+        },
+        {
+          "source": "bite_venom",
+          "share": 0.3977
+        },
+        {
+          "source": "tick:poison",
+          "share": 0.201
+        }
+      ]
+    },
+    {
+      "key": "m10_centipede_blackarmor|R5|aware|night|-",
+      "foe": "m10_centipede_blackarmor",
+      "player": "R5",
+      "policy": "aware",
+      "night": true,
+      "item": null,
+      "kind": "night",
+      "target": {
+        "win": {
+          "min": 0.85,
+          "max": null
+        },
+        "rounds": {
+          "min": 3,
+          "max": 6
+        }
+      },
+      "verdict": {
+        "judged": true,
+        "ok": true,
+        "winGap": 0,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 1000,
+        "lost": 0,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 1,
+      "rounds": {
+        "p10": 5,
+        "p50": 6,
+        "p90": 6
+      },
+      "hpLeftWin": 0.7609,
+      "qiSpent": 48,
+      "starvedShare": 0,
+      "commands": {
+        "skill": 1
+      },
+      "dealtPerRound": 58.9029,
+      "takenPerRound": 13.6195,
+      "ultimate": null,
+      "sources": [
+        {
+          "source": "attack",
+          "share": 0.4209
+        },
+        {
+          "source": "bite_venom",
+          "share": 0.4168
+        },
+        {
+          "source": "tick:poison",
+          "share": 0.1623
+        }
+      ]
+    },
+    {
+      "key": "m10_centipede_blackarmor|R4|aware|day|-",
+      "foe": "m10_centipede_blackarmor",
+      "player": "R4",
+      "policy": "aware",
+      "night": false,
+      "item": null,
+      "kind": "extra",
+      "target": null,
+      "verdict": {
+        "judged": false,
+        "ok": true,
+        "winGap": 0,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 1000,
+        "lost": 0,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 1,
+      "rounds": {
+        "p10": 7,
+        "p50": 7,
+        "p90": 8
+      },
+      "hpLeftWin": 0.5673,
+      "qiSpent": 56,
+      "starvedShare": 0.0234,
+      "commands": {
+        "attack": 0.0234,
+        "skill": 0.9766
+      },
+      "dealtPerRound": 44.7935,
+      "takenPerRound": 14.807,
+      "ultimate": null,
+      "sources": [
+        {
+          "source": "attack",
+          "share": 0.4099
+        },
+        {
+          "source": "bite_venom",
+          "share": 0.4058
+        },
+        {
+          "source": "tick:poison",
+          "share": 0.1843
+        }
+      ]
+    },
+    {
+      "key": "m10_centipede_blackarmor|R6|aware|day|-",
+      "foe": "m10_centipede_blackarmor",
+      "player": "R6",
+      "policy": "aware",
+      "night": false,
+      "item": null,
+      "kind": "extra",
+      "target": null,
+      "verdict": {
+        "judged": false,
+        "ok": true,
+        "winGap": 0,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 1000,
+        "lost": 0,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 1,
+      "rounds": {
+        "p10": 3,
+        "p50": 4,
+        "p90": 4
+      },
+      "hpLeftWin": 0.9351,
+      "qiSpent": 32,
+      "starvedShare": 0,
+      "commands": {
+        "skill": 1
+      },
+      "dealtPerRound": 89.708,
+      "takenPerRound": 7.3532,
+      "ultimate": null,
+      "sources": [
+        {
+          "source": "attack",
+          "share": 0.4248
+        },
+        {
+          "source": "bite_venom",
+          "share": 0.4085
+        },
+        {
+          "source": "tick:poison",
+          "share": 0.1667
+        }
+      ]
+    },
+    {
+      "key": "m11_bat_bloodwing|R5|aware|day|-",
+      "foe": "m11_bat_bloodwing",
+      "player": "R5",
+      "policy": "aware",
+      "night": false,
+      "item": null,
+      "kind": "main",
+      "target": {
+        "win": {
+          "min": 0.85,
+          "max": null
+        },
+        "rounds": {
+          "min": 3,
+          "max": 6
+        }
+      },
+      "verdict": {
+        "judged": true,
+        "ok": true,
+        "winGap": 0,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 1000,
+        "lost": 0,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 1,
+      "rounds": {
+        "p10": 4,
+        "p50": 4,
+        "p90": 5
+      },
+      "hpLeftWin": 0.8416,
+      "qiSpent": 40,
+      "starvedShare": 0,
+      "commands": {
+        "skill": 0.966,
+        "stunned": 0.034
+      },
+      "dealtPerRound": 56.6131,
+      "takenPerRound": 12.271,
+      "ultimate": null,
+      "sources": [
+        {
+          "source": "bite_drain",
+          "share": 0.4233
+        },
+        {
+          "source": "attack",
+          "share": 0.3511
+        },
+        {
+          "source": "sonic_wave",
+          "share": 0.2255
+        }
+      ]
+    },
+    {
+      "key": "m11_bat_bloodwing|R5|aware|night|-",
+      "foe": "m11_bat_bloodwing",
+      "player": "R5",
+      "policy": "aware",
+      "night": true,
+      "item": null,
+      "kind": "night",
+      "target": {
+        "win": {
+          "min": 0.85,
+          "max": null
+        },
+        "rounds": {
+          "min": 3,
+          "max": 6
+        }
+      },
+      "verdict": {
+        "judged": true,
+        "ok": true,
+        "winGap": 0,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 1000,
+        "lost": 0,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 1,
+      "rounds": {
+        "p10": 4,
+        "p50": 4,
+        "p90": 5
+      },
+      "hpLeftWin": 0.795,
+      "qiSpent": 40,
+      "starvedShare": 0,
+      "commands": {
+        "skill": 0.9661,
+        "stunned": 0.0339
+      },
+      "dealtPerRound": 56.6072,
+      "takenPerRound": 15.8113,
+      "ultimate": null,
+      "sources": [
+        {
+          "source": "bite_drain",
+          "share": 0.4149
+        },
+        {
+          "source": "attack",
+          "share": 0.3475
+        },
+        {
+          "source": "sonic_wave",
+          "share": 0.2376
+        }
+      ]
+    },
+    {
+      "key": "m11_bat_bloodwing|R4|aware|day|-",
+      "foe": "m11_bat_bloodwing",
+      "player": "R4",
+      "policy": "aware",
+      "night": false,
+      "item": null,
+      "kind": "extra",
+      "target": null,
+      "verdict": {
+        "judged": false,
+        "ok": true,
+        "winGap": 0,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 1000,
+        "lost": 0,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 1,
+      "rounds": {
+        "p10": 5,
+        "p50": 5,
+        "p90": 6
+      },
+      "hpLeftWin": 0.6694,
+      "qiSpent": 50,
+      "starvedShare": 0.0002,
+      "commands": {
+        "attack": 0.0002,
+        "skill": 0.9668,
+        "stunned": 0.033
+      },
+      "dealtPerRound": 44.3426,
+      "takenPerRound": 15.6049,
+      "ultimate": null,
+      "sources": [
+        {
+          "source": "bite_drain",
+          "share": 0.4035
+        },
+        {
+          "source": "attack",
+          "share": 0.3501
+        },
+        {
+          "source": "sonic_wave",
+          "share": 0.2464
+        }
+      ]
+    },
+    {
+      "key": "m11_bat_bloodwing|R6|aware|day|-",
+      "foe": "m11_bat_bloodwing",
+      "player": "R6",
+      "policy": "aware",
+      "night": false,
+      "item": null,
+      "kind": "extra",
+      "target": null,
+      "verdict": {
+        "judged": false,
+        "ok": true,
+        "winGap": 0,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 1000,
+        "lost": 0,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 1,
+      "rounds": {
+        "p10": 2,
+        "p50": 2,
+        "p90": 3
+      },
+      "hpLeftWin": 0.9399,
+      "qiSpent": 24,
+      "starvedShare": 0,
+      "commands": {
+        "skill": 0.958,
+        "stunned": 0.042
+      },
+      "dealtPerRound": 108.053,
+      "takenPerRound": 11.8976,
+      "ultimate": null,
+      "sources": [
+        {
+          "source": "bite_drain",
+          "share": 0.4378
+        },
+        {
+          "source": "attack",
+          "share": 0.3677
+        },
+        {
+          "source": "sonic_wave",
+          "share": 0.1945
+        }
+      ]
+    },
+    {
+      "key": "m12_wraith_mist|R5|aware|day|-",
+      "foe": "m12_wraith_mist",
+      "player": "R5",
+      "policy": "aware",
+      "night": false,
+      "item": null,
+      "kind": "main",
+      "target": {
+        "win": {
+          "min": 0.85,
+          "max": null
+        },
+        "rounds": {
+          "min": 3,
+          "max": 6
+        }
+      },
+      "verdict": {
+        "judged": true,
+        "ok": true,
+        "winGap": 0,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 1000,
+        "lost": 0,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 1,
+      "rounds": {
+        "p10": 3,
+        "p50": 3,
+        "p90": 4
+      },
+      "hpLeftWin": 0.9037,
+      "qiSpent": 30,
+      "starvedShare": 0.0049,
+      "commands": {
+        "attack": 0.0049,
+        "skill": 0.9951
+      },
+      "dealtPerRound": 72.3559,
+      "takenPerRound": 7.9379,
+      "ultimate": null,
+      "sources": [
+        {
+          "source": "attack",
+          "share": 0.5468
+        },
+        {
+          "source": "chill_touch",
+          "share": 0.4532
+        }
+      ]
+    },
+    {
+      "key": "m12_wraith_mist|R5|aware|night|-",
+      "foe": "m12_wraith_mist",
+      "player": "R5",
+      "policy": "aware",
+      "night": true,
+      "item": null,
+      "kind": "night",
+      "target": {
+        "win": {
+          "min": 0.85,
+          "max": null
+        },
+        "rounds": {
+          "min": 3,
+          "max": 6
+        }
+      },
+      "verdict": {
+        "judged": true,
+        "ok": true,
+        "winGap": 0,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 1000,
+        "lost": 0,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 1,
+      "rounds": {
+        "p10": 3,
+        "p50": 3,
+        "p90": 4
+      },
+      "hpLeftWin": 0.8789,
+      "qiSpent": 30,
+      "starvedShare": 0.0049,
+      "commands": {
+        "attack": 0.0049,
+        "skill": 0.9951
+      },
+      "dealtPerRound": 72.3559,
+      "takenPerRound": 10.0253,
+      "ultimate": null,
+      "sources": [
+        {
+          "source": "attack",
+          "share": 0.5427
+        },
+        {
+          "source": "chill_touch",
+          "share": 0.4573
+        }
+      ]
+    },
+    {
+      "key": "m12_wraith_mist|R4|aware|day|-",
+      "foe": "m12_wraith_mist",
+      "player": "R4",
+      "policy": "aware",
+      "night": false,
+      "item": null,
+      "kind": "extra",
+      "target": null,
+      "verdict": {
+        "judged": false,
+        "ok": true,
+        "winGap": 0,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 1000,
+        "lost": 0,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 1,
+      "rounds": {
+        "p10": 4,
+        "p50": 4,
+        "p90": 7
+      },
+      "hpLeftWin": 0.8204,
+      "qiSpent": 40,
+      "starvedShare": 0.1109,
+      "commands": {
+        "attack": 0.1109,
+        "skill": 0.8891
+      },
+      "dealtPerRound": 51.9704,
+      "takenPerRound": 11.2164,
+      "ultimate": null,
+      "sources": [
+        {
+          "source": "attack",
+          "share": 0.5302
+        },
+        {
+          "source": "chill_touch",
+          "share": 0.4698
+        }
+      ]
+    },
+    {
+      "key": "m12_wraith_mist|R6|aware|day|-",
+      "foe": "m12_wraith_mist",
+      "player": "R6",
+      "policy": "aware",
+      "night": false,
+      "item": null,
+      "kind": "extra",
+      "target": null,
+      "verdict": {
+        "judged": false,
+        "ok": true,
+        "winGap": 0,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 1000,
+        "lost": 0,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 1,
+      "rounds": {
+        "p10": 2,
+        "p50": 3,
+        "p90": 4
+      },
+      "hpLeftWin": 0.9351,
+      "qiSpent": 24,
+      "starvedShare": 0,
+      "commands": {
+        "skill": 1
+      },
+      "dealtPerRound": 88.139,
+      "takenPerRound": 7.8662,
+      "ultimate": null,
+      "sources": [
+        {
+          "source": "attack",
+          "share": 0.5795
+        },
+        {
+          "source": "chill_touch",
+          "share": 0.4205
+        }
+      ]
+    },
+    {
+      "key": "h02_rival_disciple|R5|aware|day|-",
+      "foe": "h02_rival_disciple",
+      "player": "R5",
+      "policy": "aware",
+      "night": false,
+      "item": null,
+      "kind": "main",
+      "target": {
+        "win": {
+          "min": 0.85,
+          "max": null
+        },
+        "rounds": {
+          "min": 3,
+          "max": 6
+        }
+      },
+      "verdict": {
+        "judged": true,
+        "ok": true,
+        "winGap": 0,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 1000,
+        "lost": 0,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 1,
+      "rounds": {
+        "p10": 4,
+        "p50": 5,
+        "p90": 5
+      },
+      "hpLeftWin": 0.795,
+      "qiSpent": 50,
+      "starvedShare": 0,
+      "commands": {
+        "skill": 1
+      },
+      "dealtPerRound": 55.0625,
+      "takenPerRound": 13.7318,
+      "ultimate": null,
+      "sources": [
+        {
+          "source": "flame_punch",
+          "share": 0.5644
+        },
+        {
+          "source": "attack",
+          "share": 0.2813
+        },
+        {
+          "source": "tick:burn",
+          "share": 0.1542
+        }
+      ]
+    },
+    {
+      "key": "h02_rival_disciple|R4|aware|day|-",
+      "foe": "h02_rival_disciple",
+      "player": "R4",
+      "policy": "aware",
+      "night": false,
+      "item": null,
+      "kind": "extra",
+      "target": null,
+      "verdict": {
+        "judged": false,
+        "ok": true,
+        "winGap": 0,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 1000,
+        "lost": 0,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 1,
+      "rounds": {
+        "p10": 5,
+        "p50": 6,
+        "p90": 7
+      },
+      "hpLeftWin": 0.5918,
+      "qiSpent": 60,
+      "starvedShare": 0.025,
+      "commands": {
+        "attack": 0.025,
+        "skill": 0.975
+      },
+      "dealtPerRound": 41.9593,
+      "takenPerRound": 16.5842,
+      "ultimate": null,
+      "sources": [
+        {
+          "source": "flame_punch",
+          "share": 0.5641
+        },
+        {
+          "source": "attack",
+          "share": 0.3218
+        },
+        {
+          "source": "tick:burn",
+          "share": 0.1141
+        }
+      ]
+    },
+    {
+      "key": "h02_rival_disciple|R6|aware|day|-",
+      "foe": "h02_rival_disciple",
+      "player": "R6",
+      "policy": "aware",
+      "night": false,
+      "item": null,
+      "kind": "extra",
+      "target": null,
+      "verdict": {
+        "judged": false,
+        "ok": true,
+        "winGap": 0,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 1000,
+        "lost": 0,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 1,
+      "rounds": {
+        "p10": 2,
+        "p50": 3,
+        "p90": 3
+      },
+      "hpLeftWin": 0.9207,
+      "qiSpent": 36,
+      "starvedShare": 0,
+      "commands": {
+        "skill": 1
+      },
+      "dealtPerRound": 113.1844,
+      "takenPerRound": 11.8804,
+      "ultimate": null,
+      "sources": [
+        {
+          "source": "flame_punch",
+          "share": 0.6431
+        },
+        {
+          "source": "attack",
+          "share": 0.2853
+        },
+        {
+          "source": "tick:burn",
+          "share": 0.0717
+        }
+      ]
+    },
+    {
+      "key": "e01_alpha_silverwolf|R4|aware|day|-",
+      "foe": "e01_alpha_silverwolf",
+      "player": "R4",
+      "policy": "aware",
+      "night": false,
+      "item": null,
+      "kind": "main",
+      "target": {
+        "win": {
+          "min": 0.4,
+          "max": 0.6
+        },
+        "rounds": {
+          "min": 8,
+          "max": 14
+        }
+      },
+      "verdict": {
+        "judged": true,
+        "ok": false,
+        "winGap": 40,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 1000,
+        "lost": 0,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 1,
+      "rounds": {
+        "p10": 10,
+        "p50": 11,
+        "p90": 12
+      },
+      "hpLeftWin": 0.3878,
+      "qiSpent": 56,
+      "starvedShare": 0.2728,
+      "commands": {
+        "attack": 0.2728,
+        "guard": 0.0909,
+        "skill": 0.6363
+      },
+      "dealtPerRound": 39.4996,
+      "takenPerRound": 13.6405,
+      "ultimate": {
+        "charges": 1,
+        "releases": 1,
+        "interrupts": 0,
+        "interruptTries": 0,
+        "damageShare": 0.1335
+      },
+      "sources": [
+        {
+          "source": "bite_tear",
+          "share": 0.485
+        },
+        {
+          "source": "attack",
+          "share": 0.3814
+        },
+        {
+          "source": "howl_pack",
+          "share": 0.1335
+        }
+      ]
+    },
+    {
+      "key": "e01_alpha_silverwolf|R4|aware|night|-",
+      "foe": "e01_alpha_silverwolf",
+      "player": "R4",
+      "policy": "aware",
+      "night": true,
+      "item": null,
+      "kind": "night",
+      "target": {
+        "win": {
+          "min": 0.4,
+          "max": 0.6
+        },
+        "rounds": {
+          "min": 8,
+          "max": 14
+        }
+      },
+      "verdict": {
+        "judged": true,
+        "ok": false,
+        "winGap": 40,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 1000,
+        "lost": 0,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 1,
+      "rounds": {
+        "p10": 10,
+        "p50": 11,
+        "p90": 12
+      },
+      "hpLeftWin": 0.249,
+      "qiSpent": 56,
+      "starvedShare": 0.2728,
+      "commands": {
+        "attack": 0.2728,
+        "guard": 0.0909,
+        "skill": 0.6363
+      },
+      "dealtPerRound": 39.4996,
+      "takenPerRound": 16.6391,
+      "ultimate": {
+        "charges": 1,
+        "releases": 1,
+        "interrupts": 0,
+        "interruptTries": 0,
+        "damageShare": 0.1353
+      },
+      "sources": [
+        {
+          "source": "bite_tear",
+          "share": 0.481
+        },
+        {
+          "source": "attack",
+          "share": 0.3837
+        },
+        {
+          "source": "howl_pack",
+          "share": 0.1353
+        }
+      ]
+    },
+    {
+      "key": "e01_alpha_silverwolf|R4|novice|day|-",
+      "foe": "e01_alpha_silverwolf",
+      "player": "R4",
+      "policy": "novice",
+      "night": false,
+      "item": null,
+      "kind": "extra",
+      "target": null,
+      "verdict": {
+        "judged": false,
+        "ok": true,
+        "winGap": 0,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 1000,
+        "lost": 0,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 1,
+      "rounds": {
+        "p10": 9,
+        "p50": 10,
+        "p90": 11
+      },
+      "hpLeftWin": 0.3388,
+      "qiSpent": 56,
+      "starvedShare": 0.2982,
+      "commands": {
+        "attack": 0.2982,
+        "skill": 0.7018
+      },
+      "dealtPerRound": 43.4992,
+      "takenPerRound": 16.2229,
+      "ultimate": {
+        "charges": 1,
+        "releases": 1,
+        "interrupts": 0,
+        "interruptTries": 0,
+        "damageShare": 0.31
+      },
+      "sources": [
+        {
+          "source": "bite_tear",
+          "share": 0.3861
+        },
+        {
+          "source": "howl_pack",
+          "share": 0.31
+        },
+        {
+          "source": "attack",
+          "share": 0.3039
+        }
+      ]
+    },
+    {
+      "key": "e01_alpha_silverwolf|R5|aware|day|-",
+      "foe": "e01_alpha_silverwolf",
+      "player": "R5",
+      "policy": "aware",
+      "night": false,
+      "item": null,
+      "kind": "extra",
+      "target": null,
+      "verdict": {
+        "judged": false,
+        "ok": true,
+        "winGap": 0,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 1000,
+        "lost": 0,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 1,
+      "rounds": {
+        "p10": 8,
+        "p50": 8,
+        "p90": 9
+      },
+      "hpLeftWin": 0.7671,
+      "qiSpent": 56,
+      "starvedShare": 0,
+      "commands": {
+        "guard": 0.1241,
+        "skill": 0.8759
+      },
+      "dealtPerRound": 55.6498,
+      "takenPerRound": 9.3739,
+      "ultimate": {
+        "charges": 1,
+        "releases": 1,
+        "interrupts": 0,
+        "interruptTries": 0,
+        "damageShare": 0.2103
+      },
+      "sources": [
+        {
+          "source": "bite_tear",
+          "share": 0.4602
+        },
+        {
+          "source": "attack",
+          "share": 0.3295
+        },
+        {
+          "source": "howl_pack",
+          "share": 0.2103
+        }
+      ]
+    },
+    {
+      "key": "e02_queen_mistspider|R4|aware|day|-",
+      "foe": "e02_queen_mistspider",
+      "player": "R4",
+      "policy": "aware",
+      "night": false,
+      "item": null,
+      "kind": "main",
+      "target": {
+        "win": {
+          "min": 0.4,
+          "max": 0.6
+        },
+        "rounds": {
+          "min": 8,
+          "max": 14
+        }
+      },
+      "verdict": {
+        "judged": true,
+        "ok": false,
+        "winGap": 40,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 1000,
+        "lost": 0,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 1,
+      "rounds": {
+        "p10": 12,
+        "p50": 13,
+        "p90": 14
+      },
+      "hpLeftWin": 0.4571,
+      "qiSpent": 60,
+      "starvedShare": 0.5325,
+      "commands": {
+        "attack": 0.4546,
+        "guard": 0.0779,
+        "skill": 0.4675
+      },
+      "dealtPerRound": 38.428,
+      "takenPerRound": 10.3377,
+      "ultimate": {
+        "charges": 1,
+        "releases": 1,
+        "interrupts": 0,
+        "interruptTries": 0,
+        "damageShare": 0
+      },
+      "sources": [
+        {
+          "source": "tick:poison",
+          "share": 0.4368
+        },
+        {
+          "source": "bite_venom",
+          "share": 0.2824
+        },
+        {
+          "source": "attack",
+          "share": 0.2808
+        }
+      ]
+    },
+    {
+      "key": "e02_queen_mistspider|R4|aware|night|-",
+      "foe": "e02_queen_mistspider",
+      "player": "R4",
+      "policy": "aware",
+      "night": true,
+      "item": null,
+      "kind": "night",
+      "target": {
+        "win": {
+          "min": 0.4,
+          "max": 0.6
+        },
+        "rounds": {
+          "min": 8,
+          "max": 14
+        }
+      },
+      "verdict": {
+        "judged": true,
+        "ok": false,
+        "winGap": 39.9,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 999,
+        "lost": 1,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 0.999,
+      "rounds": {
+        "p10": 12,
+        "p50": 13,
+        "p90": 14
+      },
+      "hpLeftWin": 0.3796,
+      "qiSpent": 60,
+      "starvedShare": 0.5325,
+      "commands": {
+        "attack": 0.4545,
+        "guard": 0.0779,
+        "skill": 0.4675
+      },
+      "dealtPerRound": 38.4283,
+      "takenPerRound": 11.8225,
+      "ultimate": {
+        "charges": 1,
+        "releases": 1,
+        "interrupts": 0,
+        "interruptTries": 0,
+        "damageShare": 0
+      },
+      "sources": [
+        {
+          "source": "tick:poison",
+          "share": 0.382
+        },
+        {
+          "source": "bite_venom",
+          "share": 0.3099
+        },
+        {
+          "source": "attack",
+          "share": 0.3082
+        }
+      ]
+    },
+    {
+      "key": "e02_queen_mistspider|R4|novice|day|-",
+      "foe": "e02_queen_mistspider",
+      "player": "R4",
+      "policy": "novice",
+      "night": false,
+      "item": null,
+      "kind": "extra",
+      "target": null,
+      "verdict": {
+        "judged": false,
+        "ok": true,
+        "winGap": 0,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 1000,
+        "lost": 0,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 1,
+      "rounds": {
+        "p10": 11,
+        "p50": 13,
+        "p90": 13
+      },
+      "hpLeftWin": 0.4122,
+      "qiSpent": 56,
+      "starvedShare": 0.4417,
+      "commands": {
+        "attack": 0.4417,
+        "skill": 0.5583
+      },
+      "dealtPerRound": 39.3047,
+      "takenPerRound": 11.382,
+      "ultimate": {
+        "charges": 1,
+        "releases": 1,
+        "interrupts": 0,
+        "interruptTries": 0,
+        "damageShare": 0
+      },
+      "sources": [
+        {
+          "source": "tick:poison",
+          "share": 0.4101
+        },
+        {
+          "source": "bite_venom",
+          "share": 0.3007
+        },
+        {
+          "source": "attack",
+          "share": 0.2893
+        }
+      ]
+    },
+    {
+      "key": "e02_queen_mistspider|R5|aware|day|-",
+      "foe": "e02_queen_mistspider",
+      "player": "R5",
+      "policy": "aware",
+      "night": false,
+      "item": null,
+      "kind": "extra",
+      "target": null,
+      "verdict": {
+        "judged": false,
+        "ok": true,
+        "winGap": 0,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 1000,
+        "lost": 0,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 1,
+      "rounds": {
+        "p10": 7,
+        "p50": 8,
+        "p90": 8
+      },
+      "hpLeftWin": 0.8385,
+      "qiSpent": 70,
+      "starvedShare": 0.0086,
+      "commands": {
+        "attack": 0.0071,
+        "guard": 0.0957,
+        "skill": 0.8972
+      },
+      "dealtPerRound": 66.0194,
+      "takenPerRound": 6.3872,
+      "ultimate": {
+        "charges": 0.736,
+        "releases": 0.736,
+        "interrupts": 0,
+        "interruptTries": 0,
+        "damageShare": 0
+      },
+      "sources": [
+        {
+          "source": "tick:poison",
+          "share": 0.5475
+        },
+        {
+          "source": "attack",
+          "share": 0.2263
+        },
+        {
+          "source": "bite_venom",
+          "share": 0.2262
+        }
+      ]
+    },
+    {
+      "key": "e03_elder_flametiger|R6|aware|day|-",
+      "foe": "e03_elder_flametiger",
+      "player": "R6",
+      "policy": "aware",
+      "night": false,
+      "item": null,
+      "kind": "main",
+      "target": {
+        "win": {
+          "min": 0.4,
+          "max": 0.6
+        },
+        "rounds": {
+          "min": 8,
+          "max": 14
+        }
+      },
+      "verdict": {
+        "judged": true,
+        "ok": false,
+        "winGap": 40,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 1000,
+        "lost": 0,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 1,
+      "rounds": {
+        "p10": 8,
+        "p50": 9,
+        "p90": 10
+      },
+      "hpLeftWin": 0.7716,
+      "qiSpent": 72,
+      "starvedShare": 0,
+      "commands": {
+        "attack": 0.3455,
+        "skill": 0.6545
+      },
+      "dealtPerRound": 90.8436,
+      "takenPerRound": 10.5103,
+      "ultimate": {
+        "charges": 1,
+        "releases": 0,
+        "interrupts": 1,
+        "interruptTries": 1,
+        "damageShare": 0
+      },
+      "sources": [
+        {
+          "source": "claw_flame",
+          "share": 0.6101
+        },
+        {
+          "source": "attack",
+          "share": 0.3899
+        }
+      ]
+    },
+    {
+      "key": "e03_elder_flametiger|R6|aware|night|-",
+      "foe": "e03_elder_flametiger",
+      "player": "R6",
+      "policy": "aware",
+      "night": true,
+      "item": null,
+      "kind": "night",
+      "target": {
+        "win": {
+          "min": 0.4,
+          "max": 0.6
+        },
+        "rounds": {
+          "min": 8,
+          "max": 14
+        }
+      },
+      "verdict": {
+        "judged": true,
+        "ok": false,
+        "winGap": 40,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 1000,
+        "lost": 0,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 1,
+      "rounds": {
+        "p10": 8,
+        "p50": 9,
+        "p90": 10
+      },
+      "hpLeftWin": 0.7139,
+      "qiSpent": 72,
+      "starvedShare": 0,
+      "commands": {
+        "attack": 0.3455,
+        "skill": 0.6545
+      },
+      "dealtPerRound": 90.8436,
+      "takenPerRound": 13.1322,
+      "ultimate": {
+        "charges": 1,
+        "releases": 0,
+        "interrupts": 1,
+        "interruptTries": 1,
+        "damageShare": 0
+      },
+      "sources": [
+        {
+          "source": "claw_flame",
+          "share": 0.6016
+        },
+        {
+          "source": "attack",
+          "share": 0.3984
+        }
+      ]
+    },
+    {
+      "key": "e03_elder_flametiger|R6|novice|day|-",
+      "foe": "e03_elder_flametiger",
+      "player": "R6",
+      "policy": "novice",
+      "night": false,
+      "item": null,
+      "kind": "extra",
+      "target": null,
+      "verdict": {
+        "judged": false,
+        "ok": true,
+        "winGap": 0,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 890,
+        "lost": 110,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 0.89,
+      "rounds": {
+        "p10": 12,
+        "p50": 13,
+        "p90": 14
+      },
+      "hpLeftWin": 0.1058,
+      "qiSpent": 80,
+      "starvedShare": 0.2142,
+      "commands": {
+        "attack": 0.2142,
+        "skill": 0.7858
+      },
+      "dealtPerRound": 64.5925,
+      "takenPerRound": 29.6013,
+      "ultimate": {
+        "charges": 1,
+        "releases": 1,
+        "interrupts": 0,
+        "interruptTries": 0,
+        "damageShare": 0.2439
+      },
+      "sources": [
+        {
+          "source": "claw_flame",
+          "share": 0.4035
+        },
+        {
+          "source": "attack",
+          "share": 0.265
+        },
+        {
+          "source": "flame_roar",
+          "share": 0.2439
+        },
+        {
+          "source": "tick:burn",
+          "share": 0.0876
+        }
+      ]
+    },
+    {
+      "key": "e04_centipede_thousand|R6|aware|day|-",
+      "foe": "e04_centipede_thousand",
+      "player": "R6",
+      "policy": "aware",
+      "night": false,
+      "item": null,
+      "kind": "main",
+      "target": {
+        "win": {
+          "min": 0.4,
+          "max": 0.6
+        },
+        "rounds": {
+          "min": 8,
+          "max": 14
+        }
+      },
+      "verdict": {
+        "judged": true,
+        "ok": false,
+        "winGap": -40,
+        "roundsGap": 4
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 0,
+        "lost": 1000,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 0,
+      "rounds": {
+        "p10": 16,
+        "p50": 18,
+        "p90": 21
+      },
+      "hpLeftWin": null,
+      "qiSpent": 80,
+      "starvedShare": 0.3532,
+      "commands": {
+        "attack": 0.2895,
+        "guard": 0.1715,
+        "skill": 0.539
+      },
+      "dealtPerRound": 55.8623,
+      "takenPerRound": 22.9661,
+      "ultimate": {
+        "charges": 3.245,
+        "releases": 3.181,
+        "interrupts": 0,
+        "interruptTries": 0,
+        "damageShare": 0.177
+      },
+      "sources": [
+        {
+          "source": "tail_lash",
+          "share": 0.2705
+        },
+        {
+          "source": "tick:poison",
+          "share": 0.1931
+        },
+        {
+          "source": "bite_venom",
+          "share": 0.1802
+        },
+        {
+          "source": "attack",
+          "share": 0.1792
+        },
+        {
+          "source": "thousand_leg_storm",
+          "share": 0.177
+        }
+      ]
+    },
+    {
+      "key": "e04_centipede_thousand|R6|aware|night|-",
+      "foe": "e04_centipede_thousand",
+      "player": "R6",
+      "policy": "aware",
+      "night": true,
+      "item": null,
+      "kind": "night",
+      "target": {
+        "win": {
+          "min": 0.4,
+          "max": 0.6
+        },
+        "rounds": {
+          "min": 8,
+          "max": 14
+        }
+      },
+      "verdict": {
+        "judged": true,
+        "ok": false,
+        "winGap": -40,
+        "roundsGap": 2
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 0,
+        "lost": 1000,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 0,
+      "rounds": {
+        "p10": 13,
+        "p50": 16,
+        "p90": 18
+      },
+      "hpLeftWin": null,
+      "qiSpent": 80,
+      "starvedShare": 0.2258,
+      "commands": {
+        "attack": 0.1891,
+        "guard": 0.1657,
+        "skill": 0.6451
+      },
+      "dealtPerRound": 61.8448,
+      "takenPerRound": 27.5893,
+      "ultimate": {
+        "charges": 2.652,
+        "releases": 2.568,
+        "interrupts": 0,
+        "interruptTries": 0,
+        "damageShare": 0.1831
+      },
+      "sources": [
+        {
+          "source": "tail_lash",
+          "share": 0.2777
+        },
+        {
+          "source": "attack",
+          "share": 0.1906
+        },
+        {
+          "source": "bite_venom",
+          "share": 0.1906
+        },
+        {
+          "source": "thousand_leg_storm",
+          "share": 0.1831
+        },
+        {
+          "source": "tick:poison",
+          "share": 0.158
+        }
+      ]
+    },
+    {
+      "key": "e04_centipede_thousand|R6|novice|day|-",
+      "foe": "e04_centipede_thousand",
+      "player": "R6",
+      "policy": "novice",
+      "night": false,
+      "item": null,
+      "kind": "extra",
+      "target": null,
+      "verdict": {
+        "judged": false,
+        "ok": true,
+        "winGap": 0,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 13,
+        "lost": 987,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 0.013,
+      "rounds": {
+        "p10": 13,
+        "p50": 16,
+        "p90": 16
+      },
+      "hpLeftWin": 0.1082,
+      "qiSpent": 80,
+      "starvedShare": 0.333,
+      "commands": {
+        "attack": 0.333,
+        "skill": 0.667
+      },
+      "dealtPerRound": 68.3115,
+      "takenPerRound": 28.3712,
+      "ultimate": {
+        "charges": 2.601,
+        "releases": 2.51,
+        "interrupts": 0,
+        "interruptTries": 0,
+        "damageShare": 0.3358
+      },
+      "sources": [
+        {
+          "source": "thousand_leg_storm",
+          "share": 0.3358
+        },
+        {
+          "source": "tail_lash",
+          "share": 0.2148
+        },
+        {
+          "source": "tick:poison",
+          "share": 0.1554
+        },
+        {
+          "source": "attack",
+          "share": 0.1473
+        },
+        {
+          "source": "bite_venom",
+          "share": 0.1468
+        }
+      ]
+    },
+    {
+      "key": "h04_tomb_raider|R6|aware|day|-",
+      "foe": "h04_tomb_raider",
+      "player": "R6",
+      "policy": "aware",
+      "night": false,
+      "item": null,
+      "kind": "main",
+      "target": {
+        "win": {
+          "min": 0.4,
+          "max": 0.6
+        },
+        "rounds": {
+          "min": 8,
+          "max": 14
+        }
+      },
+      "verdict": {
+        "judged": true,
+        "ok": false,
+        "winGap": 40,
+        "roundsGap": -3
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 1000,
+        "lost": 0,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 1,
+      "rounds": {
+        "p10": 4,
+        "p50": 5,
+        "p90": 7
+      },
+      "hpLeftWin": 0.8558,
+      "qiSpent": 52,
+      "starvedShare": 0.0014,
+      "commands": {
+        "attack": 0.0163,
+        "skill": 0.9792,
+        "stunned": 0.0044
+      },
+      "dealtPerRound": 75.9661,
+      "takenPerRound": 10.901,
+      "ultimate": {
+        "charges": 1,
+        "releases": 0.029,
+        "interrupts": 0.313,
+        "interruptTries": 0.313,
+        "damageShare": 0.0256
+      },
+      "sources": [
+        {
+          "source": "flying_dagger",
+          "share": 0.5338
+        },
+        {
+          "source": "attack",
+          "share": 0.4406
+        },
+        {
+          "source": "iron_net",
+          "share": 0.0256
+        }
+      ]
+    },
+    {
+      "key": "h04_tomb_raider|R6|novice|day|-",
+      "foe": "h04_tomb_raider",
+      "player": "R6",
+      "policy": "novice",
+      "night": false,
+      "item": null,
+      "kind": "extra",
+      "target": null,
+      "verdict": {
+        "judged": false,
+        "ok": true,
+        "winGap": 0,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 1000,
+        "lost": 0,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 1,
+      "rounds": {
+        "p10": 4,
+        "p50": 5,
+        "p90": 7
+      },
+      "hpLeftWin": 0.851,
+      "qiSpent": 40,
+      "starvedShare": 0.0005,
+      "commands": {
+        "attack": 0.0005,
+        "skill": 0.9833,
+        "stunned": 0.0161
+      },
+      "dealtPerRound": 77.0498,
+      "takenPerRound": 12.119,
+      "ultimate": {
+        "charges": 1,
+        "releases": 0.11,
+        "interrupts": 0,
+        "interruptTries": 0,
+        "damageShare": 0.0859
+      },
+      "sources": [
+        {
+          "source": "flying_dagger",
+          "share": 0.4999
+        },
+        {
+          "source": "attack",
+          "share": 0.4141
+        },
+        {
+          "source": "iron_net",
+          "share": 0.0859
+        }
+      ]
+    },
+    {
+      "key": "h03_senior_arrogant|R5|aware|day|-",
+      "foe": "h03_senior_arrogant",
+      "player": "R5",
+      "policy": "aware",
+      "night": false,
+      "item": null,
+      "kind": "main",
+      "target": {
+        "win": {
+          "min": 0.4,
+          "max": 0.6
+        },
+        "rounds": {
+          "min": 8,
+          "max": 14
+        }
+      },
+      "verdict": {
+        "judged": true,
+        "ok": false,
+        "winGap": 30.4,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 904,
+        "lost": 96,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 0.904,
+      "rounds": {
+        "p10": 10,
+        "p50": 12,
+        "p90": 13
+      },
+      "hpLeftWin": 0.1863,
+      "qiSpent": 64,
+      "starvedShare": 0.2345,
+      "commands": {
+        "attack": 0.1777,
+        "guard": 0.1419,
+        "skill": 0.6804
+      },
+      "dealtPerRound": 45.2523,
+      "takenPerRound": 23.0254,
+      "ultimate": {
+        "charges": 1.668,
+        "releases": 1.668,
+        "interrupts": 0,
+        "interruptTries": 0,
+        "damageShare": 0.1895
+      },
+      "sources": [
+        {
+          "source": "iron_palm_strike",
+          "share": 0.5882
+        },
+        {
+          "source": "attack",
+          "share": 0.2222
+        },
+        {
+          "source": "hundred_shadow_sword",
+          "share": 0.1895
+        }
+      ]
+    },
+    {
+      "key": "h03_senior_arrogant|R6|aware|day|-",
+      "foe": "h03_senior_arrogant",
+      "player": "R6",
+      "policy": "aware",
+      "night": false,
+      "item": null,
+      "kind": "extra",
+      "target": null,
+      "verdict": {
+        "judged": false,
+        "ok": true,
+        "winGap": 0,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 1000,
+        "lost": 0,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 1,
+      "rounds": {
+        "p10": 6,
+        "p50": 6,
+        "p90": 7
+      },
+      "hpLeftWin": 0.7644,
+      "qiSpent": 60,
+      "starvedShare": 0,
+      "commands": {
+        "attack": 0.0386,
+        "skill": 0.9614
+      },
+      "dealtPerRound": 86.5773,
+      "takenPerRound": 16.1522,
+      "ultimate": {
+        "charges": 1,
+        "releases": 0,
+        "interrupts": 0.982,
+        "interruptTries": 0.982,
+        "damageShare": 0
+      },
+      "sources": [
+        {
+          "source": "iron_palm_strike",
+          "share": 0.8092
+        },
+        {
+          "source": "attack",
+          "share": 0.1908
+        }
+      ]
+    },
+    {
+      "key": "k01_ape_whitemist|R6|aware|day|-",
+      "foe": "k01_ape_whitemist",
+      "player": "R6",
+      "policy": "aware",
+      "night": false,
+      "item": null,
+      "kind": "main",
+      "target": {
+        "win": {
+          "min": 0.3,
+          "max": 0.5
+        },
+        "rounds": {
+          "min": 8,
+          "max": 16
+        }
+      },
+      "verdict": {
+        "judged": true,
+        "ok": false,
+        "winGap": 45.9,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 959,
+        "lost": 41,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 0.959,
+      "rounds": {
+        "p10": 12,
+        "p50": 14,
+        "p90": 17
+      },
+      "hpLeftWin": 0.262,
+      "qiSpent": 80,
+      "starvedShare": 0.0963,
+      "commands": {
+        "attack": 0.0805,
+        "guard": 0.2055,
+        "skill": 0.714
+      },
+      "dealtPerRound": 81.4327,
+      "takenPerRound": 22.4961,
+      "ultimate": {
+        "charges": 1,
+        "releases": 1,
+        "interrupts": 0,
+        "interruptTries": 0,
+        "damageShare": 0.1236
+      },
+      "sources": [
+        {
+          "source": "mist_palm",
+          "share": 0.4023
+        },
+        {
+          "source": "attack",
+          "share": 0.3166
+        },
+        {
+          "source": "copy:s_iron_palm",
+          "share": 0.1575
+        },
+        {
+          "source": "mist_shroud",
+          "share": 0.1236
+        }
+      ]
+    },
+    {
+      "key": "k01_ape_whitemist|R6|novice|day|-",
+      "foe": "k01_ape_whitemist",
+      "player": "R6",
+      "policy": "novice",
+      "night": false,
+      "item": null,
+      "kind": "extra",
+      "target": null,
+      "verdict": {
+        "judged": false,
+        "ok": true,
+        "winGap": 0,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 925,
+        "lost": 75,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 0.925,
+      "rounds": {
+        "p10": 10,
+        "p50": 10,
+        "p90": 12
+      },
+      "hpLeftWin": 0.2115,
+      "qiSpent": 80,
+      "starvedShare": 0.0723,
+      "commands": {
+        "attack": 0.0723,
+        "skill": 0.9277
+      },
+      "dealtPerRound": 106.0741,
+      "takenPerRound": 31.5594,
+      "ultimate": {
+        "charges": 1,
+        "releases": 1,
+        "interrupts": 0,
+        "interruptTries": 0,
+        "damageShare": 0.2867
+      },
+      "sources": [
+        {
+          "source": "mist_shroud",
+          "share": 0.2867
+        },
+        {
+          "source": "mist_palm",
+          "share": 0.2621
+        },
+        {
+          "source": "copy:s_iron_palm",
+          "share": 0.2537
+        },
+        {
+          "source": "attack",
+          "share": 0.1975
+        }
+      ]
+    },
+    {
+      "key": "b01_guardian_stone|R6|novice|day|-",
+      "foe": "b01_guardian_stone",
+      "player": "R6",
+      "policy": "novice",
+      "night": false,
+      "item": null,
+      "kind": "main",
+      "target": {
+        "win": {
+          "min": 0.2,
+          "max": 0.35
+        },
+        "rounds": null
+      },
+      "verdict": {
+        "judged": true,
+        "ok": false,
+        "winGap": -20,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 0,
+        "lost": 1000,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 0,
+      "rounds": {
+        "p10": 9,
+        "p50": 10,
+        "p90": 11
+      },
+      "hpLeftWin": null,
+      "qiSpent": 72,
+      "starvedShare": 0.0211,
+      "commands": {
+        "attack": 0.0205,
+        "skill": 0.9487,
+        "stunned": 0.0308
+      },
+      "dealtPerRound": 93.2626,
+      "takenPerRound": 45.9851,
+      "ultimate": {
+        "charges": 2.048,
+        "releases": 2.048,
+        "interrupts": 0,
+        "interruptTries": 0,
+        "damageShare": 0.5682
+      },
+      "sources": [
+        {
+          "source": "seal_stone_collapse",
+          "share": 0.5627
+        },
+        {
+          "source": "stone_smash",
+          "share": 0.185
+        },
+        {
+          "source": "attack",
+          "share": 0.1322
+        },
+        {
+          "source": "ground_stomp",
+          "share": 0.1145
+        },
+        {
+          "source": "final_command",
+          "share": 0.0054
+        }
+      ]
+    },
+    {
+      "key": "b01_guardian_stone|R6W|aware|day|-",
+      "foe": "b01_guardian_stone",
+      "player": "R6W",
+      "policy": "aware",
+      "night": false,
+      "item": null,
+      "kind": "extra",
+      "target": {
+        "win": {
+          "min": 0.6,
+          "max": 0.75
+        },
+        "rounds": null
+      },
+      "verdict": {
+        "judged": true,
+        "ok": false,
+        "winGap": -60,
+        "roundsGap": 0
+      },
+      "runs": 1000,
+      "outcomes": {
+        "won": 0,
+        "lost": 1000,
+        "fled": 0,
+        "foe_fled": 0,
+        "unfinished": 0
+      },
+      "winRate": 0,
+      "rounds": {
+        "p10": 13,
+        "p50": 14,
+        "p90": 17
+      },
+      "hpLeftWin": null,
+      "qiSpent": 80,
+      "starvedShare": 0.1266,
+      "commands": {
+        "attack": 0.0634,
+        "guard": 0.2214,
+        "skill": 0.6875,
+        "stunned": 0.0277
+      },
+      "dealtPerRound": 71.1583,
+      "takenPerRound": 31.0785,
+      "ultimate": {
+        "charges": 3.172,
+        "releases": 3.172,
+        "interrupts": 0,
+        "interruptTries": 0,
+        "damageShare": 0.3568
+      },
+      "sources": [
+        {
+          "source": "seal_stone_collapse",
+          "share": 0.3418
+        },
+        {
+          "source": "stone_smash",
+          "share": 0.2815
+        },
+        {
+          "source": "attack",
+          "share": 0.1918
+        },
+        {
+          "source": "ground_stomp",
+          "share": 0.17
+        },
+        {
+          "source": "final_command",
+          "share": 0.0149
+        }
+      ]
+    }
+  ]
+}

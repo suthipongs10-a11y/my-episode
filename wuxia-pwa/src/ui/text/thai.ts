@@ -319,6 +319,14 @@ export const REASON_TEXT: { [K in ReasonCode]: ReasonSpec<Extract<Reason, { code
     sentence: () => "เจ้ายังไม่เคยสู้กับผู้นี้",
     short: () => "ยังไม่เคยพบ",
   },
+  cannot_use_item: {
+    sentence: (r, c) => `${itemName(c, r.item)}กินนอกการต่อสู้ไม่ได้`,
+    short: () => "ใช้ไม่ได้",
+  },
+  no_effect: {
+    sentence: (r, c) => `กิน${itemName(c, r.item)}ตอนนี้ก็ไม่เกิดผลอันใด`,
+    short: () => "ไม่เกิดผล",
+  },
 };
 
 type AnySpec = ReasonSpec<Reason>;
@@ -433,6 +441,8 @@ export const EVENT_TEXT: { [K in StepEventType]: (e: Extract<StepEvent, { type: 
   skill_learned: (e, c) => `เจ้าเรียนรู้${skillName(c, e.skill)}`,
   loadout_set: (e, c) => (e.skill === null ? `ช่องวิชาที่ ${e.slot + 1} ว่างลง` : `เจ้าตั้ง${skillName(c, e.skill)}ไว้ในช่องที่ ${e.slot + 1}`),
   belt_set: (e, c) => (e.item === null ? `ช่องเข็มขัดที่ ${e.slot + 1} ว่างลง` : `เจ้าเหน็บ${itemName(c, e.item)}ไว้ที่เข็มขัด`),
+  item_used: (e, c) =>
+    `เจ้ากิน${itemName(c, e.item)}${e.hpGained > 0 ? ` ฟื้นเลือด ${e.hpGained}` : ""}${e.qiGained > 0 ? ` ฟื้นปราณ ${e.qiGained}` : ""}`,
 };
 
 /** The first line of the story of an action, before what happened. null: the events say it all. */
@@ -454,6 +464,7 @@ export const ACTION_LEAD: { [K in ActionType]: string | null } = {
   set_belt: null,
   buy_news: "เจ้าซื้อข่าวอสูรจากหอสุรา",
   use_hunter_notes: "เจ้าเปิดอ่านบันทึกนักล่า",
+  use_item: null,
 };
 
 /** The same for the tester's group, which only a page opened with ?dev=1 can do. */
@@ -463,6 +474,7 @@ export const TESTER_LEAD: { [K in TesterActionType]: string } = {
   tester_give_item: "ผู้ทดสอบมอบของให้เจ้า",
   tester_next_day: "ผู้ทดสอบข้ามไปยังวันถัดไป",
   tester_learn_skill: "ผู้ทดสอบสอนวิชาให้เจ้า",
+  tester_start_fight: "ผู้ทดสอบเรียกคู่ต่อสู้มาประลองกับเจ้า",
 };
 
 /** The lines that tell the player what an action did. */

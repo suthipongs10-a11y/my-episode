@@ -82,7 +82,7 @@ export interface BeltCard {
   item: Item | null;
   /** Carried in the bag. */
   qty: number;
-  /** The foe holds it until it is beaten. */
+  /** The foe holds pills of it (one per steal) until it is beaten; the rest stay usable. */
   stolen: boolean;
   verdict: Verdict;
 }

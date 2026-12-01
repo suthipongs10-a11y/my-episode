@@ -85,8 +85,10 @@ describe("acceptance 3: howl_pack", () => {
     expect(ofType(r.events, "fight_turn").find((e) => e.side === "foe")).toMatchObject({ kind: "stunned" });
     expect(ofType(r.events, "fight_hit").filter((h) => h.by === "foe")).toEqual([]);
     expect(r.state.fight?.foe.charge).toBeNull();
-    // and the round after, it fights normally again
-    const next = round(r.state, { kind: "guard" });
+    // P2-02: the round after is the player's free round, then it fights normally again
+    const free = round(r.state, { kind: "guard" });
+    expect(ofType(free.events, "fight_turn").find((e) => e.side === "foe")?.kind).toBe("stunned");
+    const next = round(free.state, { kind: "guard" });
     expect(ofType(next.events, "fight_turn").find((e) => e.side === "foe")?.kind).not.toBe("stunned");
   });
 
