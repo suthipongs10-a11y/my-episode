@@ -1,0 +1,348 @@
+// The data validator as a pure function: file contents in, problems out. No
+// disk access, so tests can break a copy of the real data in memory.
+// scripts/validate_data.ts does the reading and printing.
+//
+// Two layers:
+//   1. every entry against its schema (shape, ranges, Thai text, image paths)
+//   2. references between files (ids that must exist, depths a place has ...)
+// Every problem is collected; nothing stops at the first one.
+import type { z } from "zod";
+import type { Condition } from "./conditions";
+import type { EventEffect, GameEvent, Outcome } from "./event";
+import { ART_MANIFEST_FILE, ART_MANIFEST_SCHEMA, EVENT_FILE_PATTERN, EVENT_SCHEMA, LIST_FILES } from "./files";
+import type { Location } from "./location";
+import type { Monster } from "./monster";
+import type { Npc } from "./npc";
+import type { Realm } from "./realm";
+import type { Recipe } from "./recipe";
+
+export interface Problem {
+  /** Relative to src/data/, e.g. "monsters.json" or "events/forest.json". */
+  file: string;
+  /** Location inside the file, e.g. "[3].drops[0].item"; "" for the whole file. */
+  path: string;
+  /** Id of the entry the problem is in, when it has one. */
+  entry?: string;
+  message: string;
+}
+
+export interface FileSummary {
+  file: string;
+  /** Entries in the file (images, for the art manifest). */
+  entries: number;
+  problems: number;
+}
+
+export interface ValidationReport {
+  ok: boolean;
+  /** Every file that was given and could be read, in name order. */
+  files: FileSummary[];
+  problems: Problem[];
+}
+
+export const REQUIRED_FILES: readonly string[] = [...Object.keys(LIST_FILES), ART_MANIFEST_FILE];
+
+type Segment = PropertyKey;
+
+/** ["drops", 0, "item"] prefixed by entry 3 -> "[3].drops[0].item". */
+export function formatPath(path: readonly Segment[]): string {
+  let out = "";
+  for (const seg of path) {
+    if (typeof seg === "number") out += `[${seg}]`;
+    else out += out === "" ? String(seg) : `.${String(seg)}`;
+  }
+  return out;
+}
+
+export function formatProblem(p: Problem): string {
+  const where = p.path === "" ? p.file : `${p.file} ${p.path}`;
+  return `${where}${p.entry ? ` (${p.entry})` : ""}: ${p.message}`;
+}
+
+interface Entry<T> {
+  file: string;
+  index: number;
+  label: string | undefined;
+  value: T;
+}
+
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** Id-like label of a raw entry, for messages. */
+function labelOf(raw: unknown): string | undefined {
+  if (!isRecord(raw)) return undefined;
+  if (typeof raw.id === "string") return raw.id;
+  if (typeof raw.order === "number") return `order ${raw.order}`;
+  return undefined;
+}
+
+export function validateData(input: Readonly<Record<string, string>>): ValidationReport {
+  const problems: Problem[] = [];
+  const counts = new Map<string, number>();
+  const add = (file: string, path: readonly Segment[], message: string, entry?: string) => {
+    problems.push({ file, path: formatPath(path), message, ...(entry ? { entry } : {}) });
+  };
+
+  // ---- which files ---------------------------------------------------------
+  for (const name of REQUIRED_FILES) {
+    if (!Object.hasOwn(input, name)) add(name, [], "required data file is missing");
+  }
+
+  const rawLists = new Map<string, unknown[]>();
+  const rawEvents: { file: string; list: unknown[] }[] = [];
+  let rawManifest: unknown;
+
+  for (const name of Object.keys(input).sort()) {
+    const isList = Object.hasOwn(LIST_FILES, name);
+    const isEvents = EVENT_FILE_PATTERN.test(name);
+    if (!isList && !isEvents && name !== ART_MANIFEST_FILE) {
+      add(name, [], "no schema covers this file; every .json file under src/data/ must have one, so move or delete it");
+      continue;
+    }
+    let data: unknown;
+    try {
+      data = JSON.parse(input[name] ?? "");
+    } catch (err) {
+      add(name, [], `not valid JSON: ${err instanceof Error ? err.message : String(err)}`);
+      continue;
+    }
+    if (name === ART_MANIFEST_FILE) {
+      rawManifest = data;
+      counts.set(name, isRecord(data) && isRecord(data.files) ? Object.keys(data.files).length : 0);
+      continue;
+    }
+    if (!Array.isArray(data)) {
+      add(name, [], "the top level must be an array");
+      counts.set(name, 0);
+      continue;
+    }
+    counts.set(name, data.length);
+    if (isList) rawLists.set(name, data);
+    else rawEvents.push({ file: name, list: data });
+  }
+
+  // ---- layer 1: each entry against its schema ------------------------------
+  function parseList<T>(file: string, list: unknown[], schema: z.ZodType<T>): Entry<T>[] {
+    const out: Entry<T>[] = [];
+    list.forEach((raw, index) => {
+      const label = labelOf(raw);
+      const result = schema.safeParse(raw);
+      if (result.success) out.push({ file, index, label, value: result.data });
+      else for (const issue of result.error.issues) add(file, [index, ...issue.path], issue.message, label);
+    });
+    return out;
+  }
+  const list = <K extends keyof typeof LIST_FILES>(file: K) =>
+    parseList(file, rawLists.get(file) ?? [], LIST_FILES[file] as unknown as z.ZodType<z.output<(typeof LIST_FILES)[K]>>);
+
+  const realms: Entry<Realm>[] = list("realms.json");
+  const locations: Entry<Location>[] = list("locations.json");
+  const monsters: Entry<Monster>[] = list("monsters.json");
+  const recipes: Entry<Recipe>[] = list("recipes.json");
+  const npcs: Entry<Npc>[] = list("npcs.json");
+  // These three refer to nothing else, so only their shape is checked here;
+  // other files' references to them use the raw id sets below.
+  list("skills.json");
+  list("items.json");
+  list("pets.json");
+  const events: Entry<GameEvent>[] = rawEvents.flatMap(({ file, list: l }) => parseList(file, l, EVENT_SCHEMA));
+  if (rawManifest !== undefined) {
+    const result = ART_MANIFEST_SCHEMA.safeParse(rawManifest);
+    if (!result.success) for (const issue of result.error.issues) add(ART_MANIFEST_FILE, issue.path, issue.message);
+  }
+
+  // ---- ids: taken from the raw entries, so one broken entry does not also
+  // produce "missing" errors in every file that refers to it ----------------
+  const rawOf = (file: string) => rawLists.get(file) ?? [];
+  const idsOf = (file: string, keep: (r: Record<string, unknown>) => boolean = () => true) =>
+    new Set(rawOf(file).filter(isRecord).filter(keep).flatMap((r) => (typeof r.id === "string" ? [r.id] : [])));
+
+  const itemIds = idsOf("items.json");
+  const itemKind = new Map(rawOf("items.json").filter(isRecord).map((r) => [r.id, r.kind]));
+  const monsterIds = idsOf("monsters.json");
+  const monsterSkillIds = idsOf("skills.json", (r) => r.owner === "monster");
+  const playerSkillIds = idsOf("skills.json", (r) => r.owner === "player");
+  const locationIds = idsOf("locations.json");
+  const recipeIds = idsOf("recipes.json");
+  const npcIds = idsOf("npcs.json");
+  const petIds = idsOf("pets.json");
+  // A realm's order is its place in the file (checked below), so references
+  // are checked against the positions, not against possibly mistyped orders.
+  const realmOrders = new Set(rawOf("realms.json").map((_, i) => i + 1));
+  const depthsOf = new Map<string, number[] | undefined>(
+    rawOf("locations.json")
+      .filter(isRecord)
+      .map((r) => [
+        String(r.id),
+        Array.isArray(r.depths) ? r.depths.flatMap((d) => (isRecord(d) && typeof d.depth === "number" ? [d.depth] : [])) : undefined,
+      ]),
+  );
+  const eventIds = new Set(
+    rawEvents.flatMap(({ list: l }) => l.filter(isRecord).flatMap((r) => (typeof r.id === "string" ? [r.id] : []))),
+  );
+
+  // ---- ids unique within a file (events: across all event files) -----------
+  const checkUnique = (sources: { file: string; list: unknown[] }[], what: string) => {
+    const seen = new Map<string, string>();
+    for (const { file, list: l } of sources) {
+      l.forEach((raw, index) => {
+        if (!isRecord(raw) || typeof raw.id !== "string") return;
+        const first = seen.get(raw.id);
+        if (first) add(file, [index, "id"], `duplicate ${what} id "${raw.id}", first used at ${first}`, raw.id);
+        else seen.set(raw.id, `${file} [${index}]`);
+      });
+    }
+  };
+  for (const file of Object.keys(LIST_FILES)) {
+    if (file !== "realms.json" && rawLists.has(file)) checkUnique([{ file, list: rawOf(file) }], file.replace(".json", ""));
+  }
+  checkUnique(rawEvents, "event");
+
+  // Realms have no id: their order is their place in the file.
+  rawOf("realms.json").forEach((raw, index) => {
+    if (isRecord(raw) && typeof raw.order === "number" && raw.order !== index + 1) {
+      add("realms.json", [index, "order"], `order must be ${index + 1}: realms are numbered 1, 2, 3 ... in file order`, labelOf(raw));
+    }
+  });
+
+  // ---- layer 2: references --------------------------------------------------
+  type At = { file: string; label: string | undefined; path: Segment[] };
+  const at = (e: Entry<unknown>, ...path: Segment[]): At => ({ file: e.file, label: e.label, path: [e.index, ...path] });
+  const sub = (a: At, ...path: Segment[]): At => ({ ...a, path: [...a.path, ...path] });
+  const fail = (a: At, message: string) => add(a.file, a.path, message, a.label);
+
+  const needItem = (a: At, id: string) => {
+    if (!itemIds.has(id)) fail(a, `item "${id}" is not in items.json`);
+  };
+  const needMonster = (a: At, id: string) => {
+    if (!monsterIds.has(id)) fail(a, `monster "${id}" is not in monsters.json`);
+  };
+  const needRealm = (a: At, order: number) => {
+    if (!realmOrders.has(order)) fail(a, `realm ${order} is not in realms.json`);
+  };
+  /** A location, and a depth of it when given. */
+  const needPlace = (a: At, location: string, depth: number | undefined) => {
+    if (!locationIds.has(location)) {
+      fail(sub(a, "location"), `location "${location}" is not in locations.json`);
+      return;
+    }
+    if (depth === undefined) return;
+    const depths = depthsOf.get(location);
+    if (!depths) fail(sub(a, "depth"), `location "${location}" has no depths, so depth ${depth} cannot be used`);
+    else if (!depths.includes(depth)) {
+      fail(sub(a, "depth"), `location "${location}" has no depth ${depth} (it has ${depths.join(", ")})`);
+    }
+  };
+  const checkCondition = (a: At, c: Condition) => {
+    if (c.hasItem !== undefined) needItem(sub(a, "hasItem"), c.hasItem);
+    if (c.realmMin !== undefined) needRealm(sub(a, "realmMin"), c.realmMin);
+    if (c.realmMax !== undefined) needRealm(sub(a, "realmMax"), c.realmMax);
+    if (c.defeat) needPlace(sub(a, "defeat"), c.defeat.location, c.defeat.depth);
+  };
+  const checkNumbering = (a: At, numbers: number[], what: string) => {
+    numbers.forEach((n, i) => {
+      if (n !== i + 1) fail(sub(a, i, what), `${what} must be ${i + 1}: they run 1, 2, 3 ... in order`);
+    });
+  };
+
+  for (const e of realms) checkCondition(at(e, "requires"), e.value.requires);
+
+  for (const e of locations) {
+    const loc = e.value;
+    checkCondition(at(e, "unlock"), loc.unlock);
+    if (loc.levels) checkNumbering(at(e, "levels"), loc.levels.map((l) => l.level), "level");
+    if (loc.depths) {
+      checkNumbering(at(e, "depths"), loc.depths.map((d) => d.depth), "depth");
+      loc.depths.forEach((d, i) => {
+        if (d.unlock) checkCondition(at(e, "depths", i, "unlock"), d.unlock);
+        d.realmRange?.forEach((r, j) => needRealm(at(e, "depths", i, "realmRange", j), r));
+      });
+    }
+  }
+
+  const ultimateSeen = new Map<string, string>();
+  for (const e of monsters) {
+    const m = e.value;
+    m.skills.forEach((s, i) => {
+      if (monsterSkillIds.has(s)) return;
+      fail(
+        at(e, "skills", i),
+        playerSkillIds.has(s)
+          ? `skill "${s}" is a player skill; monsters use skills whose owner is "monster"`
+          : `skill "${s}" is not in skills.json`,
+      );
+    });
+    m.drops.forEach((d, i) => needItem(at(e, "drops", i, "item"), d.item));
+    m.habitats.forEach((h, i) => needPlace(at(e, "habitats", i), h.location, h.depth));
+    m.ultimates.forEach((u, i) => {
+      const first = ultimateSeen.get(u.id);
+      if (first) fail(at(e, "ultimates", i, "id"), `duplicate ultimate id "${u.id}", first used by ${first}`);
+      else ultimateSeen.set(u.id, m.id);
+    });
+  }
+
+  for (const e of recipes) {
+    const r = e.value;
+    if (r.id !== r.product) fail(at(e, "product"), `a recipe's id must be the id of the pill it makes ("${r.id}")`);
+    if (!itemIds.has(r.product)) fail(at(e, "product"), `item "${r.product}" is not in items.json`);
+    else if (itemKind.get(r.product) !== "pill") fail(at(e, "product"), `product "${r.product}" is not a pill`);
+    r.ingredients.forEach((ing, i) => {
+      if ("item" in ing) needItem(at(e, "ingredients", i, "item"), ing.item);
+      else ing.anyOf.forEach((id, j) => needItem(at(e, "ingredients", i, "anyOf", j), id));
+    });
+  }
+
+  for (const e of npcs) {
+    if (e.value.location !== null && !locationIds.has(e.value.location)) {
+      fail(at(e, "location"), `location "${e.value.location}" is not in locations.json`);
+    }
+  }
+
+  const checkEffect = (a: At, effect: EventEffect, selfId: string) => {
+    if ("give" in effect) needItem(sub(a, "give"), effect.give);
+    else if ("take" in effect) needItem(sub(a, "take"), effect.take);
+    else if ("fight" in effect) needMonster(sub(a, "fight"), effect.fight);
+    else if ("knowledge" in effect) needMonster(sub(a, "knowledge"), effect.knowledge);
+    else if ("relation" in effect) {
+      if (!npcIds.has(effect.relation)) fail(sub(a, "relation"), `character "${effect.relation}" is not in npcs.json`);
+    } else if ("goto" in effect) {
+      if (effect.goto === selfId) fail(sub(a, "goto"), "goto points at its own event");
+      else if (!eventIds.has(effect.goto)) fail(sub(a, "goto"), `event "${effect.goto}" is not in any events/*.json file`);
+    } else if ("unlock" in effect) {
+      const [set, file] = {
+        skill: [playerSkillIds, "skills.json (owner player)"],
+        recipe: [recipeIds, "recipes.json"],
+        location: [locationIds, "locations.json"],
+        pet: [petIds, "pets.json"],
+      }[effect.unlock] as [Set<string>, string];
+      if (!set.has(effect.id)) fail(sub(a, "id"), `${effect.unlock} "${effect.id}" is not in ${file}`);
+    }
+  };
+  const checkOutcome = (a: At, o: Outcome, selfId: string) =>
+    o.effects.forEach((eff, i) => checkEffect(sub(a, "effects", i), eff, selfId));
+
+  for (const e of events) {
+    const ev = e.value;
+    checkCondition(at(e, "when"), ev.when);
+    needPlace(at(e, "when"), ev.when.location, ev.when.depth);
+    ev.choices.forEach((c, i) => {
+      const a = at(e, "choices", i);
+      if ("check" in c) {
+        checkOutcome(sub(a, "onSuccess"), c.onSuccess, ev.id);
+        checkOutcome(sub(a, "onFail"), c.onFail, ev.id);
+      } else {
+        if ("cost" in c) c.cost.items?.forEach((it, j) => needItem(sub(a, "cost", "items", j, "item"), it.item));
+        checkOutcome(sub(a, "result"), c.result, ev.id);
+      }
+    });
+  }
+
+  // ---- summary --------------------------------------------------------------
+  const files: FileSummary[] = [...counts.keys()].sort().map((file) => ({
+    file,
+    entries: counts.get(file) ?? 0,
+    problems: problems.filter((p) => p.file === file).length,
+  }));
+  return { ok: problems.length === 0, files, problems };
+}

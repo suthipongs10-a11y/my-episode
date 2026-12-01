@@ -1,0 +1,49 @@
+// The registry of data files under src/data/: which files must exist and
+// which schema checks one entry of each.
+import type { z } from "zod";
+import { artManifestSchema, type ArtManifest } from "./artManifest";
+import { eventSchema, type GameEvent } from "./event";
+import { itemSchema, type Item } from "./item";
+import { locationSchema, type Location } from "./location";
+import { monsterSchema, type Monster } from "./monster";
+import { npcSchema, type Npc } from "./npc";
+import { petSchema, type Pet } from "./pet";
+import { realmSchema, type Realm } from "./realm";
+import { recipeSchema, type Recipe } from "./recipe";
+import { skillSchema, type Skill } from "./skill";
+
+/**
+ * The data files under src/data/ and the schema of one entry of each. Every
+ * one must exist. Each is a top-level array except the art manifest.
+ */
+export const LIST_FILES = {
+  "realms.json": realmSchema,
+  "locations.json": locationSchema,
+  "monsters.json": monsterSchema,
+  "skills.json": skillSchema,
+  "items.json": itemSchema,
+  "recipes.json": recipeSchema,
+  "npcs.json": npcSchema,
+  "pets.json": petSchema,
+} as const satisfies Record<string, z.ZodType>;
+
+export const ART_MANIFEST_FILE = "art-manifest.json";
+export const ART_MANIFEST_SCHEMA = artManifestSchema;
+
+/** Event files: src/data/events/<name>.json, each an array of events. */
+export const EVENT_FILE_PATTERN = /^events\/[^/]+\.json$/;
+export const EVENT_SCHEMA = eventSchema;
+
+/** Every data file, parsed. */
+export interface GameData {
+  realms: Realm[];
+  locations: Location[];
+  monsters: Monster[];
+  skills: Skill[];
+  items: Item[];
+  recipes: Recipe[];
+  npcs: Npc[];
+  pets: Pet[];
+  events: GameEvent[];
+  artManifest: ArtManifest;
+}

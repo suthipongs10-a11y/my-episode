@@ -1,9 +1,11 @@
-// TEMPORARY validator (P0-01). It only checks that every .json file under
-// src/data/ parses. P0-04 replaces this file with a check against the real
-// schemas. It exists so that `npm run check` has all three steps from day one.
+// Data validator. Reads every .json file under src/data/, checks it with
+// validateData() from src/schema, prints the result and exits 0 or 1.
+// `npm run check` runs it, and `npm run build` runs it before building, so
+// broken data never reaches a player.
 import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { formatProblem, validateData } from "../src/schema/validate";
 
 const dataDir = fileURLToPath(new URL("../src/data", import.meta.url));
 
@@ -17,19 +19,26 @@ function listJson(dir: string): string[] {
   return out;
 }
 
-const files = listJson(dataDir);
-let failed = 0;
-for (const file of files) {
-  try {
-    JSON.parse(readFileSync(file, "utf8"));
-  } catch (err) {
-    failed++;
-    console.error(`${file}: ${err instanceof Error ? err.message : String(err)}`);
-  }
+const input: Record<string, string> = {};
+for (const file of listJson(dataDir)) {
+  input[relative(dataDir, file).split(sep).join("/")] = readFileSync(file, "utf8");
 }
 
-if (failed > 0) {
-  console.error(`validate: ${failed} of ${files.length} JSON file(s) unreadable`);
+const report = validateData(input);
+const width = Math.max(...report.files.map((f) => f.file.length), 20);
+for (const f of report.files) {
+  const unit = f.file === "art-manifest.json" ? "images" : "entries";
+  const status = f.problems === 0 ? "ok  " : "FAIL";
+  const extra = f.problems === 0 ? "" : `, ${f.problems} problem(s)`;
+  console.log(`${status} ${f.file.padEnd(width)} ${String(f.entries).padStart(4)} ${unit}${extra}`);
+}
+const eventFiles = report.files.filter((f) => f.file.startsWith("events/"));
+if (eventFiles.length === 0) console.log(`ok   ${"events/".padEnd(width)}    0 files`);
+
+if (!report.ok) {
+  console.error(`\nvalidate: ${report.problems.length} problem(s)`);
+  for (const p of report.problems) console.error(`  ${formatProblem(p)}`);
   process.exit(1);
 }
-console.log(`validate: ${files.length} JSON file(s) checked, all readable`);
+const events = eventFiles.reduce((n, f) => n + f.entries, 0);
+console.log(`validate: ${report.files.length} file(s), ${events} event(s), no problems`);
