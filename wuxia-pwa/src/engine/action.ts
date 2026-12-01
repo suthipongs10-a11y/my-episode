@@ -11,6 +11,12 @@
 // handlers/index.ts. The type check fails until both exist.
 import { z } from "zod";
 import { coreStatSchema, idSchema } from "../schema";
+import { BREW_SIZES, FIRES } from "./rules";
+
+export const fireSchema = z.enum(FIRES);
+export type Fire = z.infer<typeof fireSchema>;
+export const brewSizeSchema = z.enum(BREW_SIZES);
+export type BrewSize = z.infer<typeof brewSizeSchema>;
 
 export const EQUIP_SLOTS = ["weapon", "armor", "accessory"] as const;
 export const equipSlotSchema = z.enum(EQUIP_SLOTS);
@@ -51,9 +57,9 @@ export const actionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("meditate") }),
   /** Sleep at home: the next day at dawn, hp and casting qi full. */
   z.object({ type: z.literal("sleep") }),
-  /** Buy at the market. Free. */
+  /** Buy at the shop of the place (P4-01: the market or the apothecary). Free. */
   z.object({ type: z.literal("buy"), item: idSchema, qty }),
-  /** Sell to the market. Free. */
+  /** Sell to the shop of the place. Free. */
   z.object({ type: z.literal("sell"), item: idSchema, qty }),
   /** Raise the house one level, at home. Free. */
   z.object({ type: z.literal("upgrade_home") }),
@@ -107,7 +113,35 @@ export const actionSchema = z.discriminatedUnion("type", [
    * breakthrough pill to take with the attempt, or null. `stat`: the core stat
    * a step inside a stage raises (required then); ignored for a major one.
    */
-  z.object({ type: z.literal("breakthrough"), pill: idSchema.nullable(), stat: coreStatSchema.nullable() }),
+  z.object({
+    type: z.literal("breakthrough"),
+    pill: idSchema.nullable(),
+    stat: coreStatSchema.nullable(),
+    /**
+     * P4-01: the foundation pill to use when the next realm needs one and
+     * several grades are carried. Absent or null: the one carried, if only one
+     * grade is. Absent in logs written before P4-01, so they replay unchanged.
+     */
+    foundation: idSchema.nullable().optional(),
+  }),
+
+  // P4-01: alchemy, crafting
+  /** Learn a recipe at the apothecary, paying its price (or free once its condition holds). Free. */
+  z.object({ type: z.literal("learn_recipe"), recipe: idSchema }),
+  /**
+   * Brew a known recipe at a furnace (the apothecary's, or the house's from
+   * the level that has one). One slot. `choice`: the item put in for the
+   * recipe's anyOf ingredient (required then, else null).
+   */
+  z.object({
+    type: z.literal("brew"),
+    recipe: idSchema,
+    fire: fireSchema,
+    size: brewSizeSchema,
+    choice: idSchema.nullable(),
+  }),
+  /** Have the market's craftsman make a piece of gear from materials and a fee. Free, never fails. */
+  z.object({ type: z.literal("craft"), item: idSchema }),
 
   // The tester's own group (handlers/tester.ts). Every one marks the game as
   // one that used it, for good. The screens offer them only behind ?dev=1.

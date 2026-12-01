@@ -18,7 +18,8 @@
       {"id": "sleep", "label": "นอน"},
       {"id": "storage", "label": "เก็บของ"},
       {"id": "upgrade_home", "label": "อัปเกรดเรือน"},
-      {"id": "breakthrough", "label": "ทะลวงขั้น"}
+      {"id": "breakthrough", "label": "ทะลวงขั้น"},
+      {"id": "home_brew", "label": "ปรุงยาที่เตาเรือน"}
     ],
     "unlock": {},
     "art": "bg/bg_home_lv1.webp",
@@ -43,10 +44,21 @@
     "id": "market",
     "name": "ตลาด",
     "actions": [
-      {"id": "trade", "label": "ซื้อขายของ อาวุธ วัตถุดิบ"}
+      {"id": "trade", "label": "ซื้อขายของ อาวุธ วัตถุดิบ"},
+      {"id": "craft", "label": "สั่งทำของกับช่าง"}
     ],
     "unlock": {},
-    "art": "bg/bg_market.webp"
+    "art": "bg/bg_market.webp",
+    "shop": {
+      "sells": [
+        {"item": "w_wood_sword"},
+        {"item": "w_iron_sword"},
+        {"item": "a_leather_armor"},
+        {"item": "it_pet_food"},
+        {"item": "acc_hawk_eye_ring", "requires": {"realmMin": 4}}
+      ],
+      "buys": ["weapon", "armor", "accessory", "pill", "material", "misc"]
+    }
   },
   {
     "id": "apothecary",
@@ -57,7 +69,19 @@
       {"id": "sell_pills", "label": "ขายยา"}
     ],
     "unlock": {"dayMin": 2},
-    "art": "bg/bg_apothecary.webp"
+    "art": "bg/bg_apothecary.webp",
+    "furnace": true,
+    "shop": {
+      "sells": [
+        {"item": "pill_heal"},
+        {"item": "pill_qi"},
+        {"item": "pill_antidote"},
+        {"item": "mat_spirit_herb"},
+        {"item": "pill_foundation", "requires": {"realmMin": 6}},
+        {"item": "acc_spirit_gourd", "requires": {"relationMin": {"n03_old_apothecary": 2}}}
+      ],
+      "buys": ["pill", "material"]
+    }
   },
   {
     "id": "sect_yard",

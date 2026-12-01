@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
   type BagEntry,
+  buyable,
   canDo,
   EQUIP_SLOTS,
   type EquipSlot,
@@ -97,7 +98,8 @@ export function ItemSheet({ entry, game, onClose, onDone }: ItemSheetProps) {
   const slot: EquipSlot | null = (EQUIP_SLOTS as readonly string[]).includes(item.kind) ? (item.kind as EquipSlot) : null;
   const view = playerView(game, data);
   const occupant = slot !== null && entry.worn === null ? view.equipment[slot] : null;
-  const market = sellPrice(item);
+  // P4-01: a story item has a price but no shop buys it.
+  const market = buyable(item) ? sellPrice(item) : null;
 
   const run = (action: Parameters<typeof step>[2]) => {
     if (gameActions().perform(action)) {

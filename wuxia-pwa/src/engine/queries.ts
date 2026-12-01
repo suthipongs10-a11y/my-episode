@@ -23,6 +23,7 @@ import { type PanelId, PLACE_ACTIONS, type PlaceScreenId } from "./places";
 import type { TimeSlot, Verdict } from "./results";
 import { DAY_SLOTS } from "./rules";
 import type { CoreStats, GameState, Protagonist } from "./state";
+import { buyable, saleOpen, shopOf } from "./shop";
 import { canDo } from "./step";
 
 // ---------------------------------------------------------------------------
@@ -289,22 +290,28 @@ export interface SellOffer {
 }
 
 export interface ShopView {
-  /** Everything the market sells: items with a price, in data order. */
+  /**
+   * P4-01: the place whose shop this is (the current place), null when it has
+   * none; `buy` is then empty and every `sell` verdict names the place to go.
+   */
+  place: string | null;
+  /** What the shop of the current place sells now, in its data order; a sale whose condition does not hold is left out. */
   buy: ShopOffer[];
-  /** Everything carried, in bag order. */
+  /** Everything carried, in bag order; `price` is null for what no shop buys. */
   sell: SellOffer[];
 }
 
 export function shopView(state: GameState, data: GameData): ShopView {
-  const buy: ShopOffer[] = data.items.flatMap((item) =>
-    item.price === undefined
-      ? []
-      : [{ item, price: item.price, verdict: canDo(state, data, { type: "buy", item: item.id, qty: 1 }) }],
-  );
+  const shop = shopOf(data, state.location);
+  const buy: ShopOffer[] = (shop?.sells ?? []).flatMap((sale) => {
+    const item = findItem(data, sale.item);
+    if (!item || item.price === undefined || !saleOpen(state, data, sale)) return [];
+    return [{ item, price: item.price, verdict: canDo(state, data, { type: "buy", item: item.id, qty: 1 }) }];
+  });
   const sell: SellOffer[] = Object.entries(state.bag).flatMap(([id, qty]) => {
     const item = findItem(data, id);
     if (!item) return [];
-    return [{ item, qty, price: sellPrice(item), verdict: canDo(state, data, { type: "sell", item: id, qty: 1 }) }];
+    return [{ item, qty, price: buyable(item) ? sellPrice(item) : null, verdict: canDo(state, data, { type: "sell", item: id, qty: 1 }) }];
   });
-  return { buy, sell };
+  return { place: shop ? state.location : null, buy, sell };
 }

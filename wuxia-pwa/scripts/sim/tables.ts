@@ -129,3 +129,45 @@ export const NIGHT_SLOT = "night";
 /** Fights per row, and the most rounds a fight may last before it counts as unfinished. */
 export const DEFAULT_RUNS = 1000;
 export const ROUND_LIMIT = 200;
+
+// ---------------------------------------------------------------------------
+// Gear comparison rows (P4-01). No target: each is the main row of its
+// opponent with the standard player wearing one new piece in place of the
+// standard one, so the report shows what the piece changes. The standard
+// players above do not change.
+
+export interface GearRow {
+  foe: string;
+  player: PlayerKey;
+  policy: PolicyKey;
+  /** The pieces worn instead of the standard ones, by slot. */
+  gear: { weapon?: string; armor?: string; accessory?: string };
+}
+
+/** A piece that raises the win rate of its main row by more than this (0 to 1) is reported (P4-01 task 6). */
+export const GEAR_FLAG = 0.25;
+
+export const GEAR_ROWS: GearRow[] = [
+  // weapon elements against the element they beat
+  { foe: "m06_ape_cliff", player: "R4", policy: "aware", gear: { weapon: "w_vine_staff" } },
+  { foe: "e04_centipede_thousand", player: "R6", policy: "aware", gear: { weapon: "w_vine_staff" } },
+  { foe: "h03_senior_arrogant", player: "R5", policy: "aware", gear: { weapon: "w_flame_saber" } },
+  { foe: "e01_alpha_silverwolf", player: "R4", policy: "aware", gear: { weapon: "w_flame_saber" } },
+  { foe: "k01_ape_whitemist", player: "R6", policy: "aware", gear: { weapon: "w_sect_sword" } },
+  // immunities against the opponent that relies on the status
+  { foe: "e02_queen_mistspider", player: "R4", policy: "aware", gear: { accessory: "acc_antidote_sachet" } },
+  { foe: "e04_centipede_thousand", player: "R6", policy: "aware", gear: { accessory: "acc_antidote_sachet" } },
+  { foe: "e03_elder_flametiger", player: "R6", policy: "aware", gear: { armor: "a_flame_fur_cloak" } },
+  { foe: "b01_guardian_stone", player: "R6W", policy: "aware", gear: { accessory: "acc_calm_beads" } },
+  // seeing, interrupting, qi
+  { foe: "e01_alpha_silverwolf", player: "R4", policy: "aware", gear: { accessory: "acc_hawk_eye_ring" } },
+  { foe: "e01_alpha_silverwolf", player: "R4", policy: "aware", gear: { accessory: "acc_thunder_bell" } },
+  { foe: "b01_guardian_stone", player: "R6W", policy: "aware", gear: { accessory: "acc_thunder_bell" } },
+  { foe: "e02_queen_mistspider", player: "R4", policy: "aware", gear: { accessory: "acc_spirit_gourd" } },
+  { foe: "k01_ape_whitemist", player: "R6", policy: "aware", gear: { accessory: "acc_spirit_gourd" } },
+  // dodge, weight, speed
+  { foe: "e01_alpha_silverwolf", player: "R4", policy: "aware", gear: { armor: "a_mist_silk_robe" } },
+  { foe: "e03_elder_flametiger", player: "R6", policy: "aware", gear: { armor: "a_carapace_armor" } },
+  { foe: "e01_alpha_silverwolf", player: "R4", policy: "aware", gear: { weapon: "w_fang_dagger" } },
+  { foe: "m04_crow_shadow", player: "R2", policy: "aware", gear: { weapon: "w_fang_dagger" } },
+];

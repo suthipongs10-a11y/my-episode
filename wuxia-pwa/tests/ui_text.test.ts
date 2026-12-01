@@ -111,6 +111,22 @@ const REASONS: { [K in ReasonCode]: Extract<Reason, { code: K }> } = {
   stat_not_chosen: { code: "stat_not_chosen" },
   pill_daily_limit: { code: "pill_daily_limit", item: "pill_boost", limit: 2 },
   pill_max_uses: { code: "pill_max_uses", item: "pill_body", limit: 5 },
+  // P4-01
+  foundation_pill_needed: { code: "foundation_pill_needed", options: ["pill_foundation", "pill_foundation_mid"] },
+  not_foundation_pill: { code: "not_foundation_pill", item: "pill_heal" },
+  foundation_pill_unused: { code: "foundation_pill_unused", item: "pill_foundation" },
+  unknown_recipe: { code: "unknown_recipe", recipe: "pill_nothing" },
+  recipe_known: { code: "recipe_known", recipe: "pill_heal" },
+  recipe_not_taught: { code: "recipe_not_taught", recipe: "pill_heal" },
+  recipe_locked: { code: "recipe_locked", recipe: "pill_foundation", unmet: { relationMin: { n03_old_apothecary: 2 } } },
+  no_furnace: { code: "no_furnace", places: ["apothecary"] },
+  recipe_not_learned: { code: "recipe_not_learned", recipe: "pill_heal" },
+  alchemy_too_low: { code: "alchemy_too_low", recipe: "pill_body", need: 3, have: 1 },
+  missing_ingredients: { code: "missing_ingredients", recipe: "pill_heal", lacking: [{ item: "mat_snake_gall", need: 3, have: 1 }] },
+  choice_needed: { code: "choice_needed", recipe: "pill_foundation", options: ["mat_whitemist_fruit", "mat_stone_heart"] },
+  bad_choice: { code: "bad_choice", recipe: "pill_foundation", item: "mat_iron_fang", options: ["mat_whitemist_fruit", "mat_stone_heart"] },
+  single_brew: { code: "single_brew", recipe: "pill_foundation" },
+  not_craftable: { code: "not_craftable", item: "w_iron_sword" },
 };
 
 const EVENTS: { [K in StepEventType]: Extract<StepEvent, { type: K }> } = {
@@ -190,6 +206,11 @@ const EVENTS: { [K in StepEventType]: Extract<StepEvent, { type: K }> } = {
   realm_reached: { type: "realm_reached", from: 1, realm: 2, hp: 130, castingQi: 50 },
   foundation_set: { type: "foundation_set", quality: "common", statBonus: 0 },
   chapter_ended: { type: "chapter_ended", chapter: 1, foundation: "common" },
+  // P4-01
+  brew_rolled: { type: "brew_rolled", recipe: "pill_heal", product: "pill_heal", fire: "high", size: "full", chance: 55, success: true, qty: 4 },
+  alchemy_xp: { type: "alchemy_xp", delta: 2, xp: 6, level: 2 },
+  alchemy_level: { type: "alchemy_level", level: 2 },
+  crafted: { type: "crafted", item: "w_fang_dagger", labor: 40 },
 };
 
 /** Every line a player could be shown must be Thai and must not leak a code. */
@@ -252,6 +273,8 @@ describe("events and actions", () => {
         "choose", "talk", "rumors", "explore",
         // P3-02
         "breakthrough",
+        // P4-01
+        "learn_recipe", "brew", "craft",
       ].sort(),
     );
     for (const t of types) if (ACTION_LEAD[t] !== null) expectPlayerText(ACTION_LEAD[t]);

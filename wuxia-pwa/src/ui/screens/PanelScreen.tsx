@@ -1,4 +1,5 @@
 import { useGame } from "../store/useGame";
+import { BrewScreen, CraftScreen, RecipesScreen } from "./AlchemyScreens";
 import { BagScreen } from "./BagScreen";
 import { ExploreScreen } from "./ExploreScreen";
 import { HuntScreen } from "./HuntScreen";
@@ -14,5 +15,9 @@ export function PanelScreen() {
   if (panel?.id === "hunt") return <HuntScreen />;
   if (panel?.id === "news") return <NewsScreen />;
   if (panel?.id === "explore") return <ExploreScreen />;
+  // P4-01: interim screens of the apothecary and the craftsman
+  if (panel?.id === "recipes") return <RecipesScreen />;
+  if (panel?.id === "brew") return <BrewScreen />;
+  if (panel?.id === "craft") return <CraftScreen />;
   return panel?.id === "trade" ? <MarketScreen /> : <BagScreen />;
 }

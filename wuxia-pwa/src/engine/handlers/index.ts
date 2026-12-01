@@ -6,7 +6,8 @@ import { breakthrough } from "./breakthrough";
 import { buyNews, challenge, fight, hunt, huntStreak, setBelt, setSkill, useHunterNotes } from "./combat";
 import { equip, unequip } from "./equipment";
 import { meditate, sleep, upgradeHome } from "./home";
-import { buy, sell } from "./market";
+import { buy, craft, sell } from "./market";
+import { brew, learnRecipe } from "./alchemy";
 import { useItem } from "./items";
 import { choose, explore, rumors, talk } from "./events";
 import {
@@ -50,6 +51,9 @@ export const HANDLERS: HandlerTable = {
   rumors,
   explore,
   breakthrough,
+  learn_recipe: learnRecipe,
+  brew,
+  craft,
   tester_add_coins: testerAddCoins,
   tester_set_realm: testerSetRealm,
   tester_give_item: testerGiveItem,

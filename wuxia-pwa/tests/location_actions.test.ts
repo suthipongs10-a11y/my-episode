@@ -11,9 +11,9 @@ describe("locations.json actions", () => {
     expect(Object.fromEntries(locations.map((l) => [l.id, l.actions.map((a) => `${a.id}=${a.label}`)]))).toEqual({
       village_square: ["work=รับงานจากผู้เฒ่า", "talk=คุยกับชาวบ้าน", "board=ป้ายประกาศ"],
       // P3-08 added the breakthrough, which opens its own screen.
-      home: ["meditate=นั่งฝึก", "sleep=นอน", "storage=เก็บของ", "upgrade_home=อัปเกรดเรือน", "breakthrough=ทะลวงขั้น"],
+      home: ["meditate=นั่งฝึก", "sleep=นอน", "storage=เก็บของ", "upgrade_home=อัปเกรดเรือน", "breakthrough=ทะลวงขั้น", "home_brew=ปรุงยาที่เตาเรือน"],
       inn: ["buy_news=ซื้อข่าวอสูร", "quests=รับภารกิจ", "rumors=ฟังข่าวลือ"],
-      market: ["trade=ซื้อขายของ อาวุธ วัตถุดิบ"],
+      market: ["trade=ซื้อขายของ อาวุธ วัตถุดิบ", "craft=สั่งทำของกับช่าง"],
       apothecary: ["learn_recipe=เรียนสูตร", "brew=ปรุงยา", "sell_pills=ขายยา"],
       sect_yard: ["sect_exam=สอบเข้า", "sect_train=ฝึก", "sect_exchange=แลกวิชา", "tournament=ประลอง"],
       forest: ["hunt=ล่าอสูร", "gather=เก็บวัตถุดิบ", "explore=สำรวจ"],

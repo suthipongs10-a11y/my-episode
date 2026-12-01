@@ -289,3 +289,47 @@ export const RELATION = {
     { level: 3, at: 60 },
   ],
 } as const;
+
+// ---------------------------------------------------------------------------
+// Alchemy (P4-01). GDD 10 fixes the chance formula (recipe base + skill level x
+// 5% + mind x 1% + the fire) and the skill's 1 to 5 levels; the work order
+// P4-01 decided the rest. Recipes' own numbers (base chance, price, skill
+// needed) are in recipes.json. Chances are whole percents.
+
+/** The three fires: their chance modifier and the extra pills a success gives. */
+export const FIRES = ["low", "mid", "high"] as const;
+/** Brew sizes: one set of ingredients, or a full furnace. */
+export const BREW_SIZES = ["small", "full"] as const;
+
+export const ALCHEMY = {
+  /** The apothecary: where recipes are taught. Brewing is done wherever there is a furnace. */
+  teacher: "apothecary",
+  /** Brewing takes one slot. */
+  slots: SLOTS_PER_ACTION,
+  perLevel: 5,
+  perMind: 1,
+  fire: {
+    low: { percent: 15, extra: 0 },
+    mid: { percent: 0, extra: 0 },
+    high: { percent: -15, extra: 1 },
+  },
+  size: {
+    small: { sets: 1, pills: 1, xpMult: 1 },
+    full: { sets: 3, pills: 3, xpMult: 2 },
+  },
+  min: 5,
+  max: 95,
+  /** Skill level 1 at 0 experience; xpFor[n] is the total for level n + 1 (levels 2 to 5). */
+  startLevel: 1,
+  xpFor: [4, 10, 20, 35],
+} as const;
+
+// ---------------------------------------------------------------------------
+// Crafting (P4-01): the market's craftsman makes gear from the player's
+// materials and a labour fee, at once, never failing. What each piece needs is
+// the item's `craft` in items.json.
+
+export const CRAFT = {
+  place: MARKET,
+  slots: 0,
+} as const;

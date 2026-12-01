@@ -283,9 +283,29 @@ export function percentile(sorted: readonly number[], p: number): number {
   return sorted[i] ?? 0;
 }
 
-export function simulateRow(data: GameData, row: Row, runs: number): RowResult {
+/**
+ * P4-01: the standard player with some pieces swapped for others (the gear
+ * comparison rows of scripts/sim/gear.ts), hp and casting qi refilled to the
+ * new maximums. The standard rows never call this.
+ */
+export function withGear(data: GameData, base: GameState, gear: Partial<GameState["equipment"]>): GameState {
+  const s = structuredClone(base);
+  for (const [slot, id] of Object.entries(gear) as [keyof GameState["equipment"], string | null][]) {
+    const old = s.equipment[slot];
+    if (old !== null) delete s.bag[old];
+    s.equipment[slot] = id;
+    if (id !== null) s.bag[id] = 1;
+  }
+  const max = combatStats(s, data);
+  s.hp = max.maxHp;
+  s.castingQi = max.maxCastingQi;
+  return s;
+}
+
+/** Plays a row `runs` times. `start` (P4-01): the player to fight with, the row's standard player when omitted. */
+export function simulateRow(data: GameData, row: Row, runs: number, start?: GameState): RowResult {
   const foes = [row.foe];
-  const base = standardPlayer(data, row.player, { night: row.night, item: row.item, foes });
+  const base = start ?? standardPlayer(data, row.player, { night: row.night, item: row.item, foes });
   const outcomes: Record<Outcome, number> = { won: 0, lost: 0, fled: 0, foe_fled: 0, unfinished: 0 };
   const rounds: number[] = [];
   const hpWin: number[] = [];

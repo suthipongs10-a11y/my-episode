@@ -153,3 +153,38 @@ export { BREAKTHROUGH, CHAPTER, RELATION } from "./rules";
 // Relationships (P3-02)
 export { levelOf, relationInfo, relationLevel, nextLevel, valueForLevel } from "./relations";
 export type { RelationInfo } from "./relations";
+
+// Alchemy, crafting and shops (P4-01)
+export { alchemyView, craftView, changeIfWorn } from "./alchemyView";
+export type {
+  AlchemyView,
+  AlchemySkillView,
+  RecipeView,
+  IngredientView,
+  BrewOption,
+  CraftView,
+  CraftOffer,
+  StatChange,
+} from "./alchemyView";
+export {
+  alchemyLevel,
+  ALCHEMY_MAX_LEVEL,
+  brewChance,
+  chanceParts as brewChanceParts,
+  findRecipe,
+  ingredientsFor,
+  pillsMade,
+  productOf,
+  xpFor,
+  hasFurnace,
+} from "./alchemy";
+export type { Brew, BrewChancePart, BrewChanceSource } from "./alchemy";
+export { craftables, craftLack } from "./craft";
+export { shopOf, saleOf, saleOpen, buyable } from "./shop";
+export { dropUses } from "./combat/knowledge";
+export type { DropUse } from "./combat/knowledge";
+export { foundationPills, carriedFoundationPills } from "./breakthrough";
+export type { FoundationPillOption } from "./breakthroughView";
+export type { Fire, BrewSize } from "./action";
+export { ALCHEMY, CRAFT, FIRES, BREW_SIZES } from "./rules";
+export type { ItemLack } from "./results";

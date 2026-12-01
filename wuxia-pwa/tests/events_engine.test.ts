@@ -50,7 +50,7 @@ function chooseOn(data: GameData, s: GameState, event: string, choice: number) {
 
 describe("criterion 3: saves", () => {
   it("a version 2 save loads, migrated through versions 3 and 4 (P3-08 raised SAVE_VERSION to 5), and plays on", () => {
-    expect(SAVE_VERSION).toBe(5);
+    expect(SAVE_VERSION).toBe(6); // P4-01 added alchemy experience
     const s = play(gameData, start(gameData), { type: "travel", to: "village_square" }, { type: "work" }).state;
     const { pendingEvent, eventDays, relations, dayStatuses, unlocked, breakthroughFails, foundation, pillUses, met, ...v2 } = s;
     void [pendingEvent, eventDays, relations, dayStatuses, unlocked, breakthroughFails, foundation, pillUses, met];

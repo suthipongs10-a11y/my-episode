@@ -20,7 +20,7 @@ export type PlaceActionSpec =
   | { kind: "closed"; phase: number };
 
 /** Screens a panel action opens. */
-export type PanelId = "storage" | "trade" | "hunt" | "news" | "explore";
+export type PanelId = "storage" | "trade" | "hunt" | "news" | "explore" | "recipes" | "brew" | "craft";
 
 /** Full screens a `screen` place action opens (P3-08); each is a screen id of the UI as well. */
 export type PlaceScreenId = "breakthrough";
@@ -43,10 +43,15 @@ export const PLACE_ACTIONS: { readonly [K in LocationActionId]: PlaceActionSpec 
   rumors: { kind: "act", action: { type: "rumors" } },
   // market
   trade: { kind: "panel", panel: "trade" },
+  // P4-01: the craftsman's list, the recipe list, the furnace, and the
+  // apothecary's shop (the same shop screen as the market's, with its stock).
+  craft: { kind: "panel", panel: "craft" },
   // apothecary
-  learn_recipe: { kind: "closed", phase: 4 },
-  brew: { kind: "closed", phase: 4 },
-  sell_pills: { kind: "closed", phase: 4 },
+  learn_recipe: { kind: "panel", panel: "recipes" },
+  brew: { kind: "panel", panel: "brew" },
+  sell_pills: { kind: "panel", panel: "trade" },
+  // home: the house's own furnace (from the level that has one; the brew screen says when there is none)
+  home_brew: { kind: "panel", panel: "brew" },
   // sect_yard
   sect_exam: { kind: "closed", phase: 4 },
   sect_train: { kind: "closed", phase: 4 },

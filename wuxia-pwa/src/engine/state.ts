@@ -181,6 +181,13 @@ export const gameStateSchema = z
      */
     met: z.array(idSchema),
 
+    // Phase 4, P4-01 (save version 6)
+    /**
+     * Alchemy experience gathered so far. The skill level (1 to 5) follows
+     * from it (alchemy.ts alchemyLevel); recipes known are `unlocked.recipes`.
+     */
+    alchemyXp: count,
+
     /** Every action that succeeded, in order. */
     log: z.array(actionSchema),
   })
@@ -258,6 +265,7 @@ export function newGame(data: GameData, setup: NewGameSetup): GameState {
     foundation: null,
     pillUses: {},
     met: [],
+    alchemyXp: 0,
     log: [],
   };
   const max = combatStats(state, data);

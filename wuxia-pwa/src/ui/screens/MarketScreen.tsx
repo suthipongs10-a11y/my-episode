@@ -77,7 +77,7 @@ export function MarketScreen() {
     <div className="info-screen market">
       <div className="market-top">
         <div className="screen-header market-header">
-          <h2>{T.title}</h2>
+          <h2>{data.locations.find((l) => l.id === game.location)?.name ?? T.title}</h2>
           <span className="market-purse" role="status" aria-label={`${T.coinsLabel} ${game.coins}`}>
             <Art path="icon/it_coin_pouch.webp" alt="" className="icon icon-28" />
             <strong>{game.coins}</strong>

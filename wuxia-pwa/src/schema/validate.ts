@@ -10,6 +10,7 @@ import type { z } from "zod";
 import type { Condition } from "./conditions";
 import type { EventEffect, GameEvent, Outcome } from "./event";
 import { ART_MANIFEST_FILE, ART_MANIFEST_SCHEMA, EVENT_FILE_PATTERN, EVENT_SCHEMA, LIST_FILES } from "./files";
+import type { Item } from "./item";
 import type { Location } from "./location";
 import type { Monster } from "./monster";
 import type { Npc } from "./npc";
@@ -144,7 +145,7 @@ export function validateData(input: Readonly<Record<string, string>>): Validatio
   // These three refer to nothing else, so only their shape is checked here;
   // other files' references to them use the raw id sets below.
   list("skills.json");
-  list("items.json");
+  const items: Entry<Item>[] = list("items.json");
   list("pets.json");
   list("statuses.json");
   const events: Entry<GameEvent>[] = rawEvents.flatMap(({ file, list: l }) => parseList(file, l, EVENT_SCHEMA));
@@ -221,6 +222,8 @@ export function validateData(input: Readonly<Record<string, string>>): Validatio
     if (!monsterIds.has(id)) fail(a, `monster "${id}" is not in monsters.json`);
   };
   const needNpc = (a: At, id: string) => {
+    // npcs.json unreadable: its own problem is reported, not one per reference to it (P4-01).
+    if (!rawLists.has("npcs.json")) return;
     if (!npcIds.has(id)) fail(a, `character "${id}" is not in npcs.json`);
   };
   const needRealm = (a: At, order: number) => {
@@ -317,6 +320,56 @@ export function validateData(input: Readonly<Record<string, string>>): Validatio
     r.ingredients.forEach((ing, i) => {
       if ("item" in ing) needItem(at(e, "ingredients", i, "item"), ing.item);
       else ing.anyOf.forEach((id, j) => needItem(at(e, "ingredients", i, "anyOf", j), id));
+    });
+    // P4-01
+    if (r.learn?.requires) checkCondition(at(e, "learn", "requires"), r.learn.requires);
+    const anyOfs = r.ingredients.flatMap((ing) => ("anyOf" in ing ? [ing.anyOf] : []));
+    if (r.choiceProducts !== undefined) {
+      const options = anyOfs[0];
+      if (anyOfs.length !== 1 || !options) {
+        fail(at(e, "choiceProducts"), "choiceProducts needs exactly one anyOf ingredient");
+      } else if (!options.every((id) => itemIds.has(id))) {
+        // an unknown anyOf item is reported once, above
+      } else {
+        const keys = Object.keys(r.choiceProducts).sort();
+        if (keys.join(",") !== [...options].sort().join(",")) {
+          fail(at(e, "choiceProducts"), `choiceProducts must name exactly the anyOf items (${options.join(", ")})`);
+        }
+      }
+      for (const [key, product] of Object.entries(r.choiceProducts)) {
+        const a = at(e, "choiceProducts", key);
+        if (!itemIds.has(product)) fail(a, `item "${product}" is not in items.json`);
+        else if (itemKind.get(product) !== "pill") fail(a, `product "${product}" is not a pill`);
+      }
+    }
+    if (anyOfs.length > 1) fail(at(e, "ingredients"), "a recipe may have at most one anyOf ingredient (the player picks one item of it)");
+  }
+
+  // P4-01: crafting orders name real materials; shops sell real items that have a price.
+  for (const e of items) {
+    const it = e.value;
+    if (it.kind !== "weapon" && it.kind !== "armor" && it.kind !== "accessory") continue;
+    it.craft?.materials.forEach((m, i) => {
+      needItem(at(e, "craft", "materials", i, "item"), m.item);
+      if (m.item === it.id) fail(at(e, "craft", "materials", i, "item"), "an item cannot be made from itself");
+    });
+  }
+  const priced = new Set(
+    rawOf("items.json")
+      .filter(isRecord)
+      .flatMap((r) => (typeof r.id === "string" && typeof r.price === "number" ? [r.id] : [])),
+  );
+  for (const e of locations) {
+    const shop = e.value.shop;
+    if (!shop) continue;
+    const seen = new Set<string>();
+    shop.sells.forEach((sale, i) => {
+      const a = at(e, "shop", "sells", i);
+      if (!itemIds.has(sale.item)) fail(sub(a, "item"), `item "${sale.item}" is not in items.json`);
+      else if (!priced.has(sale.item)) fail(sub(a, "item"), `item "${sale.item}" has no price, so no shop can sell it`);
+      if (seen.has(sale.item)) fail(sub(a, "item"), `item "${sale.item}" is sold twice by this shop`);
+      seen.add(sale.item);
+      if (sale.requires) checkCondition(sub(a, "requires"), sale.requires);
     });
   }
 

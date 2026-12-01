@@ -140,7 +140,9 @@ export function checkArtPrefix(
   where: (string | number)[],
 ): void {
   const name = artFileName(path);
-  if (name && !name.startsWith(id)) {
+  // P4-01: a variant may borrow its family's image until it has its own: the
+  // mid-grade foundation pill (id pill_foundation_mid) shows pill_foundation.
+  if (name && !name.startsWith(id) && !id.startsWith(`${name}_`)) {
     ctx.addIssue({
       code: "custom",
       path: where,

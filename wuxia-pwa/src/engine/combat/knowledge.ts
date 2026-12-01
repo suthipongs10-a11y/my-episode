@@ -102,6 +102,34 @@ export interface DropInfo {
 }
 
 /**
+ * P4-01 (GDD 13): what a dropped item is good for: the pieces the market's
+ * craftsman makes from it, and the recipes that use it, both in data order.
+ */
+export interface DropUse {
+  item: string;
+  craft: string[];
+  brew: string[];
+}
+
+/** What each drop of `monster` can be made into, only drops that have a use, in drop order. */
+export function dropUses(data: GameData, monster: Monster): DropUse[] {
+  const seen = new Set<string>();
+  const out: DropUse[] = [];
+  for (const d of monster.drops) {
+    if (seen.has(d.item)) continue;
+    seen.add(d.item);
+    const craft = data.items.flatMap((i) =>
+      (i.kind === "weapon" || i.kind === "armor" || i.kind === "accessory") && i.craft?.materials.some((m) => m.item === d.item) ? [i.id] : [],
+    );
+    const brew = data.recipes.flatMap((r) =>
+      r.ingredients.some((ing) => ("item" in ing ? ing.item === d.item : ing.anyOf.includes(d.item))) ? [r.id] : [],
+    );
+    if (craft.length > 0 || brew.length > 0) out.push({ item: d.item, craft, brew });
+  }
+  return out;
+}
+
+/**
  * An opponent as far as the player knows it. Fields of a level not reached
  * are absent, not empty.
  */
@@ -122,6 +150,8 @@ export interface MonsterCard {
   hiddenWeakness?: string;
   drops?: DropInfo[];
   coins?: { min: number; max: number };
+  /** P4-01: what its drops can be crafted or brewed into. */
+  uses?: DropUse[];
 }
 
 /** The card of `monster` at `level` (0 when unknown is wanted as the bare minimum). */
@@ -151,6 +181,7 @@ export function monsterCard(data: GameData, monster: Monster, level: number): Mo
     card.hiddenWeakness = monster.hiddenWeakness;
     card.drops = monster.drops.map((d) => ({ item: d.item, qty: d.qty, chance: d.chance }));
     if (monster.coins) card.coins = { ...monster.coins };
+    card.uses = dropUses(data, monster);
   }
   return card;
 }

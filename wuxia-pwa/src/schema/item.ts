@@ -11,6 +11,7 @@ import {
   elementSchema,
   idSchema,
   nonNegativeInt,
+  nonZeroInt,
   positiveInt,
   thaiText,
   tierSchema,
@@ -20,9 +21,13 @@ import { PILL_GRADES } from "./realm";
 /** Stats equipment can add. */
 export const BONUS_STATS = ["hp", "atk", "def", "spd", "qiMax", "body", "qi", "mind", "wit", "luck"] as const;
 
-export const bonusSchema = z
-  .partialRecord(z.enum(BONUS_STATS), positiveInt)
-  .refine((b) => Object.keys(b).length > 0, { message: "bonus must name at least one stat" });
+/**
+ * What a piece of equipment adds to each stat. P4-01: a value may be negative
+ * (heavy gear slows: speed -2), never 0; the object may be empty when the
+ * piece only has a `special` (the equipment schema checks one of them names
+ * something).
+ */
+export const bonusSchema = z.partialRecord(z.enum(BONUS_STATS), nonZeroInt);
 
 export const pillEffectSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("healHp"), value: positiveInt }),
@@ -67,10 +72,30 @@ export const gearSpecialSchema = z
   })
   .refine((s) => Object.keys(s).length > 0, { message: "special must name at least one effect" });
 
+/** One material of an order to the market's craftsman (P4-01). */
+export const craftMaterialSchema = z.strictObject({ item: idSchema, qty: positiveInt });
+
+/**
+ * P4-01: a piece the market's craftsman makes from the player's materials and
+ * a labour fee, at once and without fail. The materials must exist in
+ * items.json (checked by the validator).
+ */
+export const craftSchema = z.strictObject({
+  materials: z.array(craftMaterialSchema).min(1),
+  /** Labour fee in coins. */
+  labor: nonNegativeInt,
+});
+
 const base = {
   id: idSchema,
   name: thaiText,
+  /** What a shop asks for one; shops buy back at half (rules.ts SELL_DIVISOR). No price: never bought or sold. */
   price: nonNegativeInt.optional(),
+  /**
+   * P4-01: an item of the story (a scroll, a manual, a token, notes): no shop
+   * buys it, whatever its price.
+   */
+  story: z.literal(true).optional(),
   art: artPath("icon"),
 };
 
@@ -85,6 +110,8 @@ function equipment<K extends "weapon" | "armor" | "accessory">(kind: K) {
     /** Cost in sect contribution points. */
     contribution: positiveInt.optional(),
     special: gearSpecialSchema.optional(),
+    /** P4-01: made to order at the market. */
+    craft: craftSchema.optional(),
     desc: descText,
   });
 }
@@ -103,7 +130,17 @@ export const miscItemSchema = z.strictObject({ ...base, kind: z.literal("misc") 
 
 export const itemSchema = z
   .discriminatedUnion("kind", [weaponSchema, armorSchema, accessorySchema, pillSchema, materialSchema, miscItemSchema])
-  .superRefine((item, ctx) => checkArtPrefix(ctx, item.id, item.art, ["art"]));
+  .superRefine((item, ctx) => {
+    checkArtPrefix(ctx, item.id, item.art, ["art"]);
+    if (
+      (item.kind === "weapon" || item.kind === "armor" || item.kind === "accessory") &&
+      Object.keys(item.bonus).length === 0 &&
+      item.special === undefined &&
+      item.element === undefined
+    ) {
+      ctx.addIssue({ code: "custom", path: ["bonus"], message: "equipment must add a stat, an element or a special effect" });
+    }
+  });
 
 export type ItemKind = z.infer<typeof itemSchema>["kind"];
 export type Bonus = z.infer<typeof bonusSchema>;
@@ -114,3 +151,4 @@ export type MaterialItem = z.infer<typeof materialSchema>;
 export type MiscItem = z.infer<typeof miscItemSchema>;
 export type Item = z.infer<typeof itemSchema>;
 export type GearSpecial = z.infer<typeof gearSpecialSchema>;
+export type Craft = z.infer<typeof craftSchema>;

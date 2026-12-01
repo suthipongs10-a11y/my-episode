@@ -7,6 +7,7 @@ import { BREAKTHROUGH } from "../rules";
 export const breakthrough: ActionHandler<ActionOf<"breakthrough">> = {
   at: BREAKTHROUGH.place,
   slots: BREAKTHROUGH.slots,
-  check: (state, data, { pill, stat }) => breakthroughReason(state, data, { pill, stat }),
-  apply: (draft, data, { pill, stat }, ctx) => attemptBreakthrough(draft, data, { pill, stat }, ctx),
+  check: (state, data, { pill, stat, foundation }) => breakthroughReason(state, data, { pill, stat, foundation: foundation ?? null }),
+  apply: (draft, data, { pill, stat, foundation }, ctx) =>
+    attemptBreakthrough(draft, data, { pill, stat, foundation: foundation ?? null }, ctx),
 };

@@ -28,10 +28,10 @@ function asVersion1(state: GameState): unknown {
 describe("acceptance 5: save versions", () => {
   const s: GameState = { ...fiveDays(), flags: ["met_elder", "saw_tomb"] };
 
-  it("the current version is 5 (P3-08 added the people met) and a save of it loads unchanged", () => {
-    expect(SAVE_VERSION).toBe(5);
+  it("the current version is 6 (P4-01 added alchemy experience) and a save of it loads unchanged", () => {
+    expect(SAVE_VERSION).toBe(6); // P4-01 added alchemy experience
     const r = loadGame(serializeGame(s));
-    expect(r).toEqual({ ok: true, state: s, fromVersion: 5 });
+    expect(r).toEqual({ ok: true, state: s, fromVersion: 6 });
   });
 
   it("an older save is migrated one version at a time and loads", () => {

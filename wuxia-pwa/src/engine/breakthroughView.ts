@@ -4,7 +4,12 @@
 import type { CoreStat, GameData, Realm, RealmStage } from "../schema";
 import {
   breakthroughPills,
+  carriedFoundationPills,
   type ChancePart,
+  foundationPillFor,
+  foundationPills,
+  needsFoundationPill,
+  requirementsWith,
   chanceOf,
   chanceParts,
   failureQiLoss,
@@ -47,6 +52,14 @@ export interface BreakthroughPillOption {
   chance: number;
 }
 
+/** P4-01: one foundation pill the attempt could use, and the quality it would give. */
+export interface FoundationPillOption {
+  item: string;
+  have: number;
+  quality: string | null;
+  statBonus: number;
+}
+
 export interface BreakthroughView {
   realm: RealmCard;
   /** null at the last realm. */
@@ -66,8 +79,19 @@ export interface BreakthroughView {
   requirements: ConditionPart[];
   /** Items a success uses up (required pills). Other required items are only needed. */
   usedOnSuccess: ItemQty[];
-  /** The foundation quality a success records, null when the next realm has none. */
+  /** The foundation quality a success records (with `foundationChoice`), null when the next realm has none. */
   foundation: { quality: string; statBonus: number } | null;
+  /**
+   * P4-01: every foundation pill of the data, carried or not, with the
+   * quality it gives, when the next realm needs one; [] otherwise.
+   */
+  foundationPills: FoundationPillOption[];
+  /**
+   * P4-01: the foundation pill the screen should send as the action's
+   * `foundation`: the highest grade carried; null when none is needed or carried.
+   * `requirements`, `usedOnSuccess`, `foundation`, `power.after` and `verdict` are for this one.
+   */
+  foundationChoice: string | null;
   chance: {
     /** Base, mind, failures: the parts without a pill. */
     parts: ChancePart[];
@@ -120,6 +144,8 @@ export function breakthroughView(state: GameState, data: GameData): Breakthrough
       requirements: [],
       usedOnSuccess: [],
       foundation: null,
+      foundationPills: [],
+      foundationChoice: null,
       chance: { parts: [], withoutPill: 0, cap: BREAKTHROUGH.cap, pills: [] },
       failure,
       fails: state.breakthroughFails,
@@ -127,7 +153,10 @@ export function breakthroughView(state: GameState, data: GameData): Breakthrough
     };
   }
 
-  const quality = qualityFor(data, next);
+  const carried = carriedFoundationPills(state, data);
+  const choice = needsFoundationPill(data, next) ? (carried[carried.length - 1] ?? null) : null;
+  const used = foundationPillFor(state, data, next, choice);
+  const quality = qualityFor(data, next, used);
   const after: GameState = {
     ...state,
     realm: next.order,
@@ -145,9 +174,16 @@ export function breakthroughView(state: GameState, data: GameData): Breakthrough
       ? { kind: "all", amount: BREAKTHROUGH.majorStatGain }
       : { kind: "one", amount: BREAKTHROUGH.minorStatGain },
     qi: { have: state.cultivatedQi, need: next.qiRequired },
-    requirements: conditionParts(next.requires, state, data),
-    usedOnSuccess: usedOnSuccess(data, next),
+    requirements: conditionParts(requirementsWith(data, next, used), state, data),
+    usedOnSuccess: usedOnSuccess(data, next, used),
     foundation: quality ? { quality: quality.id, statBonus: quality.statBonus } : null,
+    foundationPills: needsFoundationPill(data, next)
+      ? foundationPills(data).map((p) => {
+          const q = qualityFor(data, next, p.id);
+          return { item: p.id, have: countItem(state, p.id), quality: q?.id ?? null, statBonus: q?.statBonus ?? 0 };
+        })
+      : [],
+    foundationChoice: choice,
     chance: {
       parts,
       withoutPill: chanceOf(parts),
@@ -161,6 +197,6 @@ export function breakthroughView(state: GameState, data: GameData): Breakthrough
     },
     failure,
     fails: state.breakthroughFails,
-    verdict: canDo(state, data, { type: "breakthrough", pill: null, stat: next.major ? null : ANY_STAT }),
+    verdict: canDo(state, data, { type: "breakthrough", pill: null, stat: next.major ? null : ANY_STAT, foundation: choice }),
   };
 }

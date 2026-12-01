@@ -16,7 +16,7 @@ import { BELT_SIZE, LOADOUT_SIZE, RELATION, START_SKILLS } from "./rules";
 import { type GameState, gameStateSchema } from "./state";
 
 export const SAVE_GAME_ID = "wuxia-pwa";
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 
 /** Turns the `state` of a version-N save into the `state` of a version N+1 save. */
 export type Migration = (state: unknown) => unknown;
@@ -92,12 +92,22 @@ export function migrateV4toV5(state: unknown): unknown {
   return { ...state, met };
 }
 
+/**
+ * 5 -> 6 (P4-01, alchemy): no alchemy experience yet (skill level 1). Recipes
+ * an event already gave stay in `unlocked.recipes`, which brewing reads.
+ */
+export function migrateV5toV6(state: unknown): unknown {
+  if (!isObject(state)) return state;
+  return { ...state, alchemyXp: 0 };
+}
+
 /** MIGRATIONS[n] upgrades version n to n + 1. */
 export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   1: migrateV1toV2,
   2: migrateV2toV3,
   3: migrateV3toV4,
   4: migrateV4toV5,
+  5: migrateV5toV6,
 };
 
 /** The version a loader writes and reads up to, and how it upgrades older saves. */

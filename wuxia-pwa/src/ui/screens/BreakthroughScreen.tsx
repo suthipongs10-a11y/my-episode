@@ -47,7 +47,7 @@ function Planning({ view }: { view: BreakthroughView }) {
   const qiOk = view.qi.need !== null && view.qi.have >= view.qi.need;
   const needStat = minor && stat === null;
   // The time the attempt takes is the engine's answer for the very action the button sends.
-  const goNote = game ? slotNote(game, data, { type: "breakthrough", pill: option ? option.item : null, stat: minor ? stat : null }) : null;
+  const goNote = game ? slotNote(game, data, { type: "breakthrough", pill: option ? option.item : null, stat: minor ? stat : null, foundation: view.foundationChoice }) : null;
 
   const attempt = () => {
     // The engine decides whether the attempt can be made; a missing stat is asked for once nothing else stands in the way.
@@ -60,7 +60,7 @@ function Planning({ view }: { view: BreakthroughView }) {
       return;
     }
     setNotice(null);
-    gameActions().perform({ type: "breakthrough", pill: option ? option.item : null, stat: minor ? stat : null });
+    gameActions().perform({ type: "breakthrough", pill: option ? option.item : null, stat: minor ? stat : null, foundation: view.foundationChoice });
   };
   // A missing stat is the only thing the verdict (asked with any stat) does not know.
   const blocked = !view.verdict.ok || needStat;

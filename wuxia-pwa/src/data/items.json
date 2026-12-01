@@ -68,15 +68,162 @@
     "kind": "accessory",
     "name": "เครื่องรางเขี้ยวจ่าฝูง",
     "bonus": {"spd": 3},
-    "source": "ทำจากเขี้ยวจ่าฝูง",
+    "source": "สั่งทำที่ตลาด",
+    "craft": {"materials": [{"item": "mat_alpha_fang", "qty": 1}], "labor": 60},
     "desc": "ความเร็ว +3",
     "art": "icon/acc_wolf_fang_charm.webp"
+  },
+  {
+    "id": "w_fang_dagger",
+    "kind": "weapon",
+    "name": "กริชเขี้ยวเหล็ก",
+    "bonus": {"atk": 5, "spd": 2},
+    "source": "สั่งทำที่ตลาด",
+    "craft": {"materials": [{"item": "mat_iron_fang", "qty": 3}], "labor": 40},
+    "desc": "โจมตี +5 ความเร็ว +2",
+    "art": "icon/w_fang_dagger.webp"
+  },
+  {
+    "id": "w_sect_sword",
+    "kind": "weapon",
+    "name": "กระบี่ศิษย์สำนัก",
+    "bonus": {"atk": 10},
+    "element": "metal",
+    "contribution": 80,
+    "desc": "โจมตี +10 ธาตุทอง",
+    "art": "icon/w_sect_sword.webp"
+  },
+  {
+    "id": "w_vine_staff",
+    "kind": "weapon",
+    "name": "พลองเถาหยก",
+    "bonus": {"atk": 9},
+    "element": "wood",
+    "source": "สั่งทำที่ตลาด",
+    "craft": {"materials": [{"item": "mat_jade_antler", "qty": 2}], "labor": 120},
+    "desc": "โจมตี +9 ธาตุไม้",
+    "art": "icon/w_vine_staff.webp"
+  },
+  {
+    "id": "w_carapace_mace",
+    "kind": "weapon",
+    "name": "คทาเกราะดำ",
+    "bonus": {"atk": 10, "spd": -1},
+    "element": "earth",
+    "source": "สั่งทำที่ตลาด",
+    "craft": {"materials": [{"item": "mat_black_carapace", "qty": 1}, {"item": "mat_beast_core_mid", "qty": 1}], "labor": 150},
+    "desc": "โจมตี +10 ธาตุดิน ความเร็ว -1",
+    "art": "icon/w_carapace_mace.webp"
+  },
+  {
+    "id": "w_flame_saber",
+    "kind": "weapon",
+    "name": "ดาบขนเพลิง",
+    "bonus": {"atk": 10},
+    "element": "fire",
+    "source": "สั่งทำที่ตลาด",
+    "craft": {"materials": [{"item": "mat_flame_fur", "qty": 2}, {"item": "mat_beast_core_mid", "qty": 1}], "labor": 150},
+    "desc": "โจมตี +10 ธาตุไฟ",
+    "art": "icon/w_flame_saber.webp"
+  },
+  {
+    "id": "a_mist_silk_robe",
+    "kind": "armor",
+    "name": "ชุดไหมหมอก",
+    "bonus": {"def": 6},
+    "special": {"dodge": 0.05},
+    "source": "สั่งทำที่ตลาด",
+    "craft": {"materials": [{"item": "mat_mist_silk", "qty": 1}], "labor": 150},
+    "desc": "ป้องกัน +6 โอกาสหลบ +5%",
+    "art": "icon/a_mist_silk_robe.webp"
+  },
+  {
+    "id": "a_flame_fur_cloak",
+    "kind": "armor",
+    "name": "ผ้าคลุมขนเพลิง",
+    "bonus": {"def": 5},
+    "special": {"immune": ["burn"]},
+    "source": "สั่งทำที่ตลาด",
+    "craft": {"materials": [{"item": "mat_flame_fur", "qty": 2}], "labor": 120},
+    "desc": "ป้องกัน +5 ไม่ติดไหม้",
+    "art": "icon/a_flame_fur_cloak.webp"
+  },
+  {
+    "id": "a_carapace_armor",
+    "kind": "armor",
+    "name": "เกราะเกล็ดดำ",
+    "bonus": {"def": 10, "spd": -2},
+    "source": "สั่งทำที่ตลาด",
+    "craft": {"materials": [{"item": "mat_black_carapace", "qty": 2}], "labor": 200},
+    "desc": "ป้องกัน +10 ความเร็ว -2",
+    "art": "icon/a_carapace_armor.webp"
+  },
+  {
+    "id": "acc_antidote_sachet",
+    "kind": "accessory",
+    "name": "ถุงหอมกันพิษ",
+    "bonus": {},
+    "special": {"immune": ["poison"]},
+    "source": "สั่งทำที่ตลาด",
+    "craft": {"materials": [{"item": "mat_snake_gall", "qty": 2}, {"item": "mat_spirit_herb", "qty": 1}], "labor": 40},
+    "desc": "ไม่ติดพิษ",
+    "art": "icon/acc_antidote_sachet.webp"
+  },
+  {
+    "id": "acc_calm_beads",
+    "kind": "accessory",
+    "name": "ลูกประคำจิตนิ่ง",
+    "bonus": {},
+    "special": {"immune": ["stun"]},
+    "contribution": 40,
+    "desc": "ไม่ติดมึนงง",
+    "art": "icon/acc_calm_beads.webp"
+  },
+  {
+    "id": "acc_hawk_eye_ring",
+    "kind": "accessory",
+    "name": "แหวนตาเหยี่ยว",
+    "bonus": {},
+    "special": {"seeIntent": true},
+    "price": 300,
+    "desc": "เห็นการกระทำตาถัดไปของคู่ต่อสู้ทุกตา",
+    "art": "icon/acc_hawk_eye_ring.webp"
+  },
+  {
+    "id": "acc_thunder_bell",
+    "kind": "accessory",
+    "name": "กระดิ่งสะกดเสียง",
+    "bonus": {},
+    "special": {"interruptThreshold": 0.025},
+    "source": "สุสาน ชั้น 1",
+    "desc": "ขัดจังหวะได้เมื่อทำความเสียหาย 2.5% ของเลือดสูงสุดของคู่ต่อสู้ แทน 4%",
+    "art": "icon/acc_thunder_bell.webp"
+  },
+  {
+    "id": "acc_spirit_gourd",
+    "kind": "accessory",
+    "name": "น้ำเต้าปราณ",
+    "bonus": {},
+    "special": {"qiPerTurn": 3},
+    "price": 200,
+    "desc": "ฟื้นปราณ 3 ต่อตาในการต่อสู้",
+    "art": "icon/acc_spirit_gourd.webp"
+  },
+  {
+    "id": "acc_lucky_coin",
+    "kind": "accessory",
+    "name": "เหรียญนำโชค",
+    "bonus": {"luck": 2},
+    "source": "เหตุการณ์",
+    "desc": "วาสนา +2",
+    "art": "icon/acc_lucky_coin.webp"
   },
   {
     "id": "pill_heal",
     "kind": "pill",
     "name": "ยาฟื้นโลหิต",
     "effect": {"type": "healHp", "value": 120},
+    "price": 50,
     "desc": "ฟื้นเลือด 120",
     "art": "icon/pill_heal.webp"
   },
@@ -85,6 +232,7 @@
     "kind": "pill",
     "name": "ยาฟื้นปราณ",
     "effect": {"type": "restoreQi", "value": 40},
+    "price": 50,
     "desc": "ฟื้นปราณ 40",
     "art": "icon/pill_qi.webp"
   },
@@ -93,6 +241,7 @@
     "kind": "pill",
     "name": "ยาแก้พิษ",
     "effect": {"type": "cure", "statuses": ["poison", "burn"]},
+    "price": 40,
     "desc": "ล้างพิษและไหม้",
     "art": "icon/pill_antidote.webp"
   },
@@ -101,6 +250,7 @@
     "kind": "pill",
     "name": "ผงไล่อสูร",
     "effect": {"type": "repel", "tier": "normal", "slots": 1},
+    "price": 40,
     "desc": "อสูรธรรมดาไม่เข้าหา 1 ยาม",
     "art": "icon/powder_repel.webp"
   },
@@ -109,6 +259,7 @@
     "kind": "pill",
     "name": "ยาเร่งปราณ",
     "effect": {"type": "cultivate", "value": 60, "dailyLimit": 2},
+    "price": 100,
     "desc": "ปราณสะสม +60",
     "art": "icon/pill_boost.webp"
   },
@@ -117,6 +268,7 @@
     "kind": "pill",
     "name": "ยาเสริมกาย",
     "effect": {"type": "statUp", "stat": "body", "value": 1, "maxUses": 5},
+    "price": 300,
     "desc": "กาย +1 ถาวร (สูงสุด 5 เม็ด)",
     "art": "icon/pill_body.webp"
   },
@@ -125,6 +277,7 @@
     "kind": "pill",
     "name": "ยาทะลวงขั้น",
     "effect": {"type": "breakthroughBonus", "value": 0.2},
+    "price": 320,
     "desc": "โอกาสทะลวง +20%",
     "art": "icon/pill_breakthrough.webp"
   },
@@ -133,91 +286,124 @@
     "kind": "pill",
     "name": "ยาสร้างฐาน",
     "effect": {"type": "foundation"},
-    "desc": "ใช้ทะลวงสู่ขั้นสร้างฐาน คุณภาพ 3 ระดับ",
+    "price": 500,
+    "desc": "ระดับต่ำ ใช้ทะลวงสู่ขั้นสร้างฐาน ได้ฐานสามัญ",
+    "art": "icon/pill_foundation.webp"
+  },
+  {
+    "id": "pill_foundation_mid",
+    "kind": "pill",
+    "name": "ยาสร้างฐาน ระดับกลาง",
+    "effect": {"type": "foundation", "grade": "mid"},
+    "price": 1200,
+    "desc": "ใช้ทะลวงสู่ขั้นสร้างฐาน ได้ฐานแกร่ง",
+    "art": "icon/pill_foundation.webp"
+  },
+  {
+    "id": "pill_foundation_high",
+    "kind": "pill",
+    "name": "ยาสร้างฐาน ระดับสูง",
+    "effect": {"type": "foundation", "grade": "high"},
+    "price": 2500,
+    "desc": "ใช้ทะลวงสู่ขั้นสร้างฐาน ได้ฐานสมบูรณ์",
     "art": "icon/pill_foundation.webp"
   },
   {
     "id": "mat_iron_fang",
     "kind": "material",
     "name": "เขี้ยวเหล็ก",
+    "price": 8,
     "art": "icon/mat_iron_fang.webp"
   },
   {
     "id": "mat_snake_gall",
     "kind": "material",
     "name": "ดีงู",
+    "price": 12,
     "art": "icon/mat_snake_gall.webp"
   },
   {
     "id": "mat_beast_core_low",
     "kind": "material",
     "name": "แก่นอสูรชั้นต่ำ",
+    "price": 30,
     "art": "icon/mat_beast_core_low.webp"
   },
   {
     "id": "mat_beast_core_mid",
     "kind": "material",
     "name": "แก่นอสูรชั้นกลาง",
+    "price": 90,
     "art": "icon/mat_beast_core_mid.webp"
   },
   {
     "id": "mat_spirit_herb",
     "kind": "material",
     "name": "สมุนไพรปราณ",
+    "price": 20,
     "art": "icon/mat_spirit_herb.webp"
   },
   {
     "id": "mat_jade_antler",
     "kind": "material",
     "name": "เขากวางหยก",
+    "price": 60,
     "art": "icon/mat_jade_antler.webp"
   },
   {
     "id": "mat_flame_fur",
     "kind": "material",
     "name": "ขนเพลิง",
+    "price": 70,
     "art": "icon/mat_flame_fur.webp"
   },
   {
     "id": "mat_alpha_fang",
     "kind": "material",
     "name": "เขี้ยวจ่าฝูง",
+    "price": 120,
     "art": "icon/mat_alpha_fang.webp"
   },
   {
     "id": "mat_mist_silk",
     "kind": "material",
     "name": "ไหมหมอก",
+    "price": 110,
     "art": "icon/mat_mist_silk.webp"
   },
   {
     "id": "mat_black_carapace",
     "kind": "material",
     "name": "เกราะดำ",
+    "price": 100,
     "art": "icon/mat_black_carapace.webp"
   },
   {
     "id": "mat_whitemist_fruit",
     "kind": "material",
     "name": "ผลหมอกขาว",
+    "price": 300,
     "art": "icon/mat_whitemist_fruit.webp"
   },
   {
     "id": "mat_stone_heart",
     "kind": "material",
     "name": "ใจศิลา",
+    "price": 600,
     "art": "icon/mat_stone_heart.webp"
   },
   {
     "id": "it_ancient_scroll",
     "kind": "misc",
     "name": "ม้วนกระดาษโบราณ",
+    "story": true,
     "art": "icon/it_ancient_scroll.webp"
   },
   {
     "id": "it_skill_manual",
     "kind": "misc",
     "name": "คัมภีร์",
+    "story": true,
     "art": "icon/it_skill_manual.webp"
   },
   {
@@ -225,12 +411,14 @@
     "kind": "misc",
     "name": "ป้ายเข้าสุสาน",
     "price": 150,
+    "story": true,
     "art": "icon/it_tomb_token.webp"
   },
   {
     "id": "it_spirit_stone",
     "kind": "misc",
     "name": "หินปราณ",
+    "price": 25,
     "art": "icon/it_spirit_stone.webp"
   },
   {
@@ -243,12 +431,14 @@
     "id": "it_hunter_notes",
     "kind": "misc",
     "name": "บันทึกนักล่า",
+    "story": true,
     "art": "icon/it_hunter_notes.webp"
   },
   {
     "id": "it_pet_food",
     "kind": "misc",
     "name": "อาหารสัตว์คู่กาย",
+    "price": 15,
     "art": "icon/it_pet_food.webp"
   }
 ]

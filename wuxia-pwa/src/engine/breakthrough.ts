@@ -46,6 +46,56 @@ export interface Attempt {
   pill: string | null;
   /** The core stat to raise on a step inside a stage; unused on a major breakthrough. */
   stat: CoreStat | null;
+  /**
+   * P4-01: the foundation pill to use when the next realm needs one; null
+   * (or absent) uses the one carried when only one grade is.
+   */
+  foundation?: string | null;
+}
+
+// ---------------------------------------------------------------------------
+// Foundation pills of several grades (P4-01). A realm whose `requires.hasItem`
+// names a foundation pill is satisfied by a foundation pill of any grade; the
+// grade of the one used picks the foundation quality.
+
+/** Pills with the foundation effect, in data order (low grade first in the data). */
+export function foundationPills(data: GameData): PillItem[] {
+  return data.items.filter((i): i is PillItem => i.kind === "pill" && i.effect.type === "foundation");
+}
+
+function isFoundationPill(data: GameData, id: string): boolean {
+  const item = findItem(data, id);
+  return item?.kind === "pill" && item.effect.type === "foundation";
+}
+
+/** Whether reaching `next` needs a foundation pill. */
+export function needsFoundationPill(data: GameData, next: Realm): boolean {
+  const id = next.requires.hasItem;
+  return id !== undefined && isFoundationPill(data, id);
+}
+
+/** Foundation pills carried, in data order. */
+export function carriedFoundationPills(state: GameState, data: GameData): string[] {
+  return foundationPills(data)
+    .map((p) => p.id)
+    .filter((id) => countItem(state, id) > 0);
+}
+
+/**
+ * The foundation pill an attempt at `next` would use: the one chosen, else the
+ * only grade carried; null when `next` needs none, none is carried, or several
+ * are and none was chosen.
+ */
+export function foundationPillFor(state: GameState, data: GameData, next: Realm, chosen: string | null | undefined): string | null {
+  if (!needsFoundationPill(data, next)) return null;
+  if (chosen !== null && chosen !== undefined) return chosen;
+  const carried = carriedFoundationPills(state, data);
+  return carried.length === 1 ? (carried[0] ?? null) : null;
+}
+
+/** `next.requires` with its foundation pill replaced by the one used (`pill`), when there is one. */
+export function requirementsWith(data: GameData, next: Realm, pill: string | null): Realm["requires"] {
+  return pill !== null && needsFoundationPill(data, next) ? { ...next.requires, hasItem: pill } : next.requires;
 }
 
 /** The realm a breakthrough from the current one leads to; undefined at the last realm. */
@@ -99,9 +149,13 @@ export function heldQi(state: GameState, data: GameData): number {
   return data.realms.find((r) => r.order === state.realm)?.qiRequired ?? 0;
 }
 
-/** The items of `next.requires` that a success uses up: the required pills, one each. */
-export function usedOnSuccess(data: GameData, next: Realm): ItemQty[] {
-  const id = next.requires.hasItem;
+/**
+ * The items of `next.requires` that a success uses up: the required pills, one
+ * each. `foundation` (P4-01): the foundation pill used in place of the one the
+ * realm names.
+ */
+export function usedOnSuccess(data: GameData, next: Realm, foundation: string | null = null): ItemQty[] {
+  const id = requirementsWith(data, next, foundation).hasItem;
   return id !== undefined && findItem(data, id)?.kind === "pill" ? [{ item: id, qty: 1 }] : [];
 }
 
@@ -111,11 +165,11 @@ export function usedOnSuccess(data: GameData, next: Realm): ItemQty[] {
  * (BREAKTHROUGH.defaultPillGrade when it names none, or when none is required); the
  * quality is the realm's quality of that grade, else its first one.
  */
-export function qualityFor(data: GameData, next: Realm): FoundationQuality | null {
+export function qualityFor(data: GameData, next: Realm, foundation: string | null = null): FoundationQuality | null {
   const qualities = next.qualities;
   if (!qualities || qualities.length === 0) return null;
   let grade: PillGrade = BREAKTHROUGH.defaultPillGrade;
-  for (const { item } of usedOnSuccess(data, next)) {
+  for (const { item } of usedOnSuccess(data, next, foundation)) {
     const pill = findItem(data, item);
     if (pill?.kind === "pill" && pill.effect.type === "foundation") grade = pill.effect.grade ?? BREAKTHROUGH.defaultPillGrade;
   }
@@ -137,8 +191,20 @@ export function breakthroughReason(state: GameState, data: GameData, a: Attempt)
   const next = nextRealmOf(state, data);
   if (!next) return { code: "realm_max", realm: state.realm };
   if (state.cultivatedQi < next.qiRequired) return { code: "qi_short", need: next.qiRequired, have: state.cultivatedQi };
-  if (!evaluateCondition(next.requires, state, data)) {
-    return { code: "realm_locked", realm: next.order, unmet: unmetParts(next.requires, state, data) };
+  // P4-01: which foundation pill, when the next realm needs one.
+  const chosen = a.foundation ?? null;
+  if (chosen !== null) {
+    if (!findItem(data, chosen)) return { code: "unknown_item", item: chosen };
+    if (!isFoundationPill(data, chosen)) return { code: "not_foundation_pill", item: chosen };
+    if (!needsFoundationPill(data, next)) return { code: "foundation_pill_unused", item: chosen };
+    if (countItem(state, chosen) === 0) return { code: "not_enough_items", item: chosen, need: 1, have: 0 };
+  } else if (needsFoundationPill(data, next)) {
+    const carried = carriedFoundationPills(state, data);
+    if (carried.length > 1) return { code: "foundation_pill_needed", options: carried };
+  }
+  const requires = requirementsWith(data, next, foundationPillFor(state, data, next, chosen));
+  if (!evaluateCondition(requires, state, data)) {
+    return { code: "realm_locked", realm: next.order, unmet: unmetParts(requires, state, data) };
   }
   if (a.pill !== null) {
     if (!findItem(data, a.pill)) return { code: "unknown_item", item: a.pill };
@@ -169,14 +235,15 @@ export function attemptBreakthrough(draft: GameState, data: GameData, a: Attempt
     return;
   }
 
-  for (const { item, qty } of usedOnSuccess(data, next)) changeItem(draft, item, -qty, ctx);
+  const foundation = foundationPillFor(draft, data, next, a.foundation);
+  for (const { item, qty } of usedOnSuccess(data, next, foundation)) changeItem(draft, item, -qty, ctx);
   for (const { stat, delta } of statGains(next, a.stat)) {
     draft.stats[stat] += delta;
     ctx.emit({ type: "stat", stat, delta, total: draft.stats[stat] });
   }
   draft.realm = next.order;
   draft.breakthroughFails = 0;
-  const quality = qualityFor(data, next);
+  const quality = qualityFor(data, next, foundation);
   if (quality) {
     draft.foundation = quality.id;
     ctx.emit({ type: "foundation_set", quality: quality.id, statBonus: quality.statBonus });

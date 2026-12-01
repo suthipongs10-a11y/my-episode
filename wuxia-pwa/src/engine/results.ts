@@ -9,7 +9,7 @@
 // screen's translation table is typed against them, so it stops compiling
 // until the new case has its sentence.
 import type { CombatStatus, CoreStat, Condition, Element, ModStat } from "../schema";
-import type { EquipSlot } from "./action";
+import type { BrewSize, EquipSlot, Fire } from "./action";
 import type { DAY_SLOTS } from "./rules";
 import type { ChancePart } from "./breakthrough";
 import type { EventVia, GameState } from "./state";
@@ -148,7 +148,50 @@ export type Reason =
   /** A pill with a daily limit was already taken `limit` times today. */
   | { code: "pill_daily_limit"; item: string; limit: number }
   /** A pill with a lifetime limit was already taken `limit` times. */
-  | { code: "pill_max_uses"; item: string; limit: number };
+  | { code: "pill_max_uses"; item: string; limit: number }
+
+  // P4-01: foundation pills of several grades
+  /** The next realm needs a foundation pill and several grades are carried: say which (`options`, data order). */
+  | { code: "foundation_pill_needed"; options: string[] }
+  /** The item named as the foundation pill is not one. */
+  | { code: "not_foundation_pill"; item: string }
+  /** A foundation pill was named, but the next realm does not need one. */
+  | { code: "foundation_pill_unused"; item: string }
+
+  // P4-01: alchemy
+  /** No recipe with that id in recipes.json. */
+  | { code: "unknown_recipe"; recipe: string }
+  /** Learning a recipe already known. */
+  | { code: "recipe_known"; recipe: string }
+  /** The apothecary does not teach this recipe (only an event gives it). */
+  | { code: "recipe_not_taught"; recipe: string }
+  /** The recipe's condition to be taught does not hold yet; `unmet` is the part that fails. */
+  | { code: "recipe_locked"; recipe: string; unmet: Condition }
+  /** Brewing where there is no furnace. `places`: the places that have one of their own (the house's comes with a level). */
+  | { code: "no_furnace"; places: string[] }
+  /** Brewing a recipe not learned. */
+  | { code: "recipe_not_learned"; recipe: string }
+  /** The recipe needs a higher alchemy skill. */
+  | { code: "alchemy_too_low"; recipe: string; need: number; have: number }
+  /** Not enough of the ingredients for this size; each short item with what is needed and carried. */
+  | { code: "missing_ingredients"; recipe: string; lacking: ItemLack[] }
+  /** The recipe has an anyOf ingredient and no item of it was chosen. */
+  | { code: "choice_needed"; recipe: string; options: string[] }
+  /** The chosen item is not one of the recipe's anyOf items, or the recipe has none. */
+  | { code: "bad_choice"; recipe: string; item: string; options: string[] }
+  /** A full furnace of a recipe brewed one pill at a time. */
+  | { code: "single_brew"; recipe: string }
+
+  // P4-01: crafting
+  /** The craftsman does not make this item. */
+  | { code: "not_craftable"; item: string };
+
+/** An item short of what is needed (P4-01). */
+export interface ItemLack {
+  item: string;
+  need: number;
+  have: number;
+}
 
 /** One part of a cost the player cannot pay: have is below need. */
 export type CostLack =
@@ -320,7 +363,28 @@ export type StepEvent =
   /** A foundation was built with this quality (a realms.json qualities id); statBonus 0.1 is +10%. */
   | { type: "foundation_set"; quality: string; statBonus: number }
   /** The chapter is over (the game goes on). */
-  | { type: "chapter_ended"; chapter: number; foundation: string };
+  | { type: "chapter_ended"; chapter: number; foundation: string }
+
+  // P4-01: alchemy and crafting. A brew gives, in order:
+  //   brew_rolled [item: each ingredient used] [item: the pills made]
+  //   [alchemy_xp] [alchemy_level]
+  /** A brew: the chance rolled (whole percent), and on a success the product and how many. `qty` is 0 on a failure. */
+  | {
+      type: "brew_rolled";
+      recipe: string;
+      product: string;
+      fire: Fire;
+      size: BrewSize;
+      chance: number;
+      success: boolean;
+      qty: number;
+    }
+  /** Alchemy experience gained: now `xp` in all, skill `level`. */
+  | { type: "alchemy_xp"; delta: number; xp: number; level: number }
+  /** The alchemy skill went up a level. */
+  | { type: "alchemy_level"; level: number }
+  /** The craftsman made `item` (after the item events of the materials and the coins of the fee). */
+  | { type: "crafted"; item: string; labor: number };
 
 /** What a check in an event can test: a core stat or fame. */
 export type CheckStat = CoreStat | "fame";

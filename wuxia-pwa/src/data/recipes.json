@@ -2,71 +2,67 @@
   {
     "id": "pill_heal",
     "product": "pill_heal",
-    "ingredients": [
-      {"item": "mat_spirit_herb", "qty": 1},
-      {"item": "mat_snake_gall", "qty": 1}
-    ],
-    "minSkill": 1
+    "ingredients": [{"item": "mat_spirit_herb", "qty": 1}, {"item": "mat_snake_gall", "qty": 1}],
+    "minSkill": 1,
+    "baseChance": 60,
+    "learn": {"coins": 30}
   },
   {
     "id": "pill_qi",
     "product": "pill_qi",
-    "ingredients": [
-      {"item": "mat_spirit_herb", "qty": 2}
-    ],
-    "minSkill": 1
+    "ingredients": [{"item": "mat_spirit_herb", "qty": 2}],
+    "minSkill": 1,
+    "baseChance": 60,
+    "learn": {"coins": 30}
   },
   {
     "id": "pill_antidote",
     "product": "pill_antidote",
-    "ingredients": [
-      {"item": "mat_snake_gall", "qty": 1},
-      {"item": "mat_iron_fang", "qty": 1}
-    ],
-    "minSkill": 1
+    "ingredients": [{"item": "mat_snake_gall", "qty": 1}, {"item": "mat_iron_fang", "qty": 1}],
+    "minSkill": 1,
+    "baseChance": 60,
+    "learn": {"coins": 30}
   },
   {
     "id": "powder_repel",
     "product": "powder_repel",
-    "ingredients": [
-      {"item": "mat_iron_fang", "qty": 2}
-    ],
-    "minSkill": 2
+    "ingredients": [{"item": "mat_iron_fang", "qty": 2}],
+    "minSkill": 2,
+    "baseChance": 50,
+    "learn": {"coins": 80}
   },
   {
     "id": "pill_boost",
     "product": "pill_boost",
-    "ingredients": [
-      {"item": "mat_beast_core_low", "qty": 1},
-      {"item": "mat_spirit_herb", "qty": 1}
-    ],
-    "minSkill": 2
+    "ingredients": [{"item": "mat_beast_core_low", "qty": 1}, {"item": "mat_spirit_herb", "qty": 1}],
+    "minSkill": 2,
+    "baseChance": 50,
+    "learn": {"coins": 80}
   },
   {
     "id": "pill_body",
     "product": "pill_body",
-    "ingredients": [
-      {"item": "mat_jade_antler", "qty": 1},
-      {"item": "mat_beast_core_mid", "qty": 1}
-    ],
-    "minSkill": 3
+    "ingredients": [{"item": "mat_jade_antler", "qty": 1}, {"item": "mat_beast_core_mid", "qty": 1}],
+    "minSkill": 3,
+    "baseChance": 40,
+    "learn": {"coins": 180}
   },
   {
     "id": "pill_breakthrough",
     "product": "pill_breakthrough",
-    "ingredients": [
-      {"item": "mat_beast_core_mid", "qty": 1},
-      {"item": "mat_flame_fur", "qty": 1}
-    ],
-    "minSkill": 3
+    "ingredients": [{"item": "mat_beast_core_mid", "qty": 1}, {"item": "mat_flame_fur", "qty": 1}],
+    "minSkill": 3,
+    "baseChance": 40,
+    "learn": {"coins": 180}
   },
   {
     "id": "pill_foundation",
     "product": "pill_foundation",
-    "ingredients": [
-      {"item": "mat_beast_core_mid", "qty": 3},
-      {"anyOf": ["mat_whitemist_fruit", "mat_stone_heart"], "qty": 1}
-    ],
-    "minSkill": 4
+    "ingredients": [{"item": "mat_beast_core_mid", "qty": 3}, {"anyOf": ["mat_whitemist_fruit", "mat_stone_heart"], "qty": 1}],
+    "minSkill": 4,
+    "baseChance": 30,
+    "learn": {"requires": {"relationMin": {"n03_old_apothecary": 2}}},
+    "single": true,
+    "choiceProducts": {"mat_whitemist_fruit": "pill_foundation_mid", "mat_stone_heart": "pill_foundation_high"}
   }
 ]

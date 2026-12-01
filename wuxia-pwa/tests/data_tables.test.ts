@@ -138,10 +138,12 @@ describe("skills.json", () => {
 });
 
 describe("items.json and recipes.json", () => {
-  it("has 35 items in 6 kinds", () => {
-    expect(count(items, "kind")).toEqual({ weapon: 3, armor: 3, accessory: 2, pill: 8, material: 12, misc: 7 });
-    expect(new Set(ids(items)).size).toBe(35);
-    expect(sum(items, (i) => i.price ?? 0)).toBe(630);
+  it("has 51 items in 6 kinds", () => {
+    // P4-01: 14 pieces of gear (5 weapons, 3 armours, 6 accessories) and the mid and high foundation pills
+    expect(count(items, "kind")).toEqual({ weapon: 8, armor: 6, accessory: 8, pill: 10, material: 12, misc: 7 });
+    expect(new Set(ids(items)).size).toBe(51);
+    // P4-01: prices of every material, pill, the spirit stone, pet food, the hawk eye ring and the spirit gourd
+    expect(sum(items, (i) => i.price ?? 0)).toBe(7790);
   });
   it("has the 8 recipes", () => {
     expect(ids(recipes)).toEqual([

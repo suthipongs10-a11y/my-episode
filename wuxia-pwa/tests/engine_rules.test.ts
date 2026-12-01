@@ -158,7 +158,8 @@ describe("acceptance 7: actions that cannot be done", () => {
     data.items.slice(0, 20).forEach((it) => (bag[it.id] = 1));
     s = { ...s, bag: { ...bag, a_cloth_robe: 1 } };
     expect(Object.keys(s.bag)).toHaveLength(20);
-    expect(refused(s, { type: "buy", item: "it_tomb_token", qty: 1 }, "bag_full")).toEqual({ code: "bag_full", capacity: 20 });
+    // P4-01: the market sells what locations.json lists; the tomb token is no longer one of them.
+    expect(refused(s, { type: "buy", item: "it_pet_food", qty: 1 }, "bag_full")).toEqual({ code: "bag_full", capacity: 20 });
     expect(run(s, { type: "buy", item: "w_wood_sword", qty: 2 }).bag.w_wood_sword).toBe(3);
   });
 
@@ -314,6 +315,8 @@ describe("placeActions: what the buttons of a place show", () => {
       ["storage", "panel", 0, true],
       ["upgrade_home", "act", 0, false],
       ["breakthrough", "screen", 1, true],
+      // P4-01: the house's furnace (the brew screen says there is none before level 3)
+      ["home_brew", "panel", 0, true],
     ]);
     expect(list[4]?.screen).toBe("breakthrough");
     expect(list[0]?.label).toBe("นั่งฝึก");

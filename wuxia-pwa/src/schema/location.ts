@@ -3,6 +3,7 @@
 // optional on every place so a later place can use them too.
 import { z } from "zod";
 import { artPath, idSchema, nonNegativeInt, positiveInt, thaiText } from "./common";
+import { ITEM_KINDS } from "./itemKinds";
 import { conditionSchema } from "./conditions";
 
 export const homeLevelSchema = z.strictObject({
@@ -39,8 +40,9 @@ export const LOCATION_ACTION_IDS = [
   "work", "talk", "board",
   "meditate", "sleep", "storage", "upgrade_home", "breakthrough",
   "buy_news", "quests", "rumors",
-  "trade",
+  "trade", "craft",
   "learn_recipe", "brew", "sell_pills",
+  "home_brew",
   "sect_exam", "sect_train", "sect_exchange", "tournament",
   "hunt", "gather", "explore",
   "delve",
@@ -54,6 +56,24 @@ export const locationActionSchema = z.strictObject({
   label: thaiText,
 });
 
+/** P4-01: one thing a shop sells, shown and sold only while `requires` holds. Its price is the item's. */
+export const shopSaleSchema = z.strictObject({
+  item: idSchema,
+  requires: conditionSchema.optional(),
+});
+
+/**
+ * P4-01: a shop of a place. `sells` in the order shown; `buys` the item kinds
+ * it buys back (at half the price; an item with no price, or a story item, is
+ * never bought).
+ */
+export const shopSchema = z.strictObject({
+  sells: z.array(shopSaleSchema),
+  buys: z
+    .array(z.enum(ITEM_KINDS))
+    .refine((a) => new Set(a).size === a.length, { message: "buys must not repeat a kind" }),
+});
+
 export const locationSchema = z.strictObject({
   id: idSchema,
   name: thaiText,
@@ -65,6 +85,10 @@ export const locationSchema = z.strictObject({
   arenaArt: artPath("bg").optional(),
   levels: z.array(homeLevelSchema).min(1).optional(),
   depths: z.array(locationDepthSchema).min(1).optional(),
+  /** P4-01: the place's shop, if it has one. */
+  shop: shopSchema.optional(),
+  /** P4-01: the place has a furnace anyone may brew at (the home's is a house level's `furnace`). */
+  furnace: z.literal(true).optional(),
 });
 
 export type LocationActionId = z.infer<typeof locationActionIdSchema>;
@@ -72,3 +96,5 @@ export type LocationAction = z.infer<typeof locationActionSchema>;
 export type HomeLevel = z.infer<typeof homeLevelSchema>;
 export type LocationDepth = z.infer<typeof locationDepthSchema>;
 export type Location = z.infer<typeof locationSchema>;
+export type Shop = z.infer<typeof shopSchema>;
+export type ShopSale = z.infer<typeof shopSaleSchema>;

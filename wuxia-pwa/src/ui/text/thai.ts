@@ -13,7 +13,7 @@
 //
 // Voice: wuxia novel, the player is "เจ้", short enough for one line at 360px.
 import type { ActionType, EquipSlot, TesterActionType, LoadErrorCode, Reason, ReasonCode, StepEvent, StepEventType } from "../../engine";
-import type { CheckStat, CostLack, CostPart, SeekAction } from "../../engine";
+import type { BrewSize, CheckStat, CostLack, CostPart, Fire, SeekAction } from "../../engine";
 import type { Action, ConditionPart, CoreStats, MonsterCard, PlayerView, TimeSlot } from "../../engine";
 import type { gameData } from "../../data";
 import type { ElementName } from "../battle/fx";
@@ -44,6 +44,10 @@ export const TIME_SLOT_NAME: Record<TimeSlot, string> = {
 };
 /** Shown when the night slot is used up. */
 export const DAY_OVER_NAME = "สิ้นวัน";
+
+/** P4-01: the three fires of the furnace and the two sizes. */
+export const FIRE_NAME: Record<Fire, string> = { low: "อ่อน", mid: "กลาง", high: "แรง" };
+export const BREW_SIZE_NAME: Record<BrewSize, string> = { small: "ทดลองเล็ก", full: "เต็มเตา" };
 
 export const CORE_STAT_NAME: Record<keyof CoreStats, string> = {
   body: "กาย",
@@ -267,11 +271,11 @@ export const REASON_TEXT: { [K in ReasonCode]: ReasonSpec<Extract<Reason, { code
     short: () => "ไม่รู้จัก",
   },
   not_for_sale: {
-    sentence: (r, c) => `ตลาดไม่ขาย${itemName(c, r.item)}`,
+    sentence: (r, c) => `ร้านนี้ไม่ขาย${itemName(c, r.item)}`,
     short: () => "ไม่ขาย",
   },
   cannot_sell: {
-    sentence: (r, c) => `ตลาดไม่รับซื้อ${itemName(c, r.item)}`,
+    sentence: (r, c) => `ไม่มีร้านใดรับซื้อ${itemName(c, r.item)}`,
     short: () => "ขายไม่ได้",
   },
   not_enough_coins: {
@@ -480,6 +484,69 @@ export const REASON_TEXT: { [K in ReasonCode]: ReasonSpec<Extract<Reason, { code
   pill_max_uses: {
     sentence: (r, c) => `${itemName(c, r.item)}ไม่ส่งผลต่อเจ้าอีกแล้ว เจ้ากินครบ ${r.limit} เม็ด`,
     short: () => "กินครบแล้ว",
+  },
+  // P4-01: foundation pills of several grades
+  foundation_pill_needed: {
+    sentence: (r, c) => `เจ้ามียาสร้างฐานหลายระดับ ต้องเลือกก่อนว่าจะใช้เม็ดใด: ${r.options.map((id) => itemName(c, id)).join(" ")}`,
+    short: () => "ต้องเลือกยาสร้างฐาน",
+  },
+  not_foundation_pill: {
+    sentence: (r, c) => `${itemName(c, r.item)}ไม่ใช่ยาสร้างฐาน`,
+    short: () => "ไม่ใช่ยาสร้างฐาน",
+  },
+  foundation_pill_unused: {
+    sentence: (r, c) => `การทะลวงครั้งนี้ยังไม่ต้องใช้${itemName(c, r.item)}`,
+    short: () => "ยังไม่ต้องใช้",
+  },
+  // P4-01: alchemy. A recipe is named by the pill it makes.
+  unknown_recipe: {
+    sentence: () => "ไม่มีสูตรยาเช่นนั้น",
+    short: () => "ไม่มีสูตรนี้",
+  },
+  recipe_known: {
+    sentence: (r, c) => `เจ้ารู้สูตร${itemName(c, r.recipe)}อยู่แล้ว`,
+    short: () => "รู้แล้ว",
+  },
+  recipe_not_taught: {
+    sentence: (r, c) => `หมอยาไม่สอนสูตร${itemName(c, r.recipe)} ต้องได้มาทางอื่น`,
+    short: () => "ไม่มีสอน",
+  },
+  recipe_locked: {
+    sentence: (r, c) => `หมอยายังไม่ยอมถ่ายทอดสูตร${itemName(c, r.recipe)} ${describeCondition(r.unmet, c)}`,
+    short: () => "ยังไม่ถ่ายทอด",
+  },
+  no_furnace: {
+    sentence: (r, c) =>
+      `ที่นี่ไม่มีเตาปรุงยา เจ้าปรุงได้ที่${r.places.map((id) => placeName(c, id)).join(" ")}${r.places.length > 0 ? " หรือ" : ""}ที่เรือนพักเมื่อเรือนมีเตาของตัวเอง`,
+    short: () => "ไม่มีเตา",
+  },
+  recipe_not_learned: {
+    sentence: (r, c) => `เจ้ายังไม่รู้สูตร${itemName(c, r.recipe)}`,
+    short: () => "ยังไม่รู้สูตร",
+  },
+  alchemy_too_low: {
+    sentence: (r, c) => `ฝีมือปรุงยาของเจ้ายังไม่ถึง สูตร${itemName(c, r.recipe)}ต้องใช้ระดับ ${r.need} เจ้าอยู่ระดับ ${r.have}`,
+    short: (r) => `ต้องฝีมือระดับ ${r.need}`,
+  },
+  missing_ingredients: {
+    sentence: (r, c) => `วัตถุดิบไม่พอ ${r.lacking.map((l) => `${itemName(c, l.item)} ต้องใช้ ${l.need} มี ${l.have}`).join(" ")}`,
+    short: () => "วัตถุดิบไม่พอ",
+  },
+  choice_needed: {
+    sentence: (r, c) => `ต้องเลือกก่อนว่าจะใส่${r.options.map((id) => itemName(c, id)).join("หรือ")}`,
+    short: () => "ต้องเลือกวัตถุดิบ",
+  },
+  bad_choice: {
+    sentence: (r, c) => `สูตรนี้ใช้${itemName(c, r.item)}ไม่ได้`,
+    short: () => "ใช้ของนี้ไม่ได้",
+  },
+  single_brew: {
+    sentence: (r, c) => `${itemName(c, r.recipe)}ปรุงได้ครั้งละเม็ดเดียว ใส่เต็มเตาไม่ได้`,
+    short: () => "ปรุงได้ทีละเม็ด",
+  },
+  not_craftable: {
+    sentence: (r, c) => `ช่างไม่รับทำ${itemName(c, r.item)}`,
+    short: () => "ช่างไม่รับทำ",
   },
 };
 
@@ -781,6 +848,14 @@ export const EVENT_TEXT: { [K in StepEventType]: (e: Extract<StepEvent, { type: 
   realm_reached: (e, c) => `เจ้าก้าวสู่${realmName(c, e.realm)} เลือดและปราณเต็มเปี่ยม`,
   foundation_set: (e, c) => `รากฐานของเจ้าเป็น${qualityName(c, e.quality)}`,
   chapter_ended: (e) => `บทที่ ${e.chapter} ของเส้นทางเจ้าจบลงแล้ว แต่หนทางยังทอดยาว เจ้าเดินต่อได้`,
+  // P4-01. Plain sentences; P4-03 polishes them.
+  brew_rolled: (e, c) =>
+    e.success
+      ? `ไฟ${FIRE_NAME[e.fire]} โอกาส ${e.chance}% ยาเข้าที่ เจ้าได้${itemName(c, e.product)} ${e.qty} เม็ด`
+      : `ไฟ${FIRE_NAME[e.fire]} โอกาส ${e.chance}% ยาไหม้ติดก้นเตา วัตถุดิบเสียหมด`,
+  alchemy_xp: (e) => `ฝีมือปรุงยาของเจ้าเพิ่มขึ้น ${e.delta} รวม ${e.xp} อยู่ระดับ ${e.level}`,
+  alchemy_level: (e) => `ฝีมือปรุงยาของเจ้าขึ้นสู่ระดับ ${e.level}`,
+  crafted: (e, c) => `ช่างตีขึ้นรูป${itemName(c, e.item)}เสร็จ เจ้ารับของมาไว้ในมือ`,
 };
 
 /** The first line of the story of an action, before what happened. null: the events say it all. */
@@ -810,6 +885,10 @@ export const ACTION_LEAD: { [K in ActionType]: string | null } = {
   explore: "เจ้าออกสำรวจป่าหมอก",
   // P3-02
   breakthrough: null,
+  // P4-01
+  learn_recipe: "เจ้าขอเรียนสูตรยาจากหมอยาเฒ่า",
+  brew: "เจ้าก่อไฟใต้เตา ใส่วัตถุดิบทีละอย่าง",
+  craft: "เจ้านำวัตถุดิบไปให้ช่างที่ตลาด",
 };
 
 /** The same for the tester's group, which only a page opened with ?dev=1 can do. */
@@ -891,6 +970,43 @@ export const MARKET_TEXT = {
     `ราคานี้เป็นครึ่งหนึ่งหรือมากกว่าของอีแปะที่เจ้ามี (${coins}) และของขายคืนได้เพียงครึ่งราคา`,
   confirmYes: "ซื้อเลย",
   confirmNo: "ยังก่อน",
+} as const;
+
+/** P4-01: the interim alchemy and crafting screens (P4-03 replaces them). */
+export const ALCHEMY_TEXT = {
+  recipesTitle: "สูตรยาของหมอยา",
+  recipesHint: "เรียนสูตรด้วยอีแปะ ไม่ต้องมีฝีมือถึงก็เรียนได้ แต่จะปรุงได้เมื่อฝีมือถึงขั้นของสูตร",
+  brewTitle: "เตาปรุงยา",
+  skill: (level: number, max: number) => `ฝีมือปรุงยา ระดับ ${level}/${max}`,
+  progress: (xp: number, next: number | null) => (next === null ? `ประสบการณ์ ${xp} ถึงขั้นสูงสุดแล้ว` : `ประสบการณ์ ${xp}/${next}`),
+  noFurnace: "ที่นี่ไม่มีเตา เจ้าดูสูตรได้ แต่ต้องไปปรุงที่เตา",
+  noKnown: "เจ้ายังไม่รู้สูตรยาใดเลย ไปเรียนที่เรือนหมอยาก่อน",
+  known: "รู้แล้ว",
+  minSkill: (n: number) => `ฝีมือขั้นต่ำ ${n}`,
+  learnFor: (coins: number) => (coins > 0 ? `เรียน ${coins} อีแปะ` : "รับสูตร"),
+  notTaught: "ไม่มีสอน",
+  needs: "ต้องใช้ต่อชุด",
+  have: (have: number, need: number) => `มี ${have} ต้องใช้ ${need}`,
+  fire: "ไฟ",
+  size: "ขนาด",
+  choice: "วัตถุดิบตัวเลือก",
+  successChance: (n: number) => `โอกาสสำเร็จ ${n}%`,
+  gives: (name: string, n: number) => `สำเร็จได้${name} ${n} เม็ด`,
+  loses: (list: string) => `ล้มเหลวเสีย ${list}`,
+  brew: "ปรุง",
+  pick: "เลือกสูตร",
+} as const;
+
+export const CRAFT_TEXT = {
+  title: "ช่างสั่งทำ",
+  hint: "นำวัตถุดิบมาพร้อมค่าแรง ช่างทำให้ทันที ไม่มีวันพลาด",
+  labor: (n: number) => `ค่าแรง ${n} อีแปะ`,
+  material: (name: string, qty: number, have: number) => `${name} ${qty} (มี ${have})`,
+  worn: (name: string | null) => (name === null ? "ช่องนี้ยังว่าง" : `เทียบกับ${name}ที่สวมอยู่`),
+  change: "ถ้าสวมแทน",
+  noChange: "ค่าพลังไม่เปลี่ยน",
+  make: "สั่งทำ",
+  owned: (n: number) => `มีอยู่ ${n}`,
 } as const;
 
 export const BAG_TEXT = {

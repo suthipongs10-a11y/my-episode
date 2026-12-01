@@ -1,6 +1,8 @@
 // npm run sim                      every row; summary on screen, the full report
 //                                  in docs/balance/sim_report.md and the raw
-//                                  numbers in docs/balance/sim_report.json
+//                                  numbers in docs/balance/sim_report.json; the
+//                                  gear comparison rows (P4-01) in
+//                                  docs/balance/sim_gear.md and .json
 // npm run sim -- <opponent id>     only that opponent's rows, on screen only
 // npm run sim -- --runs 200        fights per row (default 1000)
 //
@@ -11,6 +13,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadGameData } from "./sim/data";
+import { gearJson, gearMarkdown, simulateGear } from "./sim/gear";
 import { causeText, reportJson, reportMarkdown, summaryText } from "./sim/report";
 import { expandRows, simulateRow } from "./sim/run";
 import { DEFAULT_RUNS } from "./sim/tables";
@@ -63,7 +66,11 @@ function main(): void {
     mkdirSync(OUT_DIR, { recursive: true });
     writeFileSync(join(OUT_DIR, "sim_report.md"), reportMarkdown(data, results, args.runs));
     writeFileSync(join(OUT_DIR, "sim_report.json"), reportJson(results, args.runs));
-    console.log("\nเขียน docs/balance/sim_report.md และ docs/balance/sim_report.json แล้ว");
+    // P4-01: the gear comparison rows, in files of their own so sim_report.* keeps every byte.
+    const gear = simulateGear(data, results, args.runs);
+    writeFileSync(join(OUT_DIR, "sim_gear.md"), gearMarkdown(data, gear, args.runs));
+    writeFileSync(join(OUT_DIR, "sim_gear.json"), gearJson(gear, args.runs));
+    console.log("\nเขียน docs/balance/sim_report.md docs/balance/sim_report.json docs/balance/sim_gear.md และ docs/balance/sim_gear.json แล้ว");
   }
   // On the screen only, never in the files: the files must not change between runs.
   const seconds = (performance.now() - started) / 1000;

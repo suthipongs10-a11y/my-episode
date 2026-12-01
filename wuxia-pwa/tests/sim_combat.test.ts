@@ -184,7 +184,7 @@ describe("acceptance 5: the policies see only what the player's knowledge opens"
     0: ["id", "name", "art", "tier", "level"],
     1: ["element", "hp", "traits"],
     2: ["skills", "ultimates"],
-    3: ["hiddenWeakness", "drops", "coins"],
+    3: ["hiddenWeakness", "drops", "coins", "uses"], // P4-01: what the drops make
   };
   const openAt = (level: number) => [0, 1, 2, 3].filter((l) => l <= level).flatMap((l) => OPEN[l] ?? []);
 

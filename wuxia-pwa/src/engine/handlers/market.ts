@@ -1,17 +1,30 @@
-// The market: buys and sells anything with a `price`, free, at the market.
+// Shops: buy and sell at the shop of the place the player is at, free. P4-01
+// moved what a shop sells and buys from "anything with a price, at the market"
+// to each place's `shop` in locations.json (rules in ../shop.ts). Crafting at
+// the market is here too.
 import type { ActionOf } from "../action";
+import { craftReason, doCraft } from "../craft";
 import { bagCapacity, bagUsed, countItem, findItem, sellPrice, wornSlot } from "../derived";
 import type { ActionHandler } from "../handler";
 import { changeCoins, changeItem } from "../mutate";
-import { MARKET } from "../rules";
+import { CRAFT } from "../rules";
+import { buyable, placeBuying, placeSelling, saleOf, saleOpen, shopBuys, shopOf } from "../shop";
 
 export const buy: ActionHandler<ActionOf<"buy">> = {
-  at: MARKET,
+  at: null,
   slots: 0,
   check(state, data, { item: id, qty }) {
     const item = findItem(data, id);
     if (!item) return { code: "unknown_item", item: id };
-    if (item.price === undefined) return { code: "not_for_sale", item: id };
+    const sale = saleOf(shopOf(data, state.location), id);
+    if (!sale || item.price === undefined) {
+      const elsewhere = item.price === undefined ? undefined : placeSelling(data, id);
+      return elsewhere !== undefined && elsewhere !== state.location
+        ? { code: "wrong_location", need: elsewhere }
+        : { code: "not_for_sale", item: id };
+    }
+    // A sale whose condition does not hold is not shown, and not sold.
+    if (!saleOpen(state, data, sale)) return { code: "not_for_sale", item: id };
     const cost = item.price * qty;
     if (state.coins < cost) return { code: "not_enough_coins", need: cost, have: state.coins };
     const capacity = bagCapacity(state, data);
@@ -26,12 +39,16 @@ export const buy: ActionHandler<ActionOf<"buy">> = {
 };
 
 export const sell: ActionHandler<ActionOf<"sell">> = {
-  at: MARKET,
+  at: null,
   slots: 0,
   check(state, data, { item: id, qty }) {
     const item = findItem(data, id);
     if (!item) return { code: "unknown_item", item: id };
-    if (sellPrice(item) === null) return { code: "cannot_sell", item: id };
+    if (!buyable(item)) return { code: "cannot_sell", item: id };
+    if (!shopBuys(shopOf(data, state.location), item)) {
+      const elsewhere = placeBuying(data, item);
+      return elsewhere !== undefined ? { code: "wrong_location", need: elsewhere } : { code: "cannot_sell", item: id };
+    }
     const have = countItem(state, id);
     const slot = wornSlot(state, id);
     if (qty > have) return { code: "not_enough_items", item: id, need: qty, have };
@@ -45,4 +62,11 @@ export const sell: ActionHandler<ActionOf<"sell">> = {
     changeItem(draft, id, -qty, ctx);
     changeCoins(draft, each * qty, ctx);
   },
+};
+
+export const craft: ActionHandler<ActionOf<"craft">> = {
+  at: CRAFT.place,
+  slots: CRAFT.slots,
+  check: (state, data, { item }) => craftReason(state, data, item),
+  apply: (draft, data, { item }, ctx) => doCraft(draft, data, item, ctx),
 };

@@ -1,0 +1,780 @@
+{
+  "runs": 1000,
+  "flag": 0.25,
+  "rows": [
+    {
+      "foe": "m06_ape_cliff",
+      "player": "R4",
+      "policy": "aware",
+      "gear": {
+        "weapon": "w_vine_staff"
+      },
+      "replaced": {
+        "weapon": "w_iron_sword"
+      },
+      "base": {
+        "winRate": 1,
+        "outcomes": {
+          "won": 1000,
+          "lost": 0,
+          "fled": 0,
+          "foe_fled": 0,
+          "unfinished": 0
+        },
+        "rounds": {
+          "p10": 3,
+          "p50": 3,
+          "p90": 3
+        }
+      },
+      "worn": {
+        "winRate": 1,
+        "outcomes": {
+          "won": 1000,
+          "lost": 0,
+          "fled": 0,
+          "foe_fled": 0,
+          "unfinished": 0
+        },
+        "rounds": {
+          "p10": 3,
+          "p50": 3,
+          "p90": 3
+        }
+      },
+      "delta": 0,
+      "flagged": false
+    },
+    {
+      "foe": "e04_centipede_thousand",
+      "player": "R6",
+      "policy": "aware",
+      "gear": {
+        "weapon": "w_vine_staff"
+      },
+      "replaced": {
+        "weapon": "w_jade_sword"
+      },
+      "base": {
+        "winRate": 0.576,
+        "outcomes": {
+          "won": 576,
+          "lost": 424,
+          "fled": 0,
+          "foe_fled": 0,
+          "unfinished": 0
+        },
+        "rounds": {
+          "p10": 9,
+          "p50": 11,
+          "p90": 12
+        }
+      },
+      "worn": {
+        "winRate": 0.537,
+        "outcomes": {
+          "won": 537,
+          "lost": 463,
+          "fled": 0,
+          "foe_fled": 0,
+          "unfinished": 0
+        },
+        "rounds": {
+          "p10": 9,
+          "p50": 11,
+          "p90": 13
+        }
+      },
+      "delta": -0.039,
+      "flagged": false
+    },
+    {
+      "foe": "h03_senior_arrogant",
+      "player": "R5",
+      "policy": "aware",
+      "gear": {
+        "weapon": "w_flame_saber"
+      },
+      "replaced": {
+        "weapon": "w_iron_sword"
+      },
+      "base": {
+        "winRate": 0.563,
+        "outcomes": {
+          "won": 563,
+          "lost": 437,
+          "fled": 0,
+          "foe_fled": 0,
+          "unfinished": 0
+        },
+        "rounds": {
+          "p10": 10,
+          "p50": 13,
+          "p90": 14
+        }
+      },
+      "worn": {
+        "winRate": 0.934,
+        "outcomes": {
+          "won": 934,
+          "lost": 66,
+          "fled": 0,
+          "foe_fled": 0,
+          "unfinished": 0
+        },
+        "rounds": {
+          "p10": 10,
+          "p50": 11,
+          "p90": 12
+        }
+      },
+      "delta": 0.371,
+      "flagged": true
+    },
+    {
+      "foe": "e01_alpha_silverwolf",
+      "player": "R4",
+      "policy": "aware",
+      "gear": {
+        "weapon": "w_flame_saber"
+      },
+      "replaced": {
+        "weapon": "w_iron_sword"
+      },
+      "base": {
+        "winRate": 0.523,
+        "outcomes": {
+          "won": 523,
+          "lost": 477,
+          "fled": 0,
+          "foe_fled": 0,
+          "unfinished": 0
+        },
+        "rounds": {
+          "p10": 11,
+          "p50": 11,
+          "p90": 12
+        }
+      },
+      "worn": {
+        "winRate": 0.995,
+        "outcomes": {
+          "won": 995,
+          "lost": 5,
+          "fled": 0,
+          "foe_fled": 0,
+          "unfinished": 0
+        },
+        "rounds": {
+          "p10": 9,
+          "p50": 10,
+          "p90": 10
+        }
+      },
+      "delta": 0.472,
+      "flagged": true
+    },
+    {
+      "foe": "k01_ape_whitemist",
+      "player": "R6",
+      "policy": "aware",
+      "gear": {
+        "weapon": "w_sect_sword"
+      },
+      "replaced": {
+        "weapon": "w_jade_sword"
+      },
+      "base": {
+        "winRate": 0.421,
+        "outcomes": {
+          "won": 421,
+          "lost": 579,
+          "fled": 0,
+          "foe_fled": 0,
+          "unfinished": 0
+        },
+        "rounds": {
+          "p10": 12,
+          "p50": 14,
+          "p90": 17
+        }
+      },
+      "worn": {
+        "winRate": 0.231,
+        "outcomes": {
+          "won": 231,
+          "lost": 769,
+          "fled": 0,
+          "foe_fled": 0,
+          "unfinished": 0
+        },
+        "rounds": {
+          "p10": 13,
+          "p50": 15,
+          "p90": 17
+        }
+      },
+      "delta": -0.19,
+      "flagged": false
+    },
+    {
+      "foe": "e02_queen_mistspider",
+      "player": "R4",
+      "policy": "aware",
+      "gear": {
+        "accessory": "acc_antidote_sachet"
+      },
+      "replaced": {
+        "accessory": null
+      },
+      "base": {
+        "winRate": 0.535,
+        "outcomes": {
+          "won": 535,
+          "lost": 465,
+          "fled": 0,
+          "foe_fled": 0,
+          "unfinished": 0
+        },
+        "rounds": {
+          "p10": 11,
+          "p50": 12,
+          "p90": 14
+        }
+      },
+      "worn": {
+        "winRate": 0.991,
+        "outcomes": {
+          "won": 991,
+          "lost": 9,
+          "fled": 0,
+          "foe_fled": 0,
+          "unfinished": 0
+        },
+        "rounds": {
+          "p10": 12,
+          "p50": 13,
+          "p90": 14
+        }
+      },
+      "delta": 0.456,
+      "flagged": true
+    },
+    {
+      "foe": "e04_centipede_thousand",
+      "player": "R6",
+      "policy": "aware",
+      "gear": {
+        "accessory": "acc_antidote_sachet"
+      },
+      "replaced": {
+        "accessory": null
+      },
+      "base": {
+        "winRate": 0.576,
+        "outcomes": {
+          "won": 576,
+          "lost": 424,
+          "fled": 0,
+          "foe_fled": 0,
+          "unfinished": 0
+        },
+        "rounds": {
+          "p10": 9,
+          "p50": 11,
+          "p90": 12
+        }
+      },
+      "worn": {
+        "winRate": 0.944,
+        "outcomes": {
+          "won": 944,
+          "lost": 56,
+          "fled": 0,
+          "foe_fled": 0,
+          "unfinished": 0
+        },
+        "rounds": {
+          "p10": 9,
+          "p50": 12,
+          "p90": 12
+        }
+      },
+      "delta": 0.368,
+      "flagged": true
+    },
+    {
+      "foe": "e03_elder_flametiger",
+      "player": "R6",
+      "policy": "aware",
+      "gear": {
+        "armor": "a_flame_fur_cloak"
+      },
+      "replaced": {
+        "armor": "a_sect_robe"
+      },
+      "base": {
+        "winRate": 0.475,
+        "outcomes": {
+          "won": 475,
+          "lost": 525,
+          "fled": 0,
+          "foe_fled": 0,
+          "unfinished": 0
+        },
+        "rounds": {
+          "p10": 10,
+          "p50": 12,
+          "p90": 13
+        }
+      },
+      "worn": {
+        "winRate": 0.218,
+        "outcomes": {
+          "won": 218,
+          "lost": 782,
+          "fled": 0,
+          "foe_fled": 0,
+          "unfinished": 0
+        },
+        "rounds": {
+          "p10": 10,
+          "p50": 12,
+          "p90": 13
+        }
+      },
+      "delta": -0.257,
+      "flagged": false
+    },
+    {
+      "foe": "b01_guardian_stone",
+      "player": "R6W",
+      "policy": "aware",
+      "gear": {
+        "accessory": "acc_calm_beads"
+      },
+      "replaced": {
+        "accessory": null
+      },
+      "base": {
+        "winRate": 0.642,
+        "outcomes": {
+          "won": 642,
+          "lost": 358,
+          "fled": 0,
+          "foe_fled": 0,
+          "unfinished": 0
+        },
+        "rounds": {
+          "p10": 14,
+          "p50": 15,
+          "p90": 18
+        }
+      },
+      "worn": {
+        "winRate": 0.812,
+        "outcomes": {
+          "won": 812,
+          "lost": 188,
+          "fled": 0,
+          "foe_fled": 0,
+          "unfinished": 0
+        },
+        "rounds": {
+          "p10": 14,
+          "p50": 15,
+          "p90": 16
+        }
+      },
+      "delta": 0.17,
+      "flagged": false
+    },
+    {
+      "foe": "e01_alpha_silverwolf",
+      "player": "R4",
+      "policy": "aware",
+      "gear": {
+        "accessory": "acc_hawk_eye_ring"
+      },
+      "replaced": {
+        "accessory": null
+      },
+      "base": {
+        "winRate": 0.523,
+        "outcomes": {
+          "won": 523,
+          "lost": 477,
+          "fled": 0,
+          "foe_fled": 0,
+          "unfinished": 0
+        },
+        "rounds": {
+          "p10": 11,
+          "p50": 11,
+          "p90": 12
+        }
+      },
+      "worn": {
+        "winRate": 0.523,
+        "outcomes": {
+          "won": 523,
+          "lost": 477,
+          "fled": 0,
+          "foe_fled": 0,
+          "unfinished": 0
+        },
+        "rounds": {
+          "p10": 11,
+          "p50": 11,
+          "p90": 12
+        }
+      },
+      "delta": 0,
+      "flagged": false
+    },
+    {
+      "foe": "e01_alpha_silverwolf",
+      "player": "R4",
+      "policy": "aware",
+      "gear": {
+        "accessory": "acc_thunder_bell"
+      },
+      "replaced": {
+        "accessory": null
+      },
+      "base": {
+        "winRate": 0.523,
+        "outcomes": {
+          "won": 523,
+          "lost": 477,
+          "fled": 0,
+          "foe_fled": 0,
+          "unfinished": 0
+        },
+        "rounds": {
+          "p10": 11,
+          "p50": 11,
+          "p90": 12
+        }
+      },
+      "worn": {
+        "winRate": 0.523,
+        "outcomes": {
+          "won": 523,
+          "lost": 477,
+          "fled": 0,
+          "foe_fled": 0,
+          "unfinished": 0
+        },
+        "rounds": {
+          "p10": 11,
+          "p50": 11,
+          "p90": 12
+        }
+      },
+      "delta": 0,
+      "flagged": false
+    },
+    {
+      "foe": "b01_guardian_stone",
+      "player": "R6W",
+      "policy": "aware",
+      "gear": {
+        "accessory": "acc_thunder_bell"
+      },
+      "replaced": {
+        "accessory": null
+      },
+      "base": {
+        "winRate": 0.642,
+        "outcomes": {
+          "won": 642,
+          "lost": 358,
+          "fled": 0,
+          "foe_fled": 0,
+          "unfinished": 0
+        },
+        "rounds": {
+          "p10": 14,
+          "p50": 15,
+          "p90": 18
+        }
+      },
+      "worn": {
+        "winRate": 0.642,
+        "outcomes": {
+          "won": 642,
+          "lost": 358,
+          "fled": 0,
+          "foe_fled": 0,
+          "unfinished": 0
+        },
+        "rounds": {
+          "p10": 14,
+          "p50": 15,
+          "p90": 18
+        }
+      },
+      "delta": 0,
+      "flagged": false
+    },
+    {
+      "foe": "e02_queen_mistspider",
+      "player": "R4",
+      "policy": "aware",
+      "gear": {
+        "accessory": "acc_spirit_gourd"
+      },
+      "replaced": {
+        "accessory": null
+      },
+      "base": {
+        "winRate": 0.535,
+        "outcomes": {
+          "won": 535,
+          "lost": 465,
+          "fled": 0,
+          "foe_fled": 0,
+          "unfinished": 0
+        },
+        "rounds": {
+          "p10": 11,
+          "p50": 12,
+          "p90": 14
+        }
+      },
+      "worn": {
+        "winRate": 0.957,
+        "outcomes": {
+          "won": 957,
+          "lost": 43,
+          "fled": 0,
+          "foe_fled": 0,
+          "unfinished": 0
+        },
+        "rounds": {
+          "p10": 9,
+          "p50": 11,
+          "p90": 11
+        }
+      },
+      "delta": 0.422,
+      "flagged": true
+    },
+    {
+      "foe": "k01_ape_whitemist",
+      "player": "R6",
+      "policy": "aware",
+      "gear": {
+        "accessory": "acc_spirit_gourd"
+      },
+      "replaced": {
+        "accessory": null
+      },
+      "base": {
+        "winRate": 0.421,
+        "outcomes": {
+          "won": 421,
+          "lost": 579,
+          "fled": 0,
+          "foe_fled": 0,
+          "unfinished": 0
+        },
+        "rounds": {
+          "p10": 12,
+          "p50": 14,
+          "p90": 17
+        }
+      },
+      "worn": {
+        "winRate": 0.985,
+        "outcomes": {
+          "won": 985,
+          "lost": 15,
+          "fled": 0,
+          "foe_fled": 0,
+          "unfinished": 0
+        },
+        "rounds": {
+          "p10": 11,
+          "p50": 12,
+          "p90": 14
+        }
+      },
+      "delta": 0.564,
+      "flagged": true
+    },
+    {
+      "foe": "e01_alpha_silverwolf",
+      "player": "R4",
+      "policy": "aware",
+      "gear": {
+        "armor": "a_mist_silk_robe"
+      },
+      "replaced": {
+        "armor": "a_leather_armor"
+      },
+      "base": {
+        "winRate": 0.523,
+        "outcomes": {
+          "won": 523,
+          "lost": 477,
+          "fled": 0,
+          "foe_fled": 0,
+          "unfinished": 0
+        },
+        "rounds": {
+          "p10": 11,
+          "p50": 11,
+          "p90": 12
+        }
+      },
+      "worn": {
+        "winRate": 0.652,
+        "outcomes": {
+          "won": 652,
+          "lost": 348,
+          "fled": 0,
+          "foe_fled": 0,
+          "unfinished": 0
+        },
+        "rounds": {
+          "p10": 11,
+          "p50": 12,
+          "p90": 12
+        }
+      },
+      "delta": 0.129,
+      "flagged": false
+    },
+    {
+      "foe": "e03_elder_flametiger",
+      "player": "R6",
+      "policy": "aware",
+      "gear": {
+        "armor": "a_carapace_armor"
+      },
+      "replaced": {
+        "armor": "a_sect_robe"
+      },
+      "base": {
+        "winRate": 0.475,
+        "outcomes": {
+          "won": 475,
+          "lost": 525,
+          "fled": 0,
+          "foe_fled": 0,
+          "unfinished": 0
+        },
+        "rounds": {
+          "p10": 10,
+          "p50": 12,
+          "p90": 13
+        }
+      },
+      "worn": {
+        "winRate": 0.313,
+        "outcomes": {
+          "won": 313,
+          "lost": 687,
+          "fled": 0,
+          "foe_fled": 0,
+          "unfinished": 0
+        },
+        "rounds": {
+          "p10": 11,
+          "p50": 12,
+          "p90": 13
+        }
+      },
+      "delta": -0.162,
+      "flagged": false
+    },
+    {
+      "foe": "e01_alpha_silverwolf",
+      "player": "R4",
+      "policy": "aware",
+      "gear": {
+        "weapon": "w_fang_dagger"
+      },
+      "replaced": {
+        "weapon": "w_iron_sword"
+      },
+      "base": {
+        "winRate": 0.523,
+        "outcomes": {
+          "won": 523,
+          "lost": 477,
+          "fled": 0,
+          "foe_fled": 0,
+          "unfinished": 0
+        },
+        "rounds": {
+          "p10": 11,
+          "p50": 11,
+          "p90": 12
+        }
+      },
+      "worn": {
+        "winRate": 0.07,
+        "outcomes": {
+          "won": 70,
+          "lost": 930,
+          "fled": 0,
+          "foe_fled": 0,
+          "unfinished": 0
+        },
+        "rounds": {
+          "p10": 11,
+          "p50": 12,
+          "p90": 12
+        }
+      },
+      "delta": -0.453,
+      "flagged": false
+    },
+    {
+      "foe": "m04_crow_shadow",
+      "player": "R2",
+      "policy": "aware",
+      "gear": {
+        "weapon": "w_fang_dagger"
+      },
+      "replaced": {
+        "weapon": "w_wood_sword"
+      },
+      "base": {
+        "winRate": 1,
+        "outcomes": {
+          "won": 1000,
+          "lost": 0,
+          "fled": 0,
+          "foe_fled": 0,
+          "unfinished": 0
+        },
+        "rounds": {
+          "p10": 2,
+          "p50": 3,
+          "p90": 6
+        }
+      },
+      "worn": {
+        "winRate": 1,
+        "outcomes": {
+          "won": 1000,
+          "lost": 0,
+          "fled": 0,
+          "foe_fled": 0,
+          "unfinished": 0
+        },
+        "rounds": {
+          "p10": 2,
+          "p50": 3,
+          "p90": 6
+        }
+      },
+      "delta": 0,
+      "flagged": false
+    }
+  ]
+}
