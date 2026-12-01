@@ -1,14 +1,24 @@
+import { useState } from "react";
 import { playerView, usedTester } from "../../engine";
 import { data } from "../store/instance";
 import { useGame } from "../store/useGame";
-import { DAY_OVER_NAME, RESOURCE_NAME, TESTER_TEXT, TIME_SLOT_NAME } from "../text/thai";
+import { DAY_OVER_NAME, RESOURCE_NAME, STATUS_UI, TESTER_TEXT, TIME_SLOT_NAME } from "../text/thai";
 import { Art } from "./Art";
 import { Meter } from "./Meter";
+import { Sheet } from "./Sheet";
 
 // Always on top of the game screens: day, time of day, realm, hp, qi, coins.
 // Two rows and no more than 72px tall at 360px, so it can stay put.
 export function StatusBar() {
-  const game = useGame((s) => s.game);
+  // While an outcome is being told the bar still shows the numbers from before it.
+  const game = useGame((s) => {
+    if (s.tellingOutcome) {
+      const held = s.eventStep?.before ?? s.breakthroughStep?.before;
+      if (held) return held;
+    }
+    return s.game;
+  });
+  const [openStatus, setOpenStatus] = useState<string | null>(null);
   if (!game) return null;
   const view = playerView(game, data);
   const { time } = view;
@@ -36,7 +46,34 @@ export function StatusBar() {
       <div className="status-row status-meters">
         <Meter label="เลือด" value={view.hp} max={view.combat.maxHp} tone="hp" />
         <Meter label="ปราณ" value={view.castingQi} max={view.combat.maxCastingQi} tone="qi" />
+        {view.statuses.map((s) => (
+          <button
+            key={s.id}
+            type="button"
+            className="status-chip"
+            data-status={s.id}
+            aria-label={`${s.status?.name ?? ""} ${STATUS_UI.daysLeft(s.daysLeft)}`}
+            onClick={() => setOpenStatus(s.id)}
+          >
+            {s.status ? <Art path={s.status.icon} alt="" className="icon icon-22" /> : null}
+            <span>{STATUS_UI.daysShort(s.daysLeft)}</span>
+          </button>
+        ))}
       </div>
+      {view.statuses.map((s) =>
+        openStatus === s.id ? (
+          <Sheet key={s.id} label={s.status?.name ?? ""} onClose={() => setOpenStatus(null)}>
+            <h3 className="sheet-title">{s.status?.name ?? ""}</h3>
+            <p className="sheet-body">{s.status?.desc ?? ""}</p>
+            <p className="sheet-body">{STATUS_UI.daysLeft(s.daysLeft)}</p>
+            <div className="sheet-buttons">
+              <button type="button" className="btn btn-primary" onClick={() => setOpenStatus(null)}>
+                {STATUS_UI.closeSheet}
+              </button>
+            </div>
+          </Sheet>
+        ) : null,
+      )}
     </header>
   );
 }

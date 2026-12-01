@@ -1,6 +1,6 @@
 import { useMemo } from "react";
-import { placeActions, playerView, type PlaceAction } from "../../engine";
-import { DAY_OVER_TEXT as DO } from "../text/thai";
+import { breakthroughView, placeActions, playerView, type PlaceAction } from "../../engine";
+import { BREAKTHROUGH_UI as BT, DAY_OVER_TEXT as DO } from "../text/thai";
 import { ActionButton } from "../components/ActionButton";
 import { Art } from "../components/Art";
 import { Panel } from "../components/Panel";
@@ -15,6 +15,7 @@ export function PlayScreen() {
 
   const view = useMemo(() => (game ? playerView(game, data) : null), [game]);
   const actions = useMemo(() => (game ? placeActions(game, data) : []), [game]);
+  const bt = useMemo(() => (game && game.location === "home" ? breakthroughView(game, data) : null), [game]);
   if (!view) return null;
 
   const press = (action: PlaceAction) => {
@@ -65,6 +66,12 @@ export function PlayScreen() {
         {actions.map((action) => (
           <ActionButton key={action.id} action={action} onPress={press} />
         ))}
+        {bt?.next ? (
+          <button type="button" className="btn action-button" data-action="breakthrough" onClick={() => gameActions().go("breakthrough")}>
+            <span className="action-label">{BT.entryHome}</span>
+            <span className="action-note">{`${BT.next}: ${bt.next.name} ›`}</span>
+          </button>
+        ) : null}
       </div>
     </div>
   );

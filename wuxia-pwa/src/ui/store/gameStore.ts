@@ -9,6 +9,10 @@ import { createStore } from "zustand/vanilla";
 import type { gameData } from "../../data";
 import {
   type Action,
+  type BreakthroughView,
+  breakthroughView,
+  eventView,
+  type EventView,
   fightView,
   type FightView,
   type GameState,
@@ -40,6 +44,7 @@ export type ScreenId =
   | "tester"
   | "loadout"
   | "bestiary"
+  | "breakthrough"
   /** Drawn whenever a fight is on (App.tsx), whatever screen the store names. */
   | "battle";
 
@@ -82,6 +87,31 @@ export interface EndedFight {
   stage: FightView | null;
 }
 
+/**
+ * A choice just made in an event (P3-03): the event as it was drawn, the states
+ * either side of the choice and everything the engine reported. The state in the
+ * store is already the final one; the event screen tells the outcome from this
+ * record, beat by beat, and clears it when the player goes on.
+ */
+export interface EventStep {
+  seq: number;
+  view: EventView;
+  choice: number;
+  before: GameState;
+  after: GameState;
+  events: StepEvent[];
+}
+
+/** One breakthrough attempt, as the breakthrough screen tells it (P3-03). */
+export interface BreakthroughStep {
+  seq: number;
+  /** The planning view as it was when the attempt began; null only if the realm is unknown. */
+  view: BreakthroughView | null;
+  before: GameState;
+  after: GameState;
+  events: StepEvent[];
+}
+
 /** A short notice that knowledge of an opponent went up outside a fight (news bought, hunter's notes read). */
 export interface KnowledgeToast {
   /** Changes with every notice, so the screen restarts its timer. */
@@ -119,6 +149,12 @@ export interface GameStoreState {
   /** Where "back" goes from an open page: to the list it was opened from, or to the screen before the bestiary. */
   bestiaryBack: "list" | "previous";
   toast: KnowledgeToast | null;
+  /** The choice just made in an event, while its outcome is being told (P3-03). */
+  eventStep: EventStep | null;
+  /** The breakthrough just tried, while its result is being told (P3-03). */
+  breakthroughStep: BreakthroughStep | null;
+  /** A told outcome is still playing: the top bar shows the numbers from before it, so it spoils nothing. */
+  tellingOutcome: boolean;
 
   /** Reads the save slot. Safe to call twice. */
   boot(): Promise<void>;
@@ -139,6 +175,12 @@ export interface GameStoreState {
   /** Leaves an open bestiary page: back to the list, or to the screen it was opened from. */
   closeMonster(): void;
   dismissToast(): void;
+  /** The outcome of an event has been read: the next event, the fight or the game goes on. */
+  finishEvent(): void;
+  /** The screen that tells an outcome says whether it is still playing. */
+  setTelling(on: boolean): void;
+  /** The result of a breakthrough has been read. */
+  finishBreakthrough(): void;
   dismissDaySheet(): void;
   /** The battle screen has finished (or skipped) playing the last command. */
   finishStep(seq: number): void;
@@ -169,6 +211,9 @@ const FRESH_FIGHT = {
   bestiaryMonster: null,
   bestiaryBack: "list" as const,
   toast: null,
+  eventStep: null,
+  breakthroughStep: null,
+  tellingOutcome: false,
 } as const;
 
 export function createGameStore(deps: GameStoreDeps) {
@@ -222,6 +267,9 @@ export function createGameStore(deps: GameStoreDeps) {
       bestiaryMonster: null,
       bestiaryBack: "list",
       toast: null,
+      eventStep: null,
+      breakthroughStep: null,
+      tellingOutcome: false,
 
       boot() {
         booting ??= readSlot().then((slot) => set({ slot }));
@@ -305,6 +353,27 @@ export function createGameStore(deps: GameStoreDeps) {
             if (items.length > 0) patch.toast = { seq: (get().toast?.seq ?? 0) + 1, items };
           }
         }
+        if (action.type === "choose") {
+          const view = eventView(game, deps.data);
+          if (view) {
+            patch.eventStep = {
+              seq: (get().eventStep?.seq ?? 0) + 1,
+              view,
+              choice: action.choice,
+              before: game,
+              after: next,
+              events: result.events,
+            };
+          }
+        } else if (action.type === "breakthrough") {
+          patch.breakthroughStep = {
+            seq: (get().breakthroughStep?.seq ?? 0) + 1,
+            view: breakthroughView(game, deps.data),
+            before: game,
+            after: next,
+            events: result.events,
+          };
+        }
         set(patch);
         void persist(next);
         return true;
@@ -344,6 +413,18 @@ export function createGameStore(deps: GameStoreDeps) {
 
       dismissToast() {
         set({ toast: null });
+      },
+
+      finishEvent() {
+        set({ eventStep: null, tellingOutcome: false });
+      },
+
+      finishBreakthrough() {
+        set({ breakthroughStep: null, tellingOutcome: false });
+      },
+
+      setTelling(on) {
+        if (get().tellingOutcome !== on) set({ tellingOutcome: on });
       },
 
       dismissDaySheet() {

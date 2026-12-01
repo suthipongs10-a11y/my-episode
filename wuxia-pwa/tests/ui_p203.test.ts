@@ -214,6 +214,10 @@ describe("the screens hold no game rule (acceptance 13)", () => {
     ["a dodge or run formula", /\b(dodgeCommandChance|capDodge|runChance)\b/],
     ["the COMBAT table", /\bCOMBAT\b/],
     ["a random draw", /Math\s*\.\s*random|\.chance\(|createRng/],
+    // P3-03: the chance of an event check and of a breakthrough, and the tables behind them, are the engine's.
+    ["an event check chance", /\b(checkChance|checkValue|checkBase|checkPerPoint|checkPerFamePoint|luckPerPoint|luckPivot)\b/],
+    ["a breakthrough chance", /\b(chanceOf|chanceParts|pillPercent|failureQiLoss|baseMinor|baseMajor|perMind|perFailure|failQiLoss)\b/],
+    ["the EVENTS and BREAKTHROUGH tables", /\b(EVENTS|BREAKTHROUGH|RELATION)\b/],
   ];
 
   for (const f of files(UI)) {

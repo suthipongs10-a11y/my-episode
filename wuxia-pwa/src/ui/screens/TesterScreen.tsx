@@ -9,6 +9,7 @@ import {
   TESTER_BREAKTHROUGH_TEXT as TB,
   TESTER_EVENT_TEXT as TE,
   TESTER_FIGHT_TEXT as TF,
+  TESTER_PEOPLE_TEXT as TP,
   TESTER_TEXT as T,
 } from "../text/thai";
 
@@ -18,6 +19,27 @@ const FAIL_STEPS = [0, 1, 2, 3, 5] as const;
 const QUALITIES = data.realms.flatMap((r) => r.qualities ?? []);
 /** Items worth a shortcut when checking the phase. Codes are shown on purpose: this panel is for testers. */
 const QUICK_ITEMS = ["it_hunter_notes", "it_tomb_token", "w_iron_sword", "a_leather_armor", "acc_jade_pendant"] as const;
+
+/** Relationship values on both sides of every level's edge (-20/-19, 9/10, 29/30, 59/60) and the ends. */
+const RELATION_PRESETS = [-100, -21, -20, -19, 0, 9, 10, 29, 30, 59, 60, 100] as const;
+
+/** Every story flag the game's own data names: the ones events set, clear or ask for. */
+function knownFlags(): string[] {
+  const found = new Set<string>();
+  const walk = (node: unknown): void => {
+    if (Array.isArray(node)) return node.forEach(walk);
+    if (node === null || typeof node !== "object") return;
+    for (const [k, v] of Object.entries(node)) {
+      if ((k === "setFlag" || k === "clearFlag") && typeof v === "string") found.add(v);
+      else if ((k === "flags" || k === "flagsNot") && Array.isArray(v)) v.forEach((f) => typeof f === "string" && found.add(f));
+      else walk(v);
+    }
+  };
+  walk(data.events);
+  walk(data.realms);
+  return [...found].sort();
+}
+const KNOWN_FLAGS = knownFlags();
 
 // Opens only on a page whose address has ?dev=1 (the store refuses the screen
 // and the actions otherwise). Everything goes through the engine's tester
@@ -46,7 +68,7 @@ export function TesterScreen() {
   const known = data.items.find((i) => i.id === code.trim());
   const qtyNumber = Number.parseInt(qty, 10);
   const qtyOk = Number.isInteger(qtyNumber) && qtyNumber > 0;
-  const flagOk = /^[a-z][a-z0-9_]*$/.test(flag.trim());
+  const flagOk = flag !== "";
   const relationNumber = Number.parseInt(relation, 10);
   const relationOk = npcId !== "" && Number.isInteger(relationNumber);
 
@@ -226,7 +248,7 @@ export function TesterScreen() {
         <select className="input" aria-label={TE.eventTitle} value={eventId} onChange={(e) => setEventId(e.target.value)}>
           <option value="">{TE.eventPick}</option>
           {data.events.map((ev) => (
-            <option key={ev.id} value={ev.id}>{`${ev.id} · ${ev.title}`}</option>
+            <option key={ev.id} value={ev.id}>{`${ev.title} · ${ev.id}`}</option>
           ))}
         </select>
         <button
@@ -246,23 +268,29 @@ export function TesterScreen() {
       <Panel className="tester-section">
         <h3>{TE.flagTitle}</h3>
         <p className="tester-note">{TE.flagNow(game.flags.join(" "))}</p>
-        <label className="field">
-          <span>{TE.flagCode}</span>
-          <input
-            className="input"
-            value={flag}
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            onChange={(e) => setFlag(e.target.value)}
-          />
-        </label>
+        <select className="input" aria-label={TE.flagTitle} value={flag} onChange={(e) => setFlag(e.target.value)}>
+          <option value="">{TP.flagPick}</option>
+          <optgroup label={TP.flagSetGroup}>
+            {game.flags.map((f) => (
+              <option key={`on-${f}`} value={f}>
+                {f}
+              </option>
+            ))}
+          </optgroup>
+          <optgroup label={TP.flagKnownGroup}>
+            {KNOWN_FLAGS.filter((f) => !game.flags.includes(f)).map((f) => (
+              <option key={`known-${f}`} value={f}>
+                {f}
+              </option>
+            ))}
+          </optgroup>
+        </select>
         <div className="tester-grid">
           <button
             type="button"
             className={`btn btn-small${flagOk ? "" : " is-blocked"}`}
             aria-disabled={!flagOk}
-            onClick={() => flagOk && run({ type: "tester_set_flag", flag: flag.trim() })}
+            onClick={() => flagOk && run({ type: "tester_set_flag", flag })}
           >
             {TE.flagSet}
           </button>
@@ -270,7 +298,7 @@ export function TesterScreen() {
             type="button"
             className={`btn btn-small${flagOk ? "" : " is-blocked"}`}
             aria-disabled={!flagOk}
-            onClick={() => flagOk && run({ type: "tester_clear_flag", flag: flag.trim() })}
+            onClick={() => flagOk && run({ type: "tester_clear_flag", flag })}
           >
             {TE.flagClear}
           </button>
@@ -285,6 +313,20 @@ export function TesterScreen() {
             <option key={n.id} value={n.id}>{`${n.name} · ${game.relations[n.id] ?? 0}`}</option>
           ))}
         </select>
+        <p className="tester-note">{TP.relationSteps}</p>
+        <div className="tester-chips">
+          {RELATION_PRESETS.map((v) => (
+            <button
+              key={v}
+              type="button"
+              className={`btn btn-small chip${relationNumber === v ? " btn-primary" : ""}`}
+              data-relation-preset={v}
+              onClick={() => setRelation(String(v))}
+            >
+              {v}
+            </button>
+          ))}
+        </div>
         <label className="field">
           <span>{TE.relationValue}</span>
           <input

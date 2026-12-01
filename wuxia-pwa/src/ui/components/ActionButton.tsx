@@ -1,6 +1,6 @@
 import { type PlaceAction } from "../../engine";
 import { data } from "../store/instance";
-import { reasonShort } from "../text/thai";
+import { reasonShort, SLOT_USE_TEXT } from "../text/thai";
 
 interface ActionButtonProps {
   action: PlaceAction;
@@ -15,7 +15,7 @@ export function ActionButton({ action, onPress }: ActionButtonProps) {
   let note = "";
   if (!status.ok) note = reasonShort(status.reason, { data });
   else if (action.kind === "panel") note = "เปิดดู ›";
-  else if (action.usesTime) note = "ใช้เวลา";
+  else if (action.usesTime) note = SLOT_USE_TEXT;
   return (
     <button
       type="button"

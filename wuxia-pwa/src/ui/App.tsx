@@ -19,8 +19,14 @@ export function App() {
   const inFight = useGame((s) => s.game?.fight != null || (s.ended !== null && s.ended.stage !== null));
   const streakSheet = useGame((s) => s.ended !== null && s.ended.stage === null);
   const fightNo = useGame((s) => s.fightNo);
-  // An event waiting for a choice holds the game the same way (P3-01; an interim screen until P3-03).
-  const inEvent = useGame((s) => s.game !== null && s.game.fight === null && s.game.pendingEvent !== null);
+  // An event waiting for a choice holds the game the same way (P3-03).
+  const eventStep = useGame((s) => s.eventStep);
+  const pendingEvent = useGame((s) => (s.game !== null && s.game.fight === null ? s.game.pendingEvent : null));
+  // An event holds the game while it waits for a choice, and while the outcome of the choice is being told,
+  // even when that outcome began a fight: the fight's screen comes after "go on". After a fight ends, its
+  // sheet is seen first (the fight branch below), then the event.
+  const inEvent = hasGame && (eventStep !== null || pendingEvent !== null);
+  const eventKey = `event-${eventStep?.seq ?? 0}-${pendingEvent?.id ?? ""}`;
 
   useEffect(() => {
     void gameActions().boot();
@@ -29,7 +35,7 @@ export function App() {
   const def = SCREENS[hasGame ? (inFight ? "battle" : screen) : screen === "newGame" ? "newGame" : "title"];
   const Screen = def.component;
 
-  if (def.chrome === "bare") {
+  if (def.chrome === "bare" && !(inEvent && eventStep !== null)) {
     return (
       <div className="app">
         <div className="app-main" key={inFight ? `battle-${fightNo}` : screen}>
@@ -41,10 +47,10 @@ export function App() {
   return (
     <div className="app">
       <StatusBar />
-      <div className="app-main" key={inEvent ? "event" : screen}>
+      <div className="app-main" key={inEvent ? eventKey : screen}>
         {inEvent ? <EventScreen /> : <Screen />}
       </div>
-      <BottomNav />
+      {inEvent ? null : <BottomNav />}
       <DaySheet />
       <KnowledgeToast />
       {streakSheet ? <EndSheet /> : null}

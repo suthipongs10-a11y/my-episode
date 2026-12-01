@@ -14,7 +14,7 @@
 // Voice: wuxia novel, the player is "เจ้", short enough for one line at 360px.
 import type { ActionType, EquipSlot, TesterActionType, LoadErrorCode, Reason, ReasonCode, StepEvent, StepEventType } from "../../engine";
 import type { CheckStat, CostLack, CostPart, SeekAction } from "../../engine";
-import type { Action, CoreStats, MonsterCard, PlayerView, TimeSlot } from "../../engine";
+import type { Action, ConditionPart, CoreStats, MonsterCard, PlayerView, TimeSlot } from "../../engine";
 import type { gameData } from "../../data";
 import type { ElementName } from "../battle/fx";
 import type { ReportKind } from "../store/fightReport";
@@ -138,9 +138,9 @@ const lackText = (l: CostLack, c: TextCtx): string => {
   return `${what} ต้องใช้ ${l.need} มี ${l.have}`;
 };
 const SEEK_NONE: Record<SeekAction, string> = {
-  talk: "วันนี้ไม่มีใครมีเรื่องอันใดจะเล่าให้เจ้าฟัง",
-  rumors: "ข่าวลือวันนี้ล้วนเป็นเรื่องที่เจ้ารู้อยู่แล้ว",
-  explore: "เจ้าเดินสำรวจจนทั่วแต่ไม่พบสิ่งใดผิดสังเกต",
+  talk: "ชาวบ้านทักทายกันตามปกติ วันนี้ไม่มีเรื่องใดให้เจ้าได้ฟังเป็นพิเศษ แต่การนั่งสงบใจกลางลานก็ทำให้ลมปราณไหลเรียบขึ้นเล็กน้อย",
+  rumors: "ข่าวลือในหอสุราวันนี้ล้วนเป็นเรื่องที่เจ้ารู้อยู่แล้ว ทว่าระหว่างฟัง เจ้าก็ได้ตั้งสมาธิรวบลมปราณไปบ้าง",
+  explore: "เจ้าเดินสำรวจจนทั่วแต่ไม่พบสิ่งใดผิดสังเกต มีเพียงลมหมอกที่พาลมปราณให้ซึมเข้าตัวเจ้าเล็กน้อย",
 };
 const who = (side: "player" | "foe", c?: TextCtx) => (side === "player" ? "เจ้า" : (c?.foe ?? "คู่ต่อสู้"));
 
@@ -381,7 +381,7 @@ export const REASON_TEXT: { [K in ReasonCode]: ReasonSpec<Extract<Reason, { code
   },
   // P3-01
   in_event: {
-    sentence: (r, c) => `เจ้าต้องตัดสินใจเรื่อง${eventTitle(c, r.event)}ให้เสร็จก่อน`,
+    sentence: (r, c) => `เรื่อง${eventTitle(c, r.event)}ยังรอเจ้าตัดสินใจ`,
     short: () => "ต้องเลือกก่อน",
   },
   no_event: {
@@ -397,7 +397,7 @@ export const REASON_TEXT: { [K in ReasonCode]: ReasonSpec<Extract<Reason, { code
     short: () => "ไม่มีทางนี้",
   },
   cannot_pay: {
-    sentence: (r, c) => `เจ้ามีไม่พอจ่าย ${r.lacking.map((l) => lackText(l, c)).join(" ")}`,
+    sentence: (r, c) => `เจ้ายังจ่ายไม่ไหว ${r.lacking.map((l) => lackText(l, c)).join(" ")}`,
     short: () => "จ่ายไม่ไหว",
   },
   unknown_event: {
@@ -698,11 +698,11 @@ export const EVENT_TEXT: { [K in StepEventType]: (e: Extract<StepEvent, { type: 
       ? ""
       : `ของที่เจ้าหามาได้ในป่ารอบนี้ถูกริบไปเสียสิ้น: ${e.items.map((x) => `${itemName(c, x.item)} ${x.qty} ชิ้น`).join(" ")}`,
   // P3-01: events. Plain sentences; P3-03 polishes them.
-  event_started: (e, c) => `เกิดเรื่อง ${eventTitle(c, e.event)}`,
+  event_started: (e, c) => `เรื่อง${eventTitle(c, e.event)}ผุดขึ้นตรงหน้าเจ้า`,
   event_check: (e) =>
-    `เจ้าลองใช้${CHECK_STAT_NAME[e.stat]} โอกาส ${e.chance}% ${e.success ? "สำเร็จ" : "ไม่สำเร็จ"}`,
+    `เจ้าฝากชะตาไว้กับ${CHECK_STAT_NAME[e.stat]} โอกาส ${e.chance}% ${e.success ? "ฟ้าเป็นใจ สำเร็จ" : "ฟ้าไม่เป็นใจ พลาดท่า"}`,
   event_outcome: (e) => e.text,
-  event_ended: (e, c) => `เรื่อง${eventTitle(c, e.event)}จบลง`,
+  event_ended: (e, c) => `เรื่อง${eventTitle(c, e.event)}ผ่านไปแล้ว`,
   event_none: (e) => SEEK_NONE[e.action],
   casting_qi: (e) => (e.delta >= 0 ? `ปราณในกายเพิ่ม ${e.delta} เป็น ${e.total}` : `ปราณในกายลด ${-e.delta} เหลือ ${e.total}`),
   virtue: (e) => (e.delta >= 0 ? `คุณธรรมเพิ่ม ${e.delta} เป็น ${e.total}` : `คุณธรรมลด ${-e.delta} เหลือ ${e.total}`),
@@ -712,8 +712,8 @@ export const EVENT_TEXT: { [K in StepEventType]: (e: Extract<StepEvent, { type: 
       ? `${CORE_STAT_NAME[e.stat]}ของเจ้าเพิ่ม ${e.delta} เป็น ${e.total}`
       : `${CORE_STAT_NAME[e.stat]}ของเจ้าลด ${-e.delta} เหลือ ${e.total}`,
   relation: (e, c) =>
-    e.delta >= 0 ? `${npcName(c, e.npc)}มองเจ้าดีขึ้น` : `${npcName(c, e.npc)}มองเจ้าแย่ลง`,
-  flag: (e) => (e.set ? "เรื่องนี้จะถูกจดจำไว้" : "เรื่องเก่าถูกลืมเลือนไป"),
+    e.delta >= 0 ? `${npcName(c, e.npc)}มองเจ้าด้วยสายตาที่อ่อนลง` : `${npcName(c, e.npc)}มองเจ้าด้วยสายตาที่เย็นลง`,
+  flag: (e) => (e.set ? "เรื่องนี้จะติดอยู่ในความทรงจำของผู้คน" : "เรื่องเก่าเริ่มเลือนไปจากความทรงจำ"),
   unlocked: (e, c) => {
     switch (e.kind) {
       case "recipe":
@@ -725,15 +725,15 @@ export const EVENT_TEXT: { [K in StepEventType]: (e: Extract<StepEvent, { type: 
     }
   },
   status_added: (e, c) => `เจ้าติดอาการ${statusName(c, e.status)} อีก ${e.days} วัน`,
-  status_ended: (e, c) => `อาการ${statusName(c, e.status)}ของเจ้าหายไปแล้ว`,
+  status_ended: (e, c) => `อาการ${statusName(c, e.status)}ของเจ้าจางหายไปแล้ว`,
   // P3-02: breakthroughs. Plain sentences; P3-03 polishes them.
   breakthrough_rolled: (e, c) =>
-    `เจ้าฝืนทะลวงสู่${realmName(c, e.to)} โอกาส ${e.chance}% ${e.success ? "สำเร็จ" : "ไม่สำเร็จ"}`,
+    `เจ้าฝ่าด่านสู่${realmName(c, e.to)} โอกาส ${e.chance}% ${e.success ? "ลมปราณหลอมรวมสำเร็จ" : "ลมปราณตีกลับ"}`,
   breakthrough_failed: (e) =>
-    `ลมปราณตีกลับ ปราณสะสมสลายไป ${e.qiLost} ครั้งหน้าโอกาสจะสูงขึ้น เพราะเจ้าล้มมาแล้ว ${e.fails} ครั้ง`,
-  realm_reached: (e, c) => `เจ้าบรรลุ${realmName(c, e.realm)} เลือดและปราณเต็มเปี่ยม`,
+    `ปราณสะสมสลายไป ${e.qiLost} แต่ทุกครั้งที่ล้ม ด่านถัดไปก็คุ้นเคยขึ้น (ล้มมาแล้ว ${e.fails} ครั้ง)`,
+  realm_reached: (e, c) => `เจ้าก้าวสู่${realmName(c, e.realm)} เลือดและปราณเต็มเปี่ยม`,
   foundation_set: (e, c) => `รากฐานของเจ้าเป็น${qualityName(c, e.quality)}`,
-  chapter_ended: (e) => `บทที่ ${e.chapter} ของเส้นทางเจ้าจบลง แต่หนทางยังทอดยาวต่อไป`,
+  chapter_ended: (e) => `บทที่ ${e.chapter} ของเส้นทางเจ้าจบลงแล้ว แต่หนทางยังทอดยาว เจ้าเดินต่อได้`,
 };
 
 /** The first line of the story of an action, before what happened. null: the events say it all. */
@@ -762,7 +762,7 @@ export const ACTION_LEAD: { [K in ActionType]: string | null } = {
   rumors: "เจ้านั่งฟังข่าวลือในหอสุรา",
   explore: "เจ้าออกสำรวจป่าหมอก",
   // P3-02
-  breakthrough: "เจ้านั่งขัดสมาธิ รวบรวมลมปราณเพื่อทะลวงขั้น",
+  breakthrough: null,
 };
 
 /** The same for the tester's group, which only a page opened with ?dev=1 can do. */
@@ -1193,14 +1193,6 @@ export const BAG_USE_TEXT = {
   noEffect: "ใช้ตอนนี้ไม่เกิดผล",
 } as const;
 
-/** The interim event screen and the explore list (P3-01; P3-03 replaces them). */
-export const EVENT_SCREEN_TEXT = {
-  choices: "ทางเลือกของเจ้า",
-  odds: (stat: string, percent: number) => `เช็ค${stat} โอกาส ${percent}%`,
-  cost: (parts: string) => `ต้องจ่าย ${parts}`,
-  exploreTitle: "สำรวจป่าหมอก",
-} as const;
-
 /** The tester's event tools (P3-01). Codes are shown on purpose: this panel is for testers. */
 export const TESTER_EVENT_TEXT = {
   eventTitle: "เรียกเหตุการณ์",
@@ -1338,18 +1330,7 @@ export const NEWS_TEXT = {
 };
 
 // ---------------------------------------------------------------------------
-// P3-02: the interim breakthrough control on the character screen (P3-03
-// replaces it with the real screen) and the tester's breakthrough tools.
-
-export const BREAKTHROUGH_INTERIM_TEXT = {
-  title: "ทะลวงขั้น",
-  odds: (percent: number) => `โอกาสสำเร็จ ${percent}%`,
-  withPill: (name: string, percent: number, have: number) => `กิน${name}ด้วย (โอกาส ${percent}% มีอยู่ ${have} เม็ด)`,
-  pickStat: "ค่าที่จะเสริมเมื่อสำเร็จ",
-  allStats: "สำเร็จแล้วค่าหลักทุกอย่างเพิ่มขึ้น",
-  failPrice: (qi: number) => `ถ้าล้มเหลว ปราณสะสมสลายไป ${qi} และลมปราณปั่นป่วนหนึ่งวัน`,
-  go: "ทะลวงขั้น",
-} as const;
+// P3-02: the tester's breakthrough tools
 
 /** Codes are shown on purpose: this panel is for testers. */
 export const TESTER_BREAKTHROUGH_TEXT = {
@@ -1358,4 +1339,186 @@ export const TESTER_BREAKTHROUGH_TEXT = {
   foundationTitle: "คุณภาพฐาน",
   foundationNone: "ไม่มีฐาน",
   foundationNow: (name: string) => `ตอนนี้: ${name}`,
+} as const;
+
+// ---------------------------------------------------------------------------
+// P3-03: the event screen, the breakthrough screen, people
+
+/** The five levels of a relationship, one set of words for the whole game (RELATION in the engine gives the numbers). */
+const RELATION_LEVEL_NAME: Record<number, string> = {
+  [-1]: "ไม่ถูกชะตา",
+  0: "เพิ่งรู้จัก",
+  1: "คุ้นหน้า",
+  2: "ไว้ใจ",
+  3: "สนิทใจ",
+};
+export const relationLevelName = (level: number): string => RELATION_LEVEL_NAME[level] ?? RELATION_LEVEL_NAME[0] ?? "";
+
+/** What a core stat does, in a few words (GDD 3). */
+export const STAT_GIVES: Record<keyof CoreStats, string> = {
+  body: "เลือดสูงสุด พลังโจมตี และการป้องกัน",
+  qi: "ปราณสูงสุด และความแรงของวิชา",
+  mind: "ต้านสถานะผิดปกติ และเพิ่มโอกาสทะลวงขั้น",
+  wit: "ความเร็ว การหลบ และการเช็คในเหตุการณ์",
+  luck: "ของที่ได้ และเหตุการณ์หายาก",
+};
+
+/** The three bands the screen colours and names a chance by. A look, not a rule. */
+export const CHANCE_BAND_NAME = { risky: "เสี่ยง", even: "พอลุ้น", good: "ได้เปรียบ" } as const;
+
+export const EVENT_UI = {
+  choices: "ทางเลือกของเจ้า",
+  costTag: "ต้องจ่าย",
+  checkOf: (stat: string, value: number) => `${stat} ${value}`,
+  odds: (percent: number) => `โอกาส ${percent}%`,
+  lacking: (names: string) => `ยังจ่ายไม่ไหว ขาด${names}`,
+  have: (n: number) => `มี ${n}`,
+  suspense: "ฟ้าดินกำลังชั่งน้ำหนักชะตาของเจ้า",
+  success: "สำเร็จ",
+  fail: "พลาดท่า",
+  verdictLine: (stat: string, chance: number) => `เจ้าฝากชะตาไว้กับ${stat} โอกาส ${chance}%`,
+  youChose: "เจ้าเลือก",
+  changes: "สิ่งที่เปลี่ยนไป",
+  tapSkip: "แตะที่ใดก็ได้เพื่ออ่านต่อ",
+  next: "ไปต่อ",
+  toFight: "เข้าสู่ศึก",
+  fightLine: (foe: string) => `ศึกรออยู่เบื้องหน้า ${foe}ขวางทางเจ้าอยู่`,
+  moreStory: "เรื่องราวยังไม่จบเพียงนี้",
+  flagSet: "เรื่องนี้จะติดอยู่ในความทรงจำของผู้คน",
+  flagCleared: "เรื่องเก่าเริ่มเลือนไปจากความทรงจำ",
+  relationUp: (name: string) => `${name}มองเจ้าด้วยสายตาที่อ่อนลง`,
+  relationDown: (name: string) => `${name}มองเจ้าด้วยสายตาที่เย็นลง`,
+  skill: (name: string) => `เรียนรู้วิชา ${name}`,
+  recipe: (name: string) => `ได้สูตร ${name}`,
+  location: (name: string) => `รู้ทางไป${name}แล้ว`,
+  pet: (name: string) => `${name}ยอมติดตามเจ้า`,
+  knowledge: (name: string) => `รู้จัก${name}มากขึ้น`,
+  status: (name: string) => `ติดอาการ ${name}`,
+  statusDays: (days: number) => `${days} วัน`,
+  statusEnded: (name: string) => `อาการ ${name} หายแล้ว`,
+  lootLost: (name: string) => `สัมภาระเต็ม ต้องทิ้ง${name}ไว้`,
+  qiCost: "ปราณในกาย",
+  qiGathered: "ปราณสะสม",
+  paid: "จ่ายแล้ว",
+} as const;
+
+export const SEEK_TEXT = {
+  exploreTitle: "สำรวจป่าหมอก",
+  exploreIntro: "เจ้าจะเดินสำรวจป่าชั้นใด ใช้เวลา 1 ยาม อาจพบเรื่องไม่คาดฝัน หรือไม่พบสิ่งใดเลย",
+  go: "สำรวจชั้นนี้",
+  usesSlot: "ใช้ 1 ยาม",
+  locked: "ยังเข้าไม่ถึง",
+} as const;
+
+export const SLOT_USE_TEXT = "ใช้ 1 ยาม";
+
+export const PEOPLE_TEXT = {
+  title: "ผู้คนที่เจ้ารู้จัก",
+  none: "เจ้ายังไม่ได้ผูกสัมพันธ์กับผู้ใดเป็นพิเศษ",
+  toNext: (name: string, have: number, need: number) => `สู่ระดับ${name} ${have}/${need}`,
+  top: "สนิทที่สุดแล้ว",
+  cold: (name: string, short: number) => `ต้องเพิ่มอีก ${short} จึงจะพ้นจาก${name}`,
+  level: (name: string) => `ระดับ: ${name}`,
+} as const;
+
+export const STATUS_UI = {
+  title: "อาการที่ติดตัว",
+  none: "ตอนนี้เจ้าไม่มีอาการใดติดตัว",
+  daysLeft: (days: number) => `เหลือ ${days} วัน`,
+  daysShort: (days: number) => `${days} วัน`,
+  closeSheet: "รับทราบ",
+  fightWeak: (name: string, percent: number) => `${name}: วิชาของเจ้าเหลือแรงเพียง ${percent} ส่วนร้อย`,
+} as const;
+
+export const BREAKTHROUGH_UI = {
+  title: "ทะลวงขั้น",
+  open: "ไปหน้าทะลวงขั้น",
+  cardNote: "ดูโอกาส เงื่อนไข และราคาของความล้มเหลว",
+  now: "ขั้นปัจจุบัน",
+  next: "ขั้นถัดไป",
+  top: "เจ้าถึงขั้นสูงสุดที่ทางนี้พาไปได้แล้ว",
+  powerTitle: "พลังของเจ้า ก่อนและหลัง",
+  power: { maxHp: "เลือดสูงสุด", atk: COMBAT_STAT_NAME.atk, def: COMBAT_STAT_NAME.def },
+  gainAll: "ค่าหลักทุกอย่าง +1",
+  gainOne: "ค่าหลักที่เจ้าเลือก +1",
+  qiTitle: "ปราณสะสม",
+  qiText: (have: number, need: number) => `ปราณสะสม ${have}/${need}`,
+  qiMissing: (n: number) => `ปราณยังขาดอีก ${n}`,
+  qiOk: "ปราณสะสมถึงเกณฑ์แล้ว",
+  reqTitle: "เงื่อนไขของขั้นนี้",
+  reqNone: "ขั้นนี้ไม่มีเงื่อนไขอื่นนอกจากปราณ",
+  met: "ผ่านแล้ว",
+  unmet: "ยังขาด",
+  usedUp: (name: string) => `${name}จะถูกใช้หมดเมื่อสำเร็จ`,
+  chanceTitle: "โอกาสสำเร็จ",
+  part: { base: "พื้นฐาน", mind: "จิต", failures: "ชดเชยจากครั้งก่อน", pill: "ยาทะลวงขั้น" },
+  capped: (cap: number) => `โอกาสสูงสุดไม่เกิน ${cap}%`,
+  pillTitle: "ยาทะลวงขั้น",
+  pillSwitch: (name: string) => `กิน${name}`,
+  pillHave: (have: number) => `มี ${have} เม็ด`,
+  pillNone: (name: string) => `เจ้าไม่มี${name}ติดตัว`,
+  pillChance: (percent: number) => `โอกาสเป็น ${percent}%`,
+  pillUsed: "ยาจะถูกใช้ไปไม่ว่าผลเป็นอย่างไร",
+  statTitle: "ค่าหลักที่จะเสริมเมื่อสำเร็จ",
+  failTitle: "ราคาของความล้มเหลว",
+  failQi: (n: number) => `ปราณสะสมสลายไป ${n}`,
+  failStatus: (name: string, days: number, desc: string) => `ติดอาการ ${name} ${days} วัน: ${desc}`,
+  failBonus: (n: number) => `แต่ทุกครั้งที่ล้ม ครั้งถัดไปโอกาสเพิ่มอีก ${n}%`,
+  failsSoFar: (n: number) => `ล้มมาแล้ว ${n} ครั้ง`,
+  go: "ทะลวงขั้น",
+  goNote: "ใช้ 1 ยาม",
+  gather: "รวบรวมลมปราณ",
+  gatherLine: "เจ้าหลับตา ดึงลมปราณทั้งกายมารวมกันที่ตันเถียน",
+  successTitle: "ทะลวงสำเร็จ",
+  failedTitle: "ลมปราณตีกลับ",
+  reached: (name: string) => `เจ้าก้าวสู่ ${name}`,
+  fillLine: "เลือดและปราณเต็มเปี่ยมอีกครั้ง",
+  statGain: (name: string, delta: number) => `${name} +${delta}`,
+  foundation: (name: string) => `รากฐานของเจ้าเป็น ${name}`,
+  chapterEnd: "บทที่ 1 ของเส้นทางเจ้าจบลงแล้ว แต่หนทางยังทอดยาว เจ้าเล่นต่อได้",
+  usedPill: (name: string) => `ใช้${name}ไปหนึ่งเม็ด`,
+  failLost: (n: number) => `ปราณสะสมสลายไป ${n}`,
+  failedStatus: (name: string, days: number) => `ติดอาการ ${name} ${days} วัน`,
+  nextChance: (percent: number) => `ครั้งหน้าโอกาสสำเร็จจะเป็น ${percent}% ล้มเพียงบทเรียน เจ้ากลับมาลองใหม่ได้`,
+  again: "กลับไปตั้งสมาธิ",
+  done: "ไปต่อ",
+  tapSkip: "แตะที่ใดก็ได้เพื่อข้าม",
+  atHomeOnly: "ต้องทะลวงที่เรือนพัก",
+  entryHome: "ทะลวงขั้น",
+} as const;
+
+/** A requirement of a breakthrough, as what the player has to do and how far they are. */
+export function requirementLine(p: ConditionPart, c: TextCtx): { text: string; progress: string | null } {
+  switch (p.kind) {
+    case "defeat":
+      return { text: `ปราบอสูรที่${placeName(c, p.defeat.location)}ให้ครบ`, progress: `${p.have}/${p.need}` };
+    case "dayMin":
+      return { text: `รอให้ถึงวันที่ ${p.need}`, progress: `วันที่ ${p.have}` };
+    case "realmMin":
+      return { text: `บรรลุขั้น${realmName(c, p.need)}`, progress: null };
+    case "realmMax":
+      return { text: `ขั้นพลังต้องไม่เกิน${realmName(c, p.need)}`, progress: null };
+    case "hasItem":
+      return { text: `หา${itemName(c, p.item)}มาไว้กับตัว`, progress: `${p.have}/${p.need}` };
+    case "statMin":
+      return { text: `ฝึก${CORE_STAT_NAME[p.stat]}ให้ถึง ${p.need}`, progress: `${p.have}/${p.need}` };
+    case "flags":
+      return { text: "ผ่านเรื่องราวบางอย่างมาก่อน", progress: null };
+    case "flagsNot":
+      return { text: "เรื่องบางอย่างต้องยังไม่เกิดขึ้น", progress: null };
+    case "relationMin":
+      return {
+        text: `สนิทกับ${npcName(c, p.npc)}ให้ถึงระดับ${relationLevelName(p.needLevel)}`,
+        progress: `${p.have}/${p.need}`,
+      };
+  }
+}
+
+export const TESTER_PEOPLE_TEXT = {
+  flagPick: "เลือกธงเรื่อง",
+  flagSetGroup: "ธงที่ตั้งอยู่ (ล้างได้)",
+  flagKnownGroup: "ธงที่ข้อมูลเกมรู้จัก (ตั้งได้)",
+  relationSteps: "ค่าสำเร็จรูปที่คร่อมเกณฑ์ระดับ",
+  qiTitle: "ปราณสะสม",
+  qiNote: "ใช้เหตุการณ์ทดสอบ “ชุดทดสอบทะลวงขั้น” เพื่อเติมปราณ ตำรา และยา",
 } as const;

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { breakthroughView, EQUIP_SLOTS, playerView, type CoreStats } from "../../engine";
 import { Art } from "../components/Art";
 import { Meter } from "../components/Meter";
@@ -7,15 +7,16 @@ import { ScreenHeader } from "../components/ScreenHeader";
 import { data } from "../store/instance";
 import { gameActions, useGame } from "../store/useGame";
 import {
-  BREAKTHROUGH_INTERIM_TEXT as BT,
+  BREAKTHROUGH_UI as BT,
+  PEOPLE_TEXT as PT,
+  relationLevelName,
+  STATUS_UI as ST,
   COMBAT_STAT_NAME,
   CORE_STAT_NAME,
   EQUIP_SLOT_NAME,
-  itemNameOf,
   LOADOUT_TEXT,
   PROTAGONIST_NAME,
   RESOURCE_NAME,
-  reasonShort,
 } from "../text/thai";
 
 const STATS = Object.keys(CORE_STAT_NAME) as (keyof CoreStats)[];
@@ -27,55 +28,84 @@ const RESOURCES = [
   { key: "virtue", icon: "icon/res_virtue.webp" },
 ] as const;
 
-/**
- * The interim breakthrough control (P3-02): the chance, an optional pill, the
- * stat to raise, the price of failure, one button. P3-03 makes the real screen.
- */
-function BreakthroughControl() {
+/** The way into the breakthrough screen: the next step and how far the qi has gathered. */
+function BreakthroughEntry() {
   const game = useGame((s) => s.game);
   const view = useMemo(() => (game ? breakthroughView(game, data) : null), [game]);
-  const [pill, setPill] = useState<string | null>(null);
-  const [stat, setStat] = useState<keyof CoreStats>("body");
-  if (!view || !view.next) return null;
-  const option = view.chance.pills.find((p) => p.item === pill && p.have > 0) ?? null;
-  const usable = view.chance.pills.filter((p) => p.have > 0);
-  const chance = option ? option.chance : view.chance.withoutPill;
-  const major = view.statGain?.kind === "all";
-  const attempt = () => {
-    const ok = gameActions().perform({ type: "breakthrough", pill: option ? option.item : null, stat: major ? null : stat });
-    setPill(null);
-    if (ok) gameActions().go("play");
-  };
+  if (!view) return null;
+  const next = view.next;
   return (
-    <Panel className="stat-panel">
+    <Panel className="stat-panel bt-entry" label={BT.title}>
       <h3>{BT.title}</h3>
-      <p className="hero-note">{BT.odds(chance)}</p>
-      {usable.map((p) => (
-        <label key={p.item} className="field">
-          <input type="checkbox" checked={pill === p.item} onChange={(e) => setPill(e.target.checked ? p.item : null)} />
-          <span>{BT.withPill(itemNameOf(data, p.item), p.chance, p.have)}</span>
-        </label>
-      ))}
-      {major ? (
-        <p className="hero-note">{BT.allStats}</p>
+      {next ? (
+        <>
+          <p className="hero-note">{`${BT.next}: ${next.name}`}</p>
+          <Meter label={BT.qiTitle} tone="cultivation" value={view.qi.have} max={view.qi.need ?? 1} text={BT.qiText(view.qi.have, view.qi.need ?? 0)} />
+        </>
       ) : (
-        <select className="input" aria-label={BT.pickStat} value={stat} onChange={(e) => setStat(e.target.value as keyof CoreStats)}>
-          {STATS.map((k) => (
-            <option key={k} value={k}>
-              {CORE_STAT_NAME[k]}
-            </option>
-          ))}
-        </select>
+        <p className="hero-note">{BT.top}</p>
       )}
-      <p className="hero-note">{BT.failPrice(view.failure.qiLost)}</p>
-      <button
-        type="button"
-        className={`btn btn-primary${view.verdict.ok ? "" : " is-blocked"}`}
-        aria-disabled={!view.verdict.ok}
-        onClick={() => view.verdict.ok && attempt()}
-      >
-        {view.verdict.ok ? BT.go : reasonShort(view.verdict.reason, { data })}
+      <button type="button" className="btn btn-primary" onClick={() => gameActions().go("breakthrough")}>
+        <span>{BT.open}</span>
+        <small>{BT.cardNote}</small>
       </button>
+    </Panel>
+  );
+}
+
+/** Characters the player has a relationship with: face, name, the level in words and the way to the next one. */
+function People({ view }: { view: ReturnType<typeof playerView> }) {
+  return (
+    <Panel className="stat-panel people" label={PT.title}>
+      <h3>{PT.title}</h3>
+      {view.relations.length === 0 ? <p className="hero-note">{PT.none}</p> : null}
+      <ul className="people-list">
+        {view.relations.map((r) => {
+          const name = relationLevelName(r.level);
+          const cold = r.level < 0;
+          return (
+            <li key={r.id} className={`people-row${cold ? " is-cold" : ""}`} data-npc={r.id} data-level={r.level} data-value={r.value}>
+              <Art path={r.npc.art} alt="" className="people-face" />
+              <div className="people-text">
+                <strong>{r.npc.name}</strong>
+                <span className="people-level">{name}</span>
+                {r.next && !cold ? (
+                  <Meter
+                    label={r.npc.name}
+                    tone="cultivation"
+                    value={Math.max(0, Math.min(r.value, r.next.at))}
+                    max={r.next.at}
+                    text={PT.toNext(relationLevelName(r.next.level), r.value, r.next.at)}
+                  />
+                ) : null}
+                {r.next && cold ? <small>{PT.cold(name, r.next.at - r.value)}</small> : null}
+                {!r.next ? <small>{PT.top}</small> : null}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </Panel>
+  );
+}
+
+/** Out-of-combat statuses and what each does. */
+function Statuses({ view }: { view: ReturnType<typeof playerView> }) {
+  return (
+    <Panel className="stat-panel" label={ST.title}>
+      <h3>{ST.title}</h3>
+      {view.statuses.length === 0 ? <p className="hero-note">{ST.none}</p> : null}
+      <ul className="status-list">
+        {view.statuses.map((s) => (
+          <li key={s.id} data-status={s.id}>
+            {s.status ? <Art path={s.status.icon} alt="" className="icon icon-32" /> : null}
+            <div>
+              <strong>{s.status?.name ?? ""}</strong> <span className="status-days">{ST.daysLeft(s.daysLeft)}</span>
+              <p>{s.status?.desc ?? ""}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
     </Panel>
   );
 }
@@ -112,7 +142,9 @@ export function CharacterScreen() {
         </div>
       </Panel>
 
-      <BreakthroughControl />
+      <BreakthroughEntry />
+
+      <Statuses view={view} />
 
       <Panel className="stat-panel">
         <h3>ค่าหลัก</h3>
@@ -159,6 +191,8 @@ export function CharacterScreen() {
         <span>{LOADOUT_TEXT.title}</span>
         <small>{LOADOUT_TEXT.fightNote}</small>
       </button>
+
+      <People view={view} />
 
       <Panel className="stat-panel">
         <h3>ที่สวมอยู่</h3>
