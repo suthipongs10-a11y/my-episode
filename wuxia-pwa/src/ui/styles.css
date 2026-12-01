@@ -41,18 +41,70 @@ body {
 
 .title-screen {
   display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* The picture is landscape 3:2 and the screen is portrait: it takes the full
+   width of the column at its own proportions, and fades into the page below. */
+.title-art {
+  position: relative;
+  width: 100%;
+}
+
+.title-art::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 45%;
+  background: linear-gradient(to bottom, transparent, var(--color-bg));
+  pointer-events: none;
+}
+
+/* Shared by every <Art>. Real pictures keep their proportions; a missing one is
+   a coloured box with its code in the middle. */
+.art {
+  display: block;
+  width: 100%;
+}
+
+.art-image {
+  height: auto;
+}
+
+.art-placeholder {
+  container-type: inline-size;
+  display: flex;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
+  border: 1px dashed rgba(243, 236, 217, 0.4);
+}
+
+.art-label {
+  padding: 4px;
+  max-width: 100%;
+  text-align: center;
+  font-size: clamp(0.6rem, 7cqw, 1rem);
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
 }
 
 .game-title {
-  margin: 0;
-  padding: 0 16px;
+  position: relative;
+  margin: -3.5rem 0 0;
+  padding: 0.5rem 16px;
   text-align: center;
   font-size: 2rem;
   line-height: 1.4;
   color: var(--color-gold);
   overflow-wrap: anywhere;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9), 0 0 2px rgba(0, 0, 0, 0.9);
 }
 
 .build-id {

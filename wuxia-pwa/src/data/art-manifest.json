@@ -1,0 +1,680 @@
+{
+  "version": 1,
+  "files": {
+    "bg/bg_apothecary.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 294400
+    },
+    "bg/bg_arena.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 380370
+    },
+    "bg/bg_forest_deep.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 347514
+    },
+    "bg/bg_forest_mid.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 336514
+    },
+    "bg/bg_forest_night.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 288908
+    },
+    "bg/bg_forest_outer.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 352280
+    },
+    "bg/bg_home_lv1.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 377950
+    },
+    "bg/bg_home_lv2.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 393572
+    },
+    "bg/bg_home_lv3.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 362750
+    },
+    "bg/bg_inn.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 342426
+    },
+    "bg/bg_market.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 396876
+    },
+    "bg/bg_sect_yard.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 346506
+    },
+    "bg/bg_title.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 277008
+    },
+    "bg/bg_tomb_f1.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 282784
+    },
+    "bg/bg_tomb_f2.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 336280
+    },
+    "bg/bg_tomb_f3_boss.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 264534
+    },
+    "bg/bg_tomb_gate.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 365046
+    },
+    "bg/bg_village_square.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 338494
+    },
+    "cg/cg_alchemy_success.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 285838
+    },
+    "cg/cg_ancient_scroll.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 328388
+    },
+    "cg/cg_arena_victory.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 260574
+    },
+    "cg/cg_breakthrough_fail.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 186386
+    },
+    "cg/cg_breakthrough_success.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 314938
+    },
+    "cg/cg_first_qi.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 237780
+    },
+    "cg/cg_foundation_complete.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 347052
+    },
+    "cg/cg_sect_exam.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 333692
+    },
+    "char/h01_bandit_forest.webp": {
+      "width": 1024,
+      "height": 1536,
+      "bytes": 266724
+    },
+    "char/h02_rival_disciple.webp": {
+      "width": 1024,
+      "height": 1536,
+      "bytes": 287212
+    },
+    "char/h03_senior_arrogant.webp": {
+      "width": 1024,
+      "height": 1536,
+      "bytes": 167188
+    },
+    "char/h04_tomb_raider.webp": {
+      "width": 1024,
+      "height": 1536,
+      "bytes": 214330
+    },
+    "char/n01_elder_chief.webp": {
+      "width": 1024,
+      "height": 1536,
+      "bytes": 229488
+    },
+    "char/n02_innkeeper.webp": {
+      "width": 1024,
+      "height": 1536,
+      "bytes": 210142
+    },
+    "char/n03_old_apothecary.webp": {
+      "width": 1024,
+      "height": 1536,
+      "bytes": 171100
+    },
+    "char/n04_peddler.webp": {
+      "width": 1024,
+      "height": 1536,
+      "bytes": 245684
+    },
+    "char/n05_branch_master.webp": {
+      "width": 1024,
+      "height": 1536,
+      "bytes": 130422
+    },
+    "char/n07_friend_disciple.webp": {
+      "width": 1024,
+      "height": 1536,
+      "bytes": 156202
+    },
+    "char/n09_mysterious_lady.webp": {
+      "width": 1024,
+      "height": 1536,
+      "bytes": 211810
+    },
+    "char/n10_beast_kid.webp": {
+      "width": 1024,
+      "height": 1536,
+      "bytes": 171626
+    },
+    "char/p_female.webp": {
+      "width": 1024,
+      "height": 1536,
+      "bytes": 157910
+    },
+    "char/p_male.webp": {
+      "width": 1024,
+      "height": 1536,
+      "bytes": 157094
+    },
+    "icon/a_cloth_robe.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 10710
+    },
+    "icon/a_leather_armor.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 11102
+    },
+    "icon/a_sect_robe.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 11462
+    },
+    "icon/acc_jade_pendant.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 7990
+    },
+    "icon/acc_wolf_fang_charm.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 7050
+    },
+    "icon/it_ancient_scroll.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 8292
+    },
+    "icon/it_coin_pouch.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 11092
+    },
+    "icon/it_herb_seed.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 12588
+    },
+    "icon/it_hunter_notes.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 14660
+    },
+    "icon/it_news_slip.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 9452
+    },
+    "icon/it_pet_food.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 13112
+    },
+    "icon/it_sect_badge.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 6584
+    },
+    "icon/it_skill_manual.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 9790
+    },
+    "icon/it_spirit_stone.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 10192
+    },
+    "icon/it_tomb_token.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 11676
+    },
+    "icon/it_torch.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 6624
+    },
+    "icon/it_treasure_chest.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 9750
+    },
+    "icon/mat_alpha_fang.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 8870
+    },
+    "icon/mat_beast_core_low.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 7914
+    },
+    "icon/mat_beast_core_mid.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 10588
+    },
+    "icon/mat_black_carapace.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 9676
+    },
+    "icon/mat_flame_fur.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 12964
+    },
+    "icon/mat_iron_fang.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 10178
+    },
+    "icon/mat_jade_antler.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 9210
+    },
+    "icon/mat_mist_silk.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 9202
+    },
+    "icon/mat_snake_gall.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 12600
+    },
+    "icon/mat_spirit_herb.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 14004
+    },
+    "icon/mat_stone_heart.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 10886
+    },
+    "icon/mat_whitemist_fruit.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 10134
+    },
+    "icon/pill_antidote.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 8864
+    },
+    "icon/pill_body.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 9562
+    },
+    "icon/pill_boost.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 10802
+    },
+    "icon/pill_breakthrough.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 10996
+    },
+    "icon/pill_foundation.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 14096
+    },
+    "icon/pill_heal.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 8944
+    },
+    "icon/pill_qi.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 9430
+    },
+    "icon/powder_repel.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 10098
+    },
+    "icon/res_contribution.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 14270
+    },
+    "icon/res_fame.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 11758
+    },
+    "icon/res_virtue.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 10086
+    },
+    "icon/s_basic_strike.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 5850
+    },
+    "icon/s_blazing_sun.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 7722
+    },
+    "icon/s_flame_fist.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 8084
+    },
+    "icon/s_flow_step.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 7050
+    },
+    "icon/s_iron_palm.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 6054
+    },
+    "icon/s_lion_roar.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 8262
+    },
+    "icon/s_qi_needle.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 4850
+    },
+    "icon/s_rock_fall.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 7632
+    },
+    "icon/s_stone_skin.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 6538
+    },
+    "icon/s_tree_breath.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 6850
+    },
+    "icon/s_vine_whip.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 6290
+    },
+    "icon/st_burn.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 5394
+    },
+    "icon/st_guard.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 6434
+    },
+    "icon/st_poison.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 5792
+    },
+    "icon/st_slow.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 6420
+    },
+    "icon/st_stun.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 5824
+    },
+    "icon/stat_body.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 8744
+    },
+    "icon/stat_luck.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 15516
+    },
+    "icon/stat_mind.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 11696
+    },
+    "icon/stat_qi.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 13930
+    },
+    "icon/stat_wit.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 11904
+    },
+    "icon/w_iron_sword.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 4846
+    },
+    "icon/w_jade_sword.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 7840
+    },
+    "icon/w_wood_sword.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 4932
+    },
+    "monster/b01_guardian_stone_p1.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 285444
+    },
+    "monster/b01_guardian_stone_p2.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 276544
+    },
+    "monster/e01_alpha_silverwolf.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 272000
+    },
+    "monster/e02_queen_mistspider.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 267874
+    },
+    "monster/e03_elder_flametiger.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 299580
+    },
+    "monster/e04_centipede_thousand.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 299474
+    },
+    "monster/k01_ape_whitemist.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 264900
+    },
+    "monster/m01_rat_ironfang.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 166196
+    },
+    "monster/m02_snake_mistgreen.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 208398
+    },
+    "monster/m03_boar_stonehide.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 246732
+    },
+    "monster/m04_crow_shadow.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 226312
+    },
+    "monster/m05_wolf_silverfur.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 190656
+    },
+    "monster/m06_ape_cliff.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 220354
+    },
+    "monster/m07_spider_mistweb.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 200376
+    },
+    "monster/m08_deer_jadehorn.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 162048
+    },
+    "monster/m09_tiger_flamestripe.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 197232
+    },
+    "monster/m10_centipede_blackarmor.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 240678
+    },
+    "monster/m11_bat_bloodwing.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 139574
+    },
+    "monster/m12_wraith_mist.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 147146
+    },
+    "pet/pet_bird_1.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 243508
+    },
+    "pet/pet_bird_2.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 248764
+    },
+    "pet/pet_turtle_1.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 231186
+    },
+    "pet/pet_turtle_2.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 248396
+    },
+    "pet/pet_wolf_1.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 220570
+    },
+    "pet/pet_wolf_2.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 248230
+    },
+    "ui/app_icon.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 144448
+    },
+    "ui/ui_button.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 30864
+    },
+    "ui/ui_dialog_scroll.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 191024
+    },
+    "ui/ui_map_village.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 334360
+    },
+    "ui/ui_panel_frame.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 68586
+    },
+    "ui/ui_paper_texture.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 124754
+    }
+  }
+}

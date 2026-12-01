@@ -13,7 +13,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "validate": "tsx scripts/validate_data.ts",
-    "check": "npm run typecheck && npm run test && npm run validate"
+    "check": "npm run typecheck && npm run test && npm run validate",
+    "import-art": "tsx scripts/import_art.ts"
   },
   "dependencies": {
     "react": "^19.3.1",
@@ -26,6 +27,8 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "fflate": "^0.8.3",
+    "image-size": "^2.3.0",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vite": "^8.4.0",
