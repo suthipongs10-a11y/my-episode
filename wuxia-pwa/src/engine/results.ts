@@ -8,7 +8,7 @@
 // A new code or event type in a later phase is added to these unions; the
 // screen's translation table is typed against them, so it stops compiling
 // until the new case has its sentence.
-import type { CombatStatus, CoreStat, Condition, Element, ModStat, SectRank, TournamentPlace } from "../schema";
+import type { CombatStatus, CoreStat, Condition, Element, ModStat, PetAbilityKind, SectRank, TournamentPlace } from "../schema";
 import type { BrewSize, EquipSlot, Fire } from "./action";
 import type { DAY_SLOTS } from "./rules";
 import type { ChancePart } from "./breakthrough";
@@ -216,7 +216,15 @@ export type Reason =
   /** Between two rounds of the tournament only the next round, the loadout, the belt, gear and pills are open. */
   | { code: "in_tournament" }
   /** tournament_next when no round is waiting to be fought. */
-  | { code: "not_between_rounds" };
+  | { code: "not_between_rounds" }
+
+  // P4-03: companion beasts
+  /** Feeding with no companion beast. */
+  | { code: "no_pet" }
+  /** The companion beast does not eat this item (no petFood, and not one of its likes). */
+  | { code: "pet_wont_eat"; pet: string; item: string }
+  /** Today's bond points from feeding (`limit`) are used up: more food would be lost for nothing. */
+  | { code: "pet_feed_limit"; limit: number };
 
 /** An item short of what is needed (P4-01). */
 export interface ItemLack {
@@ -446,7 +454,50 @@ export type StepEvent =
   | { type: "tournament_round"; round: number; foe: string }
   | { type: "tournament_round_won"; round: number; foe: string }
   /** The tournament is over: the place reached, and the round it ended at. */
-  | { type: "tournament_ended"; place: TournamentPlace; round: number };
+  | { type: "tournament_ended"; place: TournamentPlace; round: number }
+
+  // P4-03: companion beasts. Gaining one (an event's unlock): unlocked pet_joined.
+  // Feeding: item pet_fed [pet_bond [pet_level] [pet_grown]] [pet_sated].
+  // A new day: [pet_hungry] [pet_bond (source hunger) [pet_level]].
+  // In a fight, right after the player's action in a round it is due:
+  //   pet_act then, by its ability, pet_hit or pet_miss [fight_mod ...] (strike),
+  //   nothing more (shield: it stands guard), or fight_qi fight_status (kindle);
+  // a guard is used up by the next blow that would land: pet_block, in place of
+  // that blow's fight_hit. A won fight it acted in: after fight_ended, pet_bond.
+  /** The companion beast joined the player (after the `unlocked` of the same pet). */
+  | { type: "pet_joined"; pet: string }
+  /** A second beast would not stay beside the first (`current`): nothing changed. */
+  | { type: "pet_refused"; pet: string; current: string }
+  /**
+   * Fed one `item`, worth `points` to this pet; `counted` of them counted
+   * against today's limit, and `gained` went into the bond (less at the top level).
+   */
+  | { type: "pet_fed"; pet: string; item: string; points: number; counted: number; gained: number; liked: boolean }
+  /** Bond points changed by `delta` (never 0), now `bond`, level `level`. */
+  | { type: "pet_bond"; pet: string; delta: number; bond: number; level: number; source: PetBondSource }
+  /** The bond level went from `from` to `level`, up or down. */
+  | { type: "pet_level"; pet: string; level: number; from: number }
+  /** The beast took its grown form (its second image), for good. */
+  | { type: "pet_grown"; pet: string }
+  /** Unfed for `days` whole days: hungry, it will not fight until fed. */
+  | { type: "pet_hungry"; pet: string; days: number }
+  /** Fed while hungry: no longer hungry. */
+  | { type: "pet_sated"; pet: string }
+  /** The beast acts in round `round` of a fight with its ability. */
+  | { type: "pet_act"; pet: string; ability: PetAbilityKind; round: number }
+  /** A strike landed on the foe (hp as fight_hit gives it). */
+  | { type: "pet_hit"; pet: string; damage: number; hp: number | null; hpPercent: number }
+  /** A strike the foe dodged. */
+  | { type: "pet_miss"; pet: string }
+  /**
+   * The guarding beast took a blow of `move` (null: the plain attack) meant for
+   * the player: `absorbed` damage kept off the player, `reflected` sent back to
+   * the foe (0 below the second ability). hp and hpPercent are the foe's after it.
+   */
+  | { type: "pet_block"; pet: string; move: string | null; absorbed: number; reflected: number; hp: number | null; hpPercent: number };
+
+/** Where bond points came from, or went (P4-03). */
+export type PetBondSource = "feed" | "fight" | "hunger" | "event";
 
 /** Where sect points came from, or went (P4-02). */
 export type ContributionSource = "offering" | "duty" | "tournament" | "exchange" | "training" | "breakthrough" | "neglect";

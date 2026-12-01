@@ -125,7 +125,14 @@ export const pillSchema = z.strictObject({
   effect: pillEffectSchema,
   desc: descText,
 });
-export const materialSchema = z.strictObject({ ...base, kind: z.literal("material") });
+/**
+ * P4-03: what any companion beast gains in bond points from eating one of
+ * this item (pets.json `likes` may add the liked bonus for one beast). Absent:
+ * no pet eats it unless a pet's `likes` names it with points of its own.
+ */
+const petFood = positiveInt.optional();
+
+export const materialSchema = z.strictObject({ ...base, kind: z.literal("material"), petFood });
 
 /**
  * P4-02: what using a miscellaneous item does, outside a fight (the use_item
@@ -137,7 +144,7 @@ export const miscUseSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("learnSkill"), skill: idSchema }),
 ]);
 
-export const miscItemSchema = z.strictObject({ ...base, kind: z.literal("misc"), use: miscUseSchema.optional() });
+export const miscItemSchema = z.strictObject({ ...base, kind: z.literal("misc"), use: miscUseSchema.optional(), petFood });
 
 export const itemSchema = z
   .discriminatedUnion("kind", [weaponSchema, armorSchema, accessorySchema, pillSchema, materialSchema, miscItemSchema])

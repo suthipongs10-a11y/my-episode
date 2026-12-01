@@ -210,3 +210,15 @@ export type { SectState } from "./state";
 export type { LossRule } from "./combat/fightState";
 export type { ContributionSource, ExamStage } from "./results";
 export type { SectRank, TournamentResult, TournamentPlace, Sect, ExchangeOffer, TournamentPrize } from "../schema";
+
+// P4-03: companion beasts
+export { petView, fightPetView } from "./petView";
+export type { PetView, PetFoodView, FightPetView } from "./petView";
+export { abilityAt, petLevel, bondFor, foodPoints, petFoods, feedLeft, feedOutcome, findPet, hungryOn, nextActRound, maxBond } from "./pet";
+export type { PetAbilityNow } from "./pet";
+export { PET } from "./rules";
+export type { PetState } from "./state";
+export type { FightPet } from "./combat/fightState";
+export type { PetBondSource } from "./results";
+export type { Pet, PetAbility, PetAbilityKind, PetLike } from "../schema";
+export { PET_LEVELS } from "../schema";

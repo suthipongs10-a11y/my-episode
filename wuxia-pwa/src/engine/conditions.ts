@@ -7,9 +7,15 @@
 import type { Condition, DefeatCondition, GameData, RelationMin, SectRank, StatMin, TournamentResult } from "../schema";
 import { SECT_RANKS } from "../schema";
 import { countItem, effectiveStats } from "./derived";
+import { bondFor, petLevel } from "./pet";
 import { relationLevel, relationValue, valueForLevel } from "./relations";
-import { RELATION } from "./rules";
+import { PET, RELATION } from "./rules";
 import type { CoreStats, GameState } from "./state";
+
+/** The companion beast's bond level; 0 without one (P4-03). */
+function petLevelOf(state: GameState): number {
+  return state.pet === null ? 0 : petLevel(state.pet.bond);
+}
 
 /** Wins counted toward a `defeat` condition. */
 export function defeatProgress(cond: DefeatCondition, state: GameState, data: GameData): number {
@@ -63,6 +69,10 @@ export function unmetParts(cond: Condition, state: GameState, data: GameData): C
   if (cond.sectRankMin !== undefined && rank < SECT_RANKS.indexOf(cond.sectRankMin)) out.sectRankMin = cond.sectRankMin;
   if (cond.sectRankMax !== undefined && rank > SECT_RANKS.indexOf(cond.sectRankMax)) out.sectRankMax = cond.sectRankMax;
   if (cond.tournament !== undefined && !cond.tournament.includes(state.sect.result)) out.tournament = cond.tournament;
+  // P4-03: the companion beast
+  if (cond.hasPet !== undefined && (state.pet !== null) !== cond.hasPet) out.hasPet = cond.hasPet;
+  if (cond.petIs !== undefined && (state.pet === null || !cond.petIs.includes(state.pet.id))) out.petIs = cond.petIs;
+  if (cond.petLevelMin !== undefined && petLevelOf(state) < cond.petLevelMin) out.petLevelMin = cond.petLevelMin;
   return out;
 }
 
@@ -94,7 +104,16 @@ export type ConditionProgress =
   | { kind: "sectRankMin"; rank: SectRank; needRank: SectRank; have: number; need: number }
   | { kind: "sectRankMax"; rank: SectRank; needRank: SectRank; have: number; need: number }
   /** P4-02: how the tournament went (`result`), and the results that hold; have 1 when it is one of them. */
-  | { kind: "tournament"; result: TournamentResult; allowed: TournamentResult[]; have: number; need: number };
+  | { kind: "tournament"; result: TournamentResult; allowed: TournamentResult[]; have: number; need: number }
+  /** P4-03: keeping a companion beast (`want` true) or none (false); have 1 when that holds. */
+  | { kind: "hasPet"; want: boolean; pet: string | null; have: number; need: number }
+  /** P4-03: the beast is one of `allowed`; `pet` is the one kept (null for none); have 1 when it is one of them. */
+  | { kind: "petIs"; pet: string | null; allowed: string[]; have: number; need: number }
+  /**
+   * P4-03: the bond level. `have` is the bond points now (0 without a pet) and
+   * `need` the points that reach `needLevel`; `level` is the level now (0 without a pet).
+   */
+  | { kind: "petLevelMin"; pet: string | null; level: number; needLevel: number; have: number; need: number };
 
 const rankPart = (kind: "sectRankMin" | "sectRankMax", state: GameState, needRank: SectRank): ConditionProgress => ({
   kind,
@@ -109,6 +128,30 @@ const tournamentPart = (state: GameState, allowed: TournamentResult[]): Conditio
   allowed,
   have: allowed.includes(state.sect.result) ? 1 : 0,
   need: 1,
+});
+
+const hasPetPart = (state: GameState, want: boolean): ConditionProgress => ({
+  kind: "hasPet",
+  want,
+  pet: state.pet?.id ?? null,
+  have: (state.pet !== null) === want ? 1 : 0,
+  need: 1,
+});
+const petIsPart = (state: GameState, allowed: string[]): ConditionProgress => ({
+  kind: "petIs",
+  pet: state.pet?.id ?? null,
+  allowed,
+  have: state.pet !== null && allowed.includes(state.pet.id) ? 1 : 0,
+  need: 1,
+});
+const petLevelPart = (state: GameState, needLevel: number): ConditionProgress => ({
+  kind: "petLevelMin",
+  pet: state.pet?.id ?? null,
+  level: petLevelOf(state),
+  needLevel,
+  have: state.pet?.bond ?? 0,
+  // A level above the top one cannot be reached: one more than its points.
+  need: bondFor(needLevel) ?? (PET.levelAt[PET.levelAt.length - 1] ?? 0) + 1,
 });
 
 /** Progress toward a relationship level, as a ConditionProgress. */
@@ -148,6 +191,9 @@ export function conditionProgress(cond: Condition, state: GameState, data: GameD
   if (unmet.sectRankMin !== undefined) out.push(rankPart("sectRankMin", state, unmet.sectRankMin));
   if (unmet.sectRankMax !== undefined) out.push(rankPart("sectRankMax", state, unmet.sectRankMax));
   if (unmet.tournament !== undefined) out.push(tournamentPart(state, unmet.tournament));
+  if (unmet.hasPet !== undefined) out.push(hasPetPart(state, unmet.hasPet));
+  if (unmet.petIs !== undefined) out.push(petIsPart(state, unmet.petIs));
+  if (unmet.petLevelMin !== undefined) out.push(petLevelPart(state, unmet.petLevelMin));
   return out;
 }
 
@@ -189,6 +235,9 @@ export function conditionParts(cond: Condition, state: GameState, data: GameData
   if (cond.sectRankMin !== undefined) all.push(rankPart("sectRankMin", state, cond.sectRankMin));
   if (cond.sectRankMax !== undefined) all.push(rankPart("sectRankMax", state, cond.sectRankMax));
   if (cond.tournament !== undefined) all.push(tournamentPart(state, cond.tournament));
+  if (cond.hasPet !== undefined) all.push(hasPetPart(state, cond.hasPet));
+  if (cond.petIs !== undefined) all.push(petIsPart(state, cond.petIs));
+  if (cond.petLevelMin !== undefined) all.push(petLevelPart(state, cond.petLevelMin));
   return all.map((p) => ({ ...p, met: !unmetKeys.has(key(p)) }));
 }
 

@@ -143,6 +143,10 @@ const REASONS: { [K in ReasonCode]: Extract<Reason, { code: K }> } = {
   tournament_hours: { code: "tournament_hours", last: "noon" },
   in_tournament: { code: "in_tournament" },
   not_between_rounds: { code: "not_between_rounds" },
+  // P4-03
+  no_pet: { code: "no_pet" },
+  pet_wont_eat: { code: "pet_wont_eat", pet: "pet_wolf", item: "mat_spirit_herb" },
+  pet_feed_limit: { code: "pet_feed_limit", limit: 12 },
 };
 
 const EVENTS: { [K in StepEventType]: Extract<StepEvent, { type: K }> } = {
@@ -239,6 +243,19 @@ const EVENTS: { [K in StepEventType]: Extract<StepEvent, { type: K }> } = {
   tournament_round: { type: "tournament_round", round: 2, foe: "h02_rival_disciple" },
   tournament_round_won: { type: "tournament_round_won", round: 1, foe: "h06_new_disciple" },
   tournament_ended: { type: "tournament_ended", place: "runner_up", round: 3 },
+  // P4-03
+  pet_joined: { type: "pet_joined", pet: "pet_bird" },
+  pet_refused: { type: "pet_refused", pet: "pet_wolf", current: "pet_bird" },
+  pet_fed: { type: "pet_fed", pet: "pet_wolf", item: "mat_beast_core_low", points: 6, counted: 6, gained: 6, liked: true },
+  pet_bond: { type: "pet_bond", pet: "pet_bird", delta: -3, bond: 22, level: 2, source: "hunger" },
+  pet_level: { type: "pet_level", pet: "pet_bird", level: 3, from: 2 },
+  pet_grown: { type: "pet_grown", pet: "pet_turtle" },
+  pet_hungry: { type: "pet_hungry", pet: "pet_bird", days: 3 },
+  pet_sated: { type: "pet_sated", pet: "pet_bird" },
+  pet_act: { type: "pet_act", pet: "pet_turtle", ability: "shield", round: 4 },
+  pet_hit: { type: "pet_hit", pet: "pet_wolf", damage: 14, hp: 60, hpPercent: 70 },
+  pet_miss: { type: "pet_miss", pet: "pet_wolf" },
+  pet_block: { type: "pet_block", pet: "pet_turtle", move: null, absorbed: 18, reflected: 5, hp: 40, hpPercent: 50 },
 };
 
 /** Every line a player could be shown must be Thai and must not leak a code. */
@@ -306,6 +323,8 @@ describe("events and actions", () => {
         // P4-02
         "sect_exam", "sect_promote", "sect_offer", "sect_duty", "sect_exchange", "sect_train", "sect_breakthrough",
         "tournament_enter", "tournament_next",
+        // P4-03
+        "feed_pet",
       ].sort(),
     );
     for (const t of types) if (ACTION_LEAD[t] !== null) expectPlayerText(ACTION_LEAD[t]);

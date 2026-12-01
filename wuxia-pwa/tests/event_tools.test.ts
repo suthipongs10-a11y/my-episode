@@ -281,7 +281,7 @@ describe("criterion 3: saves and replays", () => {
   });
 
   it("the version is 5; a version 4 save counts everyone with a relationship as met, loads and plays on", () => {
-    expect(SAVE_VERSION).toBe(7); // P4-02 added the sect
+    expect(SAVE_VERSION).toBe(8); // P4-03 added the companion beast
     const s = start(gameData);
     const { met, ...v4 } = s;
     void met;

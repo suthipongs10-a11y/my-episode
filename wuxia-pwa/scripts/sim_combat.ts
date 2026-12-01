@@ -2,7 +2,9 @@
 //                                  in docs/balance/sim_report.md and the raw
 //                                  numbers in docs/balance/sim_report.json; the
 //                                  gear comparison rows (P4-01) in
-//                                  docs/balance/sim_gear.md and .json
+//                                  docs/balance/sim_gear.md and .json; the
+//                                  tournament (P4-02) in sim_tournament.*; the
+//                                  companion beast rows (P4-03) in sim_pet.*
 // npm run sim -- <opponent id>     only that opponent's rows, on screen only
 // npm run sim -- --runs 200        fights per row (default 1000)
 //
@@ -16,6 +18,7 @@ import { loadGameData } from "./sim/data";
 import { gearJson, gearMarkdown, simulateGear } from "./sim/gear";
 import { causeText, reportJson, reportMarkdown, summaryText } from "./sim/report";
 import { expandRows, simulateRow } from "./sim/run";
+import { petJson, petMarkdown, simulatePets } from "./sim/pets";
 import { simulateTournament, tournamentJson, tournamentMarkdown } from "./sim/tournament";
 import { DEFAULT_RUNS } from "./sim/tables";
 
@@ -75,8 +78,12 @@ function main(): void {
     const tournament = simulateTournament(data, args.runs);
     writeFileSync(join(OUT_DIR, "sim_tournament.md"), tournamentMarkdown(data, tournament, args.runs));
     writeFileSync(join(OUT_DIR, "sim_tournament.json"), tournamentJson(tournament, args.runs));
+    // P4-03: the companion beast rows, in files of their own too.
+    const pets = simulatePets(data, results, args.runs);
+    writeFileSync(join(OUT_DIR, "sim_pet.md"), petMarkdown(data, pets, args.runs));
+    writeFileSync(join(OUT_DIR, "sim_pet.json"), petJson(pets, args.runs));
     console.log(
-      "\nเขียน docs/balance/sim_report.md docs/balance/sim_report.json docs/balance/sim_gear.md docs/balance/sim_gear.json docs/balance/sim_tournament.md และ docs/balance/sim_tournament.json แล้ว",
+      "\nเขียน docs/balance/sim_report.md docs/balance/sim_report.json docs/balance/sim_gear.md docs/balance/sim_gear.json docs/balance/sim_tournament.md docs/balance/sim_tournament.json docs/balance/sim_pet.md และ docs/balance/sim_pet.json แล้ว",
     );
   }
   // On the screen only, never in the files: the files must not change between runs.

@@ -57,7 +57,7 @@ describe("event schema (acceptance 3)", () => {
 });
 
 describe("event schema: the rest of the shape", () => {
-  it("has exactly 17 effect types (P3-08 added hp and time), each accepted in its documented shape", () => {
+  it("has exactly 18 effect types (P3-08 added hp and time, P4-03 petBond), each accepted in its documented shape", () => {
     const shapes = [
       { give: "mat_spirit_herb", qty: 2 },
       { virtue: -5 },
@@ -76,8 +76,9 @@ describe("event schema: the rest of the shape", () => {
       { goto: "t04_spirit_grass_cliff" },
       { hp: -10 },
       { time: 2 },
+      { petBond: -3 },
     ];
-    expect(EFFECT_TYPES).toHaveLength(17);
+    expect(EFFECT_TYPES).toHaveLength(18);
     for (const s of shapes) expect(eventEffectSchema.safeParse(s).success, JSON.stringify(s)).toBe(true);
     expect(new Set(shapes.map((s) => Object.keys(s)[0]))).toEqual(new Set(EFFECT_TYPES));
   });

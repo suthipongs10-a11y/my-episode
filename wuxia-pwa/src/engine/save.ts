@@ -12,11 +12,11 @@
 // and add MIGRATIONS[old] that turns a version-`old` state into a
 // version-`old + 1` one. Chains run one step at a time, so every old save
 // still loads.
-import { BELT_SIZE, LOADOUT_SIZE, RELATION, START_SKILLS } from "./rules";
+import { BELT_SIZE, LOADOUT_SIZE, PET, RELATION, START_SKILLS } from "./rules";
 import { type GameState, gameStateSchema, newSectState } from "./state";
 
 export const SAVE_GAME_ID = "wuxia-pwa";
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 
 /** Turns the `state` of a version-N save into the `state` of a version N+1 save. */
 export type Migration = (state: unknown) => unknown;
@@ -112,6 +112,22 @@ export function migrateV6toV7(state: unknown): unknown {
   return { ...state, fight, sect: newSectState() };
 }
 
+/**
+ * 7 -> 8 (P4-03, companion beasts): an event could already unlock a pet, but
+ * it did nothing. The first pet in `unlocked.pets` becomes the companion, at
+ * the bond of level 1, fed today (the day it joins counts as fed), young and not hungry;
+ * none when the list is empty. A fight in progress goes on without it (it
+ * fights from the next one).
+ */
+export function migrateV7toV8(state: unknown): unknown {
+  if (!isObject(state)) return state;
+  const unlocked = state.unlocked;
+  const first = isObject(unlocked) && Array.isArray(unlocked.pets) ? (unlocked.pets[0] as unknown) : undefined;
+  const pet = typeof first === "string" ? { id: first, bond: PET.levelAt[0], fedDay: state.day, grown: false, hungry: false } : null;
+  const fight = isObject(state.fight) ? { ...state.fight, pet: null } : state.fight;
+  return { ...state, fight, pet };
+}
+
 /** MIGRATIONS[n] upgrades version n to n + 1. */
 export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   1: migrateV1toV2,
@@ -120,6 +136,7 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   4: migrateV4toV5,
   5: migrateV5toV6,
   6: migrateV6toV7,
+  7: migrateV7toV8,
 };
 
 /** The version a loader writes and reads up to, and how it upgrades older saves. */

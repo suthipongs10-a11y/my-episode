@@ -518,7 +518,7 @@ describe("criterion 8: the tournament", () => {
 
 describe("criterion 3: saves and replays", () => {
   it("the version is 7; a version 6 save (with a fight on) loads with no sect and the old fight rules", () => {
-    expect(SAVE_VERSION).toBe(7);
+    expect(SAVE_VERSION).toBe(8); // P4-03 added the companion beast
     const s = act(atYard(), { type: "tester_start_fight", monster: "m01_rat_ironfang" }).state;
     const { sect: _sect, ...v6 } = s;
     const fight = s.fight ? (({ roundLimit: _r, onLoss: _o, ...rest }) => rest)(s.fight) : null;

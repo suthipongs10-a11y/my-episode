@@ -366,3 +366,34 @@ export const SECT = {
   /** Actions allowed between two rounds of the tournament (a fight or an event holds the game on its own). */
   betweenRounds: ["tournament_next", "set_skill", "set_belt", "use_item", "equip", "unequip", "choose"],
 } as const satisfies { tournamentLastSlot: Exclude<Slot, "any"> } & Record<string, unknown>;
+
+// ---------------------------------------------------------------------------
+// Companion beasts (P4-03). GDD 11 fixes one pet in chapter 1, five bond
+// levels, the grown form at level 3, the second ability at level 5, and hunger
+// after three days unfed; the work order P4-03 decided the numbers. Each pet's
+// own numbers (how often it acts, how hard, what it likes) are pets.json; what
+// an item is worth as food is items.json `petFood`.
+
+export const PET = {
+  /** Bond points needed for levels 1, 2, 3, 4, 5 (one entry per level of schema PET_LEVELS). */
+  levelAt: [0, 10, 25, 45, 70],
+  /** The level from which the pet shows its grown form (its second image), for good even if the level drops again. */
+  grownAt: 3,
+  /** The level from which its second ability works. */
+  secondAt: 5,
+  /** A liked item that every pet eats gives this much more, as a fraction of its points, rounded down. */
+  likedBonus: 0.5,
+  /** Bond points from feeding that count in one day; feeding is refused once they are used up. */
+  feedPerDay: 12,
+  /** GameState.daily key counting today's bond points from feeding. */
+  feedKey: "pet_feed",
+  /** Bond points for a won fight in which the pet acted at least once, and how many such points a day. */
+  winBond: 1,
+  winsPerDay: 3,
+  /** GameState.daily key counting today's bond points from won fights. */
+  winKey: "pet_wins",
+  /** Whole days unfed after which the pet is hungry when a new day begins (the day it joined counts as fed). */
+  hungryAfterDays: 3,
+  /** Bond points lost at the start of every day the pet is hungry. */
+  hungerLoss: 3,
+} as const;

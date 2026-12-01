@@ -3,6 +3,7 @@
 // (P3-01) and the validator checks their references in one place.
 import { z } from "zod";
 import { coreStatSchema, idSchema, positiveInt, tierSchema } from "./common";
+import { PET_LEVELS } from "./pet";
 import { SECT_RANKS, sectRankSchema, tournamentResultSchema } from "./sect";
 
 /** Minimum core stats, e.g. `{ "mind": 8 }`. */
@@ -61,6 +62,16 @@ export const conditionShape = {
     .min(1)
     .refine((a) => new Set(a).size === a.length, { message: "tournament must not repeat a result" })
     .optional(),
+  /** P4-03: the player keeps a companion beast (true), or keeps none (false). */
+  hasPet: z.boolean().optional(),
+  /** P4-03: the companion beast is one of these (pets.json ids); holds for no one without a pet. */
+  petIs: z
+    .array(idSchema)
+    .min(1)
+    .refine((a) => new Set(a).size === a.length, { message: "petIs must not repeat a pet" })
+    .optional(),
+  /** P4-03: the companion beast's bond level is at least this (1 to PET_LEVELS); holds for no one without a pet. */
+  petLevelMin: z.int().min(1).max(PET_LEVELS).optional(),
 };
 
 const realmOrderOk = (c: { realmMin?: number | undefined; realmMax?: number | undefined }) =>

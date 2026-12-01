@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { breakthroughView, EQUIP_SLOTS, playerView, type CoreStats } from "../../engine";
 import { Art } from "../components/Art";
 import { Meter } from "../components/Meter";
@@ -6,6 +6,7 @@ import { Panel } from "../components/Panel";
 import { ScreenHeader } from "../components/ScreenHeader";
 import { data } from "../store/instance";
 import { gameActions, useGame } from "../store/useGame";
+import { PetPanel } from "./PetScreens";
 import {
   BREAKTHROUGH_UI as BT,
   PEOPLE_TEXT as PT,
@@ -15,6 +16,7 @@ import {
   CORE_STAT_NAME,
   EQUIP_SLOT_NAME,
   LOADOUT_TEXT,
+  PET_TEXT,
   PROTAGONIST_NAME,
   RESOURCE_NAME,
 } from "../text/thai";
@@ -114,6 +116,8 @@ function Statuses({ view }: { view: ReturnType<typeof playerView> }) {
 export function CharacterScreen() {
   const game = useGame((s) => s.game);
   const view = useMemo(() => (game ? playerView(game, data) : null), [game]);
+  // P4-03: the companion beast's temporary page opens in place (P4-04 gives it a screen of its own).
+  const [petOpen, setPetOpen] = useState(false);
   if (!view) return null;
   const next = view.nextRealm;
 
@@ -192,6 +196,12 @@ export function CharacterScreen() {
         <span>{LOADOUT_TEXT.title}</span>
         <small>{LOADOUT_TEXT.fightNote}</small>
       </button>
+
+      <button type="button" className="btn character-loadout" data-open="pet" onClick={() => setPetOpen((o) => !o)}>
+        <span>{petOpen ? PET_TEXT.close : PET_TEXT.open}</span>
+        <small>{PET_TEXT.openNote}</small>
+      </button>
+      {petOpen ? <PetPanel /> : null}
 
       <People view={view} />
 

@@ -15,7 +15,7 @@
 import type { ActionType, EquipSlot, TesterActionType, LoadErrorCode, Reason, ReasonCode, StepEvent, StepEventType } from "../../engine";
 import type { BrewSize, CheckStat, CostLack, CostPart, Fire, SeekAction } from "../../engine";
 import type { Action, ConditionPart, CoreStats, MonsterCard, PlayerView, TimeSlot } from "../../engine";
-import type { ContributionSource, ExamStage, SectRank, TournamentResult } from "../../engine";
+import type { ContributionSource, ExamStage, PetAbilityKind, PetAbilityNow, SectRank, TournamentResult } from "../../engine";
 import type { gameData } from "../../data";
 import type { ElementName } from "../battle/fx";
 import type { ReportKind } from "../store/fightReport";
@@ -249,6 +249,10 @@ export function describeCondition(cond: Condition, c: TextCtx): string {
     parts.push(cond.sectRankMax === "none" ? "เฉพาะผู้ที่ยังไม่ได้เป็นศิษย์สำนัก" : `ต้องไม่สูงกว่า${SECT_RANK_NAME[cond.sectRankMax]}`);
   }
   if (cond.tournament !== undefined) parts.push(`ผลการประลองต้องเป็น${cond.tournament.map((r) => TOURNAMENT_RESULT_NAME[r]).join("หรือ")}`);
+  // P4-03
+  if (cond.hasPet !== undefined) parts.push(cond.hasPet ? "ต้องมีสัตว์คู่กาย" : "ต้องยังไม่มีสัตว์คู่กาย");
+  if (cond.petIs !== undefined) parts.push(`สัตว์คู่กายต้องเป็น${cond.petIs.map((id) => petName(c, id)).join("หรือ")}`);
+  if (cond.petLevelMin !== undefined) parts.push(`ต้องผูกพันกับสัตว์คู่กายถึงระดับ ${cond.petLevelMin}`);
   return parts.length > 0 ? parts.join(" และ") : "ยังไม่ถึงเวลา";
 }
 
@@ -639,6 +643,19 @@ export const REASON_TEXT: { [K in ReasonCode]: ReasonSpec<Extract<Reason, { code
     sentence: () => "ตอนนี้ไม่มีรอบใดรอให้เจ้าขึ้นเวที",
     short: () => "ไม่มีรอบรอ",
   },
+  // P4-03
+  no_pet: {
+    sentence: () => "เจ้ายังไม่มีสัตว์คู่กายให้ป้อน",
+    short: () => "ไม่มีสัตว์คู่กาย",
+  },
+  pet_wont_eat: {
+    sentence: (r, c) => `${petName(c, r.pet)}ดม ๆ ${itemName(c, r.item)}แล้วหันหน้าหนี มันไม่กินของนี้`,
+    short: () => "มันไม่กิน",
+  },
+  pet_feed_limit: {
+    sentence: () => "วันนี้มันอิ่มจนพุงกาง ป้อนอีกก็ไม่ได้ความผูกพันเพิ่ม รอพรุ่งนี้เถิด",
+    short: () => "อิ่มแล้ววันนี้",
+  },
 };
 
 type AnySpec = ReasonSpec<Reason>;
@@ -968,7 +985,64 @@ export const EVENT_TEXT: { [K in StepEventType]: (e: Extract<StepEvent, { type: 
   tournament_round: (e, c) => `รอบที่ ${e.round} เจ้าขึ้นเวทีพบ${monsterName(c, e.foe)}`,
   tournament_round_won: (e, c) => `เจ้าชนะ${monsterName(c, e.foe)}ในรอบที่ ${e.round}`,
   tournament_ended: (e) => `การประลองของเจ้าจบลงที่รอบที่ ${e.round} ได้ตำแหน่ง${TOURNAMENT_RESULT_NAME[e.place]}`,
+  // P4-03
+  pet_joined: (e, c) => `${petName(c, e.pet)}ยอมติดตามเจ้าเป็นสัตว์คู่กาย`,
+  pet_refused: (e, c) => `${petName(c, e.pet)}ขู่ฟ่อใส่${petName(c, e.current)}แล้วหนีหายไป มันไม่ยอมอยู่ร่วมกับตัวที่เจ้าเลี้ยงอยู่`,
+  pet_fed: (e, c) =>
+    `เจ้าป้อน${itemName(c, e.item)}ให้${petName(c, e.pet)}${e.liked ? " มันกินอย่างเอร็ดอร่อย" : ""}${e.gained > 0 ? ` ความผูกพันเพิ่ม ${e.gained}` : ""}`,
+  pet_bond: (e, c) =>
+    e.delta > 0
+      ? `ความผูกพันกับ${petName(c, e.pet)}เพิ่มขึ้น ${e.delta} เป็น ${e.bond}`
+      : `ความผูกพันกับ${petName(c, e.pet)}ลดลง ${-e.delta} เหลือ ${e.bond}`,
+  pet_level: (e, c) =>
+    e.level > e.from
+      ? `${petName(c, e.pet)}สนิทกับเจ้าขึ้นเป็นระดับ ${e.level}`
+      : `${petName(c, e.pet)}ห่างเหินจากเจ้าลงเหลือระดับ ${e.level}`,
+  pet_grown: (e, c) => `${petName(c, e.pet)}เติบใหญ่ขึ้น รูปร่างไม่ใช่ลูกสัตว์ตัวน้อยอีกต่อไป`,
+  pet_hungry: (e, c) => `${petName(c, e.pet)}ไม่ได้กินมา ${e.days} วัน มันหิวโซ ไม่ยอมออกรบจนกว่าเจ้าจะป้อนอาหาร`,
+  pet_sated: (e, c) => `${petName(c, e.pet)}หายหิวแล้ว พร้อมออกรบเคียงข้างเจ้าอีกครั้ง`,
+  pet_act: (e, c) => petActLine(e, c),
+  pet_hit: (e, c) => `${petName(c, e.pet)}ทำความเสียหาย ${e.damage}`,
+  pet_miss: (e, c) => `คู่ต่อสู้หลบ${petName(c, e.pet)}พ้น`,
+  pet_block: (e, c) =>
+    `${petName(c, e.pet)}รับ${moveName(c, e.move)}แทนเจ้า ${e.absorbed}${e.reflected > 0 ? ` และสะท้อนกลับ ${e.reflected}` : ""}`,
 };
+
+/** P4-03: what each kind of companion ability is called. */
+export const PET_ABILITY_NAME: Record<PetAbilityKind, string> = {
+  strike: "ตีเสริม",
+  shield: "รับแทน",
+  kindle: "ไฟอุ่น",
+};
+
+function petActLine(e: Extract<StepEvent, { type: "pet_act" }>, c: TextCtx): string {
+  const name = petName(c, e.pet);
+  switch (e.ability) {
+    case "strike":
+      return `${name}กระโจนเข้างับคู่ต่อสู้`;
+    case "shield":
+      return `${name}หดตัวตั้งกระดอง เตรียมรับการโจมตีแทนเจ้า`;
+    case "kindle":
+      return `${name}กางปีกส่งไออุ่นให้เจ้า แล้วพ่นไฟใส่คู่ต่อสู้`;
+  }
+}
+
+/**
+ * P4-03: the fight log's line for the beast's own events; null for any other
+ * event. The temporary battle log uses it (P4-04 draws the beast itself).
+ */
+export function petFightLine(e: StepEvent, c: TextCtx): string | null {
+  switch (e.type) {
+    case "pet_act":
+    case "pet_hit":
+    case "pet_miss":
+    case "pet_block":
+      return EVENT_TEXT[e.type](e as never, c);
+    default:
+      return null;
+  }
+}
+
 
 /** The first line of the story of an action, before what happened. null: the events say it all. */
 export const ACTION_LEAD: { [K in ActionType]: string | null } = {
@@ -1011,6 +1085,8 @@ export const ACTION_LEAD: { [K in ActionType]: string | null } = {
   sect_breakthrough: "เจ้าขอใช้ห้องฝึกของสำนักเพื่อทะลวงขั้น",
   tournament_enter: "เจ้าลงชื่อเข้าประลองศิษย์ใหม่",
   tournament_next: "เจ้าขึ้นเวทีรอบถัดไป",
+  // P4-03
+  feed_pet: null,
 };
 
 /** The same for the tester's group, which only a page opened with ?dev=1 can do. */
@@ -1857,6 +1933,12 @@ export function requirementLine(p: ConditionPart, c: TextCtx): { text: string; p
       };
     case "tournament":
       return { text: `ผลการประลองเป็น${p.allowed.map((r) => TOURNAMENT_RESULT_NAME[r]).join("หรือ")}`, progress: TOURNAMENT_RESULT_NAME[p.result] };
+    case "hasPet":
+      return { text: p.want ? "มีสัตว์คู่กาย" : "ยังไม่มีสัตว์คู่กาย", progress: null };
+    case "petIs":
+      return { text: `สัตว์คู่กายเป็น${p.allowed.map((id) => petName(c, id)).join("หรือ")}`, progress: p.pet === null ? "ยังไม่มี" : petName(c, p.pet) };
+    case "petLevelMin":
+      return { text: `ผูกพันกับสัตว์คู่กายถึงระดับ ${p.needLevel}`, progress: `${p.have}/${p.need}` };
   }
 }
 
@@ -1942,3 +2024,43 @@ export const SECT_TEXT = {
   next: "ขึ้นเวทีรอบถัดไป",
   loadout: "จัดวิชาและเข็มขัด",
 } as const;
+
+/** P4-03: the companion beast's temporary page (P4-04 replaces it). */
+export const PET_TEXT = {
+  open: "สัตว์คู่กาย",
+  openNote: "ดูความผูกพันและป้อนอาหาร",
+  close: "ซ่อน",
+  title: "สัตว์คู่กาย",
+  none: "เจ้ายังไม่มีสัตว์คู่กาย ลองช่วยเหลือสัตว์ที่บาดเจ็บดูสักครั้ง",
+  intro: "ป้อนอาหารแล้วผลจะขึ้นที่นี่",
+  form: (grown: boolean) => (grown ? "ร่างโตเต็มวัย" : "ร่างลูกสัตว์"),
+  level: (level: number, max: number) => `ความผูกพันระดับ ${level}/${max}`,
+  bondBar: (bond: number, next: number | null) => (next === null ? `แต้มผูกพัน ${bond} เต็มแล้ว` : `แต้มผูกพัน ${bond}/${next}`),
+  now: "ความสามารถตอนนี้",
+  next: (level: number) => `เมื่อถึงระดับ ${level}`,
+  nextGrows: "ร่างจะโตขึ้น",
+  second: "ความสามารถที่สอง",
+  secondAt: (level: number) => `ปลดได้ที่ระดับ ${level}`,
+  hungry: "มันหิวโซ ไม่ยอมออกรบจนกว่าเจ้าจะป้อนอาหาร และความผูกพันลดลงทุกวัน",
+  hungryIn: (nights: number, fedToday: boolean) =>
+    `${fedToday ? "วันนี้ได้กินแล้ว " : ""}ถ้าไม่ได้กินอีก ${nights} คืน มันจะหิวและไม่ยอมออกรบ`,
+  quota: (left: number, limit: number) => `วันนี้ป้อนแล้วยังได้แต้มอีก ${left} จาก ${limit}`,
+  wins: (done: number, limit: number) => `ชนะการต่อสู้ที่มันได้ลงมือ วันนี้ได้แต้มแล้ว ${done} จาก ${limit}`,
+  foodsTitle: "ของที่ป้อนได้",
+  food: (points: number, gain: number, liked: boolean) =>
+    `${liked ? "ของโปรด " : ""}${points} แต้ม${gain !== points ? ` (ตอนนี้ได้จริง ${gain})` : ""}`,
+  have: (n: number) => `มี ${n}`,
+  feed: "ป้อน",
+} as const;
+
+/** P4-03: what the ability does at one level, in a line. */
+export function petAbilityLine(a: PetAbilityNow): string {
+  switch (a.kind) {
+    case "strike":
+      return `ทุก ${a.everyTurns} ตา ตีเสริมแรง ${Math.round(a.mult * 100)}% ของพลังโจมตีเจ้า${a.effects.length > 0 ? " และทำให้เกราะคู่ต่อสู้ร้าว" : ""}`;
+    case "shield":
+      return `ทุก ${a.everyTurns} ตา รับการโจมตีครั้งถัดไปแทนเจ้าทั้งครั้ง${a.reflect > 0 ? ` สะท้อนกลับ ${Math.round(a.reflect * 100)}%` : ""}`;
+    case "kindle":
+      return `ทุก ${a.everyTurns} ตา คืนปราณ ${a.qi} และทำให้คู่ต่อสู้ติดไหม้ ${a.burnTurns} ตา`;
+  }
+}

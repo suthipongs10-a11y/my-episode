@@ -10,6 +10,7 @@ import type { ItemQty, Verdict } from "../results";
 import { BELT_SIZE, FOREST, KNOWLEDGE, LOADOUT_SIZE, STREAK } from "../rules";
 import type { GameState } from "../state";
 import { canDo } from "../step";
+import { type FightPetView, fightPetView } from "../petView";
 import type { FightKind } from "./fightState";
 import { findStatus, skillPowerFactor } from "../events/statuses";
 import { decideFoe, playerActsFirst, runChanceNow, skillMultNow } from "./fight";
@@ -157,6 +158,8 @@ export interface FightView {
   roundLimit: number | null;
   /** P4-02: losing carries the player home ("carried_home") or ends the fight where it is ("stay"). */
   onLoss: "carried_home" | "stay";
+  /** P4-03: the companion beast, null for a player who keeps none. */
+  pet: FightPetView | null;
 }
 
 /** One out-of-combat status on the player, seen from a fight (P3-08). */
@@ -311,6 +314,7 @@ export function fightView(state: GameState, data: GameData): FightView | null {
     }),
     belt: beltCards(state, data),
     outside: outsideView(state, data),
+    pet: fightPetView(state, data),
   };
 }
 

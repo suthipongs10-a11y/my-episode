@@ -1,4 +1,4 @@
-// The 17 effects of an event outcome, run in data order on the draft. Each
+// The 18 effects of an event outcome, run in data order on the draft. Each
 // reports itself as a step event. None throws, none drives a value outside
 // what the state allows:
 //   relation  stays within RELATION.min..max (P3-02)
@@ -9,7 +9,10 @@
 //   hp        stays within 1..max hp (P3-08): no one dies outside a fight
 //   time      moves the slot on, stopping at the end of the day; never a new
 //             day, never a wayside event (P3-08)
-//   unlock    of something already unlocked does nothing
+//   unlock    of something already unlocked does nothing; a pet joins only
+//             when there is none yet, another one refuses (P4-03)
+//   petBond   bond points of the companion beast, within its range; nothing
+//             without one (P4-03)
 //   fight     every `fight` of the outcome is one fight, started by the caller
 //             after everything else (the schema puts fight and goto last)
 //   goto      the next event, also started by the caller
@@ -20,6 +23,7 @@ import { bagCapacity, bagUsed, combatStats, countItem, findItem, findLocation } 
 import type { StepContext } from "../handler";
 import { setKnowledge } from "../handlers/combat";
 import { changeHp, changeItem, passEventTime } from "../mutate";
+import { eventBond, gainPet } from "../pet";
 import { relationValue, setRelation } from "../relations";
 import { TESTER_FLAG, VIRTUE_MAX, VIRTUE_MIN } from "../rules";
 import type { GameState } from "../state";
@@ -117,9 +121,8 @@ function applyEffect(draft: GameState, data: GameData, effect: EventEffect, next
         }
         return;
       case "pet":
-        if (data.pets.some((p) => p.id === id) && addUnique(draft.unlocked.pets, id)) {
-          ctx.emit({ type: "unlocked", kind: "pet", id });
-        }
+        // P4-03: one companion in chapter 1; the first stays.
+        gainPet(draft, data, id, ctx);
         return;
     }
   } else if ("knowledge" in effect) {
@@ -130,6 +133,8 @@ function applyEffect(draft: GameState, data: GameData, effect: EventEffect, next
     changeHp(draft, data, effect.hp, ctx);
   } else if ("time" in effect) {
     passEventTime(draft, effect.time, ctx);
+  } else if ("petBond" in effect) {
+    eventBond(draft, effect.petBond, ctx);
   } else if ("fight" in effect) {
     if (findMonster(data, effect.fight)) for (let i = 0; i < effect.count; i++) next.fight.push(effect.fight);
   } else if ("goto" in effect) {

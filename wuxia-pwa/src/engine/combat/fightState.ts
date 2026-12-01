@@ -86,6 +86,19 @@ export const foeStateSchema = z.strictObject({
   plan: z.string().nullable(),
 });
 
+/**
+ * P4-03: the companion beast in this fight; null when the player keeps none,
+ * or it was hungry when the fight began (it does not fight then).
+ */
+export const fightPetSchema = z.strictObject({
+  /** pets.json id. */
+  id: idSchema,
+  /** It has acted at least once in this fight (a win then strengthens the bond). */
+  acted: z.boolean(),
+  /** A shield pet stands guard: the next blow that would land on the player is its. */
+  guard: z.boolean(),
+});
+
 export const FIGHT_KINDS = ["hunt", "challenge", "streak", "scripted"] as const;
 
 /**
@@ -124,6 +137,8 @@ export const fightStateSchema = z.strictObject({
   roundLimit: z.int().positive().nullable(),
   /** P4-02: what losing does (LOSS_RULES). */
   onLoss: z.enum(LOSS_RULES),
+  /** P4-03: the companion beast fighting beside the player, or null. */
+  pet: fightPetSchema.nullable(),
 });
 
 export type StatusInst = z.infer<typeof statusInstSchema>;
@@ -133,3 +148,4 @@ export type Charge = z.infer<typeof chargeSchema>;
 export type FoeState = z.infer<typeof foeStateSchema>;
 export type FightKind = (typeof FIGHT_KINDS)[number];
 export type FightState = z.infer<typeof fightStateSchema>;
+export type FightPet = z.infer<typeof fightPetSchema>;

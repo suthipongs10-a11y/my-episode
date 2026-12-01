@@ -168,6 +168,10 @@ export const actionSchema = z.discriminatedUnion("type", [
   /** Fight the next round of the tournament. Free. */
   z.object({ type: z.literal("tournament_next") }),
 
+  // P4-03: companion beasts
+  /** Feed one `item` to the companion beast. Anywhere, free. */
+  z.object({ type: z.literal("feed_pet"), item: idSchema }),
+
   // The tester's own group (handlers/tester.ts). Every one marks the game as
   // one that used it, for good. The screens offer them only behind ?dev=1.
   /** Adds coins. Anywhere, free. */

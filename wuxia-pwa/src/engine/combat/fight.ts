@@ -14,6 +14,13 @@
 // If the player is stunned at the start of a round, that round plays itself
 // at once, inside the same step.
 //
+// P4-03: the companion beast acts right after the player's action in every
+// round its ability is due (rounds counted from the first of the fight, on
+// through the opponents of a pack), whatever that action was: guard, dodge, a
+// stun, a failed run. It never acts once the fight is over. Its strike is not
+// the player's action (no crit, no interrupt, nothing a mimic copies); its
+// guard takes the next blow that would land on the player.
+//
 // Nothing here knows any monster, skill or item by id. What makes an opponent
 // different is data (monsters.json `behavior`, `ultimates`, `phase2`; skills.json
 // fields), read through the mechanisms below.
@@ -26,6 +33,7 @@ import { changeCoins, changeCultivatedQi, changeItem } from "../mutate";
 import type { FightOutcome, ItemQty, Side, TurnKind } from "../results";
 import type { Rng } from "../rng";
 import { COMBAT, DAY_SLOTS, HOME, KNOWLEDGE, SECOND_PHASE, STREAK } from "../rules";
+import { abilityAt, fightPetOf, findPet, petLevel, petWonFight } from "../pet";
 import type { GameState } from "../state";
 import type { FightKind, FightState, FoeState, LossRule, SideState } from "./fightState";
 import {
@@ -420,6 +428,7 @@ export function startFight(draft: GameState, data: GameData, setup: FightSetup, 
     stolen: [],
     roundLimit: setup.roundLimit ?? null,
     onLoss: setup.onLoss ?? "carried_home",
+    pet: fightPetOf(draft, data),
   };
   ctx.emit({ type: "fight_started", foe: monster.id, kind: setup.kind, night: draft.fight.night });
   if (firstMeeting) ctx.emit({ type: "knowledge", monster: monster.id, level: 0 });
@@ -523,8 +532,10 @@ export function abandonFight(draft: GameState, data: GameData, ctx: StepContext)
 }
 
 function endFight(draft: GameState, outcome: FightOutcome, foe: string, ctx: StepContext): void {
+  const petActed = draft.fight?.pet?.acted === true;
   draft.fight = null;
   ctx.emit({ type: "fight_ended", outcome, foe });
+  if (outcome === "won" && petActed) petWonFight(draft, ctx);
 }
 
 /**
@@ -729,6 +740,8 @@ function foeMove(draft: GameState, data: GameData, m: MoveSpec, rc: RoundCtx, ct
   }
   applyEffects(draft, data, "foe", m.preEffects, ctx, { landed: true, damage: 0, source });
   let dealt = 0;
+  // P4-03: whether any blow of the move reached the player (the beast's guard takes one whole).
+  let reached = m.mult === null;
   if (m.mult !== null) {
     for (let i = 0; i < m.hits; i++) {
       if (!live(draft, foe)) return;
@@ -740,6 +753,12 @@ function foeMove(draft: GameState, data: GameData, m: MoveSpec, rc: RoundCtx, ct
       const guarded = rc.stance === "guard";
       const factors = [guarded ? 1 - COMBAT.guardReduction : 1, Math.max(0, 1 + modSum(f.player, "damageTaken"))];
       const damage = hitDamage(baseDamage(fn.atk, m.mult, p.def), elementMult(m.element, "none"), { variance, crit }, factors);
+      if (f.pet?.guard) {
+        // P4-03: the guarding beast takes this blow whole; the rest of the move's hits land as usual.
+        petBlock(draft, data, m.move, damage, ctx);
+        continue;
+      }
+      reached = true;
       hurt(draft, "player", damage);
       dealt += damage;
       ctx.emit({
@@ -758,10 +777,11 @@ function foeMove(draft: GameState, data: GameData, m: MoveSpec, rc: RoundCtx, ct
     }
     if (!live(draft, foe)) return;
     const onHit = monster.behavior?.onHit;
-    if (onHit) applyEffects(draft, data, "foe", onHit, ctx, { landed: true, damage: dealt, source: "on_hit" });
+    if (onHit && reached) applyEffects(draft, data, "foe", onHit, ctx, { landed: true, damage: dealt, source: "on_hit" });
   }
   if (!live(draft, foe)) return;
-  const r = applyEffects(draft, data, "foe", m.effects, ctx, { landed: true, damage: dealt, source });
+  // A move the beast took whole does to the player only what a missed one would; its effects on the foe itself still happen.
+  const r = applyEffects(draft, data, "foe", m.effects, ctx, { landed: reached, damage: dealt, source });
   if (r.escape && live(draft, foe)) {
     ctx.emit({ type: "fight_turn", side: "foe", kind: "escape", move: m.move, item: null, ultimate: false });
     foeOut(draft, data, r.escape.countsAsWin ? "escapedWin" : "escaped", ctx);
@@ -1097,6 +1117,72 @@ export function skillMultNow(state: GameState, data: GameData, mult: number): nu
 }
 
 // ---------------------------------------------------------------------------
+// The companion beast (P4-03)
+
+/** The beast acts in `round` if its ability is due then; nothing once the fight is over or without a beast. */
+function petAct(draft: GameState, data: GameData, round: number, ctx: StepContext): void {
+  const f = live(draft);
+  const fp = f?.pet;
+  const pet = fp ? findPet(data, fp.id) : undefined;
+  if (!f || !fp || !pet || !draft.pet || draft.pet.hungry) return;
+  const ability = abilityAt(pet, petLevel(draft.pet.bond));
+  if (round % ability.everyTurns !== 0) return;
+  fp.acted = true;
+  ctx.emit({ type: "pet_act", pet: pet.id, ability: ability.kind, round });
+  switch (ability.kind) {
+    case "strike":
+      petStrike(draft, data, pet.id, ability.mult, ability.effects, ctx);
+      return;
+    case "shield":
+      fp.guard = true;
+      return;
+    case "kindle":
+      changeFightQi(draft, data, ability.qi, ctx);
+      addStatus(draft, data, "foe", "burn", ability.burnTurns, 0, ctx, { resistible: false, fresh: true });
+      return;
+  }
+}
+
+/**
+ * The beast's blow: the player's attack x `mult` against the foe's defence by
+ * the usual formula, no element, never a crit. The foe's dodge and its
+ * resistance to blows without qi apply as to the attack command.
+ */
+function petStrike(draft: GameState, data: GameData, pet: string, mult: number, effects: readonly CombatEffect[], ctx: StepContext): void {
+  const f = live(draft);
+  const fn = f ? foeNumbers(f, data) : undefined;
+  if (!f || !fn) return;
+  const foe = f.foe;
+  const b = fn.monster.behavior;
+  if (roll(ctx.rng, capDodge((b?.dodge ?? 0) + modSum(foe, "dodge")))) {
+    ctx.emit({ type: "pet_miss", pet });
+    return;
+  }
+  const p = playerNumbers(draft, data);
+  const variance = ctx.rng.float(COMBAT.varianceMin, COMBAT.varianceMax);
+  const factors = [b?.noQiDamageMult ?? 1, Math.max(0, 1 + modSum(foe, "damageTaken"))];
+  const damage = hitDamage(baseDamage(p.atk, mult, fn.def), elementMult("none", fn.element), { variance, crit: false }, factors);
+  hurt(draft, "foe", damage);
+  ctx.emit({ type: "pet_hit", pet, damage, ...hpFields(draft, data, "foe") });
+  if (foe.hp > 0 && effects.length > 0) applyEffects(draft, data, "player", effects, ctx, { landed: true, damage, source: "pet" });
+  afterDamage(draft, data, ctx);
+}
+
+/** The guarding beast takes a blow of `damage` meant for the player, and from its second ability sends a share back. */
+function petBlock(draft: GameState, data: GameData, move: string | null, damage: number, ctx: StepContext): void {
+  const f = live(draft);
+  const fp = f?.pet;
+  const pet = fp ? findPet(data, fp.id) : undefined;
+  if (!f || !fp || !pet || !draft.pet) return;
+  fp.guard = false;
+  const ability = abilityAt(pet, petLevel(draft.pet.bond));
+  const reflected = ability.kind === "shield" && ability.reflect > 0 ? Math.max(COMBAT.minDamage, Math.round(damage * ability.reflect)) : 0;
+  hurt(draft, "foe", reflected);
+  ctx.emit({ type: "pet_block", pet: pet.id, move, absorbed: damage, reflected, ...hpFields(draft, data, "foe") });
+  if (reflected > 0) afterDamage(draft, data, ctx);
+}
+
+// ---------------------------------------------------------------------------
 // The round
 
 /** Whether the player acts before the foe this round. */
@@ -1151,12 +1237,19 @@ function playOneRound(draft: GameState, data: GameData, cmd: FightCommand | null
   }
 
   const foe = f.foe;
+  const round = f.round;
   const order: Side[] = playerActsFirst(draft, data) ? ["player", "foe"] : ["foe", "player"];
+  let petDone = false;
   for (const side of order) {
     if (!live(draft, foe)) break;
-    if (side === "player") playerAct(draft, data, cmd, ctx);
-    else foeAct(draft, data, rc, ctx);
+    if (side === "player") {
+      playerAct(draft, data, cmd, ctx);
+      petAct(draft, data, round, ctx);
+      petDone = true;
+    } else foeAct(draft, data, rc, ctx);
   }
+  // The player's turn was cut off by a new opponent stepping in: the beast still acts this round.
+  if (!petDone) petAct(draft, data, round, ctx);
   endRound(draft, data, rc, ctx);
 }
 

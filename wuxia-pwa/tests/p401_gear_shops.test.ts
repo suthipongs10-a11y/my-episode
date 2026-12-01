@@ -361,7 +361,8 @@ describe("criterion 13: no content in the engine", () => {
     }
     for (const r of data.recipes) if (r.learn?.coins !== undefined) numbers.add(r.learn.coins);
     // Prices that are also ordinary small numbers of the rules (a percent of 100, a round limit of 200 ...) say nothing.
-    const telling = [...numbers].filter((n) => n >= 25 && ![30, 40, 50, 60, 70, 80, 100, 120, 150, 200, 300].includes(n));
+    // P4-03: 25 joins them: the bond points of pet level 3 (rules.ts PET.levelAt), equal to the spirit stone's price by chance.
+    const telling = [...numbers].filter((n) => n >= 25 && ![25, 30, 40, 50, 60, 70, 80, 100, 120, 150, 200, 300].includes(n));
     for (const [file, text] of sources) {
       // rules.ts held the starting robe, skill and hunter's notes before P4-01 (tests/pacing_and_content.test.ts)
       for (const id of ids) if (!(file.endsWith("rules.ts") && ["a_cloth_robe", "it_hunter_notes"].includes(id))) expect(new RegExp(`\\b${id}\\b`).test(text), `${file} names ${id}`).toBe(false);

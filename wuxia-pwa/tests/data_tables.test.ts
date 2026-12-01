@@ -167,7 +167,8 @@ describe("npcs.json and pets.json", () => {
       "n05_branch_master", "n07_friend_disciple", "n09_mysterious_lady", "n10_beast_kid",
     ]);
     expect(ids(pets)).toEqual(["pet_wolf", "pet_turtle", "pet_bird"]);
-    expect(pets.map((p) => p.ability.everyTurns)).toEqual([3, 4, 3]);
+    // P4-03: every-n-rounds is per bond level now; level 1 is still the GDD's table
+    expect(pets.map((p) => p.ability.levels[0]?.everyTurns)).toEqual([3, 4, 3]);
   });
 });
 

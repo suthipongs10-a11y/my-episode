@@ -117,6 +117,10 @@ export function applyEvent(s: Shown, e: StepEvent, after: FightView | null): Sho
       };
     case "fight_ended":
       return e.outcome === "lost" ? { ...s, player: { ...s.player, down: true } } : s;
+    // P4-03: the beast's blow, or a blow it took and sent back, changes the foe's hp.
+    case "pet_hit":
+    case "pet_block":
+      return withHp(s, "foe", e.hp, e.hpPercent);
     default:
       return s;
   }

@@ -330,6 +330,7 @@
     "kind": "material",
     "name": "แก่นอสูรชั้นต่ำ",
     "price": 30,
+    "petFood": 4,
     "art": "icon/mat_beast_core_low.webp"
   },
   {
@@ -337,6 +338,7 @@
     "kind": "material",
     "name": "แก่นอสูรชั้นกลาง",
     "price": 90,
+    "petFood": 10,
     "art": "icon/mat_beast_core_mid.webp"
   },
   {
@@ -443,6 +445,7 @@
     "kind": "misc",
     "name": "อาหารสัตว์คู่กาย",
     "price": 15,
+    "petFood": 2,
     "art": "icon/it_pet_food.webp"
   },
   {

@@ -118,6 +118,25 @@ export function newSectState(): SectState {
   return { rank: "none", earned: 0, servedDay: null, examFailedDay: null, exam: null, tournament: null, result: "none" };
 }
 
+/**
+ * P4-03: the companion beast. One at most in chapter 1; the first one gained
+ * stays. Its bond level follows from `bond` (pet.ts petLevel); today's points
+ * from feeding and from wins are counted in `daily` (rules.ts PET.feedKey, winKey).
+ */
+export const petStateSchema = z.strictObject({
+  /** pets.json id; also in unlocked.pets. */
+  id: idSchema,
+  /** Bond points, from the points of level 1 up to those of the top level. */
+  bond: count,
+  /** The last day it was fed (the day it joined counts as one). */
+  fedDay: z.int().min(FIRST_DAY),
+  /** Showing its grown form; once true it stays true. */
+  grown: z.boolean(),
+  /** Hungry: it does not fight and loses bond each new day until it is fed. */
+  hungry: z.boolean(),
+});
+export type PetState = z.infer<typeof petStateSchema>;
+
 export const gameStateSchema = z
   .strictObject({
     origin: originSchema,
@@ -218,6 +237,10 @@ export const gameStateSchema = z
     /** Rank, points earned, duty, the exam and the tournament. The current points are `contribution`. */
     sect: sectStateSchema,
 
+    // Phase 4, P4-03 (save version 8)
+    /** The companion beast, or null for none. */
+    pet: petStateSchema.nullable(),
+
     /** Every action that succeeded, in order. */
     log: z.array(actionSchema),
   })
@@ -243,6 +266,9 @@ export const gameStateSchema = z
     const metSorted = [...new Set(s.met)].sort();
     if (metSorted.length !== s.met.length || metSorted.some((f, i) => f !== s.met[i])) {
       ctx.addIssue({ code: "custom", path: ["met"], message: "met must be sorted and unique" });
+    }
+    if (s.pet !== null && !s.unlocked.pets.includes(s.pet.id)) {
+      ctx.addIssue({ code: "custom", path: ["pet", "id"], message: `pet "${s.pet.id}" is not in unlocked.pets` });
     }
   });
 
@@ -297,6 +323,7 @@ export function newGame(data: GameData, setup: NewGameSetup): GameState {
     met: [],
     alchemyXp: 0,
     sect: newSectState(),
+    pet: null,
     log: [],
   };
   const max = combatStats(state, data);

@@ -30,7 +30,7 @@ import { conditionSchema, conditionShape, realmOrderMessage, realmOrderOk, sectR
 
 export const UNLOCK_KINDS = ["skill", "recipe", "location", "pet"] as const;
 
-/** The 17 effect types, keyed by their type key. */
+/** The 18 effect types, keyed by their type key. */
 export const effectBranches = {
   /** Add items to the bag. */
   give: z.strictObject({ give: idSchema, qty: positiveInt }),
@@ -63,6 +63,11 @@ export const effectBranches = {
    * never begins a new one; no wayside event comes of it.
    */
   time: z.strictObject({ time: positiveInt }),
+  /**
+   * P4-03: bond points of the companion beast, plus or minus, kept within the
+   * points of level 1 and of the top level. Nothing without a pet.
+   */
+  petBond: z.strictObject({ petBond: nonZeroInt }),
   /** Start a fight. Several `fight` effects in a row are one fight against all of them. */
   fight: z.strictObject({ fight: idSchema, count: positiveInt }),
   /** Continue straight into another event. */

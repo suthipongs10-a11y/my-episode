@@ -14,6 +14,7 @@ import type { Item } from "./item";
 import type { Location } from "./location";
 import type { Monster } from "./monster";
 import type { Npc } from "./npc";
+import type { Pet } from "./pet";
 import type { Realm } from "./realm";
 import type { Recipe } from "./recipe";
 
@@ -142,11 +143,12 @@ export function validateData(input: Readonly<Record<string, string>>): Validatio
   const monsters: Entry<Monster>[] = list("monsters.json");
   const recipes: Entry<Recipe>[] = list("recipes.json");
   const npcs: Entry<Npc>[] = list("npcs.json");
-  // These three refer to nothing else, so only their shape is checked here;
-  // other files' references to them use the raw id sets below.
+  // These refer to nothing else, so only their shape is checked here; other
+  // files' references to them use the raw id sets below. (P4-03: pets name the
+  // items they like, checked further down.)
   list("skills.json");
   const items: Entry<Item>[] = list("items.json");
-  list("pets.json");
+  const pets: Entry<Pet>[] = list("pets.json");
   list("statuses.json");
   const events: Entry<GameEvent>[] = rawEvents.flatMap(({ file, list: l }) => parseList(file, l, EVENT_SCHEMA));
   if (rawManifest !== undefined) {
@@ -248,6 +250,10 @@ export function validateData(input: Readonly<Record<string, string>>): Validatio
     if (c.realmMax !== undefined) needRealm(sub(a, "realmMax"), c.realmMax);
     if (c.defeat) needPlace(sub(a, "defeat"), c.defeat.location, c.defeat.depth);
     for (const npc of Object.keys(c.relationMin ?? {})) needNpc(sub(a, "relationMin", npc), npc);
+    // P4-03
+    c.petIs?.forEach((id, i) => {
+      if (!petIds.has(id)) fail(sub(a, "petIs", i), `pet "${id}" is not in pets.json`);
+    });
   };
   const checkNumbering = (a: At, numbers: number[], what: string) => {
     numbers.forEach((n, i) => {
@@ -416,6 +422,30 @@ export function validateData(input: Readonly<Record<string, string>>): Validatio
   for (const e of items) {
     const it = e.value;
     if (it.kind === "misc" && it.use?.type === "learnSkill") needPlayerSkill(at(e, "use", "skill"), it.use.skill);
+  }
+
+  // P4-03: what a pet likes is a real item; an item every pet eats (petFood)
+  // gets the liked bonus and so names no points, an item only this pet eats
+  // names its own.
+  const petFoodOf = new Map(
+    rawOf("items.json")
+      .filter(isRecord)
+      .flatMap((r) => (typeof r.id === "string" && typeof r.petFood === "number" ? [[r.id, r.petFood] as const] : [])),
+  );
+  for (const e of pets) {
+    e.value.likes.forEach((like, i) => {
+      const a = at(e, "likes", i);
+      if (!itemIds.has(like.item)) {
+        fail(sub(a, "item"), `item "${like.item}" is not in items.json`);
+        return;
+      }
+      const food = petFoodOf.get(like.item);
+      if (food === undefined && like.points === undefined) {
+        fail(sub(a, "points"), `item "${like.item}" has no petFood in items.json, so the like must give its points`);
+      } else if (food !== undefined && like.points !== undefined) {
+        fail(sub(a, "points"), `item "${like.item}" is food for every pet (petFood ${food}); its liked bonus comes from the rules, so leave points out`);
+      }
+    });
   }
 
   for (const e of npcs) {

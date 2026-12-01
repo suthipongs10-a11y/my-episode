@@ -19,6 +19,7 @@ import {
   missLine,
   modLine,
   monsterNameOf,
+  petFightLine,
   plain,
   STATUS_NAME,
   statusLine,
@@ -254,8 +255,19 @@ export function buildLog(events: readonly StepEvent[], env: PlanEnv): { entries:
         flush();
         if (e.outcome === "lost") push("เจ้าพ่ายแพ้และหมดสติ", at, "world", false);
         break;
-      default:
+      default: {
+        // P4-03 (temporary until P4-04 draws the beast): its actions as lines of the log.
+        const line = petFightLine(e, text);
+        if (line === null) break;
+        if (e.type === "pet_act") {
+          flush();
+          push(line, at, "player", true);
+        } else if (!tail(line)) {
+          flush();
+          push(line, at, "player", false);
+        }
         break;
+      }
     }
   });
   flush();
@@ -495,6 +507,19 @@ export function planBeats(events: readonly StepEvent[], env: PlanEnv): { beats: 
       case "fight_ended":
         if (e.outcome === "lost") beat(at, 700, [{ kind: "playerDown" }], [e]);
         else carry.apply.push(e);
+        break;
+      // P4-03 (temporary until P4-04 draws the beast): a beat each, so the log line and the foe's hp show in turn.
+      case "pet_act":
+        beat(at, 320, [], [e]);
+        break;
+      case "pet_hit":
+        beat(at, 380, [{ kind: "number", target: "foe", text: String(e.damage), tone: "none" }, { kind: "jolt", target: "foe", power: 1 }], [e]);
+        break;
+      case "pet_miss":
+        beat(at, 320, [{ kind: "word", target: "foe", text: "หลบ", tone: "plain" }], [e]);
+        break;
+      case "pet_block":
+        beat(at, 420, [{ kind: "word", target: "player", text: "รับแทน", tone: "plain" }], [e]);
         break;
       default:
         break;

@@ -5,6 +5,7 @@ import { passDayStatuses } from "../events/statuses";
 import type { ActionHandler } from "../handler";
 import { changeCoins, changeCultivatedQi } from "../mutate";
 import { HOME, SLOTS_PER_ACTION } from "../rules";
+import { passPetDay } from "../pet";
 import { passSectDay } from "../sect";
 
 /** One slot of practice: cultivated qi by `qiPerSlot` of the current house level. */
@@ -29,6 +30,7 @@ export const sleep: ActionHandler<ActionOf<"sleep">> = {
     ctx.emit({ type: "new_day", day: draft.day });
     passDayStatuses(draft, ctx);
     passSectDay(draft, ctx);
+    passPetDay(draft, ctx);
     const max = combatStats(draft, data);
     draft.hp = max.maxHp;
     draft.castingQi = max.maxCastingQi;

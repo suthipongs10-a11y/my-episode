@@ -3,21 +3,66 @@
     "id": "pet_wolf",
     "name": "ลูกหมาป่าเงิน",
     "role": "attack",
-    "ability": {"everyTurns": 3, "desc": "ตีเสริม × 0.8"},
+    "ability": {
+      "kind": "strike",
+      "desc": "ทุกสามตา กระโจนงับคู่ต่อสู้ซ้ำอีกครั้ง",
+      "levels": [
+        {"everyTurns": 3, "mult": 0.8},
+        {"everyTurns": 3, "mult": 0.9},
+        {"everyTurns": 3, "mult": 0.9},
+        {"everyTurns": 3, "mult": 1.0},
+        {"everyTurns": 3, "mult": 1.0}
+      ],
+      "second": {
+        "desc": "เขี้ยวที่งับเข้าเนื้อทำให้เกราะของคู่ต่อสู้ร้าวไปชั่วครู่",
+        "effects": [{"kind": "mod", "target": "enemy", "stat": "def", "value": -0.2, "turns": 1}]
+      }
+    },
+    "likes": [{"item": "mat_beast_core_low"}, {"item": "mat_beast_core_mid"}],
     "art": ["pet/pet_wolf_1.webp", "pet/pet_wolf_2.webp"]
   },
   {
     "id": "pet_turtle",
     "name": "เต่าหินน้อย",
     "role": "defense",
-    "ability": {"everyTurns": 4, "desc": "รับความเสียหายแทน 1 ครั้ง"},
+    "ability": {
+      "kind": "shield",
+      "desc": "ทุกสี่ตา ตั้งกระดองรับการโจมตีครั้งถัดไปแทนเจ้าทั้งครั้ง",
+      "levels": [
+        {"everyTurns": 4},
+        {"everyTurns": 4},
+        {"everyTurns": 4},
+        {"everyTurns": 3},
+        {"everyTurns": 3}
+      ],
+      "second": {
+        "desc": "กระดองที่รับแรงไว้สะท้อนแรงส่วนหนึ่งกลับไปหาผู้โจมตี",
+        "reflect": 0.3
+      }
+    },
+    "likes": [{"item": "mat_spirit_herb", "points": 3}],
     "art": ["pet/pet_turtle_1.webp", "pet/pet_turtle_2.webp"]
   },
   {
     "id": "pet_bird",
     "name": "นกเพลิงน้อย",
     "role": "support",
-    "ability": {"everyTurns": 3, "desc": "ฟื้นปราณ 8 และทำให้ศัตรูติดไหม้"},
+    "ability": {
+      "kind": "kindle",
+      "desc": "ทุกสามตา ส่งไออุ่นคืนปราณให้เจ้าและพ่นไฟใส่คู่ต่อสู้จนติดไหม้",
+      "levels": [
+        {"everyTurns": 3, "qi": 8, "burnTurns": 2},
+        {"everyTurns": 3, "qi": 8, "burnTurns": 2},
+        {"everyTurns": 3, "qi": 8, "burnTurns": 2},
+        {"everyTurns": 3, "qi": 8, "burnTurns": 3},
+        {"everyTurns": 3, "qi": 8, "burnTurns": 3}
+      ],
+      "second": {
+        "desc": "เปลวในอกของมันโชนแรงขึ้น ไออุ่นที่ส่งมาคืนปราณได้มากกว่าเดิม",
+        "qi": 12
+      }
+    },
+    "likes": [{"item": "mat_flame_fur", "points": 8}],
     "art": ["pet/pet_bird_1.webp", "pet/pet_bird_2.webp"]
   }
 ]

@@ -179,3 +179,16 @@ export const GEAR_ROWS: GearRow[] = [
   { foe: "e01_alpha_silverwolf", player: "R4", policy: "aware", gear: { weapon: "w_fang_dagger" } },
   { foe: "m04_crow_shadow", player: "R2", policy: "aware", gear: { weapon: "w_fang_dagger" } },
 ];
+
+// ---------------------------------------------------------------------------
+// Companion beast comparison rows (P4-03). The standard players keep no pet;
+// these rows fight the main row of each opponent again with one pet at one
+// bond level beside them. No target: a pet at level 5 that raises the main
+// row's win rate by more than PET_FLAG is reported, not tuned (P4-03).
+
+/** Opponents of the pet rows: two elites and the boss, each with its main row's player and policy. */
+export const PET_FOES: string[] = ["e01_alpha_silverwolf", "e03_elder_flametiger", "b01_guardian_stone"];
+/** Bond levels of the pet rows. */
+export const PET_ROW_LEVELS: number[] = [1, 3, 5];
+/** A pet at level 5 raising its main row's win rate by more than this (0 to 1) is reported. */
+export const PET_FLAG = 0.25;
