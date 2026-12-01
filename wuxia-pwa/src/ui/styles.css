@@ -5,8 +5,11 @@
   --color-gold: #b8893a;
   --color-red: #b3261e;
   --color-jade: #3f8f6b;
-  --font-body: "Noto Sans Thai", "Sarabun", "Leelawadee UI", "Tahoma", system-ui,
-    sans-serif;
+  /* Bundled in src/ui/fonts.ts. The names after the first are system fallbacks
+     shown only for the instant before the bundled file has loaded. */
+  --font-display: "Srisakdi", "Trirong", "Noto Serif Thai", "Leelawadee UI",
+    serif;
+  --font-body: "Trirong", "Noto Serif Thai", "Leelawadee UI", "Tahoma", serif;
 }
 
 *,
@@ -21,7 +24,17 @@ body {
   background: var(--color-bg-outer);
   color: var(--color-text);
   font-family: var(--font-body);
+  /* Thai stacks vowels and tone marks above and below the line; a Latin-sized
+     line height makes consecutive lines collide. */
+  line-height: 1.7;
   overflow-x: hidden;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: 700;
 }
 
 #root {
@@ -100,9 +113,9 @@ body {
   margin: -3.5rem 0 0;
   padding: 0.5rem 16px;
   text-align: center;
-  font-size: 2rem;
+  font-size: 2.125rem;
   line-height: 1.4;
-  color: var(--color-gold);
+  color: #f0c674;
   overflow-wrap: anywhere;
   text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9), 0 0 2px rgba(0, 0, 0, 0.9);
 }
