@@ -45,3 +45,8 @@ export function Art({ path, alt, className }: ArtProps) {
     </div>
   );
 }
+
+/** Whether a picture is in the art registry. The effect layer draws nothing for one that is not. */
+export function isRegisteredArt(path: string): boolean {
+  return resolveArt(path, registry).kind === "image";
+}

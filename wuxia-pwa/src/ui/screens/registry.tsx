@@ -8,7 +8,9 @@
 import type { ComponentType } from "react";
 import type { ScreenId } from "../store/gameStore";
 import { BagScreen } from "./BagScreen";
+import { BattleScreen } from "./BattleScreen";
 import { CharacterScreen } from "./CharacterScreen";
+import { LoadoutScreen } from "./LoadoutScreen";
 import { MapScreen } from "./MapScreen";
 import { NewGameScreen } from "./NewGameScreen";
 import { PanelScreen } from "./PanelScreen";
@@ -32,4 +34,7 @@ export const SCREENS: { readonly [K in ScreenId]: ScreenDef } = {
   panel: { component: PanelScreen, chrome: "game" },
   upgrade: { component: UpgradeScreen, chrome: "game" },
   tester: { component: TesterScreen, chrome: "game" },
+  loadout: { component: LoadoutScreen, chrome: "game" },
+  // The fight fills the column by itself: no status bar, no menu, no way out but its end.
+  battle: { component: BattleScreen, chrome: "bare" },
 };

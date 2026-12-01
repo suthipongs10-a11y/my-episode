@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { BottomNav } from "./components/BottomNav";
 import { DaySheet } from "./components/DaySheet";
 import { StatusBar } from "./components/StatusBar";
+import { EndSheet } from "./battle/EndSheet";
 import { SCREENS } from "./screens/registry";
 import { gameActions, useGame } from "./store/useGame";
 
@@ -11,18 +12,23 @@ import { gameActions, useGame } from "./store/useGame";
 export function App() {
   const screen = useGame((s) => s.screen);
   const hasGame = useGame((s) => s.game !== null);
+  // A fight holds the whole game: whatever screen the store names, the fight is what is drawn.
+  // Its sheet stays on the same screen until it is closed. A streak has no stage; its sheet opens over the hunt.
+  const inFight = useGame((s) => s.game?.fight != null || (s.ended !== null && s.ended.stage !== null));
+  const streakSheet = useGame((s) => s.ended !== null && s.ended.stage === null);
+  const fightNo = useGame((s) => s.fightNo);
 
   useEffect(() => {
     void gameActions().boot();
   }, []);
 
-  const def = SCREENS[hasGame ? screen : screen === "newGame" ? "newGame" : "title"];
+  const def = SCREENS[hasGame ? (inFight ? "battle" : screen) : screen === "newGame" ? "newGame" : "title"];
   const Screen = def.component;
 
   if (def.chrome === "bare") {
     return (
       <div className="app">
-        <div className="app-main" key={screen}>
+        <div className="app-main" key={inFight ? `battle-${fightNo}` : screen}>
           <Screen />
         </div>
       </div>
@@ -36,6 +42,7 @@ export function App() {
       </div>
       <BottomNav />
       <DaySheet />
+      {streakSheet ? <EndSheet /> : null}
     </div>
   );
 }

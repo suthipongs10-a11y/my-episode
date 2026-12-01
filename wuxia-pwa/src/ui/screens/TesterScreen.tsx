@@ -5,7 +5,7 @@ import { ScreenHeader } from "../components/ScreenHeader";
 import { ConfirmSheet } from "../components/Sheet";
 import { data } from "../store/instance";
 import { gameActions, useGame } from "../store/useGame";
-import { TESTER_TEXT as T } from "../text/thai";
+import { TESTER_FIGHT_TEXT as TF, TESTER_TEXT as T } from "../text/thai";
 
 const COIN_STEPS = [100, 500, 1000, 5000] as const;
 /** Items worth a shortcut when checking the phase. Codes are shown on purpose: this panel is for testers. */
@@ -22,6 +22,8 @@ export function TesterScreen() {
   const [qty, setQty] = useState("1");
   const [result, setResult] = useState<string[]>([]);
   const [erasing, setErasing] = useState(false);
+  const [skillId, setSkillId] = useState("");
+  const [foeId, setFoeId] = useState("");
   if (!dev || !game || !view) return null;
 
   const run = (action: Parameters<ReturnType<typeof gameActions>["perform"]>[0]) => {
@@ -117,6 +119,44 @@ export function TesterScreen() {
             </button>
           ))}
         </div>
+      </Panel>
+
+      <Panel className="tester-section">
+        <h3>{TF.teachTitle}</h3>
+        <select className="input" aria-label={TF.teachTitle} value={skillId} onChange={(e) => setSkillId(e.target.value)}>
+          <option value="">{TF.teachPick}</option>
+          {data.skills.flatMap((sk) =>
+            sk.owner === "player" ? [<option key={sk.id} value={sk.id}>{`${sk.name}${game.skills.includes(sk.id) ? ` · ${TF.learned}` : ""}`}</option>] : [],
+          )}
+        </select>
+        <button
+          type="button"
+          className={`btn btn-primary${skillId === "" ? " is-blocked" : ""}`}
+          aria-disabled={skillId === ""}
+          onClick={() => skillId !== "" && run({ type: "tester_learn_skill", skill: skillId })}
+        >
+          {TF.teach}
+        </button>
+      </Panel>
+
+      <Panel className="tester-section">
+        <h3>{TF.fightTitle}</h3>
+        <select className="input" aria-label={TF.fightTitle} value={foeId} onChange={(e) => setFoeId(e.target.value)}>
+          <option value="">{TF.fightPick}</option>
+          {data.monsters.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.name}
+            </option>
+          ))}
+        </select>
+        <button
+          type="button"
+          className={`btn btn-primary${foeId === "" ? " is-blocked" : ""}`}
+          aria-disabled={foeId === ""}
+          onClick={() => foeId !== "" && run({ type: "tester_start_fight", monster: foeId })}
+        >
+          {TF.fight}
+        </button>
       </Panel>
 
       <Panel className="tester-section">

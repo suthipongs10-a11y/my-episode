@@ -6,7 +6,7 @@ import { Panel } from "../components/Panel";
 import { ScreenHeader } from "../components/ScreenHeader";
 import { data } from "../store/instance";
 import { gameActions, useGame } from "../store/useGame";
-import { COMBAT_STAT_NAME, CORE_STAT_NAME, EQUIP_SLOT_NAME, PROTAGONIST_NAME, RESOURCE_NAME } from "../text/thai";
+import { COMBAT_STAT_NAME, CORE_STAT_NAME, EQUIP_SLOT_NAME, LOADOUT_TEXT, PROTAGONIST_NAME, RESOURCE_NAME } from "../text/thai";
 
 const STATS = Object.keys(CORE_STAT_NAME) as (keyof CoreStats)[];
 
@@ -90,6 +90,11 @@ export function CharacterScreen() {
           ))}
         </ul>
       </Panel>
+
+      <button type="button" className="btn character-loadout" onClick={() => gameActions().go("loadout")}>
+        <span>{LOADOUT_TEXT.title}</span>
+        <small>{LOADOUT_TEXT.fightNote}</small>
+      </button>
 
       <Panel className="stat-panel">
         <h3>ที่สวมอยู่</h3>

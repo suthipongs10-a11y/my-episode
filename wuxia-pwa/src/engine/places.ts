@@ -16,7 +16,7 @@ export type PlaceActionSpec =
   | { kind: "closed"; phase: number };
 
 /** Screens a panel action opens. */
-export type PanelId = "storage" | "trade";
+export type PanelId = "storage" | "trade" | "hunt";
 
 export const PLACE_ACTIONS: { readonly [K in LocationActionId]: PlaceActionSpec } = {
   // village_square
@@ -44,7 +44,7 @@ export const PLACE_ACTIONS: { readonly [K in LocationActionId]: PlaceActionSpec 
   sect_exchange: { kind: "closed", phase: 4 },
   tournament: { kind: "closed", phase: 4 },
   // forest
-  hunt: { kind: "closed", phase: 2 },
+  hunt: { kind: "panel", panel: "hunt" },
   gather: { kind: "closed", phase: 3 },
   explore: { kind: "closed", phase: 3 },
   // tomb

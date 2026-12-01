@@ -15,11 +15,17 @@
 import type { ActionType, EquipSlot, TesterActionType, LoadErrorCode, Reason, ReasonCode, StepEvent, StepEventType } from "../../engine";
 import type { Action, CoreStats, PlayerView, TimeSlot } from "../../engine";
 import type { gameData } from "../../data";
+import type { ElementName } from "../battle/fx";
+import type { ReportKind } from "../store/fightReport";
 
 type Data = typeof gameData;
 /** What a sentence may look up: names live in the data, never in this file. */
 export interface TextCtx {
   data: Data;
+  /** The name of the opponent the fight is against, when a sentence needs to say it. */
+  foe?: string;
+  /** The hit being told is one of an ultimate's (its own wording). */
+  ultimateHit?: boolean;
 }
 
 type Condition = Extract<Reason, { code: "location_locked" }>["unmet"];
@@ -83,6 +89,9 @@ const placeName = (c: TextCtx, id: string) => c.data.locations.find((l) => l.id 
 const itemName = (c: TextCtx, id: string) => c.data.items.find((i) => i.id === id)?.name ?? "ของชิ้นหนึ่ง";
 const realmName = (c: TextCtx, order: number) => c.data.realms.find((r) => r.order === order)?.name ?? "ขั้นถัดไป";
 const monsterName = (c: TextCtx, id: string) => c.data.monsters.find((m) => m.id === id)?.name ?? "คู่ต่อสู้";
+/** The same, for code outside this file that has the data and an id. */
+export const monsterNameOf = (data: Data, id: string): string => monsterName({ data }, id);
+export const itemNameOf = (data: Data, id: string): string => itemName({ data }, id);
 const skillName = (c: TextCtx, id: string) => c.data.skills.find((s) => s.id === id)?.name ?? "วิชานั้น";
 /** A skill or an ultimate by id. */
 const moveName = (c: TextCtx, id: string | null) =>
@@ -91,9 +100,11 @@ const moveName = (c: TextCtx, id: string | null) =>
     : (c.data.skills.find((s) => s.id === id)?.name ??
       c.data.monsters.flatMap((m) => m.ultimates).find((u) => u.id === id)?.name ??
       "ท่าหนึ่ง");
+/** A skill or an ultimate by id, for code outside this file that has the data. */
+export const moveNameOf = (data: Data, id: string | null): string => moveName({ data }, id);
 const depthName = (c: TextCtx, location: string, depth: number) =>
   c.data.locations.find((l) => l.id === location)?.depths?.find((d) => d.depth === depth)?.name ?? "ชั้นนั้น";
-const who = (side: "player" | "foe") => (side === "player" ? "เจ้า" : "คู่ต่อสู้");
+const who = (side: "player" | "foe", c?: TextCtx) => (side === "player" ? "เจ้า" : (c?.foe ?? "คู่ต่อสู้"));
 
 /** Combat statuses (P2-01). */
 export const STATUS_NAME: Record<"poison" | "burn" | "stun" | "slow" | "bind" | "blind", string> = {
@@ -335,6 +346,184 @@ const reasonSpec = (r: Reason): AnySpec => REASON_TEXT[r.code] as unknown as Any
 export const reasonSentence = (r: Reason, c: TextCtx): string => reasonSpec(r).sentence(r, c);
 export const reasonShort = (r: Reason, c: TextCtx): string => reasonSpec(r).short(r, c);
 
+
+// ---------------------------------------------------------------------------
+// The fight, told as a novel (P2-03)
+//
+// One sentence per thing that happened, at most about a line and a half at
+// 360px (the test measures the longest). The frequent events have three
+// wordings; which one is used comes from the round and the event's own
+// numbers, never from a random draw, so a replay reads the same. A word between
+// the EM marks is the one the screen draws in red.
+
+const EM_OPEN = "\u2039";
+const EM_CLOSE = "\u203A";
+const em = (text: string) => `${EM_OPEN}${text}${EM_CLOSE}`;
+/** A sentence without the marks, for places that cannot draw them. */
+export const plain = (text: string): string => text.replaceAll(EM_OPEN, "").replaceAll(EM_CLOSE, "");
+/** A sentence cut at its marks: [text, emphasised, text, ...]. Odd positions are the emphasised ones. */
+export function emphasis(text: string): string[] {
+  const out: string[] = [];
+  let rest = text;
+  for (let open = rest.indexOf(EM_OPEN); open >= 0; open = rest.indexOf(EM_OPEN)) {
+    const close = rest.indexOf(EM_CLOSE, open);
+    if (close < 0) break;
+    out.push(rest.slice(0, open), rest.slice(open + 1, close));
+    rest = rest.slice(close + 1);
+  }
+  out.push(rest);
+  return out;
+}
+
+const pick = <T,>(options: readonly T[], seed: number): T => options[Math.abs(Math.trunc(seed)) % options.length] as T;
+
+type Ev<K extends StepEventType> = Extract<StepEvent, { type: K }>;
+
+const moveOf = (c: TextCtx, id: string | null) => (id === null ? null : moveName(c, id));
+
+export function hitLine(e: Ev<"fight_hit">, c: TextCtx, seed: number, withTags = false): string {
+  const foe = who("foe", c);
+  const d = e.damage;
+  const move = moveOf(c, e.move);
+  let line: string;
+  if (e.by === "player") {
+    line =
+      move === null
+        ? pick(
+            [
+              `เจ้าฟาดเข้าเต็มแรง ${foe}เสียเลือด ${d}`,
+              `เจ้าพุ่งเข้าประชิด โจมตี${foe} เสียเลือด ${d}`,
+              `${foe}เซถอยเมื่อโดนเจ้าโจมตี เสียเลือด ${d}`,
+            ],
+            seed,
+          )
+        : pick(
+            [
+              `เจ้าซัด${em(move)} ${foe}เสียเลือด ${d}`,
+              `${em(move)}ของเจ้ากระแทกเต็มแรง ${foe}เสียเลือด ${d}`,
+              `เจ้าเปลี่ยนท่าใช้${em(move)} ${foe}เซถอย เสียเลือด ${d}`,
+            ],
+            seed,
+          );
+  } else if (e.guarded) {
+    line = pick(
+      [
+        `เจ้าตั้งรับไว้ทัน เสียเลือดเพียง ${d}`,
+        `ลมปราณช่วยรับแรงปะทะ เจ้าเสียเลือด ${d}`,
+        `เจ้ายกแขนกันไว้ได้ เสียเลือด ${d}`,
+      ],
+      seed,
+    );
+  } else if (move === null) {
+    line = pick(
+      [
+        `${foe}พุ่งเข้าโจมตี เจ้าเสียเลือด ${d}`,
+        `${foe}ฟาดเข้าใส่เจ้าเต็มแรง เสียเลือด ${d}`,
+        `เจ้าโดน${foe}โจมตีอย่างจัง เสียเลือด ${d}`,
+      ],
+      seed,
+    );
+  } else if (c.ultimateHit === true) {
+    line = pick(
+      [
+        `${em(move)}ถาโถมใส่เจ้า เสียเลือด ${d}`,
+        `แรงปะทะของ${em(move)}สะเทือนทั้งร่าง เจ้าเสียเลือด ${d}`,
+        `เจ้ากัดฟันทนรับ${em(move)} เสียเลือด ${d}`,
+      ],
+      seed,
+    );
+  } else {
+    line = pick(
+      [
+        `${foe}ใช้${em(move)} เจ้าเสียเลือด ${d}`,
+        `${em(move)}ของ${foe}กระแทกเข้าที่เจ้า เสียเลือด ${d}`,
+        `เจ้าเซไปเมื่อโดน${em(move)} เสียเลือด ${d}`,
+      ],
+      seed,
+    );
+  }
+  if (e.crit) line += withTags ? " คริติคอล" : " โดนจุดอ่อน!";
+  if (withTags && e.advantage === "strong") line += " ได้เปรียบธาตุ";
+  if (withTags && e.advantage === "weak") line += " เสียเปรียบธาตุ";
+  return line;
+}
+
+export function missLine(e: Ev<"fight_miss">, c: TextCtx, seed: number): string {
+  const foe = who("foe", c);
+  if (e.cause === "blind") return e.by === "player" ? "เจ้าตาพร่า โจมตีพลาดเป้า" : `${foe}ตาพร่า โจมตีพลาดเป้า`;
+  if (e.target === "foe") {
+    return pick([`${foe}หลบการโจมตีของเจ้าได้`, `เจ้าฟาดพลาด ${foe}สะบัดตัวหลบ`, "ท่าของเจ้าฟาดเข้าที่ว่างเปล่า"], seed);
+  }
+  return pick(["เจ้าเบี่ยงตัวหลบได้อย่างฉิวเฉียด", `การโจมตีของ${foe}ผ่านไปอย่างฉิวเฉียด`, `เจ้าก้าวหลบ ${foe}ฟาดถูกแต่อากาศ`], seed);
+}
+
+export function turnLine(e: Ev<"fight_turn">, c: TextCtx, seed: number): string {
+  const foe = who("foe", c);
+  const move = moveOf(c, e.move) ?? "ท่าหนึ่ง";
+  const w = who(e.side, c);
+  switch (e.kind) {
+    case "attack":
+      return `${w}โจมตี`;
+    case "skill":
+      return `${w}ใช้${em(move)}`;
+    case "guard":
+      return "เจ้าตั้งท่ารับ ลมปราณห่อหุ้มกาย";
+    case "dodge":
+      return "เจ้าย่อตัวเตรียมหลบ ตามองเขม็ง";
+    case "item":
+      return `เจ้ากลืน${e.item === null ? "ยา" : itemName(c, e.item)}`;
+    case "run":
+      return "เจ้าหันหลังพยายามถอยหนี";
+    case "charge":
+      return e.ultimate
+        ? pick(
+            [
+              `${foe}ตั้งท่านิ่ง รวมพลัง${em(move)}`,
+              `ลมหยุดนิ่ง ${foe}กำลังรวมพลัง${em(move)}`,
+              `${foe}สูดลมลึก รวมพลัง${em(move)}`,
+            ],
+            seed,
+          )
+        : `${foe}เริ่มรวมพลังใช้${em(move)}`;
+    case "gathering":
+      return pick([`${foe}ยังรวมพลังอยู่ ลมปราณรอบกายแน่นขึ้น`, `พลังของ${foe}ก่อตัวหนักขึ้นเรื่อย ๆ`], seed);
+    case "release":
+      return `${foe}ปล่อย${em(move)}!`;
+    case "stunned":
+      return `${w}มึนงง เสียตานี้`;
+    case "taunt":
+      return `${foe}หัวเราะเยาะเจ้า เสียตานี้ไปเปล่า ๆ`;
+    case "wasted":
+      return `${foe}ทำท่าแต่ไม่มีสิ่งใดเกิดขึ้น`;
+    case "escape":
+      return `${foe}หนีไป`;
+  }
+}
+
+export function statusLine(e: Ev<"fight_status">, c: TextCtx): string {
+  const name = STATUS_NAME[e.status];
+  switch (e.change) {
+    case "added":
+      return `${who(e.target, c)}ติด${name}`;
+    case "removed":
+      return `${name}บน${who(e.target, c)}หายไป`;
+    case "resisted":
+      return `เจ้าต้านทาน${name}ได้`;
+    case "immune":
+      return `ของสวมใส่กัน${name}ให้เจ้า`;
+  }
+}
+
+export function modLine(e: Ev<"fight_mod">, c: TextCtx): string {
+  return `${MOD_STAT_NAME[e.stat]}ของ${who(e.target, c)}${e.value >= 0 ? "เพิ่มขึ้น" : "ลดลง"} ${e.turns} ตา`;
+}
+
+export function tickLine(e: Ev<"fight_tick">, c: TextCtx): string {
+  return e.status === "poison"
+    ? `พิษกำเริบ ${who(e.target, c)}เสียเลือด ${e.damage}`
+    : `เปลวไฟแผดเผา ${who(e.target, c)}เสียเลือด ${e.damage}`;
+}
+
 // ---------------------------------------------------------------------------
 // What happened
 
@@ -363,61 +552,18 @@ export const EVENT_TEXT: { [K in StepEventType]: (e: Extract<StepEvent, { type: 
   fight_started: (e, c) => `${monsterName(c, e.foe)}ขวางทางเจ้า`,
   foe_entered: (e, c) => `${monsterName(c, e.foe)}อีกตัวพุ่งเข้ามา`,
   fight_round: (e) => `ตาที่ ${e.round}`,
-  fight_turn: (e, c) => {
-    const w = who(e.side);
-    switch (e.kind) {
-      case "attack":
-        return `${w}โจมตี`;
-      case "skill":
-        return `${w}ใช้${moveName(c, e.move)}`;
-      case "guard":
-        return "เจ้าตั้งรับ";
-      case "dodge":
-        return "เจ้าเตรียมหลบ";
-      case "item":
-        return `เจ้าใช้${e.item === null ? "ยา" : itemName(c, e.item)}`;
-      case "run":
-        return "เจ้าพยายามหนี";
-      case "charge":
-        return `${w}รวมพลัง${moveName(c, e.move)}`;
-      case "gathering":
-        return `${w}ยังรวมพลังอยู่`;
-      case "release":
-        return `${w}ปล่อย${moveName(c, e.move)}`;
-      case "stunned":
-        return `${w}มึนงง เสียตานี้`;
-      case "taunt":
-        return "คู่ต่อสู้หัวเราะเยาะ เสียตานี้";
-      case "wasted":
-        return "คู่ต่อสู้เสียตาไปเปล่า ๆ";
-      case "escape":
-        return "คู่ต่อสู้หนีไป";
-    }
-  },
-  fight_hit: (e) =>
-    `${who(e.target)}เสียเลือด ${e.damage}${e.crit ? " คริติคอล" : ""}${e.advantage === "strong" ? " ได้เปรียบธาตุ" : e.advantage === "weak" ? " เสียเปรียบธาตุ" : ""}`,
-  fight_miss: (e) => (e.cause === "dodged" ? `${who(e.target)}หลบได้` : `${who(e.by)}ตาพร่า พลาดเป้า`),
-  fight_status: (e) => {
-    const name = STATUS_NAME[e.status];
-    switch (e.change) {
-      case "added":
-        return `${who(e.target)}ติด${name}`;
-      case "removed":
-        return `${name}บน${who(e.target)}หายไป`;
-      case "resisted":
-        return `เจ้าต้านทาน${name}ได้`;
-      case "immune":
-        return `ของสวมใส่กัน${name}ให้เจ้า`;
-    }
-  },
-  fight_mod: (e) => `${MOD_STAT_NAME[e.stat]}ของ${who(e.target)}${e.value >= 0 ? "เพิ่มขึ้น" : "ลดลง"} ${e.turns} ตา`,
-  fight_tick: (e) => `${who(e.target)}เสียเลือด ${e.damage} จาก${STATUS_NAME[e.status]}`,
-  fight_heal: (e) => `${who(e.target)}ฟื้นเลือด ${e.amount}`,
+  fight_turn: (e, c) => plain(turnLine(e, c, 0)),
+  fight_hit: (e, c) => plain(hitLine(e, c, 0, true)),
+  fight_miss: (e, c) => plain(missLine(e, c, 0)),
+  fight_status: (e, c) => plain(statusLine(e, c)),
+  fight_mod: (e, c) => plain(modLine(e, c)),
+  fight_tick: (e, c) => plain(tickLine(e, c)),
+  fight_heal: (e, c) => plain(`${who(e.target, c)}ฟื้นเลือด ${e.amount}`),
   fight_qi: (e) => (e.delta >= 0 ? `ปราณของเจ้าเพิ่ม ${e.delta}` : `ปราณของเจ้าลด ${-e.delta}`),
   fight_interrupt: (e, c) =>
-    e.success ? `เจ้าขัดจังหวะ${moveName(c, e.move)}สำเร็จ` : `แรงไม่พอจะขัดจังหวะ${moveName(c, e.move)}`,
+    e.success ? `เจ้าขัดจังหวะ${moveName(c, e.move)}ได้สำเร็จ` : `แรงไม่พอจะขัดจังหวะ${moveName(c, e.move)}`,
   fight_phase: (e, c) => `${monsterName(c, e.foe)}คลั่ง พลังเปลี่ยนไป`,
-  fight_stolen: (e, c) => `คู่ต่อสู้ฉก${itemName(c, e.item)}ไป ${e.qty} ชิ้น`,
+  fight_stolen: (e, c) => `${c.foe ?? "คู่ต่อสู้"}ฉก${itemName(c, e.item)}ไป ${e.qty} ชิ้น`,
   fight_run: (e) => (e.success ? "เจ้าหนีพ้น" : "เจ้าหนีไม่พ้น"),
   foe_defeated: (e, c) => (e.escaped ? `${monsterName(c, e.foe)}ยอมแพ้และหนีไป` : `เจ้าปราบ${monsterName(c, e.foe)}ได้`),
   fight_ended: (e) => {
@@ -629,4 +775,222 @@ export const TESTER_TEXT = {
   eraseNo: "ยังก่อน",
   lastResult: "ผลล่าสุด",
   nothingYet: "ยังไม่ได้ทำอะไร",
+} as const;
+
+// ---------------------------------------------------------------------------
+// P2-03: the fight screen, the hunting screen, the loadout
+
+export const HUNT_TITLE = "ล่าอสูร";
+
+export const ELEMENT_NAME: Record<ElementName, string> = {
+  metal: "ทอง",
+  wood: "ไม้",
+  earth: "ดิน",
+  water: "น้ำ",
+  fire: "ไฟ",
+  none: "ไร้ธาตุ",
+};
+
+/** The tag beside an opponent's name; a plain beast has none. */
+export const TIER_TAG: Record<Data["monsters"][number]["tier"], string | null> = {
+  normal: null,
+  elite: "จ่าฝูง",
+  king: "ราชาอสูร",
+  boss: "ผู้พิทักษ์",
+};
+
+/** A group of opponents, for an unlock line ("ชนะอสูรชั้นนอก ..."). */
+const TIER_GROUP: Record<Data["monsters"][number]["tier"], string> = {
+  normal: "อสูร",
+  elite: "จ่าฝูง",
+  king: "ราชาอสูร",
+  boss: "ผู้พิทักษ์",
+};
+
+/** What a depth's lock says: the unmet kill count with how far the player is, then any other unmet part. */
+export function depthLockText(unmet: Condition, progress: number | null, c: TextCtx): string {
+  const parts: string[] = [];
+  const d = unmet.defeat;
+  if (d) {
+    const group = `${TIER_GROUP[d.tier ?? "normal"]}${d.depth === undefined ? "" : depthName(c, d.location, d.depth)}`;
+    const need = d.distinct ?? d.count ?? 0;
+    const have = progress === null ? "" : ` · ชนะแล้ว ${progress} จาก ${need}`;
+    parts.push(d.distinct !== undefined ? `ชนะ${group}ให้ครบ ${need} ชนิด${have}` : `ชนะ${group}ให้ได้ ${need} ตัว${have}`);
+  }
+  const rest = { ...unmet };
+  delete rest.defeat;
+  if (Object.keys(rest).length > 0) parts.push(describeCondition(rest, c));
+  return parts.join(" และ");
+}
+
+export const BATTLE_TEXT = {
+  round: (n: number) => `ตาที่ ${n}`,
+  knowledge: (n: number) => `ความรู้ ระดับ ${n}`,
+  arena: "สนามประลอง",
+  unknown: "???",
+  unknownHp: "??? / ???",
+  hpLabel: "เลือด",
+  qiLabel: "ปราณ",
+  hp: (a: number, b: number) => `${a} / ${b}`,
+  hpMeter: (a: number, b: number) => `เลือด ${a} / ${b}`,
+  qiMeter: (a: number, b: number) => `ปราณ ${a} / ${b}`,
+  foeHpAria: (percent: number) => `เลือดของคู่ต่อสู้เหลือ ${percent} ส่วนร้อย`,
+  element: (name: string) => `ธาตุ${name}`,
+  statusChip: (name: string, turns: number) => `${name} อีก ${turns} ตา`,
+  modChip: (name: string, up: boolean, turns: number) => `${name}${up ? "เพิ่ม" : "ลด"} อีก ${turns} ตา`,
+  more: (n: number) => `+${n}`,
+  logTitle: "บันทึกการต่อสู้",
+  logHint: "แตะเพื่อดูย้อนหลัง",
+  logEmpty: "ศึกเพิ่งเริ่มต้น",
+  skip: "ข้ามไปจบตานี้",
+  logResumed: "เจ้ากลับมาสู่ศึกที่ค้างไว้",
+  close: "ปิด",
+  slotEmpty: "ช่องว่าง",
+  slotEmptyHint: "ช่องนี้ยังว่าง จัดวิชาลงช่องได้ที่หน้าจัดวิชาและยา ก่อนจะออกล่า",
+  interruptTag: "ขัดจังหวะ",
+  cost: (n: number) => `ปราณ ${n}`,
+  noCost: "ไม่ใช้ปราณ",
+  cardAria: (name: string, cost: number) => `${name} ใช้ปราณ ${cost}`,
+  dockIdle: "แตะการ์ดเพื่อดูคำอธิบาย แตะซ้ำเพื่อใช้",
+  dockGather: "เลือกทางรับมือ แตะการ์ดขัดจังหวะ ตั้งรับ หรือหลบ",
+  dockBusy: "กำลังต่อสู้ แตะที่ใดก็ได้เพื่อข้ามไปให้จบตา",
+  confirm: "ใช้วิชานี้",
+  oneTap: "แตะครั้งเดียวใช้เลย",
+  oneTapLong: "แตะการ์ดครั้งเดียวใช้เลยในการต่อสู้ (ไม่ต้องกดยืนยัน)",
+  qiNow: (have: number) => `มีปราณ ${have}`,
+  handLabel: "วิชาในมือ",
+  commandsLabel: "คำสั่งพื้นฐาน",
+  commands: { attack: "โจมตี", guard: "ตั้งรับ", dodge: "หลบ", item: "ใช้ยา", run: "หนี" },
+  percent: (n: number) => `${n}%`,
+  attackNote: "โจมตีด้วยมือหรืออาวุธ ไม่ใช้ปราณ",
+  beltTitle: "ยาที่เข็มขัด",
+  beltPick: "แตะยาที่จะกิน",
+  beltNone: "เข็มขัดของเจ้าไม่มียา จัดยาลงเข็มขัดได้ที่หน้าจัดวิชาและยา",
+  beltEmpty: "ช่องว่าง",
+  beltQty: (n: number) => `มี ${n}`,
+  beltStolen: "ถูกฉกไป",
+  beltNoneLeft: "หมดแล้ว",
+  banner: {
+    hits: (n: number) => `ตี ${n} ครั้ง`,
+    next: "ตาหน้า",
+    later: "ยังรวมพลังอยู่",
+    options: "ขัดจังหวะ ตั้งรับ หรือหลบ",
+    noCard: "เจ้าไม่มีวิชาขัดจังหวะ ทางที่เหลือคือตั้งรับหรือหลบ",
+    noQi: "ปราณไม่พอจะขัดจังหวะ ทางที่เหลือคือตั้งรับหรือหลบ",
+    cannot: "ขัดจังหวะไม่ได้ ตั้งรับหรือหลบเท่านั้น",
+    skillGather: "กำลังรวมพลัง",
+  },
+} as const;
+
+export const ENDED_LINE: Record<ReportKind, string> = {
+  won: "เจ้าชนะศึกนี้ ของที่ได้ยังอยู่ในสัมภาระ",
+  lost: "เจ้าตื่นขึ้นที่เรือนพัก ยามที่เหลือของวันหมดไปแล้ว",
+  fled: "เจ้าถอยออกจากศึกอย่างปลอดภัย",
+  foe_fled: "คู่ต่อสู้หนีไปได้ ศึกจบลง",
+  streak: "เจ้าล่าต่อเนื่องจบลงแล้ว",
+};
+
+const REVEAL_BY_LEVEL = ["", "รู้ธาตุ เลือด และนิสัย", "รู้วิชาและท่าไม้ตายทั้งหมด", "รู้จุดอ่อนและของที่ตก"] as const;
+
+export const REPORT_TEXT = {
+  won: { title: "ชนะแล้ว!", sub: (foe: string) => `เจ้าปราบ${foe}ได้` },
+  items: "ของที่ได้",
+  noItems: "ครั้งนี้ไม่มีของตกไว้ให้",
+  coins: (n: number) => `อีแปะ +${n}`,
+  qi: (n: number) => `ปราณสะสม +${n}`,
+  gain: "ที่ได้จากศึกนี้",
+  knowledgeTitle: "ความรู้ที่เปิดเพิ่ม",
+  knowledge: (name: string, level: number) => `${name} ระดับ ${level}: ${REVEAL_BY_LEVEL[level] ?? ""}`.trim(),
+  lootLost: "สัมภาระเต็ม ต้องทิ้งไว้",
+  qty: (n: number) => `× ${n}`,
+  safeLine: "ของที่ได้ปลอดภัยเมื่อเจ้าเดินออกจากป่า ถ้าแพ้ก่อนนั้นจะเสียของรอบนี้ไป",
+  huntAgain: "ล่าต่อ",
+  huntAgainNote: "ใช้ 1 ยาม",
+  backToHunt: "กลับหน้าออกล่า",
+  leaveForest: "ออกจากป่า",
+  back: "กลับ",
+  home: "กลับหน้าหลัก",
+  lost: {
+    title: "พ่ายแพ้",
+    body: "เจ้าสิ้นสติกลางศึก ชาวบ้านหามเจ้ากลับเรือนพัก",
+    coins: (n: number) => `อีแปะที่เสียไป ${n}`,
+    items: "ของจากการล่ารอบนั้นที่เสียไป",
+    nothing: "เจ้าไม่เสียของใดเลย",
+    dayOver: "ยามที่เหลือของวันนี้หมดไปแล้ว เลือดเจ้าเหลือเพียงเศษเสี้ยว",
+    button: "ฟื้นที่เรือนพัก",
+  },
+  fled: { title: "ถอยออกมาได้", body: "เจ้าหนีพ้นและไม่เสียสิ่งใด" },
+  foeFled: { title: "คู่ต่อสู้หนีไป", body: "มันเผ่นหนีไปเสียก่อน ศึกจบลงโดยไม่มีผู้แพ้" },
+  streak: {
+    title: "ล่าต่อเนื่องจบแล้ว",
+    rounds: (fought: number, won: number) => `สู้ ${fought} รอบ ชนะ ${won} รอบ`,
+    hpLost: (n: number) => `เสียเลือดรวม ${n}`,
+    used: "ยาที่ใช้ไป",
+    lostLine: "เจ้าล้มลงกลางทางและถูกหามกลับเรือนพัก",
+    button: "รับทราบ",
+  },
+} as const;
+
+export const HUNT_TEXT = {
+  title: HUNT_TITLE,
+  yourState: "สภาพของเจ้า",
+  hpNow: (hp: number, maxHp: number, qi: number, maxQi: number) => `เลือด ${hp}/${maxHp} · ปราณ ${qi}/${maxQi}`,
+  lowHp: "เลือดเจ้าเหลือน้อยกว่าหนึ่งในสาม ควรพักหรือกินยาก่อนออกล่า เลือดไม่ฟื้นระหว่างการต่อสู้",
+  lowHpTitle: "เลือดเจ้าเหลือน้อยนัก ยังจะไปหรือ?",
+  lowHpBody: "เลือดไม่ฟื้นระหว่างการต่อสู้ ถ้าแพ้ เจ้าจะเสียอีแปะและของที่ได้ในรอบนั้น",
+  lowHpYes: "ไปต่อ",
+  lowHpNo: "ยังก่อน",
+  safe: "ของที่ได้จากการล่าจะปลอดภัยเมื่อเจ้าเดินออกจากป่า ถ้าแพ้ก่อนออกจากป่า ของรอบนั้นจะหายไป",
+  depths: "ชั้นของป่า",
+  hunt: "ออกล่า",
+  huntNote: "ใช้ 1 ยาม",
+  locked: "ยังล็อก",
+  elites: "จ่าฝูงประจำชั้น",
+  challenge: "ท้าสู้",
+  streaks: "ล่าต่อเนื่อง",
+  streakIntro: (min: number, max: number) => `อสูรที่เจ้าชนะครบแล้ว สู้ ${min} ถึง ${max} รอบติดกันในยามเดียว ผลสรุปให้ทันที`,
+  streakGo: "ล่าต่อเนื่อง",
+  streakWins: (n: number) => `ชนะแล้ว ${n} ครั้ง`,
+  streakNone: "ยังไม่มีอสูรที่ชนะครบเกณฑ์ ชนะอสูรตัวเดิมให้ครบก่อน",
+  loadout: "จัดวิชาและยา",
+  loadoutNote: "ก่อนออกล่า",
+  skillsNow: "วิชาที่ตั้งไว้",
+  nothing: "ยังไม่มีอะไรให้ท้าที่นี่",
+} as const;
+
+export const LOADOUT_TEXT = {
+  title: "จัดวิชาและยา",
+  back: "กลับ",
+  skills: "วิชา 4 ช่อง",
+  learned: "วิชาที่เรียนแล้ว",
+  belt: "เข็มขัดยา 4 ช่อง",
+  beltable: "ยาในสัมภาระ",
+  hintIdle: "แตะช่องหรือวิชา แล้วแตะอีกฝั่งเพื่อจัดลง",
+  hintSlot: (n: number) => `เลือกช่องที่ ${n} แล้ว แตะวิชาที่จะใส่`,
+  hintSkill: (name: string) => `เลือก${name}แล้ว แตะช่องที่จะวางลง`,
+  hintBeltSlot: (n: number) => `เลือกช่องเข็มขัดที่ ${n} แล้ว แตะยาที่จะเหน็บ`,
+  hintBeltItem: (name: string) => `เลือก${name}แล้ว แตะช่องเข็มขัดที่จะเหน็บ`,
+  slotNo: (n: number) => `ช่อง ${n}`,
+  empty: "ว่าง",
+  takeOut: "ถอดออกจากช่อง",
+  inSlot: (n: number) => `อยู่ช่อง ${n}`,
+  noSkills: "เจ้ายังไม่ได้เรียนวิชาใด",
+  noPills: "ในสัมภาระยังไม่มียาที่เหน็บเข็มขัดได้",
+  qty: (n: number) => `× ${n}`,
+  fightNote: "วิชาที่ตั้งไว้คือการ์ดในมือตอนต่อสู้ ปราณหมดแล้วใช้ไม่ได้",
+} as const;
+
+export const BAG_USE_TEXT = {
+  use: "กินยานี้",
+  noEffect: "ใช้ตอนนี้ไม่เกิดผล",
+} as const;
+
+export const TESTER_FIGHT_TEXT = {
+  teachTitle: "สอนวิชา",
+  teachPick: "เลือกวิชา",
+  teach: "สอน",
+  learned: "เรียนแล้ว",
+  fightTitle: "เริ่มการต่อสู้",
+  fightPick: "เลือกคู่ต่อสู้",
+  fight: "เริ่มสู้",
 } as const;

@@ -326,7 +326,12 @@ describe("placeActions: what the buttons of a place show", () => {
       { ok: false, reason: { code: "not_open_yet", phase: 3 } },
     ]);
     const forest = placeActions(run(s, { type: "travel", to: "forest" }), data);
-    expect(forest.every((a) => a.kind === "closed")).toBe(true);
+    // The hunt button opens the hunting screen (P2-03); the other two open in phase 3.
+    expect(forest.map((a) => [a.id, a.kind, a.panel])).toEqual([
+      ["hunt", "panel", "hunt"],
+      ["gather", "closed", null],
+      ["explore", "closed", null],
+    ]);
   });
 
   it("every place lists its actions, in data order, and every act button works", () => {

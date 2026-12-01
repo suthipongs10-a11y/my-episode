@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
   type BagEntry,
+  canDo,
   EQUIP_SLOTS,
   type EquipSlot,
   type GameState,
@@ -11,7 +12,7 @@ import {
 } from "../../engine";
 import { data } from "../store/instance";
 import { gameActions } from "../store/useGame";
-import { BAG_TEXT as T, EQUIP_SLOT_NAME, ITEM_KIND_NAME, STAT_DIFF_NAME } from "../text/thai";
+import { BAG_TEXT as T, BAG_USE_TEXT as USE, EQUIP_SLOT_NAME, ITEM_KIND_NAME, STAT_DIFF_NAME } from "../text/thai";
 import { Art } from "./Art";
 import { Sheet } from "./Sheet";
 
@@ -107,6 +108,10 @@ export function ItemSheet({ entry, game, onClose, onDone }: ItemSheetProps) {
     }
   };
 
+  // A pill that heals, restores qi or cures can be taken here; the engine says whether it would do anything.
+  const take = item.kind === "pill" ? canDo(game, data, { type: "use_item", item: item.id }) : null;
+  const canTake = take !== null && (take.ok || take.reason.code === "no_effect");
+
   const wearRows = slot !== null && entry.worn === null ? diffAfter(game, { type: "equip", item: item.id }) : null;
   const offRows = slot !== null && entry.worn !== null ? diffAfter(game, { type: "unequip", slot }) : null;
 
@@ -150,6 +155,17 @@ export function ItemSheet({ entry, game, onClose, onDone }: ItemSheetProps) {
       {offRows ? <DiffTable rows={offRows} title={T.ifTakenOff} /> : null}
 
       <div className="sheet-buttons">
+        {canTake ? (
+          <button
+            type="button"
+            className="btn btn-primary"
+            aria-disabled={take !== null && !take.ok}
+            onClick={() => run({ type: "use_item", item: item.id })}
+          >
+            <span>{USE.use}</span>
+            {take !== null && !take.ok ? <small>{USE.noEffect}</small> : null}
+          </button>
+        ) : null}
         {slot !== null && entry.worn === null ? (
           <button
             type="button"

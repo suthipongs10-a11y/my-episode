@@ -1,0 +1,237 @@
+import { useState } from "react";
+import { canDo, playerView } from "../../engine";
+import { Art } from "../components/Art";
+import { ConfirmSheet, Sheet } from "../components/Sheet";
+import { data } from "../store/instance";
+import { gameActions, useGame } from "../store/useGame";
+import type { FightReport, ItemTotal } from "../store/fightReport";
+import {
+  HUNT_TEXT,
+  itemNameOf,
+  monsterNameOf,
+  reasonShort,
+  REPORT_TEXT as R,
+} from "../text/thai";
+import { FOREST_EXIT, LOW_HP_RATIO } from "./constants";
+
+const itemArt = (id: string): string | null => data.items.find((i) => i.id === id)?.art ?? null;
+
+function ItemRows({ items }: { items: readonly ItemTotal[] }) {
+  return (
+    <>
+      {items.map((x) => (
+        <li key={x.item} className="end-row">
+          {itemArt(x.item) ? <Art path={itemArt(x.item) ?? ""} alt="" className="icon icon-32" /> : <i className="icon icon-32" />}
+          <span className="end-name">{itemNameOf(data, x.item)}</span>
+          <strong className="end-qty">{R.qty(x.qty)}</strong>
+        </li>
+      ))}
+    </>
+  );
+}
+
+function Gains({ report }: { report: FightReport }) {
+  const any = report.items.length > 0 || report.coins > 0 || report.qi > 0;
+  return (
+    <section className="end-gains" aria-label={R.gain}>
+      <h4>{R.gain}</h4>
+      <ul>
+        {report.coins > 0 ? (
+          <li className="end-row" data-kind="coins">
+            <Art path="icon/it_coin_pouch.webp" alt="" className="icon icon-32" />
+            <span className="end-name">{R.coins(report.coins)}</span>
+          </li>
+        ) : null}
+        {report.qi > 0 ? (
+          <li className="end-row" data-kind="qi">
+            <Art path="icon/stat_qi.webp" alt="" className="icon icon-32" />
+            <span className="end-name">{R.qi(report.qi)}</span>
+          </li>
+        ) : null}
+        <ItemRows items={report.items} />
+      </ul>
+      {any ? null : <p className="end-none">{R.noItems}</p>}
+    </section>
+  );
+}
+
+function Extras({ report }: { report: FightReport }) {
+  return (
+    <>
+      {report.knowledge.length > 0 ? (
+        <section className="end-know" aria-label={R.knowledgeTitle}>
+          <h4>{R.knowledgeTitle}</h4>
+          <ul>
+            {report.knowledge.map((k) => (
+              <li key={`${k.monster}-${k.level}`}>{R.knowledge(monsterNameOf(data, k.monster), k.level)}</li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      {report.lootLost.length > 0 ? (
+        <section className="end-lost" aria-label={R.lootLost}>
+          <h4>{R.lootLost}</h4>
+          <ul>
+            <ItemRows items={report.lootLost} />
+          </ul>
+        </section>
+      ) : null}
+    </>
+  );
+}
+
+/** The sheet at the end of a fight or a streak. Drawn over the stage (a fight) or the hunting screen (a streak). */
+export function EndSheet() {
+  const ended = useGame((s) => s.ended);
+  const game = useGame((s) => s.game);
+  const [asking, setAsking] = useState(false);
+  if (!ended || !game) return null;
+  const { report, stage } = ended;
+  const store = gameActions();
+  const T = R;
+
+  if (report.kind === "lost" || report.streak?.lost) {
+    return (
+      <div className="defeat" role="dialog" aria-modal="true" aria-label={T.lost.title}>
+        <Art path="cg/cg_defeat_rescue.webp" alt="" className="defeat-art" />
+        <div className="defeat-body">
+          <h2>{T.lost.title}</h2>
+          <p>{T.lost.body}</p>
+          {report.streak ? <p className="defeat-streak">{T.streak.rounds(report.streak.fought, report.streak.won)}</p> : null}
+          <section className="defeat-lost" aria-label={T.lost.title}>
+            <ul>
+              <li className="end-row">
+                <Art path="icon/it_coin_pouch.webp" alt="" className="icon icon-28" />
+                <span className="end-name">{T.lost.coins(report.coinsLost)}</span>
+              </li>
+              {report.itemsTaken.length > 0 ? (
+                <>
+                  <li className="end-sub">{T.lost.items}</li>
+                  <ItemRows items={report.itemsTaken} />
+                </>
+              ) : (
+                <li className="end-none">{T.lost.nothing}</li>
+              )}
+            </ul>
+          </section>
+          <p className="defeat-note">{T.lost.dayOver}</p>
+          <button type="button" className="btn btn-primary" onClick={() => store.closeEnded()}>
+            {T.lost.button}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (report.kind === "streak" && report.streak) {
+    const s = report.streak;
+    return (
+      <Sheet label={T.streak.title} onClose={() => store.closeEnded()}>
+        <h3 className="sheet-title">{T.streak.title}</h3>
+        <p className="sheet-body end-streak-line">
+          {T.streak.rounds(s.fought, s.won)} · {T.streak.hpLost(s.hpLost)}
+        </p>
+        <p className="sheet-body">{monsterNameOf(data, report.foe)}</p>
+        <Gains report={report} />
+        {report.used.length > 0 ? (
+          <section className="end-used" aria-label={T.streak.used}>
+            <h4>{T.streak.used}</h4>
+            <ul>
+              <ItemRows items={report.used} />
+            </ul>
+          </section>
+        ) : null}
+        <Extras report={report} />
+        <div className="sheet-buttons">
+          <button type="button" className="btn btn-primary" onClick={() => store.closeEnded()}>
+            {T.streak.button}
+          </button>
+        </div>
+      </Sheet>
+    );
+  }
+
+  if (report.kind === "fled" || report.kind === "foe_fled") {
+    const text = report.kind === "fled" ? T.fled : T.foeFled;
+    return (
+      <Sheet label={text.title} onClose={() => store.closeEnded()}>
+        <h3 className="sheet-title">{text.title}</h3>
+        <p className="sheet-body">{text.body}</p>
+        {report.coins > 0 || report.qi > 0 || report.items.length > 0 ? <Gains report={report} /> : null}
+        <Extras report={report} />
+        <div className="sheet-buttons">
+          <button type="button" className="btn btn-primary" onClick={() => store.closeEnded()}>
+            {game.location === "forest" ? T.backToHunt : T.home}
+          </button>
+        </div>
+      </Sheet>
+    );
+  }
+
+  // Won.
+  const inForest = game.location === "forest";
+  const depth = stage?.depth ?? null;
+  const again = depth === null ? null : canDo(game, data, { type: "hunt", depth });
+  const view = playerView(game, data);
+  const low = view.hp < view.combat.maxHp * LOW_HP_RATIO;
+  const huntAgain = () => {
+    if (depth !== null) store.perform({ type: "hunt", depth });
+  };
+  const leave = () => {
+    store.perform({ type: "travel", to: FOREST_EXIT });
+    store.closeEnded();
+  };
+  const foeName = monsterNameOf(data, report.foe);
+
+  return (
+    <>
+      <Sheet label={T.won.title} onClose={() => store.closeEnded()}>
+        <h3 className="sheet-title end-title">{T.won.title}</h3>
+        <p className="sheet-body">{T.won.sub(foeName)}</p>
+        <Gains report={report} />
+        <Extras report={report} />
+        {inForest ? <p className="end-safe">{T.safeLine}</p> : null}
+        <div className="sheet-buttons">
+          {again ? (
+            <button
+              type="button"
+              className={`btn btn-primary${again.ok ? "" : " is-blocked"}`}
+              aria-disabled={!again.ok}
+              onClick={() => (again.ok ? (low ? setAsking(true) : huntAgain()) : store.refuse(again.reason))}
+            >
+              <span>{T.huntAgain}</span>
+              <small>{again.ok ? T.huntAgainNote : reasonShort(again.reason, { data })}</small>
+            </button>
+          ) : null}
+          {inForest ? (
+            <>
+              <button type="button" className="btn" onClick={() => store.closeEnded()}>
+                {T.backToHunt}
+              </button>
+              <button type="button" className="btn" onClick={leave}>
+                {T.leaveForest}
+              </button>
+            </>
+          ) : (
+            <button type="button" className="btn" onClick={() => store.closeEnded()}>
+              {T.home}
+            </button>
+          )}
+        </div>
+      </Sheet>
+      {asking ? (
+        <ConfirmSheet
+          title={HUNT_TEXT.lowHpTitle}
+          body={HUNT_TEXT.lowHpBody}
+          yes={HUNT_TEXT.lowHpYes}
+          no={HUNT_TEXT.lowHpNo}
+          onYes={() => {
+            setAsking(false);
+            huntAgain();
+          }}
+          onNo={() => setAsking(false)}
+        />
+      ) : null}
+    </>
+  );
+}

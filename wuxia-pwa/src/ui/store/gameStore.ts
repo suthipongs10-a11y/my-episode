@@ -9,6 +9,8 @@ import { createStore } from "zustand/vanilla";
 import type { gameData } from "../../data";
 import {
   type Action,
+  fightView,
+  type FightView,
   type GameState,
   type LoadErrorCode,
   loadGame,
@@ -18,10 +20,12 @@ import {
   type Reason,
   serializeGame,
   step,
+  type StepEvent,
 } from "../../engine";
 import type { SaveStore } from "../../platform/saveStore";
-import { narrate, OPENING_LINE, reasonSentence, RESUME_LINE } from "../text/thai";
+import { ENDED_LINE, HUNT_TITLE, narrate, OPENING_LINE, reasonSentence, RESUME_LINE } from "../text/thai";
 import { type DaySummary, summarizeDay } from "./daySummary";
+import { buildReport, type FightReport } from "./fightReport";
 
 /** Every screen. Adding one: add its id here, then an entry in screens/registry.tsx. */
 export type ScreenId =
@@ -33,7 +37,10 @@ export type ScreenId =
   | "bag"
   | "panel"
   | "upgrade"
-  | "tester";
+  | "tester"
+  | "loadout"
+  /** Drawn whenever a fight is on (App.tsx), whatever screen the store names. */
+  | "battle";
 
 /** What the narration box shows. info: a scene-setting line, ok: what happened, warn: why not. */
 export interface Narration {
@@ -56,10 +63,33 @@ export interface OpenPanel {
 
 export type StartResult = "started" | "needs_confirm" | "not_ready";
 
+/**
+ * One fight command, as the battle screen plays it back: the state it was given
+ * in, and what happened, in order. The state in the store is already the final
+ * one; the screen draws `before` and walks through `events` until it is done.
+ */
+export interface StepRecord {
+  seq: number;
+  before: GameState;
+  events: StepEvent[];
+}
+
+/** The sheet at the end of a fight, with what the stage looked like just before it ended. */
+export interface EndedFight {
+  report: FightReport;
+  /** The fight screen as it was for the last command; null for a streak, which has no stage. */
+  stage: FightView | null;
+}
+
+/** Actions that begin a fight the player plays. */
+const FIGHT_STARTERS: readonly string[] = ["hunt", "challenge", "tester_start_fight"];
+
 export interface GameStoreState {
   slot: SaveSlot;
   game: GameState | null;
   screen: ScreenId;
+  /** The screen shown before this one, so a screen opened from two places can go back to where it was opened. */
+  previous: ScreenId;
   panel: OpenPanel | null;
   narration: Narration | null;
   /** The last save attempt failed; the game goes on in memory. */
@@ -68,6 +98,14 @@ export interface GameStoreState {
   daySheet: DaySummary | null;
   /** The page was opened with ?dev=1: the tester's panel and its actions exist. */
   dev: boolean;
+  /** Counts the fights begun; the battle screen starts afresh for each. */
+  fightNo: number;
+  /** Every event of the fight in progress (or just ended), for its log and its sheet. */
+  fightEvents: StepEvent[];
+  /** The last fight command, while the screen is still playing it. null once it is done. */
+  lastStep: StepRecord | null;
+  /** A fight that has ended and whose sheet is up. */
+  ended: EndedFight | null;
 
   /** Reads the save slot. Safe to call twice. */
   boot(): Promise<void>;
@@ -84,6 +122,10 @@ export interface GameStoreState {
   refuse(reason: Reason): void;
   go(screen: ScreenId): void;
   dismissDaySheet(): void;
+  /** The battle screen has finished (or skipped) playing the last command. */
+  finishStep(seq: number): void;
+  /** Closes the sheet of a finished fight and goes to the hunting screen (in the forest) or the main screen. */
+  closeEnded(): void;
   /** Tester only. Empties the save slot and goes back to the title. Not a game action. */
   eraseSave(): Promise<void>;
   openPanel(panel: OpenPanel): void;
@@ -99,6 +141,9 @@ export interface GameStoreDeps {
   /** ?dev=1 was in the address. Without it the tester's panel and actions are refused. */
   dev?: boolean;
 }
+
+/** What a new game, a loaded one and an erased one all start with: no fight told so far. */
+const FRESH_FIGHT = { fightNo: 0, fightEvents: [] as StepEvent[], lastStep: null, ended: null } as const;
 
 export function createGameStore(deps: GameStoreDeps) {
   const ctx = { data: deps.data };
@@ -138,11 +183,16 @@ export function createGameStore(deps: GameStoreDeps) {
       slot: { status: "loading" },
       game: null,
       screen: "title",
+      previous: "play",
       panel: null,
       narration: null,
       saveFailed: false,
       daySheet: null,
       dev: deps.dev === true,
+      fightNo: 0,
+      fightEvents: [],
+      lastStep: null,
+      ended: null,
 
       boot() {
         booting ??= readSlot().then((slot) => set({ slot }));
@@ -160,6 +210,7 @@ export function createGameStore(deps: GameStoreDeps) {
           screen: "play",
           panel: null,
           daySheet: null,
+          ...FRESH_FIGHT,
           narration: { tone: "info", lines: [OPENING_LINE] },
         });
         await persist(game);
@@ -174,6 +225,7 @@ export function createGameStore(deps: GameStoreDeps) {
           screen: "play",
           panel: null,
           daySheet: null,
+          ...FRESH_FIGHT,
           narration: { tone: "info", lines: [RESUME_LINE] },
         });
       },
@@ -187,13 +239,40 @@ export function createGameStore(deps: GameStoreDeps) {
           set({ narration: { tone: "warn", lines: [reasonSentence(result.reason, ctx)] } });
           return false;
         }
-        set({
-          game: result.state,
-          narration: { tone: "ok", lines: narrate(action, result.events, ctx) },
+        const next = result.state;
+        const patch: Partial<GameStoreState> = {
+          game: next,
           // Going to sleep opens the new-day sheet; the tester's day skip does not.
-          ...(action.type === "sleep" ? { daySheet: summarizeDay(game, result.state, deps.data) } : {}),
-        });
-        void persist(result.state);
+          ...(action.type === "sleep" ? { daySheet: summarizeDay(game, next, deps.data) } : {}),
+        };
+        if (action.type === "fight") {
+          // The battle screen tells the fight itself, beat by beat; the narration box is not the place.
+          const events = [...get().fightEvents, ...result.events];
+          patch.fightEvents = events;
+          patch.lastStep = { seq: (get().lastStep?.seq ?? 0) + 1, before: game, events: result.events };
+          if (next.fight === null) {
+            const report = buildReport(events);
+            const before = fightView(game, deps.data);
+            if (report) patch.ended = { report, stage: before };
+          }
+        } else if (action.type === "hunt_streak") {
+          const report = buildReport(result.events);
+          patch.fightNo = get().fightNo + 1;
+          patch.fightEvents = [];
+          patch.lastStep = null;
+          patch.ended = report ? { report, stage: null } : null;
+          patch.narration = { tone: "ok", lines: narrate(action, result.events, ctx) };
+        } else if (FIGHT_STARTERS.includes(action.type)) {
+          patch.fightNo = get().fightNo + 1;
+          patch.fightEvents = result.events;
+          patch.lastStep = null;
+          patch.ended = null;
+          patch.narration = { tone: "ok", lines: narrate(action, result.events, ctx) };
+        } else {
+          patch.narration = { tone: "ok", lines: narrate(action, result.events, ctx) };
+        }
+        set(patch);
+        void persist(next);
         return true;
       },
 
@@ -203,22 +282,50 @@ export function createGameStore(deps: GameStoreDeps) {
 
       go(screen) {
         if (screen === "tester" && !get().dev) return;
-        set({ screen });
+        const current = get().screen;
+        set({ screen, previous: current === screen ? get().previous : current });
       },
 
       dismissDaySheet() {
         set({ daySheet: null });
       },
 
+      finishStep(seq) {
+        if (get().lastStep?.seq === seq) set({ lastStep: null });
+      },
+
+      closeEnded() {
+        const { ended, game } = get();
+        if (!ended) return;
+        const inForest = game?.location === "forest" && ended.report.kind !== "lost";
+        set({
+          ended: null,
+          fightEvents: [],
+          lastStep: null,
+          narration: { tone: "info", lines: [ENDED_LINE[ended.report.kind]] },
+          ...(inForest
+            ? { screen: "panel" as const, panel: { id: "hunt" as const, title: HUNT_TITLE } }
+            : { screen: "play" as const }),
+        });
+      },
+
       async eraseSave() {
         if (!get().dev) return;
         await chain;
         await deps.saves.remove();
-        set({ game: null, slot: { status: "empty" }, screen: "title", panel: null, narration: null, daySheet: null });
+        set({
+          game: null,
+          slot: { status: "empty" },
+          screen: "title",
+          panel: null,
+          narration: null,
+          daySheet: null,
+          ...FRESH_FIGHT,
+        });
       },
 
       openPanel(panel) {
-        set({ screen: "panel", panel });
+        set({ screen: "panel", previous: get().screen === "panel" ? get().previous : get().screen, panel });
       },
 
       whenSaved: () => chain,
