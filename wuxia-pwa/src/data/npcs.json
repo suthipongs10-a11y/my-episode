@@ -1,0 +1,50 @@
+[
+  {
+    "id": "n01_elder_chief",
+    "name": "ผู้เฒ่าหัวหน้าหมู่บ้าน",
+    "location": "village_square",
+    "art": "char/n01_elder_chief.webp"
+  },
+  {
+    "id": "n02_innkeeper",
+    "name": "เถ้าแก่เนี้ยหอสุรา",
+    "location": "inn",
+    "art": "char/n02_innkeeper.webp"
+  },
+  {
+    "id": "n03_old_apothecary",
+    "name": "หมอยาเฒ่า",
+    "location": "apothecary",
+    "art": "char/n03_old_apothecary.webp"
+  },
+  {
+    "id": "n04_peddler",
+    "name": "พ่อค้าเร่",
+    "location": null,
+    "art": "char/n04_peddler.webp"
+  },
+  {
+    "id": "n05_branch_master",
+    "name": "อาจารย์ผู้คุมสำนักสาขา",
+    "location": "sect_yard",
+    "art": "char/n05_branch_master.webp"
+  },
+  {
+    "id": "n07_friend_disciple",
+    "name": "สหายร่วมรุ่น",
+    "location": null,
+    "art": "char/n07_friend_disciple.webp"
+  },
+  {
+    "id": "n09_mysterious_lady",
+    "name": "หญิงลึกลับชุดขาว",
+    "location": null,
+    "art": "char/n09_mysterious_lady.webp"
+  },
+  {
+    "id": "n10_beast_kid",
+    "name": "เด็กเลี้ยงสัตว์",
+    "location": null,
+    "art": "char/n10_beast_kid.webp"
+  }
+]

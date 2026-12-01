@@ -1,0 +1,75 @@
+[
+  {
+    "id": "village_square",
+    "name": "ลานหมู่บ้าน",
+    "actions": ["รับงานจากผู้เฒ่า", "คุยกับชาวบ้าน", "ป้ายประกาศ"],
+    "unlock": {},
+    "art": "bg/bg_village_square.webp"
+  },
+  {
+    "id": "home",
+    "name": "เรือนพัก",
+    "actions": ["นั่งฝึก", "นอน", "เก็บของ", "อัปเกรดเรือน"],
+    "unlock": {},
+    "art": "bg/bg_home_lv1.webp",
+    "levels": [
+      {"level": 1, "name": "กระท่อมร้าง", "price": 0, "qiPerSlot": 15, "storage": 20, "herbPlots": 0, "furnace": false, "art": "bg/bg_home_lv1.webp"},
+      {"level": 2, "name": "เรือนไม้ไผ่", "price": 400, "qiPerSlot": 25, "storage": 40, "herbPlots": 2, "furnace": false, "art": "bg/bg_home_lv2.webp"},
+      {"level": 3, "name": "เรือนจอมยุทธ์", "price": 1500, "qiPerSlot": 35, "storage": 80, "herbPlots": 4, "furnace": true, "art": "bg/bg_home_lv3.webp"}
+    ]
+  },
+  {
+    "id": "inn",
+    "name": "หอสุรา",
+    "actions": ["ซื้อข่าวอสูร", "รับภารกิจ", "ฟังข่าวลือ"],
+    "unlock": {},
+    "art": "bg/bg_inn.webp"
+  },
+  {
+    "id": "market",
+    "name": "ตลาด",
+    "actions": ["ซื้อขายของ อาวุธ วัตถุดิบ"],
+    "unlock": {},
+    "art": "bg/bg_market.webp"
+  },
+  {
+    "id": "apothecary",
+    "name": "เรือนหมอยา",
+    "actions": ["เรียนสูตร", "ปรุงยา", "ขายยา"],
+    "unlock": {"dayMin": 2},
+    "art": "bg/bg_apothecary.webp"
+  },
+  {
+    "id": "sect_yard",
+    "name": "ลานสำนักสาขา",
+    "actions": ["สอบเข้า", "ฝึก", "แลกวิชา", "ประลอง"],
+    "unlock": {"realmMin": 3},
+    "art": "bg/bg_sect_yard.webp",
+    "arenaArt": "bg/bg_arena.webp"
+  },
+  {
+    "id": "forest",
+    "name": "ป่าหมอก",
+    "actions": ["ล่าอสูร", "เก็บวัตถุดิบ", "สำรวจ"],
+    "unlock": {},
+    "art": "bg/bg_forest_outer.webp",
+    "nightArt": "bg/bg_forest_night.webp",
+    "depths": [
+      {"depth": 1, "name": "ชั้นนอก", "realmRange": [1, 2], "unlock": {}, "art": "bg/bg_forest_outer.webp"},
+      {"depth": 2, "name": "ชั้นกลาง", "realmRange": [3, 4], "unlock": {"defeat": {"location": "forest", "depth": 1, "tier": "normal", "distinct": 4}}, "art": "bg/bg_forest_mid.webp"},
+      {"depth": 3, "name": "ชั้นลึก", "realmRange": [4, 6], "unlock": {"defeat": {"location": "forest", "depth": 2, "tier": "elite", "count": 1}}, "art": "bg/bg_forest_deep.webp"}
+    ]
+  },
+  {
+    "id": "tomb",
+    "name": "สุสานโบราณ",
+    "actions": ["ลงสำรวจ"],
+    "unlock": {"realmMin": 4, "hasItem": "it_tomb_token"},
+    "art": "bg/bg_tomb_gate.webp",
+    "depths": [
+      {"depth": 1, "name": "ชั้น 1", "art": "bg/bg_tomb_f1.webp"},
+      {"depth": 2, "name": "ชั้น 2", "art": "bg/bg_tomb_f2.webp"},
+      {"depth": 3, "name": "ชั้น 3", "art": "bg/bg_tomb_f3_boss.webp"}
+    ]
+  }
+]

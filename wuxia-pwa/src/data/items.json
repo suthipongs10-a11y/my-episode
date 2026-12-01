@@ -1,0 +1,254 @@
+[
+  {
+    "id": "w_wood_sword",
+    "kind": "weapon",
+    "name": "กระบี่ไม้",
+    "bonus": {"atk": 3},
+    "price": 30,
+    "desc": "โจมตี +3",
+    "art": "icon/w_wood_sword.webp"
+  },
+  {
+    "id": "w_iron_sword",
+    "kind": "weapon",
+    "name": "กระบี่เหล็ก",
+    "bonus": {"atk": 8},
+    "price": 250,
+    "desc": "โจมตี +8",
+    "art": "icon/w_iron_sword.webp"
+  },
+  {
+    "id": "w_jade_sword",
+    "kind": "weapon",
+    "name": "กระบี่หยกเย็น",
+    "bonus": {"atk": 15},
+    "element": "water",
+    "source": "สุสาน ชั้น 2",
+    "desc": "โจมตี +15 ธาตุน้ำ",
+    "art": "icon/w_jade_sword.webp"
+  },
+  {
+    "id": "a_cloth_robe",
+    "kind": "armor",
+    "name": "ชุดผ้าหยาบ",
+    "bonus": {"def": 1},
+    "source": "เริ่มต้น",
+    "desc": "ป้องกัน +1",
+    "art": "icon/a_cloth_robe.webp"
+  },
+  {
+    "id": "a_leather_armor",
+    "kind": "armor",
+    "name": "เกราะหนัง",
+    "bonus": {"def": 5},
+    "price": 200,
+    "desc": "ป้องกัน +5",
+    "art": "icon/a_leather_armor.webp"
+  },
+  {
+    "id": "a_sect_robe",
+    "kind": "armor",
+    "name": "ชุดศิษย์สำนัก",
+    "bonus": {"def": 8, "qiMax": 10},
+    "contribution": 60,
+    "desc": "ป้องกัน +8 ปราณสูงสุด +10",
+    "art": "icon/a_sect_robe.webp"
+  },
+  {
+    "id": "acc_jade_pendant",
+    "kind": "accessory",
+    "name": "จี้หยก",
+    "bonus": {"mind": 2},
+    "source": "เหตุการณ์",
+    "desc": "จิต +2",
+    "art": "icon/acc_jade_pendant.webp"
+  },
+  {
+    "id": "acc_wolf_fang_charm",
+    "kind": "accessory",
+    "name": "เครื่องรางเขี้ยวจ่าฝูง",
+    "bonus": {"spd": 3},
+    "source": "ทำจากเขี้ยวจ่าฝูง",
+    "desc": "ความเร็ว +3",
+    "art": "icon/acc_wolf_fang_charm.webp"
+  },
+  {
+    "id": "pill_heal",
+    "kind": "pill",
+    "name": "ยาฟื้นโลหิต",
+    "effect": {"type": "healHp", "value": 120},
+    "desc": "ฟื้นเลือด 120",
+    "art": "icon/pill_heal.webp"
+  },
+  {
+    "id": "pill_qi",
+    "kind": "pill",
+    "name": "ยาฟื้นปราณ",
+    "effect": {"type": "restoreQi", "value": 40},
+    "desc": "ฟื้นปราณ 40",
+    "art": "icon/pill_qi.webp"
+  },
+  {
+    "id": "pill_antidote",
+    "kind": "pill",
+    "name": "ยาแก้พิษ",
+    "effect": {"type": "cure", "statuses": ["poison", "burn"]},
+    "desc": "ล้างพิษและไหม้",
+    "art": "icon/pill_antidote.webp"
+  },
+  {
+    "id": "powder_repel",
+    "kind": "pill",
+    "name": "ผงไล่อสูร",
+    "effect": {"type": "repel", "tier": "normal", "slots": 1},
+    "desc": "อสูรธรรมดาไม่เข้าหา 1 ยาม",
+    "art": "icon/powder_repel.webp"
+  },
+  {
+    "id": "pill_boost",
+    "kind": "pill",
+    "name": "ยาเร่งปราณ",
+    "effect": {"type": "cultivate", "value": 60, "dailyLimit": 2},
+    "desc": "ปราณสะสม +60",
+    "art": "icon/pill_boost.webp"
+  },
+  {
+    "id": "pill_body",
+    "kind": "pill",
+    "name": "ยาเสริมกาย",
+    "effect": {"type": "statUp", "stat": "body", "value": 1, "maxUses": 5},
+    "desc": "กาย +1 ถาวร (สูงสุด 5 เม็ด)",
+    "art": "icon/pill_body.webp"
+  },
+  {
+    "id": "pill_breakthrough",
+    "kind": "pill",
+    "name": "ยาทะลวงขั้น",
+    "effect": {"type": "breakthroughBonus", "value": 0.2},
+    "desc": "โอกาสทะลวง +20%",
+    "art": "icon/pill_breakthrough.webp"
+  },
+  {
+    "id": "pill_foundation",
+    "kind": "pill",
+    "name": "ยาสร้างฐาน",
+    "effect": {"type": "foundation"},
+    "desc": "ใช้ทะลวงสู่ขั้นสร้างฐาน คุณภาพ 3 ระดับ",
+    "art": "icon/pill_foundation.webp"
+  },
+  {
+    "id": "mat_iron_fang",
+    "kind": "material",
+    "name": "เขี้ยวเหล็ก",
+    "art": "icon/mat_iron_fang.webp"
+  },
+  {
+    "id": "mat_snake_gall",
+    "kind": "material",
+    "name": "ดีงู",
+    "art": "icon/mat_snake_gall.webp"
+  },
+  {
+    "id": "mat_beast_core_low",
+    "kind": "material",
+    "name": "แก่นอสูรชั้นต่ำ",
+    "art": "icon/mat_beast_core_low.webp"
+  },
+  {
+    "id": "mat_beast_core_mid",
+    "kind": "material",
+    "name": "แก่นอสูรชั้นกลาง",
+    "art": "icon/mat_beast_core_mid.webp"
+  },
+  {
+    "id": "mat_spirit_herb",
+    "kind": "material",
+    "name": "สมุนไพรปราณ",
+    "art": "icon/mat_spirit_herb.webp"
+  },
+  {
+    "id": "mat_jade_antler",
+    "kind": "material",
+    "name": "เขากวางหยก",
+    "art": "icon/mat_jade_antler.webp"
+  },
+  {
+    "id": "mat_flame_fur",
+    "kind": "material",
+    "name": "ขนเพลิง",
+    "art": "icon/mat_flame_fur.webp"
+  },
+  {
+    "id": "mat_alpha_fang",
+    "kind": "material",
+    "name": "เขี้ยวจ่าฝูง",
+    "art": "icon/mat_alpha_fang.webp"
+  },
+  {
+    "id": "mat_mist_silk",
+    "kind": "material",
+    "name": "ไหมหมอก",
+    "art": "icon/mat_mist_silk.webp"
+  },
+  {
+    "id": "mat_black_carapace",
+    "kind": "material",
+    "name": "เกราะดำ",
+    "art": "icon/mat_black_carapace.webp"
+  },
+  {
+    "id": "mat_whitemist_fruit",
+    "kind": "material",
+    "name": "ผลหมอกขาว",
+    "art": "icon/mat_whitemist_fruit.webp"
+  },
+  {
+    "id": "mat_stone_heart",
+    "kind": "material",
+    "name": "ใจศิลา",
+    "art": "icon/mat_stone_heart.webp"
+  },
+  {
+    "id": "it_ancient_scroll",
+    "kind": "misc",
+    "name": "ม้วนกระดาษโบราณ",
+    "art": "icon/it_ancient_scroll.webp"
+  },
+  {
+    "id": "it_skill_manual",
+    "kind": "misc",
+    "name": "คัมภีร์",
+    "art": "icon/it_skill_manual.webp"
+  },
+  {
+    "id": "it_tomb_token",
+    "kind": "misc",
+    "name": "ป้ายเข้าสุสาน",
+    "price": 150,
+    "art": "icon/it_tomb_token.webp"
+  },
+  {
+    "id": "it_spirit_stone",
+    "kind": "misc",
+    "name": "หินปราณ",
+    "art": "icon/it_spirit_stone.webp"
+  },
+  {
+    "id": "it_torch",
+    "kind": "misc",
+    "name": "คบไฟ",
+    "art": "icon/it_torch.webp"
+  },
+  {
+    "id": "it_hunter_notes",
+    "kind": "misc",
+    "name": "บันทึกนักล่า",
+    "art": "icon/it_hunter_notes.webp"
+  },
+  {
+    "id": "it_pet_food",
+    "kind": "misc",
+    "name": "อาหารสัตว์คู่กาย",
+    "art": "icon/it_pet_food.webp"
+  }
+]

@@ -1,0 +1,23 @@
+[
+  {
+    "id": "pet_wolf",
+    "name": "ลูกหมาป่าเงิน",
+    "role": "attack",
+    "ability": {"everyTurns": 3, "desc": "ตีเสริม × 0.8"},
+    "art": ["pet/pet_wolf_1.webp", "pet/pet_wolf_2.webp"]
+  },
+  {
+    "id": "pet_turtle",
+    "name": "เต่าหินน้อย",
+    "role": "defense",
+    "ability": {"everyTurns": 4, "desc": "รับความเสียหายแทน 1 ครั้ง"},
+    "art": ["pet/pet_turtle_1.webp", "pet/pet_turtle_2.webp"]
+  },
+  {
+    "id": "pet_bird",
+    "name": "นกเพลิงน้อย",
+    "role": "support",
+    "ability": {"everyTurns": 3, "desc": "ฟื้นปราณ 8 และทำให้ศัตรูติดไหม้"},
+    "art": ["pet/pet_bird_1.webp", "pet/pet_bird_2.webp"]
+  }
+]

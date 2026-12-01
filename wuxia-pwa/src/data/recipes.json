@@ -1,0 +1,72 @@
+[
+  {
+    "id": "pill_heal",
+    "product": "pill_heal",
+    "ingredients": [
+      {"item": "mat_spirit_herb", "qty": 1},
+      {"item": "mat_snake_gall", "qty": 1}
+    ],
+    "minSkill": 1
+  },
+  {
+    "id": "pill_qi",
+    "product": "pill_qi",
+    "ingredients": [
+      {"item": "mat_spirit_herb", "qty": 2}
+    ],
+    "minSkill": 1
+  },
+  {
+    "id": "pill_antidote",
+    "product": "pill_antidote",
+    "ingredients": [
+      {"item": "mat_snake_gall", "qty": 1},
+      {"item": "mat_iron_fang", "qty": 1}
+    ],
+    "minSkill": 1
+  },
+  {
+    "id": "powder_repel",
+    "product": "powder_repel",
+    "ingredients": [
+      {"item": "mat_iron_fang", "qty": 2}
+    ],
+    "minSkill": 2
+  },
+  {
+    "id": "pill_boost",
+    "product": "pill_boost",
+    "ingredients": [
+      {"item": "mat_beast_core_low", "qty": 1},
+      {"item": "mat_spirit_herb", "qty": 1}
+    ],
+    "minSkill": 2
+  },
+  {
+    "id": "pill_body",
+    "product": "pill_body",
+    "ingredients": [
+      {"item": "mat_jade_antler", "qty": 1},
+      {"item": "mat_beast_core_mid", "qty": 1}
+    ],
+    "minSkill": 3
+  },
+  {
+    "id": "pill_breakthrough",
+    "product": "pill_breakthrough",
+    "ingredients": [
+      {"item": "mat_beast_core_mid", "qty": 1},
+      {"item": "mat_flame_fur", "qty": 1}
+    ],
+    "minSkill": 3
+  },
+  {
+    "id": "pill_foundation",
+    "product": "pill_foundation",
+    "ingredients": [
+      {"item": "mat_beast_core_mid", "qty": 3},
+      {"anyOf": ["mat_whitemist_fruit", "mat_stone_heart"], "qty": 1}
+    ],
+    "minSkill": 4
+  }
+]

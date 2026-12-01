@@ -1,0 +1,84 @@
+[
+  {
+    "order": 1,
+    "name": "ฝึกกาย ชั้น 1",
+    "stage": "body_training",
+    "hp": 100,
+    "atk": 10,
+    "def": 5,
+    "qiRequired": 0,
+    "major": false,
+    "requires": {}
+  },
+  {
+    "order": 2,
+    "name": "ฝึกกาย ชั้น 2",
+    "stage": "body_training",
+    "hp": 130,
+    "atk": 13,
+    "def": 7,
+    "qiRequired": 100,
+    "major": false,
+    "requires": {}
+  },
+  {
+    "order": 3,
+    "name": "ฝึกกาย ชั้น 3",
+    "stage": "body_training",
+    "hp": 170,
+    "atk": 17,
+    "def": 9,
+    "qiRequired": 250,
+    "major": false,
+    "requires": {}
+  },
+  {
+    "order": 4,
+    "name": "รวมปราณ ชั้น 1",
+    "stage": "qi_gathering",
+    "hp": 240,
+    "atk": 24,
+    "def": 13,
+    "qiRequired": 500,
+    "major": true,
+    "requires": {"hasItem": "it_ancient_scroll", "statMin": {"mind": 8}}
+  },
+  {
+    "order": 5,
+    "name": "รวมปราณ ชั้น 2",
+    "stage": "qi_gathering",
+    "hp": 310,
+    "atk": 31,
+    "def": 17,
+    "qiRequired": 900,
+    "major": false,
+    "requires": {}
+  },
+  {
+    "order": 6,
+    "name": "รวมปราณ ชั้น 3",
+    "stage": "qi_gathering",
+    "hp": 400,
+    "atk": 40,
+    "def": 22,
+    "qiRequired": 1500,
+    "major": false,
+    "requires": {}
+  },
+  {
+    "order": 7,
+    "name": "สร้างฐาน",
+    "stage": "foundation",
+    "hp": 600,
+    "atk": 60,
+    "def": 33,
+    "qiRequired": 2500,
+    "major": true,
+    "requires": {"hasItem": "pill_foundation"},
+    "qualities": [
+      {"id": "common", "name": "ฐานสามัญ", "pillGrade": "low", "statBonus": 0, "source": "ยาสร้างฐานระดับต่ำ ซื้อได้"},
+      {"id": "strong", "name": "ฐานแกร่ง", "pillGrade": "mid", "statBonus": 0.1, "source": "ยาระดับกลาง ปรุงเองหรือรางวัลประลอง"},
+      {"id": "perfect", "name": "ฐานสมบูรณ์", "pillGrade": "high", "statBonus": 0.25, "source": "ยาระดับสูง ต้องใช้ใจศิลาจากบอสสุสาน", "note": "เปิดสายวิชาลับในบทที่ 2"}
+    ]
+  }
+]

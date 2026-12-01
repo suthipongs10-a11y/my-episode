@@ -1,0 +1,380 @@
+[
+  {
+    "id": "m01_rat_ironfang",
+    "name": "หนูเขี้ยวเหล็ก",
+    "tier": "normal",
+    "element": "earth",
+    "stats": {"hp": 40, "atk": 6, "def": 2, "spd": 14},
+    "spawn": "wild",
+    "habitats": [{"location": "forest", "depth": 1, "slots": ["any"]}],
+    "traits": ["เร็ว โจมตีก่อนเสมอ"],
+    "hiddenWeakness": "เลือดน้อย",
+    "skills": ["bite_double"],
+    "ultimates": [],
+    "drops": [{"item": "mat_iron_fang", "qty": 1, "chance": 0.6}],
+    "art": "monster/m01_rat_ironfang.webp"
+  },
+  {
+    "id": "m02_snake_mistgreen",
+    "name": "งูเขียวหมอก",
+    "tier": "normal",
+    "element": "wood",
+    "stats": {"hp": 55, "atk": 8, "def": 3, "spd": 11},
+    "spawn": "wild",
+    "habitats": [{"location": "forest", "depth": 1, "slots": ["any"]}],
+    "traits": ["พิษ เสียเลือด 5 ต่อตา 3 ตา"],
+    "hiddenWeakness": "ยาแก้พิษล้างได้ทันที",
+    "skills": ["strike_venom", "coil_bind"],
+    "ultimates": [],
+    "drops": [{"item": "mat_snake_gall", "qty": 1, "chance": 0.6}],
+    "art": "monster/m02_snake_mistgreen.webp"
+  },
+  {
+    "id": "m03_boar_stonehide",
+    "name": "หมูป่าหนังหิน",
+    "tier": "normal",
+    "element": "earth",
+    "stats": {"hp": 70, "atk": 9, "def": 8, "spd": 6},
+    "spawn": "wild",
+    "habitats": [{"location": "forest", "depth": 1, "slots": ["any"]}],
+    "traits": ["ป้องกันสูง"],
+    "hiddenWeakness": "ช้า หลบการพุ่งชนได้ง่าย (+20%)",
+    "skills": ["charge_ram"],
+    "ultimates": [],
+    "drops": [{"item": "mat_beast_core_low", "qty": 1, "chance": 0.6}],
+    "art": "monster/m03_boar_stonehide.webp"
+  },
+  {
+    "id": "m04_crow_shadow",
+    "name": "กาเงา",
+    "tier": "normal",
+    "element": "metal",
+    "stats": {"hp": 45, "atk": 9, "def": 2, "spd": 16},
+    "spawn": "wild",
+    "habitats": [{"location": "forest", "depth": 1, "slots": ["evening", "night"]}],
+    "traits": ["หลบเก่ง 30%"],
+    "hiddenWeakness": "ตั้งรับแล้วสวนกลับโดนแน่นอน",
+    "skills": ["peck_eyes"],
+    "ultimates": [],
+    "drops": [{"item": "mat_beast_core_low", "qty": 1, "chance": 0.6}],
+    "art": "monster/m04_crow_shadow.webp"
+  },
+  {
+    "id": "m05_wolf_silverfur",
+    "name": "หมาป่าขนเงิน",
+    "tier": "normal",
+    "element": "metal",
+    "stats": {"hp": 120, "atk": 16, "def": 7, "spd": 13},
+    "spawn": "wild",
+    "habitats": [{"location": "forest", "depth": 2, "slots": ["any"]}],
+    "traits": ["มาเป็นคู่ ตัวที่สองเข้ามาเมื่อตัวแรกเลือดต่ำกว่า 50%"],
+    "hiddenWeakness": "กลัวไฟ ถือคบไฟแล้วตัวที่สองไม่มา",
+    "skills": ["bite_tear", "howl_rally"],
+    "ultimates": [],
+    "drops": [{"item": "mat_beast_core_low", "qty": 1, "chance": 0.6}],
+    "art": "monster/m05_wolf_silverfur.webp"
+  },
+  {
+    "id": "m06_ape_cliff",
+    "name": "ลิงผาหิน",
+    "tier": "normal",
+    "element": "earth",
+    "stats": {"hp": 140, "atk": 15, "def": 9, "spd": 12},
+    "spawn": "wild",
+    "habitats": [{"location": "forest", "depth": 2, "slots": ["any"]}],
+    "traits": ["ขโมยยาจากเข็มขัด 1 ช่อง"],
+    "hiddenWeakness": "ชนะแล้วได้ของคืน",
+    "skills": ["throw_rock", "snatch_item"],
+    "ultimates": [],
+    "drops": [{"item": "mat_beast_core_low", "qty": 1, "chance": 0.6}],
+    "art": "monster/m06_ape_cliff.webp"
+  },
+  {
+    "id": "m07_spider_mistweb",
+    "name": "แมงมุมใยหมอก",
+    "tier": "normal",
+    "element": "water",
+    "stats": {"hp": 110, "atk": 14, "def": 6, "spd": 10},
+    "spawn": "wild",
+    "habitats": [{"location": "forest", "depth": 2, "slots": ["any"]}],
+    "traits": ["ใยพัน ผู้เล่นหลบไม่ได้ 2 ตา"],
+    "hiddenWeakness": "ไหม้แล้วใยขาดทันที",
+    "skills": ["spit_web", "bite_venom"],
+    "ultimates": [],
+    "drops": [{"item": "mat_spirit_herb", "qty": 1, "chance": 0.6}],
+    "art": "monster/m07_spider_mistweb.webp"
+  },
+  {
+    "id": "m08_deer_jadehorn",
+    "name": "กวางเขาหยก",
+    "tier": "normal",
+    "element": "wood",
+    "stats": {"hp": 130, "atk": 12, "def": 8, "spd": 15},
+    "spawn": "wild",
+    "habitats": [{"location": "forest", "depth": 2, "slots": ["dawn"]}],
+    "traits": ["หนีเมื่อเลือดต่ำกว่า 40%"],
+    "hiddenWeakness": "ลดความเร็วก่อนแล้วหนีไม่ได้",
+    "skills": ["gore", "flee"],
+    "ultimates": [],
+    "drops": [{"item": "mat_jade_antler", "qty": 1, "chance": 0.6}],
+    "art": "monster/m08_deer_jadehorn.webp"
+  },
+  {
+    "id": "m09_tiger_flamestripe",
+    "name": "เสือลายเพลิง",
+    "tier": "normal",
+    "element": "fire",
+    "stats": {"hp": 260, "atk": 30, "def": 14, "spd": 14},
+    "spawn": "wild",
+    "habitats": [{"location": "forest", "depth": 3, "slots": ["any"]}],
+    "traits": ["โจมตีแรง ติดไหม้"],
+    "hiddenWeakness": "หลังใช้ตะปบเพลิง ป้องกันลด 1 ตา",
+    "skills": ["claw_flame", "roar_intimidate"],
+    "ultimates": [],
+    "drops": [
+      {"item": "mat_flame_fur", "qty": 1, "chance": 0.6},
+      {"item": "mat_beast_core_mid", "qty": 1, "chance": 0.3}
+    ],
+    "art": "monster/m09_tiger_flamestripe.webp"
+  },
+  {
+    "id": "m10_centipede_blackarmor",
+    "name": "ตะขาบเกราะดำ",
+    "tier": "normal",
+    "element": "earth",
+    "stats": {"hp": 300, "atk": 26, "def": 20, "spd": 9},
+    "spawn": "wild",
+    "habitats": [{"location": "forest", "depth": 3, "slots": ["any"]}],
+    "traits": ["ป้องกันสูงมาก มีพิษ"],
+    "hiddenWeakness": "เข็มปราณทะลุเกราะ",
+    "skills": ["bite_venom", "curl_armor"],
+    "ultimates": [],
+    "drops": [{"item": "mat_beast_core_mid", "qty": 1, "chance": 0.6}],
+    "art": "monster/m10_centipede_blackarmor.webp"
+  },
+  {
+    "id": "m11_bat_bloodwing",
+    "name": "ค้างคาวปีกโลหิต",
+    "tier": "normal",
+    "element": "fire",
+    "stats": {"hp": 200, "atk": 28, "def": 10, "spd": 17},
+    "spawn": "wild",
+    "habitats": [{"location": "forest", "depth": 3, "slots": ["evening", "night"]}],
+    "traits": ["ดูดเลือดคืน 50% ของความเสียหาย"],
+    "hiddenWeakness": "ติดไหม้แล้วดูดเลือดไม่ได้",
+    "skills": ["bite_drain", "sonic_wave"],
+    "ultimates": [],
+    "drops": [{"item": "mat_beast_core_mid", "qty": 1, "chance": 0.6}],
+    "art": "monster/m11_bat_bloodwing.webp"
+  },
+  {
+    "id": "m12_wraith_mist",
+    "name": "วิญญาณหมอก",
+    "tier": "normal",
+    "element": "water",
+    "stats": {"hp": 220, "atk": 32, "def": 8, "spd": 12},
+    "spawn": "wild",
+    "habitats": [
+      {"location": "forest", "depth": 3, "slots": ["evening", "night"]},
+      {"location": "tomb", "slots": ["any"]}
+    ],
+    "traits": ["รับความเสียหายจากการโจมตีธรรมดาแค่ 50%"],
+    "hiddenWeakness": "วิชาที่ใช้ปราณทำความเสียหายเต็ม",
+    "skills": ["chill_touch", "mist_form"],
+    "ultimates": [],
+    "drops": [{"item": "mat_spirit_herb", "qty": 1, "chance": 0.6}],
+    "art": "monster/m12_wraith_mist.webp"
+  },
+  {
+    "id": "e01_alpha_silverwolf",
+    "name": "จ่าฝูงหมาป่าเงิน",
+    "tier": "elite",
+    "element": "metal",
+    "stats": {"hp": 420, "atk": 24, "def": 12, "spd": 14},
+    "spawn": "wild",
+    "habitats": [{"location": "forest", "depth": 2, "slots": ["any"]}],
+    "traits": ["เรียกลูกฝูงมาช่วยตี"],
+    "hiddenWeakness": "ขัดจังหวะการหอนได้",
+    "skills": ["bite_tear", "howl_rally"],
+    "ultimates": [
+      {"id": "howl_pack", "name": "หอนเรียกฝูง", "trigger": {"type": "hpBelow", "value": 0.5}, "hits": 3, "mult": 1.0, "interruptible": true}
+    ],
+    "drops": [
+      {"item": "mat_beast_core_mid", "qty": 1, "chance": 0.8},
+      {"item": "mat_alpha_fang", "qty": 1, "chance": 0.35}
+    ],
+    "art": "monster/e01_alpha_silverwolf.webp"
+  },
+  {
+    "id": "e02_queen_mistspider",
+    "name": "ราชินีแมงมุมหมอก",
+    "tier": "elite",
+    "element": "water",
+    "stats": {"hp": 480, "atk": 22, "def": 14, "spd": 9},
+    "spawn": "wild",
+    "habitats": [{"location": "forest", "depth": 2, "slots": ["any"]}],
+    "traits": ["วางไข่เพิ่มพิษทุก 3 ตา"],
+    "hiddenWeakness": "ไหม้ล้างใยและไข่",
+    "skills": ["spit_web", "bite_venom", "lay_eggs"],
+    "ultimates": [
+      {"id": "web_nest_deadly", "name": "รังใยมรณะ", "trigger": {"type": "turn", "first": 6}, "hits": 1, "mult": null, "interruptible": true, "note": "พันทั้งตัว เสียเลือด 3 ตา"}
+    ],
+    "drops": [
+      {"item": "mat_spirit_herb", "qty": 3, "chance": 0.8},
+      {"item": "mat_mist_silk", "qty": 1, "chance": 0.35}
+    ],
+    "art": "monster/e02_queen_mistspider.webp"
+  },
+  {
+    "id": "e03_elder_flametiger",
+    "name": "เสือเพลิงเฒ่า",
+    "tier": "elite",
+    "element": "fire",
+    "stats": {"hp": 800, "atk": 42, "def": 20, "spd": 13},
+    "spawn": "wild",
+    "habitats": [{"location": "forest", "depth": 3, "slots": ["any"]}],
+    "traits": ["ทุกการโจมตีติดไหม้"],
+    "hiddenWeakness": "ธาตุน้ำล้างไหม้และลดโจมตี",
+    "skills": ["claw_flame", "roar_intimidate"],
+    "ultimates": [
+      {"id": "flame_roar", "name": "เพลิงคำราม", "trigger": {"type": "hpBelow", "value": 0.4}, "hits": 1, "mult": 2.5, "interruptible": true}
+    ],
+    "drops": [
+      {"item": "mat_flame_fur", "qty": 2, "chance": 0.8},
+      {"item": "mat_beast_core_mid", "qty": 2, "chance": 0.8}
+    ],
+    "art": "monster/e03_elder_flametiger.webp"
+  },
+  {
+    "id": "e04_centipede_thousand",
+    "name": "ตะขาบพันปล้อง",
+    "tier": "elite",
+    "element": "earth",
+    "stats": {"hp": 800, "atk": 38, "def": 30, "spd": 8},
+    "spawn": "wild",
+    "habitats": [
+      {"location": "forest", "depth": 3, "slots": ["any"]},
+      {"location": "tomb", "depth": 2, "slots": ["any"]}
+    ],
+    "traits": ["ฟื้นเลือด 3% ต่อตา"],
+    "hiddenWeakness": "พิษของมันย้อนเข้าตัวเมื่อโดนขัดจังหวะ",
+    "skills": ["bite_venom", "curl_armor", "tail_lash"],
+    "ultimates": [
+      {"id": "thousand_leg_storm", "name": "พายุพันขา", "trigger": {"type": "turn", "first": 5, "every": 5}, "hits": 4, "mult": 0.8, "interruptible": true}
+    ],
+    "drops": [
+      {"item": "mat_beast_core_mid", "qty": 2, "chance": 0.8},
+      {"item": "mat_black_carapace", "qty": 1, "chance": 0.35}
+    ],
+    "art": "monster/e04_centipede_thousand.webp"
+  },
+  {
+    "id": "k01_ape_whitemist",
+    "name": "วานรหมอกขาว",
+    "tier": "king",
+    "element": "wood",
+    "stats": {"hp": 1100, "atk": 50, "def": 26, "spd": 15},
+    "spawn": "scripted",
+    "habitats": [{"location": "forest", "depth": 3, "slots": ["any"]}],
+    "traits": ["ลอกวิชาล่าสุดที่ผู้เล่นใช้"],
+    "hiddenWeakness": "ใช้วิชาอ่อนล่อให้ลอก แล้วค่อยใช้วิชาแรง",
+    "skills": ["mist_palm", "mimic_skill", "leap_evade"],
+    "ultimates": [
+      {"id": "mist_shroud", "name": "พันหมอกบดบัง", "trigger": {"type": "hpBelow", "value": 0.5}, "hits": 1, "mult": 2.2, "interruptible": true, "note": "ผู้เล่นหลบไม่ได้ 2 ตา"}
+    ],
+    "drops": [{"item": "mat_whitemist_fruit", "qty": 1, "chance": 1}],
+    "art": "monster/k01_ape_whitemist.webp"
+  },
+  {
+    "id": "b01_guardian_stone",
+    "name": "องครักษ์ศิลา",
+    "tier": "boss",
+    "element": "earth",
+    "stats": {"hp": 1300, "atk": 50, "def": 24, "spd": 7},
+    "spawn": "scripted",
+    "habitats": [{"location": "tomb", "depth": 3, "slots": ["any"]}],
+    "traits": ["ช่วงที่ 2 (เลือดต่ำกว่า 50%) เกราะแตก โจมตี +30% ป้องกันเหลือครึ่ง"],
+    "hiddenWeakness": "ธาตุไม้ และจุดผนึกที่หน้าผากเปิดหลังท่าไม้ตาย 1 ตา",
+    "skills": ["stone_smash", "stone_wall", "ground_stomp"],
+    "ultimates": [
+      {"id": "seal_stone_collapse", "name": "ผนึกศิลาถล่ม", "trigger": {"type": "turn", "first": 4, "every": 4}, "hits": 1, "mult": 2.4, "interruptible": true},
+      {"id": "final_command", "name": "คำสั่งสุดท้าย", "trigger": {"type": "hpBelow", "value": 0.15, "once": true}, "hits": 1, "mult": 3.0, "interruptible": true}
+    ],
+    "drops": [
+      {"item": "mat_stone_heart", "qty": 1, "chance": 1},
+      {"item": "it_skill_manual", "qty": 1, "chance": 1}
+    ],
+    "phase2": {"hpBelow": 0.5, "atkMult": 1.3, "defMult": 0.5, "art": "monster/b01_guardian_stone_p2.webp"},
+    "art": "monster/b01_guardian_stone_p1.webp"
+  },
+  {
+    "id": "h01_bandit_forest",
+    "name": "โจรป่า",
+    "tier": "normal",
+    "element": "none",
+    "stats": {"hp": 80, "atk": 10, "def": 5, "spd": 10},
+    "spawn": "scripted",
+    "habitats": [{"location": "forest", "depth": 1, "slots": ["any"]}],
+    "traits": ["ขู่กรรโชก หนีเมื่อเสียเปรียบ"],
+    "hiddenWeakness": "ติดสินบนหรือขู่กลับได้",
+    "skills": ["saber_slash", "blinding_powder"],
+    "ultimates": [],
+    "drops": [],
+    "coins": {"min": 10, "max": 25},
+    "art": "char/h01_bandit_forest.webp"
+  },
+  {
+    "id": "h02_rival_disciple",
+    "name": "ศิษย์สำนักคู่อริ",
+    "tier": "normal",
+    "element": "fire",
+    "stats": {"hp": 230, "atk": 26, "def": 14, "spd": 12},
+    "spawn": "scripted",
+    "habitats": [
+      {"location": "forest", "depth": 2, "slots": ["any"]},
+      {"location": "forest", "depth": 3, "slots": ["any"]}
+    ],
+    "traits": ["ใช้ยาฟื้นเลือด 1 ครั้ง"],
+    "hiddenWeakness": "ขัดจังหวะตอนกินยา",
+    "skills": ["flame_punch", "take_pill"],
+    "ultimates": [],
+    "drops": [{"item": "pill_heal", "qty": 1, "chance": 0.5}],
+    "coins": {"min": 30, "max": 60},
+    "art": "char/h02_rival_disciple.webp"
+  },
+  {
+    "id": "h03_senior_arrogant",
+    "name": "ศิษย์พี่ผู้ยโส",
+    "tier": "elite",
+    "element": "metal",
+    "stats": {"hp": 520, "atk": 38, "def": 22, "spd": 14},
+    "spawn": "scripted",
+    "habitats": [{"location": "sect_yard", "slots": ["any"]}],
+    "traits": ["เปิดด้วยท่าแรงเสมอ"],
+    "hiddenWeakness": "ยโส ถ้าเลือดผู้เล่นต่ำกว่า 30% จะเสียตาเยาะเย้ย 1 ตา",
+    "skills": ["iron_palm_strike", "golden_body"],
+    "ultimates": [
+      {"id": "hundred_shadow_sword", "name": "กระบี่ร้อยเงา", "trigger": {"type": "turn", "first": 4, "every": 6}, "hits": 1, "mult": 2.3, "interruptible": true}
+    ],
+    "drops": [],
+    "art": "char/h03_senior_arrogant.webp"
+  },
+  {
+    "id": "h04_tomb_raider",
+    "name": "นักล่าสมบัติ",
+    "tier": "elite",
+    "element": "water",
+    "stats": {"hp": 380, "atk": 34, "def": 16, "spd": 16},
+    "spawn": "scripted",
+    "habitats": [{"location": "tomb", "depth": 2, "slots": ["any"]}],
+    "traits": ["เร็วมาก วางกับดักก่อนสู้"],
+    "hiddenWeakness": "เจรจาแบ่งสมบัติแทนการสู้ได้",
+    "skills": ["flying_dagger", "smoke_bomb"],
+    "ultimates": [
+      {"id": "iron_net", "name": "ตาข่ายเหล็ก", "trigger": {"type": "hpBelow", "value": 0.5}, "hits": 1, "mult": 2.0, "interruptible": true, "note": "ผู้เล่นขยับไม่ได้ 1 ตา แล้วจึงโจมตี"}
+    ],
+    "drops": [{"item": "it_tomb_token", "qty": 1, "chance": 1}],
+    "coins": {"min": 80, "max": 150},
+    "art": "char/h04_tomb_raider.webp"
+  }
+]
