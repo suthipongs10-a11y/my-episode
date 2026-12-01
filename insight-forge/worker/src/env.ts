@@ -2,11 +2,11 @@ export interface Env {
   DB: D1Database;
   RESULTS: R2Bucket;
 
-  /** Public origin of the PWA, used for approval links. */
-  PWA_ORIGIN: string;
+  /** Origin for approval links. Empty = the origin the request arrived on. */
+  PWA_ORIGIN?: string;
   /** Cloudflare Access team domain and application audience tag. */
-  ACCESS_TEAM_DOMAIN: string;
-  ACCESS_AUD: string;
+  ACCESS_TEAM_DOMAIN?: string;
+  ACCESS_AUD?: string;
   /** "development" enables the local owner bypass. Unset in production. */
   ENVIRONMENT?: string;
 

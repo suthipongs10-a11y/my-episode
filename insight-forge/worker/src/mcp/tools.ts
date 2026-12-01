@@ -38,7 +38,7 @@ const ORDER_SCHEMA = {
     title: { type: "string", description: "What the job does, in words the owner will read on the approval card." },
     repo: { type: "string", description: "owner/name" },
     ref: { type: "string" },
-    requested_by: { type: "string" },
+    requested_by: { type: "string", description: "The tool proposing the job, e.g. \"claude-code\" or \"claude-app\". Not a person's name or email." },
     max_cost_usd: { type: "number", minimum: 0 },
     params: { type: "object" },
   },

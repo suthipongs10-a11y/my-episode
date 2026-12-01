@@ -4,6 +4,17 @@ main = "src/index.ts"
 compatibility_date = "2026-08-01"
 compatibility_flags = ["nodejs_compat"]
 
+# Reached only through the custom domain given at deploy time (see README).
+workers_dev = false
+preview_urls = false
+
+# The PWA is served by this Worker so that the app and its API share one origin
+# and one Cloudflare Access application. API paths always run the Worker.
+[assets]
+directory = "../pwa/dist"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*", "/mcp", "/mcp/*", "/proxy/*", "/callback/*", "/healthz"]
+
 [triggers]
 crons = ["*/5 * * * *"]
 
@@ -19,9 +30,9 @@ binding = "RESULTS"
 bucket_name = "forge-results"
 
 [vars]
-# Public origin of the PWA; used to build approval links. Set per deployment.
+# Origin used in approval links. Leave empty to use the origin the request
+# arrived on, which is right when this Worker also serves the PWA.
 PWA_ORIGIN = ""
-# Cloudflare Access: team domain (e.g. "myteam.cloudflareaccess.com") and the
-# application AUD tag. Owner API fails closed while these are empty.
-ACCESS_TEAM_DOMAIN = ""
-ACCESS_AUD = ""
+# ACCESS_TEAM_DOMAIN and ACCESS_AUD are set with `wrangler secret put` so that
+# no deployment-specific hostname lives in this file. The owner API fails
+# closed until both are set.

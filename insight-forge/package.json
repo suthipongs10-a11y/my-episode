@@ -7,9 +7,9 @@
     "pwa"
   ],
   "scripts": {
-    "dev": "concurrently -n worker,pwa -c blue,green \"npm run dev -w worker\" \"npm run dev -w pwa\"",
-    "check": "node tools/check-rules.mjs && npm run typecheck -w worker && npm run typecheck -w pwa && npm run test -w worker && npm run build -w pwa",
-    "deploy": "npm run check && npm run deploy -w worker && npm run deploy -w pwa"
+    "dev": "npm run build -w pwa && concurrently -n worker,pwa -c blue,green \"npm run dev -w worker\" \"npm run dev -w pwa\"",
+    "check": "node tools/check-rules.mjs && npm run typecheck -w worker && npm run typecheck -w pwa && npm run build -w pwa && npm run test -w worker",
+    "deploy": "npm run check && node tools/deploy.mjs"
   },
   "devDependencies": {
     "concurrently": "^9.1.0"

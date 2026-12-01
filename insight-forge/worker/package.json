@@ -5,8 +5,7 @@
   "scripts": {
     "dev": "wrangler d1 migrations apply forge --local && wrangler dev --port 8787 --test-scheduled",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "deploy": "wrangler d1 migrations apply forge --remote && wrangler deploy"
+    "test": "vitest run"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.15.0"

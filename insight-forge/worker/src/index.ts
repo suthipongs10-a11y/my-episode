@@ -30,7 +30,7 @@ export function createHandler(overrides: Overrides = {}): ExportedHandler<Env> {
             db: svc.db,
             registry: svc.registry,
             pricing: svc.pricing,
-            pwaOrigin: env.PWA_ORIGIN,
+            pwaOrigin: env.PWA_ORIGIN || new URL(request.url).origin,
             now: svc.now,
             makeContext: svc.makeContext,
             authToken: env.MCP_AUTH_TOKEN,

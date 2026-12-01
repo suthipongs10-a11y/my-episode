@@ -5,8 +5,7 @@
   "scripts": {
     "dev": "vite --port 5173",
     "typecheck": "tsc --noEmit",
-    "build": "vite build",
-    "deploy": "vite build && wrangler pages deploy dist --project-name insight-forge-pwa"
+    "build": "vite build"
   },
   "dependencies": {
     "react": "^19.0.0",

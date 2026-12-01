@@ -71,8 +71,8 @@ cp worker/.dev.vars.example worker/.dev.vars
 npm run dev
 ```
 
-- Worker อยู่ที่ `http://localhost:8787` (ตรวจสุขภาพที่ `/healthz`)
-- PWA อยู่ที่ `http://localhost:5173` และส่งต่อ `/api` ไปที่ Worker
+- PWA อยู่ที่ `http://localhost:5173` (โหลดใหม่อัตโนมัติเมื่อแก้โค้ด) และส่งต่อ `/api` ไปที่ Worker
+- Worker อยู่ที่ `http://localhost:8787` (ตรวจสุขภาพที่ `/healthz`) และเสิร์ฟ PWA ฉบับ build ที่ที่อยู่นี้ด้วย
 - ในเครื่อง `ENVIRONMENT=development` ใน `.dev.vars` ข้ามการตรวจ Cloudflare Access ให้ ห้ามตั้งค่านี้บน Worker จริง
 - Cron ไม่เดินเองในเครื่อง สั่งหนึ่งรอบด้วย `curl "http://localhost:8787/__scheduled?cron=*/5+*+*+*+*"`
 
@@ -90,15 +90,21 @@ npm run dev
 | `JOB_TOKEN_SIGNING_KEY` | ลงนามโทเคนประจำงาน | `openssl rand -hex 32` |
 | `GITHUB_CALLBACK_SECRET` | ตรวจลายเซ็นของผลที่ส่งกลับจาก GitHub Actions | `openssl rand -hex 32` |
 
-ค่าที่ไม่ใช่ความลับอยู่ใน `worker/wrangler.toml`: `database_id` ของ D1, `PWA_ORIGIN`, `ACCESS_TEAM_DOMAIN` และ `ACCESS_AUD` ถ้าสองค่าหลังว่าง เส้นทาง `/api` จะปฏิเสธทุกคำขอ
+| `ACCESS_TEAM_DOMAIN` | ชื่อทีมของ Cloudflare Access เช่น `myteam.cloudflareaccess.com` | หน้า Zero Trust |
+| `ACCESS_AUD` | รหัส AUD ของแอป Access | หน้าแอปใน Zero Trust |
 
-## ก่อน deploy ครั้งแรก
+สองค่าหลังไม่ใช่ความลับ แต่ตั้งแบบเดียวกันเพื่อไม่ให้มีชื่อโฮสต์ของการติดตั้งอยู่ในไฟล์ ถ้ายังไม่ตั้ง เส้นทาง `/api` จะปฏิเสธทุกคำขอ
 
-1. `npx wrangler d1 create forge` แล้วใส่ `database_id` ใน `worker/wrangler.toml`
-2. `npx wrangler r2 bucket create forge-results`
-3. ตั้งความลับตามตารางข้างบน
-4. ให้ PWA และ Worker อยู่โดเมนเดียวกัน: ผูกโดเมนกับโปรเจกต์ Pages แล้วเพิ่มเส้นทางของ Worker ที่ `/api/*`, `/mcp*`, `/proxy/*`, `/callback/*` และ `/healthz`
-5. สร้างแอป Cloudflare Access ครอบโดเมนนั้นสำหรับอีเมลของเจ้าของคนเดียว และตั้งให้ `/mcp*`, `/proxy/*`, `/callback/*` ข้าม Access (สามเส้นทางนี้ยืนยันตัวตนด้วยโทเคนของตัวเอง) ใส่ team domain และ AUD ใน `wrangler.toml`
-6. กรอก `config/pricing.json` แล้ว `npm run deploy`
+## Deploy
+
+Worker ตัวเดียวเสิร์ฟทั้ง PWA และ API ที่โดเมนเดียว ต่างจากสเปกที่ระบุ Cloudflare Pages เพื่อให้แอปกับ API อยู่ที่อยู่เดียวกันและใช้แอป Access ตัวเดียว
+
+1. `npx wrangler login`
+2. ในโฟลเดอร์ `worker/`: `npx wrangler d1 create forge --update-config` แล้ว `npx wrangler r2 bucket create forge-results`
+3. จากโฟลเดอร์ `insight-forge/`: `npm run deploy -- <โดเมน>` เช่น `npm run deploy -- forge.example.com` คำสั่งนี้รัน `npm run check` ย้ายรุ่นฐานข้อมูล แล้ว deploy โดเมนเป็นอาร์กิวเมนต์ ไม่ถูกบันทึกลงไฟล์
+4. ตั้งความลับ `MCP_AUTH_TOKEN`, `JOB_TOKEN_SIGNING_KEY`, `GITHUB_CALLBACK_SECRET`
+5. ใน Zero Trust สร้างแอป Access แบบ self-hosted ครอบโดเมนนั้นสำหรับอีเมลของเจ้าของคนเดียว และสร้างอีกแอปสำหรับเส้นทาง `/mcp`, `/proxy`, `/callback`, `/healthz` ด้วยนโยบาย Bypass (สี่เส้นทางนี้ยืนยันตัวตนด้วยโทเคนของตัวเองหรือเปิดสาธารณะโดยเจตนา)
+6. ตั้ง `ACCESS_TEAM_DOMAIN` และ `ACCESS_AUD`
 7. เปิด PWA ไปที่ตั้งค่า เพิ่ม repo ของเกมในรายการอนุญาต และตั้งงบรายเดือน
 8. เพิ่มตัวเชื่อมต่อตาม `docs/CONNECT.md`
+9. ก่อนรันงานที่เรียกโมเดล: กรอก `config/pricing.json`, ตั้ง `ANTHROPIC_API_KEY` และ `GITHUB_TOKEN` แล้ว deploy อีกครั้ง
