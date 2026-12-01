@@ -1,0 +1,32 @@
+# This project lives in a subfolder of a repository whose root .gitignore was
+# written for a different project. Two of the root rules would silently drop
+# files this game cannot run without, so they are re-included here.
+#
+#   root rule `data/`    hides  src/data/       -- every content JSON file
+#   root rule `assets/`  hides  public/assets/  -- every imported image
+#
+# A rule in a nested .gitignore wins over the root one. Check with:
+#   git check-ignore -v wuxia-pwa/src/data/monsters.json   (must print nothing)
+!/src/data/
+!/public/assets/
+
+# Raw art packs from ChatGPT. `npm run import-art` unpacks them into
+# public/assets/, and that copy is the one that is committed.
+/art_inbox/*
+!/art_inbox/.gitkeep
+
+# Build and tooling output. The root file already ignores node_modules/ and
+# dist/; they are repeated so this folder still behaves if it is ever moved
+# into a repository of its own.
+node_modules/
+dist/
+dev-dist/
+coverage/
+*.tsbuildinfo
+.vite/
+.wrangler/
+
+# Local environment files. Nothing in chapter 1 needs one.
+.env
+.env.*
+!.env.example
