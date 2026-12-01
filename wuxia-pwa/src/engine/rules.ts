@@ -197,6 +197,11 @@ export const EVENTS = {
   waysideKey: "wayside_events",
   /** An event does not happen again until this many days after the day it last happened (GDD 7). */
   repeatDays: 10,
+  /**
+   * A repeatable event rests this many days (P3-06: with no rest at all the
+   * same small scene came up two days out of three for anyone who sought events).
+   */
+  repeatableDays: 3,
   /** Stat check: chance in percent = base + (value - dc) x perPoint (perFamePoint for fame). */
   checkBase: 50,
   checkPerPoint: 10,

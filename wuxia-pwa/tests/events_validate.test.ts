@@ -47,7 +47,7 @@ describe("criterion 13: the validator on event files", () => {
     const ev = t04();
     edit(ev);
     const p = only([ev]);
-    expect(p).toMatchObject({ file: "events/test.json", path, entry: "t04_spirit_grass_cliff" });
+    expect(p).toMatchObject({ file: "events/test.json", path, entry: "fx_t04_spirit_grass_cliff" });
     expect(p.message).toContain(words);
   });
 

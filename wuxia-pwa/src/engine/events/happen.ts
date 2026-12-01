@@ -27,11 +27,18 @@ export function pendingEventOf(state: GameState, data: GameData): GameEvent | un
   return state.pendingEvent === null ? undefined : findEvent(data, state.pendingEvent.id);
 }
 
-/** Days until `ev` may happen again; 0 when it may now. Repeatable events never wait. */
+/**
+ * Days until `ev` may happen again; 0 when it may now. A repeatable event
+ * rests EVENTS.repeatableDays, any other EVENTS.repeatDays, unless the event
+ * names its own `restDays`. A repeatable story
+ * event (priority) never rests: it happens whenever its conditions hold, and
+ * its flags are what end it.
+ */
 export function repeatWait(state: GameState, ev: GameEvent): number {
-  if (ev.repeatable || !Object.hasOwn(state.eventDays, ev.id)) return 0;
+  if (!Object.hasOwn(state.eventDays, ev.id) || (ev.repeatable && ev.priority === true)) return 0;
   const last = state.eventDays[ev.id] ?? 0;
-  return Math.max(0, last + EVENTS.repeatDays - state.day);
+  const rest = ev.restDays ?? (ev.repeatable ? EVENTS.repeatableDays : EVENTS.repeatDays);
+  return Math.max(0, last + rest - state.day);
 }
 
 /**

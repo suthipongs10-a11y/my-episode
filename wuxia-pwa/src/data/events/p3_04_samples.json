@@ -166,7 +166,7 @@
     "title": "หญ้าปราณในหุบหมอก",
     "npc": "n07_friend_disciple",
     "art": "bg/bg_forest_mid.webp",
-    "when": { "location": "forest", "depth": 2, "slots": ["dawn", "morning"], "realmMin": 3, "weight": 3 },
+    "when": { "location": "forest", "depth": 2, "slots": ["dawn", "morning"], "realmMin": 3, "flagsNot": ["spirit_grass_cliff_seen", "met_rival_at_cliff"], "weight": 3 },
     "text": "ริมหน้าผาในหุบหมอก หญ้าปราณอายุสิบปีชูใบเขียวสว่างท่ามกลางหินเปียก รอยเท้าคนอีกกลุ่มทอดมุ่งมาทางเดียวกัน ท้ายแถวมีสหายร่วมรุ่นของเจ้าแบกหีบสัมภาระตามมา ขณะกลิ่นสาบอสูรโชยจากพุ่มไม้ใต้ผา ใครถึงก่อนก็ได้ก่อน",
     "repeatable": false,
     "choices": [
@@ -175,11 +175,11 @@
         "check": { "stat": "wit", "dc": 6 },
         "onSuccess": {
           "text": "เจ้าไต่ผนังหินลื่นด้วยปลายนิ้วเท้า ฉกหญ้าสองต้นไว้ก่อนใครมาถึง ลมหมอกตีหน้าเย็นเฉียบ แต่ของนั้นอยู่ในมือเจ้าแล้ว",
-          "effects": [{ "give": "mat_spirit_herb", "qty": 2 }]
+          "effects": [{ "give": "mat_spirit_herb", "qty": 2 }, { "setFlag": "spirit_grass_cliff_seen" }]
         },
         "onFail": {
           "text": "ก้อนหินใต้เท้าแตกดังกร๊อบ เสียงนั้นปลุกอสูรในพุ่มไม้ หมาป่าขนเงินสองตัวกระโจนออกมา ตาวาวเหมือนไฟเย็น",
-          "effects": [{ "fight": "m05_wolf_silverfur", "count": 2 }]
+          "effects": [{ "setFlag": "spirit_grass_cliff_seen" }, { "fight": "m05_wolf_silverfur", "count": 2 }]
         }
       },
       {
@@ -345,7 +345,7 @@
       "flagsNot": ["rival_offer_heard"],
       "weight": 3
     },
-    "text": "ศิษย์หนุ่มที่เจ้าเคยพบริมผายืนรออยู่ข้างลำธาร มือซ้ายพันผ้า มือขวาคลายออกให้เห็นว่าไม่ถือสิ่งใด “ฝูงลิงผาหินขโมยยาในหีบอาจารย์ข้าไป” เขาว่า “ข้าสู้ลำพังไม่ไหว ล่าด้วยกัน ข้าขอแค่ยาคืน นอกนั้นเป็นของเจ้า เรื่องที่ผา ข้าถือว่าหมดไป”",
+    "text": "ศิษย์หนุ่มที่เจ้าเคยพบริมผา ยืนรออยู่ข้างลำธาร มือซ้ายพันผ้า มือขวาคลายออกให้เห็นว่าไม่ถือสิ่งใด “ฝูงลิงผาหินขโมยยาในหีบอาจารย์ข้าไป” เขาว่า “ข้าสู้ลำพังไม่ไหว ล่าด้วยกัน ข้าขอแค่ยาคืน นอกนั้นเป็นของเจ้า เรื่องที่ผา ข้าถือว่าหมดไป”",
     "repeatable": false,
     "choices": [
       {
@@ -661,6 +661,7 @@
       "location": "village_square",
       "slots": ["evening", "night"],
       "dayMin": 3,
+      "realmMin": 2,
       "flags": ["first_art_learned"],
       "flagsNot": ["raid_faced"],
       "weight": 4

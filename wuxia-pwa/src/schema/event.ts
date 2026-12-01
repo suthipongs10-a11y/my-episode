@@ -229,6 +229,12 @@ export const eventSchema = z.strictObject({
    */
   priority: z.boolean().optional(),
   /**
+   * Days this event rests after it happened, instead of the rule's own
+   * (EVENTS.repeatDays, or EVENTS.repeatableDays when `repeatable`). For a
+   * small scene that may come back, but not every week.
+   */
+  restDays: positiveInt.optional(),
+  /**
    * An event does not happen again within 10 days of the last time (GDD).
    * true lifts that rule. To make an event happen only once, set a flag in its
    * outcomes and list it in when.flagsNot.

@@ -25,6 +25,7 @@ import {
   type StepEvent,
 } from "../src/engine";
 import { migrateV2toV3 } from "../src/engine/save";
+import { EVENTS } from "../src/engine/rules";
 import type { GameData, GameEvent } from "../src/schema";
 import { createMemoryStore } from "../src/platform/saveStore";
 import { createGameStore } from "../src/ui/store/gameStore";
@@ -446,7 +447,7 @@ describe("criterion 6: the three kinds of choice", () => {
 // ---------------------------------------------------------------------------
 
 describe("criterion 7: the T04 example, all three choices", () => {
-  const t04 = "t04_spirit_grass_cliff";
+  const t04 = "fx_t04_spirit_grass_cliff";
   const atCliff = (seed: number): GameState => waiting({ ...start(fxData, seed), realm: 3, location: "forest" }, t04, 2);
 
   it("choice 1 fails, two silver wolves attack in one fight, and the game goes on after it", () => {
@@ -527,7 +528,8 @@ describe("criterion 8: how events happen", () => {
   });
 
   it("at most 2 wayside events a day", () => {
-    const data = withEvents([makeEvent("w_any", { repeatable: true })]);
+    // several events: a repeatable one rests EVENTS.repeatableDays, so one alone could come once a day at most
+    const data = withEvents(["w_a", "w_b", "w_c", "w_d"].map((id) => makeEvent(id, { repeatable: true })));
     let reachedTwo = 0;
     for (const seed of seeds(200, 12)) {
       let s = start(data, seed);
@@ -633,10 +635,23 @@ describe("criterion 9: not again within 10 days", () => {
   const on = (day: number, location: string, action: Action) =>
     play(data, { ...start(data), day, location, eventDays: { once: 5, again: 5 } }, action).state.pendingEvent?.id ?? null;
 
-  it("an event of day 5 does not happen again until day 15, unless repeatable", () => {
+  it("an event of day 5 does not happen again until day 15; a repeatable one rests EVENTS.repeatableDays", () => {
     for (let day = 6; day <= 14; day++) expect(on(day, "village_square", { type: "talk" }), `day ${day}`).toBeNull();
     expect(on(15, "village_square", { type: "talk" })).toBe("once");
-    expect(on(6, "inn", { type: "rumors" })).toBe("again");
+    for (let day = 6; day < 5 + EVENTS.repeatableDays; day++) expect(on(day, "inn", { type: "rumors" }), `day ${day}`).toBeNull();
+    expect(on(5 + EVENTS.repeatableDays, "inn", { type: "rumors" })).toBe("again");
+  });
+
+  it("an event with its own restDays rests exactly that long, repeatable or not", () => {
+    const slow = makeEvent("slow", { repeatable: true, restDays: 20, when: { location: "inn" } } as never);
+    const quick = makeEvent("quick", { restDays: 2, when: { location: "village_square" } } as never);
+    const d = withEvents([slow, quick]);
+    const at = (day: number, location: string, action: Action) =>
+      play(d, { ...start(d), day, location, eventDays: { slow: 5, quick: 5 } }, action).state.pendingEvent?.id ?? null;
+    expect(at(24, "inn", { type: "rumors" })).toBeNull();
+    expect(at(25, "inn", { type: "rumors" })).toBe("slow");
+    expect(at(6, "village_square", { type: "talk" })).toBeNull();
+    expect(at(7, "village_square", { type: "talk" })).toBe("quick");
   });
 });
 
@@ -689,8 +704,8 @@ describe("criterion 10: a waiting event", () => {
   });
 
   it("the tester can call any event by id; the game is marked", () => {
-    const r = play(fxData, start(fxData), { type: "tester_trigger_event", event: "t04_spirit_grass_cliff" });
-    expect(r.state.pendingEvent).toEqual({ id: "t04_spirit_grass_cliff", via: "tester", depth: 2 });
+    const r = play(fxData, start(fxData), { type: "tester_trigger_event", event: "fx_t04_spirit_grass_cliff" });
+    expect(r.state.pendingEvent).toEqual({ id: "fx_t04_spirit_grass_cliff", via: "tester", depth: 2 });
     expect(r.state.flags).toContain("used_tester_panel");
     const bad = step(start(fxData), fxData, { type: "tester_trigger_event", event: "nope" });
     expect(!bad.ok && bad.reason).toEqual({ code: "unknown_event", event: "nope" });

@@ -185,88 +185,81 @@
 
 ผู้เล่นแบบนี้คุยที่ลานประมาณทุกสี่วัน ฟังข่าวที่หอสุราทุกสี่วัน สำรวจป่าทุกสี่วัน และไปเรือนหมอยา ตลาด ลานสำนักสาขาเมื่อถึงรอบ เหตุการณ์ที่ต้องเลือกทางใดทางหนึ่งก่อน (เช่นต้องเลือกทางถามอ้อมกับเถ้าแก่เนี้ย) จึงเกิดน้อยกว่าผู้เล่นที่ตั้งใจไปทางนั้น
 
-| รหัส | เกิดเฉลี่ยใน 90 วัน | กี่ค่าตั้งต้นจาก 30 ที่เกิด | มากสุดในค่าตั้งต้นเดียว | เงื่อนไขของชิ้น |
+ตารางนี้วัดใหม่หลังผู้ตรวจรับเพิ่มช่วงพักของเหตุการณ์ (ดูหัวข้อย่อยท้ายสุด) รันซ้ำได้ด้วย `npm run events-sim`
+
+| รหัส | เกิดเฉลี่ยใน 90 วัน | กี่ค่าตั้งต้นจาก 30 ที่เกิด | มากสุดในค่าตั้งต้นเดียว | เกิดเมื่อ |
 | --- | ---: | ---: | ---: | --- |
 | `intro_01_elder_first_job` | 1.00 | 30 | 1 | village_square any |
 | `intro_02_scroll_under_floor` | 1.00 | 30 | 1 | home any +elder_gave_first_job |
 | `intro_03_white_lady` | 1.00 | 30 | 1 | home any +scroll_found |
 | `intro_04_beast_kid_forest_edge` | 1.00 | 30 | 1 | forest any +first_art_learned |
 | `intro_05_first_step_reflection` | 1.00 | 30 | 1 | home any realm 2-* +first_art_learned |
-| `t01_peddler_pill` | 3.40 | 30 | 6 | market any day>=2 +first_art_learned |
-| `t02_snake_gall` | 0.93 | 21 | 4 | apothecary any day>=2 +first_art_learned has mat_snake_gall |
-| `t03_sect_bottleneck` | 0.63 | 19 | 1 | sect_yard any realm 3-3 |
-| `t04_spirit_grass_cliff` | 3.73 | 29 | 7 | forest/2 dawn+morning realm 3-* |
-| `t05_antidote_trial` | 0.07 | 2 | 1 | apothecary any +apothecary_deal has mat_snake_gall |
-| `t06_foundation_offer` | 0.17 | 5 | 1 | apothecary any realm 6-* |
-| `t07_rival_offer` | 0.97 | 29 | 1 | forest/2 any realm 3-* +met_rival_at_cliff |
-| `t08_branch_master_offer` | 0.40 | 12 | 1 | sect_yard any realm 3-* +stood_at_village_gate |
+| `t01_peddler_pill` | 3.83 | 30 | 6 | market any day>=2 +first_art_learned |
+| `t02_snake_gall` | 1.13 | 23 | 4 | apothecary any day>=2 +first_art_learned has mat_snake_gall |
+| `t03_sect_bottleneck` | 0.50 | 15 | 1 | sect_yard any realm 3-3 |
+| `t04_spirit_grass_cliff` | 1.00 | 30 | 1 | forest/2 dawn+morning realm 3-* |
+| `t05_antidote_trial` | 0.13 | 4 | 1 | apothecary any +apothecary_deal has mat_snake_gall |
+| `t06_foundation_offer` | 0.27 | 8 | 1 | apothecary any realm 6-* |
+| `t07_rival_offer` | 0.67 | 20 | 1 | forest/2 any realm 3-* +met_rival_at_cliff |
+| `t08_branch_master_offer` | 0.27 | 8 | 1 | sect_yard any realm 3-* +stood_at_village_gate |
 | `t09_scroll_secret` | 1.00 | 30 | 1 | inn any day>=2 +first_art_learned has it_ancient_scroll |
 | `t10_friend_or_chance` | 1.00 | 30 | 1 | village_square morning+noon+afternoon day>=2 +first_art_learned |
 | `t11_market_debut` | 1.00 | 30 | 1 | market any day>=2 +first_art_learned |
-| `t12_raid_at_gate` | 1.00 | 30 | 1 | village_square evening+night day>=3 +first_art_learned |
+| `t12_raid_at_gate` | 1.00 | 30 | 1 | village_square evening+night realm 2-* day>=3 +first_art_learned |
 | `t13_fire_chick_night` | 1.00 | 30 | 1 | home evening+night day>=3 +first_art_learned |
-| `t01_night_watch` | 1.67 | 23 | 6 | village_square morning day>=4 +first_art_learned |
-| `t01_torn_manual` | 2.30 | 29 | 5 | market any realm 2-* day>=5 +first_art_learned |
-| `t02_beast_core` | 2.33 | 25 | 5 | home evening realm 2-* day>=3 +first_art_learned has mat_beast_core_low |
-| `t02_spirit_herb` | 1.00 | 30 | 1 | apothecary any realm 3-* has mat_spirit_herb |
-| `t03_challenge_letter` | 0.33 | 10 | 1 | home any realm 5-6 +rival_remembers_you |
+| `t01_night_watch` | 4.47 | 30 | 5 | village_square morning+noon day>=4 +first_art_learned |
+| `t01_torn_manual` | 2.10 | 30 | 5 | market any realm 2-* day>=5 +first_art_learned |
+| `t02_beast_core` | 4.80 | 30 | 5 | home any realm 2-* day>=3 +first_art_learned has mat_beast_core_low |
+| `t02_spirit_herb` | 0.97 | 29 | 1 | apothecary any realm 3-* has mat_spirit_herb |
+| `t03_challenge_letter` | 0.37 | 11 | 1 | home any realm 5-6 +rival_remembers_you |
 | `t04_wounded_deer` | 0.93 | 28 | 1 | forest/2 dawn realm 3-* |
-| `t04_whitemist_fruit` | 0.57 | 17 | 1 | forest/3 any realm 5-* |
-| `t04_pendant_auction` | 1.77 | 30 | 4 | market any realm 2-* day>=6 +first_art_learned |
-| `t04_dice_token` | 0.57 | 17 | 1 | inn evening+night realm 4-* |
+| `t04_whitemist_fruit` | 0.63 | 19 | 1 | forest/3 any realm 5-* |
+| `t04_pendant_auction` | 1.73 | 30 | 5 | market any realm 2-* day>=6 +first_art_learned |
+| `t04_dice_token` | 0.63 | 19 | 1 | inn evening+night realm 4-* |
 | `t05_repel_powder` | 0.20 | 6 | 1 | apothecary any realm 2-* +apothecary_deal has mat_iron_fang |
-| `t05_home_brew` | 4.07 | 28 | 10 | home afternoon realm 3-* day>=40 has mat_spirit_herb |
-| `t07_bandit_truce` | 0.77 | 23 | 1 | forest/1 any realm 1-3 day>=4 +first_art_learned |
-| `t07_rival_at_yard` | 0.33 | 10 | 1 | sect_yard any realm 4-* +rival_remembers_you |
-| `t07_scroll_hunters` | 0.17 | 5 | 1 | inn evening+night realm 3-* +scroll_hunters_known |
-| `t08_village_guardian` | 0.23 | 7 | 1 | village_square any realm 3-* +led_villagers_away |
+| `t05_home_brew` | 3.93 | 30 | 5 | home any realm 3-* has mat_spirit_herb |
+| `t07_bandit_truce` | 0.80 | 24 | 1 | forest/1 any realm 1-3 day>=4 +first_art_learned |
+| `t07_rival_at_yard` | 0.50 | 15 | 1 | sect_yard any realm 4-* +met_rival_at_cliff |
+| `t07_scroll_hunters` | 0.13 | 4 | 1 | inn evening+night realm 3-* +scroll_hunters_known |
+| `t08_village_guardian` | 0.33 | 10 | 1 | village_square any realm 3-* +led_villagers_away |
 | `t09_traveler_box` | 0.37 | 11 | 1 | village_square any day>=5 +asked_about_hut |
 | `t09_who_taught_you` | 1.00 | 30 | 1 | sect_yard any realm 3-* |
-| `t10_friend_favor` | 0.43 | 13 | 1 | inn any realm 2-* +saved_friends_sister |
-| `t10_lost_goat` | 0.80 | 24 | 1 | forest/1 any day>=3 +first_art_learned |
+| `t10_friend_favor` | 0.50 | 15 | 1 | inn any realm 2-* +saved_friends_sister |
+| `t10_lost_goat` | 0.83 | 25 | 1 | forest/1 any day>=3 +first_art_learned |
 | `t11_first_day_yard` | 1.00 | 30 | 1 | sect_yard any realm 3-* |
-| `t13_broken_jar` | 4.03 | 30 | 8 | inn noon day>=45 +first_art_learned |
-| `t13_elder_chess` | 1.83 | 26 | 4 | village_square morning day>=4 +first_art_learned |
-| `t13_drying_herbs` | 0.73 | 8 | 8 | apothecary morning+noon +first_art_learned |
+| `t13_broken_jar` | 4.07 | 30 | 5 | inn any day>=3 +first_art_learned |
+| `t13_elder_chess` | 4.50 | 30 | 5 | village_square morning+noon+afternoon day>=4 +first_art_learned |
+| `t13_drying_herbs` | 0.37 | 9 | 3 | apothecary morning+noon +first_art_learned |
 | `t13_stray_letter` | 1.00 | 30 | 1 | market any day>=6 +first_art_learned |
-| `t13_leaky_roof` | 2.17 | 26 | 6 | home evening day>=3 +first_art_learned |
-| `t13_sparring_friend` | 1.30 | 22 | 5 | village_square morning realm 2-* day>=4 +first_art_learned |
-| `t13_white_lady_tea` | 0.23 | 7 | 1 | home dawn+morning realm 4-* +resolved_to_train_mind |
+| `t13_leaky_roof` | 3.57 | 30 | 4 | home evening+night day>=3 +first_art_learned |
+| `t13_sparring_friend` | 4.73 | 30 | 5 | village_square morning+noon+afternoon realm 2-* day>=4 +first_art_learned |
+| `t13_white_lady_tea` | 0.37 | 11 | 1 | home dawn+morning realm 4-* +resolved_to_train_mind |
 
-ไม่มีชิ้นใดที่ไม่เคยเกิดเลย ไม่มีชิ้นใดเกิดเฉลี่ยเกิน 5 ครั้ง ชิ้นที่เกิดน้อยกว่าครึ่งของค่าตั้งต้นและเหตุผล:
+ไม่มีชิ้นใดที่ไม่เคยเกิด
+ไม่มีชิ้นใดเกิดเฉลี่ยเกิน 5 ครั้ง
 
-- ต้องเลือกทางใดทางหนึ่งในชิ้นก่อนหน้า (ธง) ผู้เล่นที่สุ่มทางเลือกเข้าทางนั้นไม่บ่อย ผู้เล่นที่ตั้งใจเข้าถึงได้: `t05_antidote_trial` `t05_repel_powder` (ธง `apothecary_deal` และต้องมีดีงูหรือเขี้ยวเหล็ก) `t07_scroll_hunters` (ธง `scroll_hunters_known` ได้จากการเช็คปัญญาสำเร็จหนึ่งครั้ง) `t08_branch_master_offer` (ธง `stood_at_village_gate`) `t08_village_guardian` (ธง `led_villagers_away`) `t09_traveler_box` (ธง `asked_about_hut`) `t10_friend_favor` (ธง `saved_friends_sister`) `t13_white_lady_tea` (ธง `resolved_to_train_mind` และ ร4)
-- ต้องมีขั้นสูงหรือใจตัวละครระดับ 1 ซึ่งผู้เล่นจำลองได้มาน้อยใน 90 วัน: `t06_foundation_offer` (ร6 และใจหมอยา) `t03_challenge_letter` (ร5 ถึง ร6 และธงคู่อริ) `t07_rival_at_yard` (ร4 และธงคู่อริ) `t13_drying_herbs` (ใจหมอยาถึงสิบ)
-- `t07_rival_at_yard` ทางที่ 3 (ธง `hunted_with_rival`) แทบไม่ขึ้น: ชิ้นนี้ต้องมีธง `rival_remembers_you` แต่ `t07_rival_offer` ทางที่ 1 ล้างธงนั้นตอนตั้ง `hunted_with_rival` จะขึ้นได้ก็ต่อเมื่อเจอ `t04_spirit_grass_cliff` ซ้ำหลังสิบวันแล้วเลือกทางซุ่มรอ ถ้าต้องการให้ขึ้นจริง ให้เอา `clearFlag` ออกจาก `t07_rival_offer` หรือให้ชิ้นนี้อ่านธงใดธงหนึ่งจากสองธง (ต้องแก้สคีมาเงื่อนไข)
-- `t07_scroll_hunters` ทางที่ 4 ขึ้นเมื่อใจเถ้าแก่เนี้ยถึงสิบ ซึ่งผู้เล่นที่ถึงชิ้นนี้ได้มาน้อย ทางที่ดีกว่าคือให้ `t09_scroll_secret` ทางที่ 3 ตั้ง `innkeeper_knows_scroll` ด้วยเมื่อสำเร็จ (ไฟล์ชุดเดิม ไม่ได้แก้ใน P3-06)
-
-ทางเลือกที่มีเงื่อนไข ขึ้นให้ผู้เล่นเห็นกี่ครั้ง:
-
-| ทาง | ครั้งที่ขึ้น ทุกค่าตั้งต้นรวมกัน | กี่ค่าตั้งต้นที่เคยเห็น |
+| ทางเลือกมีเงื่อนไข | จำนวนครั้งที่ขึ้นให้เลือก รวมทุกค่าตั้งต้น | กี่ค่าตั้งต้นที่ได้เห็น |
 | --- | ---: | ---: |
-| `t01_night_watch` choice 3 | 13 | 5 |
-| `t01_torn_manual` choice 1 | 45 | 18 |
-| `t01_torn_manual` choice 2 | 24 | 11 |
+| `t01_night_watch` choice 3 | 28 | 7 |
+| `t01_torn_manual` choice 1 | 32 | 18 |
+| `t01_torn_manual` choice 2 | 31 | 12 |
 | `t04_whitemist_fruit` choice 3 | 8 | 8 |
-| `t07_rival_at_yard` choice 3 | 1 | 1 |
+| `t07_rival_at_yard` choice 3 | 3 | 3 |
 | `t07_scroll_hunters` choice 4 | 0 | 0 |
-| `t11_first_day_yard` choice 4 | 2 | 2 |
-| `t13_elder_chess` choice 3 | 10 | 8 |
-| `t13_sparring_friend` choice 4 | 11 | 7 |
+| `t11_first_day_yard` choice 4 | 1 | 1 |
+| `t13_elder_chess` choice 3 | 27 | 12 |
+| `t13_sparring_friend` choice 4 | 26 | 8 |
 
-รายได้ต่อวัน เฉลี่ย (ได้จริงคือนับเฉพาะที่ได้เพิ่ม สุทธิหักที่จ่ายไปในทางเดียวกัน)
-
-| มาจาก | อีแปะที่ได้ | อีแปะสุทธิ | ปราณสะสมที่ได้ | ปราณสะสมสุทธิ |
+| เฉลี่ยต่อวัน | อีแปะที่ได้ | อีแปะสุทธิ | ปราณที่ได้ | ปราณสุทธิ |
 | --- | ---: | ---: | ---: | ---: |
-| ทำงานที่ลาน | 15.6 | 15.6 | 0.0 | 0.0 |
-| นั่งฝึกที่เรือน | 0.0 | 0.0 | 36.8 | 36.8 |
-| เหตุการณ์ | 2.6 | -1.9 | 2.7 | 2.4 |
-| ต่อสู้ในป่า | 0.5 | -9.2 | 10.2 | 10.2 |
+| ทำงาน | 15.7 | 15.7 | 0.0 | 0.0 |
+| นั่งฝึก | 0.0 | 0.0 | 37.1 | 37.1 |
+| เหตุการณ์ | 3.7 | -0.9 | 3.3 | 3.0 |
+| ต่อสู้ | 0.6 | -9.5 | 10.6 | 10.6 |
 
-- ส่วนของเหตุการณ์ในอีแปะที่ได้ทั้งหมด: 14%
-- ส่วนของเหตุการณ์ในปราณที่ได้ทั้งหมด: 5% (ปราณปลอบใจจากคุยหรือฟังข่าวแล้วไม่เจออะไร: 4.3 ต่อวัน)
-
-เหตุการณ์ให้อีแปะไม่ถึงหนึ่งในห้าของทั้งหมด และให้ปราณน้อยกว่าการนั่งฝึกหลายเท่า (เกณฑ์ใบงาน: ไม่เกินครึ่ง)
+ส่วนของเหตุการณ์ในอีแปะที่ได้ทั้งหมด: 18%
+ส่วนของเหตุการณ์ในปราณที่ได้ทั้งหมด: 6% (ปราณจากการออกไปหาเรื่องแล้วไม่พบ: 4.2 ต่อวัน)
+ขั้นพลังในวันสุดท้าย: ต่ำสุด 3 เฉลี่ย 4.9 สูงสุด 6
 
 ### ค่าที่ปรับใน P3-06 (ทุกค่า ค่าเดิม และเหตุผล)
 
@@ -292,3 +285,13 @@
 | `t13_sparring_friend` ทางที่ 4 | ต้องมีธง `abandoned_friend` | เพิ่ม ต้องไม่มีธง `apologized_to_friend` | เหมือนกัน ขอโทษซ้ำได้เรื่อย ๆ |
 
 เหตุการณ์ชุดเดิม 18 ชิ้นไม่ได้แก้อะไรเลย รวมทั้งน้ำหนัก
+
+### ค่าที่ผู้ตรวจรับปรับหลัง P3-06
+
+- **เอนจิน:** เหตุการณ์ที่ซ้ำได้พัก 3 วันหลังเกิด (เดิมไม่พักเลย) ยกเว้นเหตุการณ์เรื่องที่ซ้ำได้ และทุกเหตุการณ์ตั้งช่วงพักของตัวเองได้ด้วยช่อง `restDays`
+- **ฉากประจำวัน 8 ชิ้นมี `restDays` ของตัวเอง** ระหว่าง 15 ถึง 20 วัน แทนการบีบให้เกิดได้ยามเดียวหรือเริ่มวันที่ 40 กว่า: `t13_broken_jar` กับ `t05_home_brew` กลับไปเกิดได้ทุกยามตั้งแต่ต้นเกม ชิ้นที่ลานหมู่บ้านเกิดได้หลายยาม
+- `t04_spirit_grass_cliff` เกิดครั้งเดียว (เดิมกลับมาทุก 10 วันและตั้งธงคู่อริซ้ำ)
+- `t07_rival_at_yard` เกิดกับทุกคนที่เคยพบคู่อริที่ผา (`met_rival_at_cliff`) ไม่ใช่เฉพาะคนที่เขายังแค้น ทางพิเศษของคนที่เคยล่าด้วยกันจึงขึ้นได้จริง
+- `t12_raid_at_gate` ต้องถึงฝึกกาย ชั้น 2 ก่อน เพราะทางยืนแนวหน้าสู้โจรสองคนติดกัน
+- รหัสของเหตุการณ์ทดสอบที่ซ้ำกับเหตุการณ์จริงถูกเปลี่ยนชื่อ คำเตือนในแผงผู้ทดสอบจึงหายไป
+
