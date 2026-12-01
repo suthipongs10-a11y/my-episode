@@ -517,6 +517,54 @@
   align-items: flex-start;
 }
 
+/* The bag's rows are buttons dressed as panels. */
+.bag-tap {
+  width: 100%;
+  min-height: var(--tap);
+  font: inherit;
+  text-align: left;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+
+.bag-tap:active {
+  filter: brightness(0.94);
+}
+
+.bag-tap:focus-visible {
+  outline: 2px solid var(--color-gold-light);
+  outline-offset: 2px;
+}
+
+.bag-tap .bag-text,
+.bag-tap .bag-desc {
+  display: block;
+}
+
+.bag-tap .bag-desc {
+  margin-top: 2px;
+}
+
+.bag-chevron {
+  flex: none;
+  align-self: center;
+  font-size: 26px;
+  line-height: 1;
+  color: var(--color-ink-soft);
+}
+
+.bag-hint {
+  margin: 0;
+  padding: 0 var(--gutter);
+  font-size: 13px;
+  line-height: 1.5;
+  opacity: 0.8;
+}
+
+.bag-note {
+  min-height: 0;
+}
+
 .bag-text {
   flex: 1;
   min-width: 0;
@@ -571,4 +619,413 @@
   margin: 8px 0 0;
   text-align: center;
   font-size: 20px;
+}
+
+/* ---- Day over ------------------------------------------------------------ */
+
+.day-over {
+  margin: 0 var(--gutter);
+  border-color: var(--color-lacquer);
+}
+
+.day-over h3 {
+  margin: 4px 0 0;
+  font-size: 20px;
+  line-height: 1.4;
+  color: var(--color-lacquer);
+}
+
+.day-over p {
+  margin: 2px 0 8px;
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+/* ---- Market -------------------------------------------------------------- */
+
+.market-top {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--color-bg);
+  border-bottom: 1px solid rgba(184, 137, 58, 0.5);
+  padding-bottom: 8px;
+}
+
+.market-header {
+  min-height: 56px;
+  padding-bottom: 4px;
+}
+
+.market-header h2 {
+  flex: 1;
+}
+
+.market-purse {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.market-purse strong {
+  font-size: 22px;
+  color: var(--color-gold-light);
+}
+
+.tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--gap);
+  margin: 0 var(--gutter);
+}
+
+.tab {
+  min-height: 48px;
+  border: 1px solid rgba(184, 137, 58, 0.6);
+  border-radius: 8px;
+  background: var(--color-wood);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tab.is-active {
+  border-color: var(--color-gold-light);
+  background: linear-gradient(to bottom, #a8281e, var(--color-lacquer-dark));
+  color: #fff4dc;
+}
+
+.tab:focus-visible {
+  outline: 2px solid var(--color-gold-light);
+  outline-offset: 2px;
+}
+
+.market-note {
+  min-height: 0;
+}
+
+.trade-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.trade-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.trade-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.5;
+}
+
+.trade-text small {
+  font-size: 13px;
+  color: var(--color-ink-soft);
+}
+
+.trade-why {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #8a1c13;
+}
+
+.trade-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap);
+}
+
+.trade-price {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.trade-buttons {
+  display: flex;
+  gap: var(--gap);
+}
+
+.btn.trade-button {
+  width: auto;
+  min-width: 84px;
+  min-height: 48px;
+  justify-content: center;
+}
+
+/* ---- Item sheet and the change in the numbers ---------------------------- */
+
+.item-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.item-art.art {
+  flex: none;
+  width: 92px;
+  height: 92px;
+  border-radius: 10px;
+  border: 1px solid var(--color-ink-soft);
+}
+
+.item-title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.item-title h3 {
+  font-size: 22px;
+}
+
+.item-title small {
+  font-size: 13px;
+  color: var(--color-ink-soft);
+}
+
+.sheet-market {
+  font-size: 13px;
+}
+
+.diff h4 {
+  margin: 4px 0 4px;
+  font-family: var(--font-display);
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--color-ink);
+}
+
+.diff ul {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.diff li {
+  display: grid;
+  grid-template-columns: 1fr auto 52px;
+  align-items: baseline;
+  gap: 8px;
+  padding: 3px 0;
+  border-bottom: 1px dashed rgba(92, 70, 48, 0.35);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.diff-values {
+  text-align: right;
+}
+
+.diff-delta {
+  text-align: right;
+  font-weight: 700;
+}
+
+.diff li.is-up .diff-delta,
+.diff li.is-up strong {
+  color: #1f6b47;
+}
+
+.diff li.is-down .diff-delta,
+.diff li.is-down strong {
+  color: #9a1d14;
+}
+
+.diff-none {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--color-ink-soft);
+}
+
+/* ---- House upgrade ------------------------------------------------------- */
+
+.home-compare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--gap);
+  margin-inline: var(--gutter);
+}
+
+.home-compare.single {
+  grid-template-columns: 1fr;
+}
+
+.home-compare > .panel {
+  min-width: 0;
+}
+
+.home-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.home-card .art {
+  border-radius: 6px;
+  border: 1px solid var(--color-ink-soft);
+}
+
+.home-card h3 {
+  margin: 2px 0 0;
+  font-size: 17px;
+  line-height: 1.4;
+}
+
+.home-caption {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--color-ink-soft);
+}
+
+.home-card dl {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+}
+
+.home-card dl > div {
+  display: flex;
+  flex-direction: column;
+  padding: 2px 0;
+  border-top: 1px dashed rgba(92, 70, 48, 0.35);
+}
+
+.home-card dt {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--color-ink-soft);
+}
+
+.home-card dd {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.home-card dl > .is-better dd {
+  color: #1f6b47;
+}
+
+.upgrade-buy {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.upgrade-price {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+}
+
+.upgrade-price span {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--color-ink-soft);
+}
+
+.upgrade-note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--color-ink-soft);
+}
+
+/* ---- Tester -------------------------------------------------------------- */
+
+.tester-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tester-section h3 {
+  margin: 4px 0 0;
+  font-size: 17px;
+  line-height: 1.4;
+}
+
+.tester-section p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.tester-note {
+  min-height: 0;
+  color: var(--color-ink-soft);
+}
+
+.tester-grid {
+  display: grid;
+  gap: var(--gap);
+}
+
+.tester-grid.four {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.tester-grid .btn-small {
+  min-width: 0;
+  padding-inline: 4px;
+}
+
+.tester-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap);
+}
+
+.btn.chip {
+  width: auto;
+  min-width: var(--tap);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+  color: var(--color-ink-soft);
+}
+
+.input {
+  width: 100%;
+  min-height: var(--tap);
+  padding: 6px 10px;
+  border: 1px solid var(--color-ink-soft);
+  border-radius: 8px;
+  background: #fbf3de;
+  color: var(--color-ink);
+  font: inherit;
+  /* 16px or more, so a phone does not zoom the page when the field is focused. */
+  font-size: 16px;
+}
+
+/* The last result stays in view while the tester scrolls the controls under it. */
+.tester-result {
+  position: sticky;
+  top: 4px;
+  z-index: 4;
+  background-color: #efe0b9;
 }

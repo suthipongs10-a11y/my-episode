@@ -8,7 +8,7 @@ export type { GameState, NewGameSetup, Protagonist, Origin, CoreStats, Equipment
 
 // Actions
 export { EQUIP_SLOTS } from "./action";
-export type { Action, ActionType, ActionOf, EquipSlot } from "./action";
+export type { Action, ActionType, AnyActionType, TesterActionType, ActionOf, EquipSlot } from "./action";
 export { step, canDo, replay } from "./step";
 export type { ReplayResult } from "./step";
 export type {
@@ -50,4 +50,5 @@ export { createRng } from "./rng";
 export type { Rng } from "./rng";
 
 // Rules
-export { DAY_SLOTS } from "./rules";
+export { DAY_SLOTS, TESTER_FLAG } from "./rules";
+export { usedTester } from "./handlers/tester";

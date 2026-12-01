@@ -13,7 +13,9 @@ import { MapScreen } from "./MapScreen";
 import { NewGameScreen } from "./NewGameScreen";
 import { PanelScreen } from "./PanelScreen";
 import { PlayScreen } from "./PlayScreen";
+import { TesterScreen } from "./TesterScreen";
 import { TitleScreen } from "./TitleScreen";
+import { UpgradeScreen } from "./UpgradeScreen";
 
 export interface ScreenDef {
   component: ComponentType;
@@ -28,4 +30,6 @@ export const SCREENS: { readonly [K in ScreenId]: ScreenDef } = {
   character: { component: CharacterScreen, chrome: "game" },
   bag: { component: BagScreen, chrome: "game" },
   panel: { component: PanelScreen, chrome: "game" },
+  upgrade: { component: UpgradeScreen, chrome: "game" },
+  tester: { component: TesterScreen, chrome: "game" },
 };

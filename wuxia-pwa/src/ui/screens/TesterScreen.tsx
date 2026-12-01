@@ -1,0 +1,151 @@
+import { useMemo, useState } from "react";
+import { playerView } from "../../engine";
+import { Panel } from "../components/Panel";
+import { ScreenHeader } from "../components/ScreenHeader";
+import { ConfirmSheet } from "../components/Sheet";
+import { data } from "../store/instance";
+import { gameActions, useGame } from "../store/useGame";
+import { TESTER_TEXT as T } from "../text/thai";
+
+const COIN_STEPS = [100, 500, 1000, 5000] as const;
+/** Items worth a shortcut when checking the phase. Codes are shown on purpose: this panel is for testers. */
+const QUICK_ITEMS = ["it_tomb_token", "w_iron_sword", "a_leather_armor", "acc_jade_pendant"] as const;
+
+// Opens only on a page whose address has ?dev=1 (the store refuses the screen
+// and the actions otherwise). Everything goes through the engine's tester
+// actions; nothing here edits the state.
+export function TesterScreen() {
+  const game = useGame((s) => s.game);
+  const dev = useGame((s) => s.dev);
+  const view = useMemo(() => (game ? playerView(game, data) : null), [game]);
+  const [code, setCode] = useState("");
+  const [qty, setQty] = useState("1");
+  const [result, setResult] = useState<string[]>([]);
+  const [erasing, setErasing] = useState(false);
+  if (!dev || !game || !view) return null;
+
+  const run = (action: Parameters<ReturnType<typeof gameActions>["perform"]>[0]) => {
+    gameActions().perform(action);
+    setResult(gameActions().narration?.lines ?? []);
+  };
+
+  const known = data.items.find((i) => i.id === code.trim());
+  const qtyNumber = Number.parseInt(qty, 10);
+  const qtyOk = Number.isInteger(qtyNumber) && qtyNumber > 0;
+
+  return (
+    <div className="info-screen tester">
+      <ScreenHeader title={T.title} backLabel={T.back} onBack={() => gameActions().go("play")} />
+      <p className="bag-hint">{T.intro}</p>
+
+      <Panel className="tester-section tester-result" label={T.lastResult} live>
+        {result.length === 0 ? <p className="tester-note">{T.nothingYet}</p> : result.map((l, i) => <p key={`${i}-${l}`}>{l}</p>)}
+      </Panel>
+
+      <Panel className="tester-section">
+        <h3>{T.coinsTitle}</h3>
+        <div className="tester-grid four">
+          {COIN_STEPS.map((n) => (
+            <button key={n} type="button" className="btn btn-small" onClick={() => run({ type: "tester_add_coins", amount: n })}>
+              {T.coinsAdd(n)}
+            </button>
+          ))}
+        </div>
+      </Panel>
+
+      <Panel className="tester-section">
+        <h3>{T.realmTitle}</h3>
+        <p className="tester-note">{T.realmNow(game.realm, view.realm?.name ?? "")}</p>
+        <div className="tester-grid four">
+          {data.realms.map((realm) => (
+            <button
+              key={realm.order}
+              type="button"
+              className={`btn btn-small${game.realm === realm.order ? " btn-primary" : ""}`}
+              aria-label={`${T.realmTitle} ${realm.order} ${realm.name}`}
+              aria-pressed={game.realm === realm.order}
+              onClick={() => run({ type: "tester_set_realm", realm: realm.order })}
+            >
+              {realm.order}
+            </button>
+          ))}
+        </div>
+      </Panel>
+
+      <Panel className="tester-section">
+        <h3>{T.itemTitle}</h3>
+        <label className="field">
+          <span>{T.itemCode}</span>
+          <input
+            className="input"
+            value={code}
+            list="tester-items"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            onChange={(e) => setCode(e.target.value)}
+          />
+        </label>
+        <datalist id="tester-items">
+          {data.items.map((i) => (
+            <option key={i.id} value={i.id} label={i.name} />
+          ))}
+        </datalist>
+        <label className="field">
+          <span>{T.itemQty}</span>
+          <input
+            className="input"
+            inputMode="numeric"
+            value={qty}
+            onChange={(e) => setQty(e.target.value.replace(/[^0-9]/g, ""))}
+          />
+        </label>
+        <p className="tester-note">{code.trim() === "" ? "" : known ? T.itemKnown(known.name) : T.itemUnknown}</p>
+        <button
+          type="button"
+          className={`btn btn-primary${known && qtyOk ? "" : " is-blocked"}`}
+          aria-disabled={!(known && qtyOk)}
+          onClick={() => known && qtyOk && run({ type: "tester_give_item", item: known.id, qty: qtyNumber })}
+        >
+          {T.itemGive}
+        </button>
+        <p className="tester-note">{T.itemQuick}</p>
+        <div className="tester-chips">
+          {QUICK_ITEMS.map((id) => (
+            <button key={id} type="button" className="btn btn-small chip" onClick={() => setCode(id)}>
+              {id}
+            </button>
+          ))}
+        </div>
+      </Panel>
+
+      <Panel className="tester-section">
+        <h3>{T.dayTitle}</h3>
+        <button type="button" className="btn" onClick={() => run({ type: "tester_next_day" })}>
+          {T.nextDay}
+        </button>
+      </Panel>
+
+      <Panel className="tester-section">
+        <h3>{T.eraseTitle}</h3>
+        <button type="button" className="btn" onClick={() => setErasing(true)}>
+          {T.erase}
+        </button>
+      </Panel>
+
+      {erasing ? (
+        <ConfirmSheet
+          title={T.eraseConfirm}
+          body={T.eraseBody}
+          yes={T.eraseYes}
+          no={T.eraseNo}
+          onYes={() => {
+            setErasing(false);
+            void gameActions().eraseSave();
+          }}
+          onNo={() => setErasing(false)}
+        />
+      ) : null}
+    </div>
+  );
+}

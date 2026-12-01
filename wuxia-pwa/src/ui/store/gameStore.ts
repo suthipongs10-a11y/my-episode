@@ -21,9 +21,19 @@ import {
 } from "../../engine";
 import type { SaveStore } from "../../platform/saveStore";
 import { narrate, OPENING_LINE, reasonSentence, RESUME_LINE } from "../text/thai";
+import { type DaySummary, summarizeDay } from "./daySummary";
 
 /** Every screen. Adding one: add its id here, then an entry in screens/registry.tsx. */
-export type ScreenId = "title" | "newGame" | "play" | "map" | "character" | "bag" | "panel";
+export type ScreenId =
+  | "title"
+  | "newGame"
+  | "play"
+  | "map"
+  | "character"
+  | "bag"
+  | "panel"
+  | "upgrade"
+  | "tester";
 
 /** What the narration box shows. info: a scene-setting line, ok: what happened, warn: why not. */
 export interface Narration {
@@ -54,6 +64,10 @@ export interface GameStoreState {
   narration: Narration | null;
   /** The last save attempt failed; the game goes on in memory. */
   saveFailed: boolean;
+  /** The new-day sheet, while it is up. Set by going to sleep, cleared by any touch on it. */
+  daySheet: DaySummary | null;
+  /** The page was opened with ?dev=1: the tester's panel and its actions exist. */
+  dev: boolean;
 
   /** Reads the save slot. Safe to call twice. */
   boot(): Promise<void>;
@@ -69,6 +83,9 @@ export interface GameStoreState {
   /** Tells the player why something cannot be done, without asking the engine to do it. */
   refuse(reason: Reason): void;
   go(screen: ScreenId): void;
+  dismissDaySheet(): void;
+  /** Tester only. Empties the save slot and goes back to the title. Not a game action. */
+  eraseSave(): Promise<void>;
   openPanel(panel: OpenPanel): void;
   /** Resolves when every save so far has been written (or has failed). */
   whenSaved(): Promise<void>;
@@ -79,6 +96,8 @@ export interface GameStoreDeps {
   saves: SaveStore;
   /** A seed for a new game. The screens make it, the engine only takes it. */
   newSeed: () => number;
+  /** ?dev=1 was in the address. Without it the tester's panel and actions are refused. */
+  dev?: boolean;
 }
 
 export function createGameStore(deps: GameStoreDeps) {
@@ -122,6 +141,8 @@ export function createGameStore(deps: GameStoreDeps) {
       panel: null,
       narration: null,
       saveFailed: false,
+      daySheet: null,
+      dev: deps.dev === true,
 
       boot() {
         booting ??= readSlot().then((slot) => set({ slot }));
@@ -138,6 +159,7 @@ export function createGameStore(deps: GameStoreDeps) {
           slot: { status: "ready", state: game },
           screen: "play",
           panel: null,
+          daySheet: null,
           narration: { tone: "info", lines: [OPENING_LINE] },
         });
         await persist(game);
@@ -151,19 +173,26 @@ export function createGameStore(deps: GameStoreDeps) {
           game: slot.state,
           screen: "play",
           panel: null,
+          daySheet: null,
           narration: { tone: "info", lines: [RESUME_LINE] },
         });
       },
 
       perform(action) {
-        const { game } = get();
+        const { game, dev } = get();
         if (!game) return false;
+        if (action.type.startsWith("tester_") && !dev) return false;
         const result = step(game, deps.data, action);
         if (!result.ok) {
           set({ narration: { tone: "warn", lines: [reasonSentence(result.reason, ctx)] } });
           return false;
         }
-        set({ game: result.state, narration: { tone: "ok", lines: narrate(action, result.events, ctx) } });
+        set({
+          game: result.state,
+          narration: { tone: "ok", lines: narrate(action, result.events, ctx) },
+          // Going to sleep opens the new-day sheet; the tester's day skip does not.
+          ...(action.type === "sleep" ? { daySheet: summarizeDay(game, result.state, deps.data) } : {}),
+        });
         void persist(result.state);
         return true;
       },
@@ -173,7 +202,19 @@ export function createGameStore(deps: GameStoreDeps) {
       },
 
       go(screen) {
+        if (screen === "tester" && !get().dev) return;
         set({ screen });
+      },
+
+      dismissDaySheet() {
+        set({ daySheet: null });
+      },
+
+      async eraseSave() {
+        if (!get().dev) return;
+        await chain;
+        await deps.saves.remove();
+        set({ game: null, slot: { status: "empty" }, screen: "title", panel: null, narration: null, daySheet: null });
       },
 
       openPanel(panel) {

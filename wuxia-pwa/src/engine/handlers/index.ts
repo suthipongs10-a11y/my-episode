@@ -5,6 +5,7 @@ import type { HandlerTable } from "../handler";
 import { equip, unequip } from "./equipment";
 import { meditate, sleep, upgradeHome } from "./home";
 import { buy, sell } from "./market";
+import { testerAddCoins, testerGiveItem, testerNextDay, testerSetRealm } from "./tester";
 import { travel } from "./travel";
 import { work } from "./work";
 
@@ -18,4 +19,8 @@ export const HANDLERS: HandlerTable = {
   upgrade_home: upgradeHome,
   equip,
   unequip,
+  tester_add_coins: testerAddCoins,
+  tester_set_realm: testerSetRealm,
+  tester_give_item: testerGiveItem,
+  tester_next_day: testerNextDay,
 };

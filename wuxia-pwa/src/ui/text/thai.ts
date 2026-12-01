@@ -12,7 +12,7 @@
 // sentence about game state.
 //
 // Voice: wuxia novel, the player is "เจ้", short enough for one line at 360px.
-import type { ActionType, EquipSlot, LoadErrorCode, Reason, ReasonCode, StepEvent, StepEventType } from "../../engine";
+import type { ActionType, EquipSlot, TesterActionType, LoadErrorCode, Reason, ReasonCode, StepEvent, StepEventType } from "../../engine";
 import type { Action, CoreStats, PlayerView, TimeSlot } from "../../engine";
 import type { gameData } from "../../data";
 
@@ -232,17 +232,27 @@ export const ACTION_LEAD: { [K in ActionType]: string | null } = {
   work: "เจ้ารับงานจากผู้เฒ่าประจำหมู่บ้าน",
   meditate: "เจ้านั่งสงบจิต รวบรวมลมปราณ",
   sleep: "เจ้าล้มตัวลงนอนจนฟ้าสาง",
-  buy: null,
-  sell: null,
+  buy: "เจ้าตกลงซื้อของจากพ่อค้า",
+  sell: "เจ้าขายของให้พ่อค้า",
   upgrade_home: "เจ้าลงมือซ่อมแซมเรือนพัก",
   equip: null,
   unequip: null,
 };
 
+/** The same for the tester's group, which only a page opened with ?dev=1 can do. */
+export const TESTER_LEAD: { [K in TesterActionType]: string } = {
+  tester_add_coins: "ผู้ทดสอบเพิ่มอีแปะให้เจ้า",
+  tester_set_realm: "ผู้ทดสอบปรับขั้นพลังของเจ้า",
+  tester_give_item: "ผู้ทดสอบมอบของให้เจ้า",
+  tester_next_day: "ผู้ทดสอบข้ามไปยังวันถัดไป",
+};
+
 /** The lines that tell the player what an action did. */
 export function narrate(action: Action, events: readonly StepEvent[], c: TextCtx): string[] {
   const lines: string[] = [];
-  const lead = ACTION_LEAD[action.type];
+  const lead = action.type.startsWith("tester_")
+    ? TESTER_LEAD[action.type as TesterActionType]
+    : ACTION_LEAD[action.type as ActionType];
   if (lead !== null) lines.push(lead);
   for (const e of events) lines.push((EVENT_TEXT[e.type] as (e: StepEvent, c: TextCtx) => string)(e, c));
   return lines;
@@ -263,3 +273,130 @@ export const SAVE_PROBLEM_TEXT: Record<LoadErrorCode | "read_failed", string> = 
 
 export const OPENING_LINE = "ฟ้าเพิ่งสาง เจ้าตื่นขึ้นในเรือนพักที่เงียบสงบ";
 export const RESUME_LINE = "เจ้ากลับมาสู่เส้นทางที่ทิ้งไว้";
+
+// ---------------------------------------------------------------------------
+// The screens of P1-03: market, bag detail, house upgrade, new day, tester
+
+/** Used by the bag sheet and the market to name the change a piece of equipment makes. */
+export const STAT_DIFF_NAME = {
+  maxHp: "เลือดสูงสุด",
+  maxCastingQi: "ปราณสูงสุด",
+  atk: COMBAT_STAT_NAME.atk,
+  def: COMBAT_STAT_NAME.def,
+  spd: COMBAT_STAT_NAME.spd,
+  ...CORE_STAT_NAME,
+} as const;
+
+export const MARKET_TEXT = {
+  title: "ตลาด",
+  tabBuy: "ซื้อ",
+  tabSell: "ขาย",
+  coinsLabel: "อีแปะของเจ้า",
+  hint: "แตะปุ่มข้างของเพื่อซื้อหรือขาย ของขายคืนได้เพียงครึ่งราคา",
+  buy: "ซื้อ",
+  sell: "ขาย",
+  sellAll: (n: number) => `ขายทั้ง ${n}`,
+  price: (n: number) => `${n} อีแปะ`,
+  sellFor: (n: number) => `ได้ ${n} อีแปะ`,
+  noBuy: "วันนี้ตลาดไม่มีของขาย",
+  noSell: "เจ้าไม่มีของให้ขายเลย",
+  held: (n: number) => `มีอยู่ ${n}`,
+  worn: "สวมอยู่",
+  confirmBuyTitle: (name: string, price: number) => `ซื้อ${name} ในราคา ${price} อีแปะ?`,
+  confirmBuyBody: (coins: number) =>
+    `ราคานี้เป็นครึ่งหนึ่งหรือมากกว่าของอีแปะที่เจ้ามี (${coins}) และของขายคืนได้เพียงครึ่งราคา`,
+  confirmYes: "ซื้อเลย",
+  confirmNo: "ยังก่อน",
+} as const;
+
+export const BAG_TEXT = {
+  title: "สัมภาระ",
+  tapHint: "แตะของเพื่อดูรายละเอียด",
+  close: "ปิด",
+  wear: "สวม",
+  takeOff: "ถอด",
+  wearInstead: (name: string) => `สวมแทน${name}`,
+  confirmWear: "ยืนยันสวม",
+  cancel: "ยกเลิก",
+  held: (n: number) => `ถืออยู่ ${n} ชิ้น`,
+  wornIn: (slot: string) => `สวมอยู่ที่ช่อง${slot}`,
+  slotLabel: (slot: string) => `ช่อง${slot}`,
+  effectsNow: "ผลของชิ้นนี้",
+  ifWorn: "ถ้าสวมชิ้นนี้",
+  ifWornInstead: (name: string) => `ถ้าสวมแทน${name}`,
+  ifTakenOff: "ถ้าถอดออก",
+  noChange: "ค่าพลังไม่เปลี่ยน",
+  marketBuys: (n: number) => `ตลาดรับซื้อชิ้นละ ${n} อีแปะ`,
+  marketRefuses: "ตลาดไม่รับซื้อของชิ้นนี้",
+  notWearable: "ของชิ้นนี้สวมใส่ไม่ได้",
+} as const;
+
+export const UPGRADE_TEXT = {
+  title: "อัปเกรดเรือน",
+  now: "ปัจจุบัน",
+  next: "ระดับถัดไป",
+  level: (n: number) => `ระดับ ${n}`,
+  qiPerSlot: "ปราณต่อยาม",
+  storage: "ช่องคลัง",
+  herbPlots: "แปลงสมุนไพร",
+  furnace: "เตาปรุงยา",
+  have: "มี",
+  none: "ไม่มี",
+  slots: (n: number) => `${n} ช่อง`,
+  plots: (n: number) => `${n} แปลง`,
+  price: (n: number) => `ราคา ${n} อีแปะ`,
+  button: (n: number) => `อัปเกรด ${n} อีแปะ`,
+  confirmTitle: (name: string, price: number) => `จ่าย ${price} อีแปะ ต่อเติมเรือนเป็น${name}?`,
+  confirmBody: "เมื่อต่อเติมแล้วย้อนคืนเงินไม่ได้",
+  confirmYes: "ต่อเติมเลย",
+  confirmNo: "ยังก่อน",
+  maxed: "เรือนของเจ้าสร้างครบทุกขั้นแล้ว ไม่มีที่ให้ต่อเติมอีก",
+  laterNote: "แปลงสมุนไพรและเตาปรุงยา เจ้าจะได้ใช้ในภายหลัง",
+} as const;
+
+export const DAY_SHEET_TEXT = {
+  heading: (day: number) => `วันที่ ${day}`,
+  sub: "ฟ้าสางอีกครั้ง เจ้าตื่นขึ้นพร้อมเลือดและปราณที่เต็มเปี่ยม",
+  summaryTitle: "สรุปวันที่ผ่านมา",
+  coins: (delta: number) => `อีแปะ ${delta > 0 ? "+" : ""}${delta}`,
+  qi: (gained: number) => `ปราณสะสม ${gained > 0 ? "+" : ""}${gained}`,
+  unknown: "สรุปวันที่ผ่านมาไม่ได้",
+  tap: "แตะที่ใดก็ได้เพื่อไปต่อ",
+} as const;
+
+export const DAY_OVER_TEXT = {
+  title: "สิ้นวันแล้ว",
+  body: "ฟ้ามืดสนิท เจ้าทำสิ่งใดต่อไม่ได้อีกในวันนี้ ควรกลับไปนอนพักที่เรือน",
+  goHome: "กลับเรือนพัก",
+  sleep: "นอนพัก",
+} as const;
+
+export const TESTER_TEXT = {
+  navLabel: "ทดสอบ",
+  badge: "ทดสอบ",
+  badgeTitle: "เกมนี้เคยใช้แผงผู้ทดสอบ",
+  title: "แผงผู้ทดสอบ",
+  back: "กลับ",
+  intro: "ใช้ตรวจเฟสด้วยมือ ทุกอย่างผ่านเอนจิน และเกมนี้จะถูกทำเครื่องหมายถาวร",
+  coinsTitle: "เพิ่มอีแปะ",
+  coinsAdd: (n: number) => `+${n}`,
+  realmTitle: "ตั้งขั้นพลัง",
+  realmNow: (order: number, name: string) => `ตอนนี้ลำดับ ${order} · ${name}`,
+  itemTitle: "ให้ของตามรหัส",
+  itemCode: "รหัสของ",
+  itemQty: "จำนวน",
+  itemGive: "ให้ของ",
+  itemQuick: "ทางลัด",
+  itemKnown: (name: string) => `รู้จัก: ${name}`,
+  itemUnknown: "ไม่พบรหัสนี้ในข้อมูลเกม",
+  dayTitle: "วัน",
+  nextDay: "ข้ามไปวันถัดไป",
+  eraseTitle: "ล้างเซฟ",
+  erase: "ล้างเซฟทั้งหมด",
+  eraseConfirm: "ล้างเซฟแล้วกลับหน้าชื่อเกม?",
+  eraseBody: "เซฟของเกมนี้จะหายไปถาวร",
+  eraseYes: "ล้างเลย",
+  eraseNo: "ยังก่อน",
+  lastResult: "ผลล่าสุด",
+  nothingYet: "ยังไม่ได้ทำอะไร",
+} as const;

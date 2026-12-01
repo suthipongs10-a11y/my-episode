@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { placeActions, playerView, type PlaceAction } from "../../engine";
+import { DAY_OVER_TEXT as DO } from "../text/thai";
 import { ActionButton } from "../components/ActionButton";
 import { Art } from "../components/Art";
 import { Panel } from "../components/Panel";
@@ -18,10 +19,16 @@ export function PlayScreen() {
 
   const press = (action: PlaceAction) => {
     const store = gameActions();
-    if (action.kind === "act" && action.action) store.perform(action.action);
+    // The house upgrade shows the two levels and asks before paying; it is a screen, not a bare action.
+    if (action.id === "upgrade_home") store.go("upgrade");
+    else if (action.kind === "act" && action.action) store.perform(action.action);
     else if (action.kind === "panel" && action.panel) store.openPanel({ id: action.panel, title: action.label });
     else if (!action.status.ok) store.refuse(action.status.reason);
   };
+
+  const dayOver = view.time.dayOver;
+  const atHome = view.location?.id === "home";
+  const endDay = () => gameActions().perform(atHome ? { type: "sleep" } : { type: "travel", to: "home" });
 
   const art = sceneArtFor(view);
   const placeName = view.location?.name ?? "";
@@ -36,6 +43,16 @@ export function PlayScreen() {
           {levelName ? <span>{levelName}</span> : null}
         </figcaption>
       </figure>
+
+      {dayOver ? (
+        <Panel className="day-over" label={DO.title}>
+          <h3>{DO.title}</h3>
+          <p>{DO.body}</p>
+          <button type="button" className="btn btn-primary" onClick={endDay}>
+            {atHome ? DO.sleep : DO.goHome}
+          </button>
+        </Panel>
+      ) : null}
 
       <Panel className={`narration narration-${narration?.tone ?? "info"}`} label="เหตุการณ์ล่าสุด" live>
         {(narration?.lines ?? []).map((line, i) => (

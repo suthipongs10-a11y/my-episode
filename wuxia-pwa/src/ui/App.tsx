@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { BottomNav } from "./components/BottomNav";
+import { DaySheet } from "./components/DaySheet";
 import { StatusBar } from "./components/StatusBar";
 import { SCREENS } from "./screens/registry";
 import { gameActions, useGame } from "./store/useGame";
@@ -34,6 +35,7 @@ export function App() {
         <Screen />
       </div>
       <BottomNav />
+      <DaySheet />
     </div>
   );
 }

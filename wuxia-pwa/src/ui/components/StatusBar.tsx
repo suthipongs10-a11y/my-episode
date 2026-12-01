@@ -1,7 +1,7 @@
-import { playerView } from "../../engine";
+import { playerView, usedTester } from "../../engine";
 import { data } from "../store/instance";
 import { useGame } from "../store/useGame";
-import { DAY_OVER_NAME, RESOURCE_NAME, TIME_SLOT_NAME } from "../text/thai";
+import { DAY_OVER_NAME, RESOURCE_NAME, TESTER_TEXT, TIME_SLOT_NAME } from "../text/thai";
 import { Art } from "./Art";
 import { Meter } from "./Meter";
 
@@ -23,6 +23,11 @@ export function StatusBar() {
           <span>ยาม{slotName}</span>
         </span>
         <span className="status-realm">{view.realm?.name ?? ""}</span>
+        {usedTester(game) ? (
+          <span className="status-badge" title={TESTER_TEXT.badgeTitle} aria-label={TESTER_TEXT.badgeTitle}>
+            {TESTER_TEXT.badge}
+          </span>
+        ) : null}
         <span className="status-coins" aria-label={RESOURCE_NAME.coins}>
           <Art path="icon/it_coin_pouch.webp" alt="" className="icon icon-22" />
           <strong>{view.coins}</strong>

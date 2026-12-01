@@ -58,3 +58,14 @@ export const CASTING_QI_PER_QI_STAT = 10;
  * gives one; 0 is a placeholder until the combat formulas of phase 2.
  */
 export const BASE_SPD = 0;
+
+// ---------------------------------------------------------------------------
+// The tester
+
+/**
+ * Written into GameState.flags by every tester action and never removed: the
+ * game remembers for good that it used the tester's panel, so the phase 6
+ * ladder can refuse its result. A flag rather than a new field keeps the save
+ * format at version 1.
+ */
+export const TESTER_FLAG = "used_tester_panel";

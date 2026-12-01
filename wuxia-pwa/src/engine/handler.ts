@@ -3,7 +3,7 @@
 // action is done, how much time it takes, whether it can be done, and what it
 // changes.
 import type { GameData } from "../schema";
-import type { ActionOf, ActionType } from "./action";
+import type { ActionOf, AnyActionType } from "./action";
 import type { Rng } from "./rng";
 import type { Reason, StepEvent } from "./results";
 import type { GameState } from "./state";
@@ -34,4 +34,4 @@ export interface ActionHandler<A> {
 }
 
 /** One handler per action type; a missing one is a type error. */
-export type HandlerTable = { readonly [T in ActionType]: ActionHandler<ActionOf<T>> };
+export type HandlerTable = { readonly [T in AnyActionType]: ActionHandler<ActionOf<T>> };

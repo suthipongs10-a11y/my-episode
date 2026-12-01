@@ -1,5 +1,6 @@
 import { type ScreenId } from "../store/gameStore";
 import { gameActions, useGame } from "../store/useGame";
+import { TESTER_TEXT } from "../text/thai";
 import { Art } from "./Art";
 
 interface NavItem {
@@ -17,11 +18,16 @@ export const NAV_ITEMS: readonly NavItem[] = [
 ];
 
 // Touching the screen you are already on goes back to the game.
+const TESTER_ITEM: NavItem = { screen: "tester", label: TESTER_TEXT.navLabel, icon: "icon/nav_settings.webp" };
+
+// The tester's button exists only on a page opened with ?dev=1.
 export function BottomNav() {
   const current = useGame((s) => s.screen);
+  const dev = useGame((s) => s.dev);
+  const items = dev ? [...NAV_ITEMS, TESTER_ITEM] : NAV_ITEMS;
   return (
-    <nav className="bottom-nav" aria-label="เมนูหลัก">
-      {NAV_ITEMS.map((item) => {
+    <nav className="bottom-nav" aria-label="เมนูหลัก" style={{ gridTemplateColumns: `repeat(${items.length}, 1fr)` }}>
+      {items.map((item) => {
         const active = current === item.screen;
         return (
           <button

@@ -1,0 +1,78 @@
+// The tester's actions: set up a state to check a phase by hand (more coins, a
+// higher realm, an item, the next day). They go through step() like every
+// other action, so they are logged and a replay reproduces them, and each one
+// writes TESTER_FLAG into the state so the game is marked for good.
+//
+// Anywhere, free, even after the night slot. Nothing here is reachable from the
+// game's own screens; the UI offers them only behind ?dev=1.
+import type { ActionOf } from "../action";
+import { bagCapacity, bagUsed, combatStats, countItem, findItem, findRealm } from "../derived";
+import type { ActionHandler } from "../handler";
+import { changeCoins, changeItem } from "../mutate";
+import { TESTER_FLAG } from "../rules";
+import type { GameState } from "../state";
+import { sleep } from "./home";
+
+/** Whether this game ever used a tester action. */
+export function usedTester(state: GameState): boolean {
+  return state.flags.includes(TESTER_FLAG);
+}
+
+/** Flags stay sorted and unique (the state schema requires it). */
+function markTester(draft: GameState): void {
+  if (draft.flags.includes(TESTER_FLAG)) return;
+  draft.flags = [...draft.flags, TESTER_FLAG].sort();
+}
+
+export const testerAddCoins: ActionHandler<ActionOf<"tester_add_coins">> = {
+  at: null,
+  slots: 0,
+  check: () => null,
+  apply(draft, _data, { amount }, ctx) {
+    markTester(draft);
+    changeCoins(draft, amount, ctx);
+  },
+};
+
+export const testerSetRealm: ActionHandler<ActionOf<"tester_set_realm">> = {
+  at: null,
+  slots: 0,
+  check(_state, data, { realm }) {
+    if (!findRealm(data, realm)) return { code: "invalid_action", detail: `realm: no realm ${realm}` };
+    return null;
+  },
+  apply(draft, data, { realm }, ctx) {
+    markTester(draft);
+    draft.realm = realm;
+    const max = combatStats(draft, data);
+    draft.hp = max.maxHp;
+    draft.castingQi = max.maxCastingQi;
+    ctx.emit({ type: "restored", hp: draft.hp, castingQi: draft.castingQi });
+  },
+};
+
+export const testerGiveItem: ActionHandler<ActionOf<"tester_give_item">> = {
+  at: null,
+  slots: 0,
+  check(state, data, { item: id }) {
+    if (!findItem(data, id)) return { code: "unknown_item", item: id };
+    const capacity = bagCapacity(state, data);
+    if (countItem(state, id) === 0 && bagUsed(state) >= capacity) return { code: "bag_full", capacity };
+    return null;
+  },
+  apply(draft, _data, { item: id, qty }, ctx) {
+    markTester(draft);
+    changeItem(draft, id, qty, ctx);
+  },
+};
+
+/** The same day change as sleeping (the sleep handler's own apply), without needing to be at home. */
+export const testerNextDay: ActionHandler<ActionOf<"tester_next_day">> = {
+  at: null,
+  slots: 0,
+  check: () => null,
+  apply(draft, data, _action, ctx) {
+    markTester(draft);
+    sleep.apply(draft, data, { type: "sleep" }, ctx);
+  },
+};
