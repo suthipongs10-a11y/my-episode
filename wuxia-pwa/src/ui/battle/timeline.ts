@@ -9,14 +9,16 @@
 // to look at each thing.
 //
 // Timing: a beat is 0.2 to 0.6 s, an ultimate's release a little over 1 s in
-// all, and a command's whole playback is squeezed to at most TURN_BUDGET_MS.
+// all, and a command's whole playback is squeezed to at most TURN_BUDGET_MS (or
+// ULTIMATE_TURN_BUDGET_MS when the turn holds an ultimate). A blow that lands
+// is two beats: a frozen impact (a "hold": everything on the stage stands still
+// for STOP_MS, and it is never squeezed) and then the reaction.
 import type { StepEvent } from "../../engine";
 import {
   hitLine,
   missLine,
   modLine,
   monsterNameOf,
-  MOD_STAT_NAME,
   plain,
   STATUS_NAME,
   statusLine,
@@ -29,13 +31,21 @@ import {
   type FxId,
   fxForFoeHit,
   fxForPlayerHit,
-  modIcon,
   STATUS_ICON,
 } from "./fx";
 
-/** A normal turn, both sides, never plays longer than this. */
+/** A normal turn, both sides, frozen impacts included, never plays longer than this. */
 export const TURN_BUDGET_MS = 2500;
+/** A turn that holds an ultimate (its charge, its release or its blows). */
+export const ULTIMATE_TURN_BUDGET_MS = 3200;
 const MIN_BEAT_MS = 90;
+
+/** How long the whole stage stands still when a blow lands: a plain blow, a heavy one (critical or element in favour), an ultimate's. */
+export const STOP_MS = { plain: 60, heavy: 100, ultimate: 140 } as const;
+/** The card (or the attack button) reaches its highest point this long after it leaves; the blow lands then. */
+export const CAST_APEX_MS = 190;
+/** The opponent's lunge is at its nearest to the player this long after it starts. */
+export const LUNGE_APEX_MS = 140;
 
 export type Target = "foe" | "player";
 export type Tone = ElementName | "heal" | "plain" | "poison";
@@ -46,13 +56,18 @@ export type Cue =
   | { kind: "cast"; slot: number | null }
   /** The opponent lunges at the player. */
   | { kind: "lunge" }
-  | { kind: "fx"; target: Target; fx: FxId; big?: boolean }
+  /** `hit`: the picture is on the stage from its first frame, so the frozen impact shows it. */
+  | { kind: "fx"; target: Target; fx: FxId; big?: boolean; hit?: boolean }
   | { kind: "number"; target: Target; text: string; tone: Tone; crit?: boolean; tags?: string[] }
   /** A word in place of a number: a miss, a dodge, a resisted status. */
   | { kind: "word"; target: Target; text: string; tone: Tone; big?: boolean }
   | { kind: "jolt"; target: Target; power: 1 | 2 }
   /** The opponent flashes white. */
   | { kind: "flash" }
+  /** The stage leans in a little and comes back: a heavy blow only. */
+  | { kind: "punch" }
+  /** The protagonist's picture flashes red and is knocked back; harder for an ultimate. */
+  | { kind: "hurt"; power: 1 | 2 }
   /** The whole screen shakes. */
   | { kind: "shake"; power: 1 | 2 }
   /** The edge of the screen flashes red. */
@@ -71,6 +86,10 @@ export type Cue =
 
 export interface Beat {
   ms: number;
+  /** A frozen impact: nothing on the stage moves for `ms`, and the beat is never squeezed. */
+  hold?: boolean;
+  /** The first time this kind of beat comes, the screen stops here until the player has read a hint. */
+  gate?: "ultimate";
   /** Events that take effect at the start of this beat (hp, qi, statuses ...). */
   apply: StepEvent[];
   cues: Cue[];
@@ -248,10 +267,6 @@ function shortStatus(e: Extract<StepEvent, { type: "fight_status" }>): string {
   return e.change === "removed" ? `${STATUS_NAME[e.status]}หาย` : `ติด${STATUS_NAME[e.status]}`;
 }
 
-function shortMod(e: Extract<StepEvent, { type: "fight_mod" }>): string {
-  return `${MOD_STAT_NAME[e.stat]}${e.value >= 0 ? "เพิ่ม" : "ลด"}`;
-}
-
 function monsterMove(c: TextCtx, id: string): string {
   const u = c.data.monsters.flatMap((m) => m.ultimates).find((x) => x.id === id);
   return u?.name ?? c.data.skills.find((s) => s.id === id)?.name ?? "ท่านั้น";
@@ -277,9 +292,14 @@ export function planBeats(events: readonly StepEvent[], env: PlanEnv): { beats: 
 
   const revealedAt = (at: number) => startsAt.filter((s) => s <= at).length;
 
-  const beat = (at: number, ms: number, cues: Cue[], own: StepEvent[] = []) => {
-    beats.push({ ms, apply: [...carry.apply, ...own], cues, revealed: revealedAt(at) });
+  const beat = (at: number, ms: number, cues: Cue[], own: StepEvent[] = [], extra: Partial<Beat> = {}) => {
+    beats.push({ ms, apply: [...carry.apply, ...own], cues, revealed: revealedAt(at), ...extra });
     carry.apply = [];
+  };
+  /** The frozen impact before a blow: the picture of the blow is on the stage, and nothing moves. */
+  const impact = (at: number, ms: number, cues: Cue[]) => {
+    // Nothing is applied and no sentence is added while it stands still; the reaction beat that follows does both.
+    beats.push({ ms, apply: [], cues, revealed: revealedAt(at - 1), hold: true });
   };
 
   events.forEach((e, at) => {
@@ -298,10 +318,11 @@ export function planBeats(events: readonly StepEvent[], env: PlanEnv): { beats: 
         break;
       case "fight_turn": {
         ultimate = e.kind === "release" && e.ultimate;
-        beat(at, ...turnBeat(e, env), [e]);
+        beat(at, ...turnBeat(e, env), [e], e.side === "foe" && e.ultimate && (e.kind === "charge" || e.kind === "gathering") ? { gate: "ultimate" } : {});
         break;
       }
       case "fight_hit": {
+        const heavy = e.crit || e.advantage === "strong";
         if (e.by === "player") {
           const skill = e.move === null ? null : env.skillOf(e.move);
           const fx = fxForPlayerHit({
@@ -313,41 +334,46 @@ export function planBeats(events: readonly StepEvent[], env: PlanEnv): { beats: 
           const tags = [e.crit ? "คริติคอล!" : "", e.advantage === "strong" ? "ได้เปรียบธาตุ" : e.advantage === "weak" ? "เสียเปรียบธาตุ" : ""].filter(
             (t) => t !== "",
           );
-          const heavy = e.crit || e.advantage === "strong";
+          impact(at, heavy ? STOP_MS.heavy : STOP_MS.plain, [{ kind: "fx", target: "foe", fx, hit: true }, { kind: "flash" }]);
           beat(
             at,
-            e.crit ? 520 : 440,
+            heavy ? 460 : 380,
             [
-              { kind: "fx", target: "foe", fx },
               { kind: "number", target: "foe", text: String(e.damage), tone: e.element, crit: e.crit, tags },
               { kind: "jolt", target: "foe", power: heavy ? 2 : 1 },
-              { kind: "flash" },
+              ...(heavy ? ([{ kind: "punch" }] as Cue[]) : []),
             ],
             [e],
           );
         } else if (ultimate) {
-          // The release beat already drew the ultimate's picture; each hit is a number and a jolt.
+          // The release beat already drew the ultimate's picture; each blow is a frozen impact, a number and a jolt.
+          impact(at, STOP_MS.ultimate, [{ kind: "hurt", power: 2 }]);
           beat(
             at,
-            260,
+            220,
             [
               { kind: "number", target: "player", text: String(e.damage), tone: e.element, crit: e.crit, tags: e.crit ? ["คริติคอล!"] : [] },
               { kind: "jolt", target: "player", power: 2 },
               { kind: "shake", power: 2 },
               { kind: "edge" },
+              { kind: "punch" },
             ],
             [e],
           );
         } else {
+          impact(at, heavy ? STOP_MS.heavy : STOP_MS.plain, [
+            { kind: "fx", target: "player", fx: fxForFoeHit(e.element), hit: true },
+            { kind: "hurt", power: heavy ? 2 : 1 },
+          ]);
           beat(
             at,
-            400,
+            360,
             [
-              { kind: "fx", target: "player", fx: fxForFoeHit(e.element) },
               { kind: "number", target: "player", text: String(e.damage), tone: e.element, crit: e.crit, tags: e.guarded ? ["ตั้งรับ"] : e.crit ? ["คริติคอล!"] : [] },
               { kind: "jolt", target: "player", power: e.crit ? 2 : 1 },
               { kind: "edge" },
-              { kind: "shake", power: 1 },
+              { kind: "shake", power: heavy ? 2 : 1 },
+              ...(heavy ? ([{ kind: "punch" }] as Cue[]) : []),
             ],
             [e],
           );
@@ -371,10 +397,11 @@ export function planBeats(events: readonly StepEvent[], env: PlanEnv): { beats: 
         break;
       case "fight_status": {
         if (e.change === "added" || e.change === "removed") {
+          // A status that is added is shown by its own chip, which pops (BattleParts); only a removal rises as a badge.
           beat(
             at,
             e.change === "added" ? 320 : 240,
-            [{ kind: "icon", target: e.target, icon: STATUS_ICON[e.status], label: shortStatus(e), change: e.change }],
+            e.change === "added" ? [] : [{ kind: "icon", target: e.target, icon: STATUS_ICON[e.status], label: shortStatus(e), change: e.change }],
             [e],
           );
         } else {
@@ -383,7 +410,8 @@ export function planBeats(events: readonly StepEvent[], env: PlanEnv): { beats: 
         break;
       }
       case "fight_mod": {
-        const cues: Cue[] = [{ kind: "icon", target: e.target, icon: modIcon(e.stat, e.value), label: shortMod(e), change: "added" }];
+        // The stat that changed is shown by its own chip, which pops (BattleParts); no badge rises.
+        const cues: Cue[] = [];
         if (e.stat === "def" && e.value > 0 && e.target === "player") cues.push({ kind: "fx", target: "player", fx: "guard" });
         beat(at, 300, cues, [e]);
         break;
@@ -459,7 +487,6 @@ export function planBeats(events: readonly StepEvent[], env: PlanEnv): { beats: 
               : ([
                   { kind: "shake", power: 1 },
                   { kind: "flash" },
-                  { kind: "word", target: "foe", text: "ปราบได้!", tone: "plain", big: true },
                 ] as Cue[])),
           ],
           [e],
@@ -477,7 +504,8 @@ export function planBeats(events: readonly StepEvent[], env: PlanEnv): { beats: 
   // Whatever is left of the log shows by the end.
   const last = beats[beats.length - 1];
   if (last) last.revealed = entries.length;
-  return { beats: compress(beats), entries };
+  const hasUltimate = events.some((e) => e.type === "fight_turn" && e.ultimate);
+  return { beats: compress(beats, hasUltimate ? ULTIMATE_TURN_BUDGET_MS : TURN_BUDGET_MS), entries };
 }
 
 /** Duration and cues of the beat a turn event starts. */
@@ -485,9 +513,9 @@ function turnBeat(e: Extract<StepEvent, { type: "fight_turn" }>, env: PlanEnv): 
   if (e.side === "player") {
     switch (e.kind) {
       case "attack":
-        return [240, [{ kind: "cast", slot: null }]];
+        return [CAST_APEX_MS, [{ kind: "cast", slot: null }]];
       case "skill":
-        return [260, [{ kind: "cast", slot: e.move === null ? null : env.slotOf(e.move) }]];
+        return [CAST_APEX_MS, [{ kind: "cast", slot: e.move === null ? null : env.slotOf(e.move) }]];
       case "guard":
         return [360, [{ kind: "guardUp" }, { kind: "fx", target: "player", fx: "guard" }]];
       case "dodge":
@@ -505,7 +533,7 @@ function turnBeat(e: Extract<StepEvent, { type: "fight_turn" }>, env: PlanEnv): 
   switch (e.kind) {
     case "attack":
     case "skill":
-      return [220, [{ kind: "lunge" }]];
+      return [LUNGE_APEX_MS, [{ kind: "lunge" }]];
     case "charge":
       return e.ultimate ? [900, [{ kind: "charge", ultimate: true }, { kind: "edge" }]] : [520, [{ kind: "charge", ultimate: false }]];
     case "gathering":
@@ -522,7 +550,7 @@ function turnBeat(e: Extract<StepEvent, { type: "fight_turn" }>, env: PlanEnv): 
               { kind: "breakBanner" },
             ],
           ]
-        : [260, [{ kind: "lunge" }, { kind: "breakBanner" }]];
+        : [LUNGE_APEX_MS, [{ kind: "lunge" }, { kind: "breakBanner" }]];
     case "stunned":
       return [360, [{ kind: "icon", target: "foe", icon: STATUS_ICON.stun, label: "มึนงง", change: "added" }]];
     case "taunt":
@@ -536,12 +564,33 @@ function turnBeat(e: Extract<StepEvent, { type: "fight_turn" }>, env: PlanEnv): 
   }
 }
 
-/** Squeezes a long command into the budget, keeping every beat at least MIN_BEAT_MS. */
+/**
+ * Squeezes a long command into the budget, keeping every beat at least
+ * MIN_BEAT_MS. A frozen impact (`hold`) keeps its length: how long the stage
+ * stands still is what tells a heavy blow from a light one.
+ */
 export function compress(beats: Beat[], budget = TURN_BUDGET_MS): Beat[] {
   const total = beats.reduce((sum, b) => sum + b.ms, 0);
   if (total <= budget) return beats;
-  const f = budget / total;
-  return beats.map((b) => (b.ms === 0 ? b : { ...b, ms: Math.max(MIN_BEAT_MS, Math.floor(b.ms * f)) }));
+  const fixed = beats.reduce((sum, b) => sum + (b.hold ? b.ms : 0), 0);
+  const flexible = total - fixed;
+  const f = flexible > 0 ? Math.max(0, budget - fixed) / flexible : 1;
+  return beats.map((b) => (b.ms === 0 || b.hold ? b : { ...b, ms: Math.max(MIN_BEAT_MS, Math.floor(b.ms * f)) }));
 }
 
 export const totalMs = (beats: readonly Beat[]): number => beats.reduce((sum, b) => sum + b.ms, 0);
+
+const REDUCED_BEAT_MS = 320;
+
+/**
+ * The beats for a player who asked for less motion: the numbers and the words
+ * stay (each for a beat of its own), every picture, shake, flash, knock-back,
+ * lean and frozen impact goes. The events each beat applies, its hint gate and
+ * its log sentences are untouched, so the same things are shown and told.
+ */
+export function calmBeats(beats: readonly Beat[]): Beat[] {
+  return beats.map((b) => {
+    const keep = b.cues.filter((c) => c.kind === "number" || c.kind === "word");
+    return { ...b, cues: keep, ms: b.hold ? 0 : keep.length > 0 ? REDUCED_BEAT_MS : 0 };
+  });
+}

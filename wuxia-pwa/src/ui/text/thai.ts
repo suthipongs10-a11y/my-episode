@@ -589,10 +589,11 @@ export const EVENT_TEXT: { [K in StepEventType]: (e: Extract<StepEvent, { type: 
   belt_set: (e, c) => (e.item === null ? `ช่องเข็มขัดที่ ${e.slot + 1} ว่างลง` : `เจ้าเหน็บ${itemName(c, e.item)}ไว้ที่เข็มขัด`),
   item_used: (e, c) =>
     `เจ้ากิน${itemName(c, e.item)}${e.hpGained > 0 ? ` ฟื้นเลือด ${e.hpGained}` : ""}${e.qiGained > 0 ? ` ฟื้นปราณ ${e.qiGained}` : ""}`,
+  // Nothing at risk is nothing to tell: the empty line is dropped by `narrate`.
   outing_lost: (e, c) =>
     e.items.length === 0
-      ? "ของที่ได้จากการล่ารอบนี้ไม่มีให้เสีย"
-      : `ของที่ได้จากการล่ารอบนี้หายไป ${e.items.map((x) => `${itemName(c, x.item)} ${x.qty} ชิ้น`).join(" ")}`,
+      ? ""
+      : `ของที่เจ้าหามาได้ในป่ารอบนี้ถูกริบไปเสียสิ้น: ${e.items.map((x) => `${itemName(c, x.item)} ${x.qty} ชิ้น`).join(" ")}`,
 };
 
 /** The first line of the story of an action, before what happened. null: the events say it all. */
@@ -634,7 +635,10 @@ export function narrate(action: Action, events: readonly StepEvent[], c: TextCtx
     ? TESTER_LEAD[action.type as TesterActionType]
     : ACTION_LEAD[action.type as ActionType];
   if (lead !== null) lines.push(lead);
-  for (const e of events) lines.push((EVENT_TEXT[e.type] as (e: StepEvent, c: TextCtx) => string)(e, c));
+  for (const e of events) {
+    const line = (EVENT_TEXT[e.type] as (e: StepEvent, c: TextCtx) => string)(e, c);
+    if (line !== "") lines.push(line);
+  }
   return lines;
 }
 
@@ -845,6 +849,11 @@ export const BATTLE_TEXT = {
   foeHpAria: (percent: number) => `เลือดของคู่ต่อสู้เหลือ ${percent} ส่วนร้อย`,
   element: (name: string) => `ธาตุ${name}`,
   statusChip: (name: string, turns: number) => `${name} อีก ${turns} ตา`,
+  /** The word beside a chip's icon while it pops: a status put on just now. */
+  statusNew: (name: string) => `ติด${name}!`,
+  modNew: (name: string, up: boolean) => `${name}${up ? "เพิ่ม" : "ลด"}!`,
+  /** The seal struck on the stage when the opponent falls. */
+  victory: "ชนะ",
   modChip: (name: string, up: boolean, turns: number) => `${name}${up ? "เพิ่ม" : "ลด"} อีก ${turns} ตา`,
   more: (n: number) => `+${n}`,
   logTitle: "บันทึกการต่อสู้",
@@ -887,6 +896,32 @@ export const BATTLE_TEXT = {
     noQi: "ปราณไม่พอจะขัดจังหวะ ทางที่เหลือคือตั้งรับหรือหลบ",
     cannot: "ขัดจังหวะไม่ได้ ตั้งรับหรือหลบเท่านั้น",
     skillGather: "กำลังรวมพลัง",
+    copied: (name: string) => `มันจำ${name}ของเจ้าไว้`,
+    copyFailed: "มันลอกวิชาพลาด",
+    copyFailedSub: "ตาหน้ามันเสียตาไปเปล่า ๆ",
+  },
+} as const;
+
+/** The three short words of advice a new hand gets once, in the voice of someone who has walked the forest. */
+export const TIP_TEXT = {
+  understood: "เข้าใจแล้ว",
+  fight: {
+    title: "ก่อนลงมือ",
+    lines: [
+      "การ์ดแต่ละใบคือวิชาของเจ้า ใช้ปราณตามเลขที่มุมการ์ด",
+      "ปุ่มแถวล่างเป็นคำสั่งพื้นฐาน ใช้ได้โดยไม่เปลืองปราณ",
+      "เลือดและปราณไม่ฟื้นเองระหว่างออกล่า ใช้ให้รอบคอบ",
+    ],
+  },
+  ultimate: {
+    title: "มันกำลังรวมพลังท่าไม้ตาย",
+    interrupt: {
+      name: "ขัดจังหวะ",
+      has: "ใช้การ์ดที่มีป้ายแดง \"ขัดจังหวะ\" ตีให้แรงพอ ท่าของมันจะถูกยกเลิกทั้งท่า",
+      none: "วิชาที่ขัดจังหวะได้มีอยู่ในยุทธภพ แต่เจ้ายังไม่มีติดมือ ตาที่รวมพลังนี้เหลือสองทางข้างล่าง",
+    },
+    guard: { name: "ตั้งรับ", text: "รับแรงปะทะไว้ได้ส่วนใหญ่ แต่ยังเจ็บอยู่บ้าง" },
+    dodge: { name: "หลบ", text: "เสี่ยงอยู่ แต่ถ้าพ้น ท่านั้นจะไม่โดนตัวเจ้าเลย" },
   },
 } as const;
 
@@ -913,6 +948,11 @@ export const REPORT_TEXT = {
   lootLost: "สัมภาระเต็ม ต้องทิ้งไว้",
   qty: (n: number) => `× ${n}`,
   safeLine: "ของที่ได้ปลอดภัยเมื่อเจ้าเดินออกจากป่า ถ้าแพ้ก่อนนั้นจะเสียของรอบนี้ไป",
+  atRisk: {
+    title: "ของที่ยังไม่ปลอดภัย",
+    line: "ต้องเดินออกจากป่าของเหล่านี้จึงเป็นของเจ้าแน่ ถ้าล้มก่อนนั้น ของจะถูกริบไป",
+  },
+  leaveForestNote: "เก็บของให้ปลอดภัย",
   huntAgain: "ล่าต่อ",
   huntAgainNote: "ใช้ 1 ยาม",
   backToHunt: "กลับหน้าออกล่า",
@@ -926,6 +966,7 @@ export const REPORT_TEXT = {
     items: "ของจากการล่ารอบนั้นที่เสียไป",
     nothing: "เจ้าไม่เสียของใดเลย",
     dayOver: "ยามที่เหลือของวันนี้หมดไปแล้ว เลือดเจ้าเหลือเพียงเศษเสี้ยว",
+    way: "อย่าเพิ่งท้อ ตำราอสูรกับข่าวจากเถ้าแก่ที่หอสุราบอกทางชนะมันได้ ลองเปิดดูก่อนออกล่าอีกรอบ",
     button: "ฟื้นที่เรือนพัก",
   },
   fled: { title: "ถอยออกมาได้", body: "เจ้าหนีพ้นและไม่เสียสิ่งใด" },
@@ -950,6 +991,9 @@ export const HUNT_TEXT = {
   lowHpYes: "ไปต่อ",
   lowHpNo: "ยังก่อน",
   safe: "ของที่ได้จากการล่าจะปลอดภัยเมื่อเจ้าเดินออกจากป่า ถ้าแพ้ก่อนออกจากป่า ของรอบนั้นจะหายไป",
+  atRiskTitle: "ของที่ยังไม่ปลอดภัย",
+  atRiskLine: "ของเหล่านี้ได้มาจากรอบนี้ ต้องเดินออกจากป่าจึงจะปลอดภัย ถ้าแพ้ก่อนนั้นจะถูกริบ",
+  streakLocked: (wins: number, need: number) => `ชนะแล้ว ${wins} จาก ${need} ครั้ง`,
   depths: "ชั้นของป่า",
   hunt: "ออกล่า",
   huntNote: "ใช้ 1 ยาม",
@@ -987,6 +1031,8 @@ export const LOADOUT_TEXT = {
   noPills: "ในสัมภาระยังไม่มียาที่เหน็บเข็มขัดได้",
   qty: (n: number) => `× ${n}`,
   fightNote: "วิชาที่ตั้งไว้คือการ์ดในมือตอนต่อสู้ ปราณหมดแล้วใช้ไม่ได้",
+  tipsAgain: "ดูคำแนะนำการต่อสู้อีกครั้ง",
+  tipsAgainDone: "ได้ ศึกหน้าเจ้าจะได้ฟังคำแนะนำอีกคราว",
 } as const;
 
 export const BAG_USE_TEXT = {
@@ -1042,6 +1088,9 @@ export const BESTIARY_TEXT = {
   nextWins: (left: number, level: number) => `ชนะอีก ${left} ครั้งจะรู้${REVEAL_NOUN[level] ?? ""}`,
   nextFights: (left: number, level: number) => `สู้อีก ${left} ครั้ง ชนะหรือแพ้ก็นับ จะรู้${REVEAL_NOUN[level] ?? ""}`,
   complete: "เจ้ารู้จักมันถึงแก่นแล้ว ไม่มีสิ่งใดในหน้านี้ที่ยังปิดอยู่",
+  /** The way to know more, when what the page shows came from news and the player has not yet won against it. */
+  nextAfterNews: (left: number, level: number) => `ข่าวที่ซื้อพาเจ้ามาถึงขั้นนี้แล้ว ชนะอีก ${left} ครั้งจะรู้${REVEAL_NOUN[level] ?? ""}`,
+  nextAfterNewsFights: (left: number, level: number) => `ข่าวที่ซื้อพาเจ้ามาถึงขั้นนี้แล้ว สู้อีก ${left} ครั้ง ชนะหรือแพ้ก็นับ จะรู้${REVEAL_NOUN[level] ?? ""}`,
   basics: "พื้นฐาน",
   moves: "กระบวนท่า",
   secrets: "ความลับ",
@@ -1063,6 +1112,10 @@ export const BESTIARY_TEXT = {
   hits: (n: number) => `ตี ${n} ครั้ง`,
   multEach: (v: number) => `ครั้งละ ${mult(v)} เท่าของแรงโจมตี`,
   multNone: "ท่านี้ไม่ได้ทำร้ายตรง ๆ แต่มีผลอย่างอื่น",
+  canInterrupt: "ขัดจังหวะได้",
+  cannotInterrupt: "ขัดไม่ได้",
+  interruptHow: "ต้องใช้วิชาที่มีป้ายขัดจังหวะ",
+  interruptNever: "ตั้งรับหรือหลบเท่านั้น",
   trigger: (t: Ultimate["trigger"]): string => {
     if (t.type === "hpBelow") {
       const line = t.value === 0.5 ? "เมื่อเลือดต่ำกว่าครึ่ง" : `เมื่อเลือดต่ำกว่าร้อยละ ${pct(t.value)}`;
@@ -1091,6 +1144,10 @@ export const NEWS_TEXT = {
   purse: "อีแปะของเจ้า",
   greeting: "เถ้าแก่กระซิบ \"ข่าวของข้าแพงกว่าสุรา แต่ช่วยชีวิตคนได้มากกว่า\"",
   groups: { normal: "อสูรทั่วไป", strong: "จ่าฝูงและเหนือกว่า" },
+  depthGroup: (name: string) => `ป่า${name}`,
+  orWins: (n: number) => `หรือชนะมัน ${n} ครั้ง`,
+  orFights: (n: number) => `หรือสู้กับมัน ${n} ครั้ง`,
+  orNote: "ไม่ต้องจ่าย",
   kind: (level: number) => NEWS_KIND[level] ?? "",
   gives: (level: number) => `เจ้าจะได้รู้: ${NEWS_GIVES[level] ?? ""}`,
   buy: (price: number) => `ซื้อ ${price}`,

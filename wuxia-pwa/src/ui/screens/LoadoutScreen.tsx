@@ -6,7 +6,7 @@ import { ScreenHeader } from "../components/ScreenHeader";
 import { SkillCardView } from "../components/SkillCardView";
 import { data } from "../store/instance";
 import { gameActions, useGame } from "../store/useGame";
-import { useOneTap } from "../battle/prefs";
+import { resetTips, useOneTap } from "../battle/prefs";
 import { BATTLE_TEXT, LOADOUT_TEXT as T } from "../text/thai";
 import "../styles/battle.css";
 
@@ -22,6 +22,7 @@ export function LoadoutScreen() {
   const [pick, setPick] = useState<Pick | null>(null);
   const [note, setNote] = useState<string[]>([]);
   const [oneTap, setOneTap] = useOneTap();
+  const [tipsReset, setTipsReset] = useState(false);
   const view = useMemo(() => (game ? loadoutView(game, data) : null), [game]);
   if (!game || !view) return null;
   const store = gameActions();
@@ -83,6 +84,17 @@ export function LoadoutScreen() {
           <span className="dock-knob" aria-hidden="true" />
           <span>{BATTLE_TEXT.oneTapLong}</span>
         </button>
+        <button
+          type="button"
+          className="btn loadout-tips"
+          onClick={() => {
+            resetTips();
+            setTipsReset(true);
+          }}
+        >
+          {T.tipsAgain}
+        </button>
+        {tipsReset ? <p className="loadout-fight-note">{T.tipsAgainDone}</p> : null}
       </Panel>
       {note.length > 0 ? (
         <Panel className="narration narration-ok loadout-note" label="ผลล่าสุด" live>

@@ -8,13 +8,15 @@
 //   - When it ends it tells the store, which clears `step`; the screen then
 //     draws the engine's own view again.
 //   - Reduced motion keeps the numbers, the words, the bars and the log, and
-//     drops every picture, shake and flash.
+//     drops every picture, shake and flash (and the frozen impacts).
+//   - A beat marked `gate` stops the playback after it has been drawn when the
+//     screen says a hint is owed there, until `resume` is called.
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { type FightView, fightView } from "../../engine";
 import type { gameData } from "../../data";
 import type { StepRecord } from "../store/gameStore";
 import { applyEvent, type Shown, shownFromView } from "./shown";
-import { type Beat, buildLog, type Cue, type LogEntry, type PlanEnv, planBeats } from "./timeline";
+import { type Beat, buildLog, calmBeats, type Cue, type LogEntry, type PlanEnv, planBeats } from "./timeline";
 
 export interface ActiveCue {
   id: number;
@@ -33,6 +35,11 @@ export interface Playback {
   cues: ActiveCue[];
   /** The command's log sentences revealed so far. */
   entries: LogEntry[];
+  /** A frozen impact is on the stage: everything that moves stands still. */
+  stopping: boolean;
+  /** Waiting at a gate (a hint is up); `resume` goes on. */
+  gated: Beat["gate"] | null;
+  resume: () => void;
   skip: () => void;
 }
 
@@ -41,9 +48,9 @@ interface Run {
   shown: Shown;
   cues: ActiveCue[];
   revealed: number;
+  stopping: boolean;
+  gated: Beat["gate"] | null;
 }
-
-const REDUCED_BEAT_MS = 320;
 
 export function usePlayback(opts: {
   step: StepRecord | null;
@@ -53,20 +60,17 @@ export function usePlayback(opts: {
   env: (before: FightView | null) => PlanEnv;
   reduced: boolean;
   onDone: (seq: number) => void;
+  /** Whether a hint is owed at this gate (it has not been read on this device). */
+  owed?: (gate: NonNullable<Beat["gate"]>) => boolean;
 }): Playback {
-  const { step, after, data, env, reduced, onDone } = opts;
+  const { step, after, data, env, reduced, onDone, owed } = opts;
   const seq = step?.seq ?? 0;
 
   const prepared = useMemo(() => {
     if (!step) return null;
     const before = fightView(step.before, data);
     const plan = planBeats(step.events, env(before));
-    const beats: Beat[] = reduced
-      ? plan.beats.map((b) => {
-          const keep = b.cues.filter((c) => c.kind === "number" || c.kind === "word");
-          return { ...b, cues: keep, ms: keep.length > 0 ? REDUCED_BEAT_MS : 0 };
-        })
-      : plan.beats;
+    const beats: Beat[] = reduced ? calmBeats(plan.beats) : plan.beats;
     return { before, beats, entries: plan.entries };
   }, [seq, reduced]);
 
@@ -76,6 +80,10 @@ export function usePlayback(opts: {
   const live = useRef<{ seq: number; index: number; shown: Shown; id: number; revealed: number } | null>(null);
   const doneRef = useRef(onDone);
   doneRef.current = onDone;
+  const owedRef = useRef(owed);
+  owedRef.current = owed;
+  /** Goes on from a gate. */
+  const resumeRef = useRef<(() => void) | null>(null);
   const afterRef = useRef(after);
   afterRef.current = after;
 
@@ -97,7 +105,7 @@ export function usePlayback(opts: {
     const start: Shown = prepared.before ? shownFromView(prepared.before) : (afterRef.current ? shownFromView(afterRef.current) : blank());
     live.current = { seq: step.seq, index: 0, shown: start, id: 0, revealed: 0 };
     setHeld(null);
-    setRun({ seq: step.seq, shown: start, cues: [], revealed: 0 });
+    setRun({ seq: step.seq, shown: start, cues: [], revealed: 0, stopping: false, gated: null });
 
     const runBeat = () => {
       const l = live.current;
@@ -113,11 +121,30 @@ export function usePlayback(opts: {
       l.shown = shown;
       l.revealed = Math.max(l.revealed, beat.revealed);
       l.index += 1;
+      const gated = beat.gate && owedRef.current?.(beat.gate) ? beat.gate : null;
       setRun((r) =>
         r && r.seq === step.seq
-          ? { seq: r.seq, shown, cues: [...r.cues, ...added].slice(-40), revealed: Math.max(r.revealed, beat.revealed) }
+          ? {
+              seq: r.seq,
+              shown,
+              cues: [...r.cues, ...added].slice(-40),
+              revealed: Math.max(r.revealed, beat.revealed),
+              stopping: beat.hold === true && beat.ms > 0,
+              gated,
+            }
           : r,
       );
+      if (gated) {
+        // The beat is drawn; the screen waits for the player's word, then lets the beat run out.
+        resumeRef.current = () => {
+          resumeRef.current = null;
+          setRun((r) => (r && r.seq === step.seq ? { ...r, gated: null } : r));
+          if (live.current?.seq !== step.seq) return;
+          if (beat.ms <= 0) runBeat();
+          else timer.current = setTimeout(runBeat, beat.ms);
+        };
+        return;
+      }
       if (beat.ms <= 0) runBeat();
       else timer.current = setTimeout(runBeat, beat.ms);
     };
@@ -125,6 +152,7 @@ export function usePlayback(opts: {
     return () => {
       if (timer.current) clearTimeout(timer.current);
       timer.current = null;
+      resumeRef.current = null;
       // A new command, or the screen going away: this run is over without telling anyone.
       if (live.current?.seq === step.seq) live.current = null;
     };
@@ -138,8 +166,10 @@ export function usePlayback(opts: {
       for (const e of prepared.beats[i]?.apply ?? []) shown = applyEvent(shown, e, afterRef.current);
     }
     l.shown = shown;
+    resumeRef.current = null;
     finish();
   }, [finish, prepared]);
+  const resume = useCallback(() => resumeRef.current?.(), []);
 
   const active = step !== null && prepared !== null;
   const mine = run && run.seq === seq ? run : null;
@@ -155,6 +185,9 @@ export function usePlayback(opts: {
     held,
     cues: active ? (mine?.cues ?? []) : [],
     entries: active ? prepared.entries.slice(0, revealed) : [],
+    stopping: active && (mine?.stopping ?? false),
+    gated: active ? (mine?.gated ?? null) : null,
+    resume,
     skip,
   };
 }

@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { type ChargeView, type FightCommand, fightView, type FightView, playerView, type StepEvent } from "../../engine";
 import { type BannerModel, bannerModel } from "../battle/banner";
 import { Banner, CardTray, CommandBar, type CommandKind, Dock, type DockContent, FoeStage, LogPanel, LogLine, PlayerRow, TopBar } from "../battle/BattleParts";
 import { EndSheet } from "../battle/EndSheet";
 import { deriveFlags } from "../battle/flags";
-import { useOneTap, useReducedMotion } from "../battle/prefs";
+import { useFinale } from "../battle/finale";
+import { markTipSeen, tipSeen, useOneTap, useReducedMotion, useTipVersion } from "../battle/prefs";
 import { stageFor } from "../battle/scene";
 import { type Shown, shownFromView } from "../battle/shown";
 import { buildLog, type LogEntry, type PlanEnv } from "../battle/timeline";
@@ -14,7 +15,7 @@ import { Sheet } from "../components/Sheet";
 import type { StepRecord } from "../store/gameStore";
 import { data } from "../store/instance";
 import { gameActions, useGame } from "../store/useGame";
-import { BATTLE_TEXT as T, moveNameOf, reasonSentence, reasonShort } from "../text/thai";
+import { BATTLE_TEXT as T, TIP_TEXT, moveNameOf, reasonSentence, reasonShort } from "../text/thai";
 import "../styles/battle.css";
 
 /** What a foe's gathered move looks like when the engine's own view of it is gone (it was cancelled in the same command). */
@@ -35,7 +36,9 @@ export function BattleScreen() {
   const [showLog, setShowLog] = useState(false);
   const [showBelt, setShowBelt] = useState(false);
   const shakeRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
   const lastBanner = useRef<BannerModel | null>(null);
+  const tipVersion = useTipVersion();
 
   const view = useMemo(() => (game ? fightView(game, data) : null), [game]);
   const me = useMemo(() => (game ? playerView(game, data) : null), [game]);
@@ -52,6 +55,7 @@ export function BattleScreen() {
     },
     armed: me?.equipment.weapon != null,
   });
+  void tipVersion;
 
   const pb = usePlayback({
     step: lastStep,
@@ -60,7 +64,10 @@ export function BattleScreen() {
     env,
     reduced,
     onDone: (seq) => gameActions().finishStep(seq),
+    // The first time the opponent gathers an ultimate the playback waits for the player to read the hint.
+    owed: (gate) => gate === "ultimate" && !tipSeen("ultimate"),
   });
+  const finale = useFinale(ended ? ended.report.kind : null, pb.playing, reduced);
 
   // What the cards and buttons show: the state before the command while it plays, the engine's view after.
   const base: FightView | null = pb.playing ? (pb.before ?? view) : (view ?? ended?.stage ?? null);
@@ -85,6 +92,43 @@ export function BattleScreen() {
       { duration: power === 2 ? 520 : 280, easing: "ease-out" },
     );
   }, [flags.shake?.id, flags.shake?.cue.power]);
+
+  // A frozen impact stands everything still: every animation on the screen, whatever started it (a CSS
+  // animation, a CSS transition such as a bar running down, or one started from script), is paused for
+  // the length of the hold and goes on from where it stood. This runs after the children's layout effects,
+  // so the knock-back and the lean that a blow has just started are held at their first frame too.
+  const paused = useRef<Animation[]>([]);
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    if (!root || typeof root.getAnimations !== "function") return;
+    if (pb.stopping) {
+      const running = root.getAnimations({ subtree: true }).filter((a) => a.playState === "running");
+      running.forEach((a) => a.pause());
+      paused.current = running;
+    } else {
+      paused.current.forEach((a) => {
+        if (a.playState === "paused") a.play();
+      });
+      paused.current = [];
+    }
+  }, [pb.stopping]);
+
+  // The seal of victory lands with a blow on the whole screen.
+  const stampPhase = finale.phase === "stamp";
+  useEffect(() => {
+    const el = shakeRef.current;
+    if (!stampPhase || reduced || !el || typeof el.animate !== "function") return;
+    el.animate(
+      [
+        { transform: "translate(0, 0)" },
+        { transform: "translate(0, 7px)" },
+        { transform: "translate(0, -3px)" },
+        { transform: "translate(0, 1px)" },
+        { transform: "translate(0, 0)" },
+      ],
+      { duration: 360, easing: "ease-out" },
+    );
+  }, [stampPhase, reduced]);
 
   // A refusal told in the dock goes away by itself.
   useEffect(() => {
@@ -197,11 +241,29 @@ export function BattleScreen() {
 
   const portrait = `char/${game.origin.protagonist}.webp`;
 
+  // The hints. The first fight's is told before the first command; the ultimate's is a gate in the playback.
+  const toldFirst = fightEvents.some((e) => e.type === "fight_turn");
+  const firstTip = !tipSeen("fight") && view !== null && !busy && !ended && !toldFirst && !lastStep;
+  const hasInterrupt = (view ?? base).skills.some((c) => c.skill?.interrupt === true);
+  const ultimateTip = pb.gated === "ultimate";
+  const won = ended?.report.kind === "won";
+  const stamp =
+    won && (finale.phase === "stamp" || finale.phase === "done")
+      ? { text: T.victory, slam: finale.phase === "stamp" && !reduced }
+      : null;
+  const finaleBusy = finale.phase === "wait" || finale.phase === "stamp" || finale.phase === "dark";
+  const sheetReady = !busy && ended !== null && finale.phase === "done";
+
   return (
-    <div className={`battle${busy ? " is-busy" : ""}${shown.player.down ? " is-down" : ""}`} data-fight={view ? "on" : "over"}>
+    <div
+      ref={rootRef}
+      className={`battle${busy ? " is-busy" : ""}${pb.stopping ? " is-stopped" : ""}${shown.player.down ? " is-down" : ""}${finaleBusy ? " is-finale" : ""}`}
+      data-fight={view ? "on" : "over"}
+      data-finale={finale.phase}
+    >
       <div className="b-shake" ref={shakeRef}>
         <TopBar place={stage.place} round={shown.round} level={idView.foe.level} />
-        <FoeStage view={idView} shown={shown} art={art} scene={stage.art} flags={flags} cues={pb.cues} banner={bannerNode} />
+        <FoeStage view={idView} shown={shown} art={art} scene={stage.art} flags={flags} cues={pb.cues} banner={bannerNode} stamp={stamp} reduced={reduced} />
         <div className="mid">
           <LogPanel entries={entries} onOpen={() => setShowLog(true)} />
           <PlayerRow
@@ -212,6 +274,7 @@ export function BattleScreen() {
             maxQi={base.player.maxCastingQi}
             flags={flags}
             cues={pb.cues}
+            reduced={reduced}
           />
           <Dock content={dock} oneTap={oneTap} onOneTap={setOneTap} onConfirm={confirm} canUse={selectedCard?.verdict.ok === true} />
         </div>
@@ -220,8 +283,33 @@ export function BattleScreen() {
       </div>
       {flags.edge ? <div className="edge-flash" key={flags.edge.id} /> : null}
       {flags.playerDown || shown.player.down ? <div className="down-shade" /> : null}
-      {busy ? (
-        <button type="button" className="skip-layer" aria-label={T.skip} onClick={pb.skip} />
+      {finale.phase === "dark" ? <div className="finale-dark" /> : null}
+      {(busy && !ultimateTip) || finaleBusy ? (
+        <button type="button" className="skip-layer" aria-label={T.skip} onClick={busy ? pb.skip : finale.skip} />
+      ) : null}
+      {ultimateTip ? (
+        <UltimateTip
+          hasInterrupt={hasInterrupt}
+          onClose={() => {
+            markTipSeen("ultimate");
+            pb.resume();
+          }}
+        />
+      ) : null}
+      {firstTip ? (
+        <Sheet label={TIP_TEXT.fight.title} onClose={() => markTipSeen("fight")}>
+          <h3 className="sheet-title">{TIP_TEXT.fight.title}</h3>
+          <ul className="tip-lines">
+            {TIP_TEXT.fight.lines.map((l) => (
+              <li key={l}>{l}</li>
+            ))}
+          </ul>
+          <div className="sheet-buttons">
+            <button type="button" className="btn btn-primary" onClick={() => markTipSeen("fight")}>
+              {TIP_TEXT.understood}
+            </button>
+          </div>
+        </Sheet>
       ) : null}
       {showLog ? (
         <Sheet label={T.logTitle} onClose={() => setShowLog(false)}>
@@ -269,7 +357,53 @@ export function BattleScreen() {
           </div>
         </Sheet>
       ) : null}
-      {!busy && ended ? <EndSheet /> : null}
+      {sheetReady ? <EndSheet /> : null}
+    </div>
+  );
+}
+
+/**
+ * The hint of the first gathered ultimate. It sits over the stage, above the
+ * warning band (whose top it measures, so the band stays readable under it),
+ * and the fight waits until the player closes it.
+ */
+function UltimateTip({ hasInterrupt, onClose }: { hasInterrupt: boolean; onClose: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const card = ref.current;
+    const root = card?.closest(".battle");
+    const banner = root?.querySelector<HTMLElement>(".banner");
+    const stage = root?.querySelector(".stage");
+    if (!card || !root || !banner || !stage) return;
+    // The band is drawn sliding in (a transform), so its own box is not where it will rest:
+    // it rests on the bottom of the stage, at its layout height.
+    const bannerTop = stage.getBoundingClientRect().bottom - 8 - banner.offsetHeight;
+    const gap = root.getBoundingClientRect().bottom - bannerTop + 8;
+    card.style.bottom = `${Math.max(8, gap)}px`;
+  }, []);
+  const t = TIP_TEXT.ultimate;
+  return (
+    <div className="tip-layer">
+      <div className="tip-card" ref={ref} role="dialog" aria-modal="true" aria-label={t.title}>
+        <h3 className="tip-title">{t.title}</h3>
+        <ul className="tip-ways">
+          <li>
+            <strong>{t.interrupt.name}</strong>
+            <span>{hasInterrupt ? t.interrupt.has : t.interrupt.none}</span>
+          </li>
+          <li>
+            <strong>{t.guard.name}</strong>
+            <span>{t.guard.text}</span>
+          </li>
+          <li>
+            <strong>{t.dodge.name}</strong>
+            <span>{t.dodge.text}</span>
+          </li>
+        </ul>
+        <button type="button" className="btn btn-primary" onClick={onClose}>
+          {TIP_TEXT.understood}
+        </button>
+      </div>
     </div>
   );
 }

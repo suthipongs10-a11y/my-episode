@@ -22,7 +22,7 @@ export function CueLayer({ target, cues }: CueLayerProps) {
         switch (cue.kind) {
           case "fx":
             return isRegisteredArt(FX_PATH[cue.fx]) ? (
-              <Art key={id} path={FX_PATH[cue.fx]} alt="" className={`fx fx-${cue.fx}${cue.big ? " fx-big" : ""}`} />
+              <Art key={id} path={FX_PATH[cue.fx]} alt="" className={`fx fx-${cue.fx}${cue.big ? " fx-big" : ""}${cue.hit ? " fx-hit" : ""}`} />
             ) : null;
           case "number":
             return (

@@ -90,6 +90,17 @@
   background: #0a0806;
 }
 
+/* The scene without its labels. It leans in on a heavy blow (a transform animated from script), so it
+   is a group of its own and has a floor of its own: the effect pictures inside it blend with the scene
+   under them, never with a transparent group. */
+.stage-world {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #0a0806;
+  transform-origin: 50% 72%;
+}
+
 .stage .stage-bg.art,
 .stage .stage-bg.art-placeholder {
   position: absolute;
@@ -1144,12 +1155,13 @@
   z-index: 30;
 }
 
+/* The same length as the card's flight, so the blow lands at the top of either (CAST_APEX_MS in timeline.ts). */
 .cmd-lunge-0 {
-  animation: cmd-lunge-a 420ms ease-in-out;
+  animation: cmd-lunge-a 530ms ease-in-out;
 }
 
 .cmd-lunge-1 {
-  animation: cmd-lunge-b 420ms ease-in-out;
+  animation: cmd-lunge-b 530ms ease-in-out;
 }
 
 .cmd-chance {
@@ -1694,6 +1706,250 @@
   color: #e6cfa6;
 }
 
+/* ---- A blow lands: everything stands still ------------------------------- */
+
+/* While a frozen impact is on (the playback's `hold` beat, class `is-stopped`) nothing on the screen
+   moves: BattleScreen pauses every running animation and transition for the length of the hold. The
+   animations that have just begun stand at their first frame, which is why the blow's picture, the
+   white flash of the opponent and the red of the portrait start from full strength (fx-impact,
+   foe-flash, hurt-flash below). */
+
+.cue-layer .art.fx.fx-hit {
+  animation-name: fx-impact;
+}
+
+.prow-hurt {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 40%, rgba(255, 70, 50, 0.9), rgba(200, 20, 16, 0.78));
+  opacity: 0;
+  animation: hurt-flash 380ms ease-out forwards;
+  pointer-events: none;
+}
+
+.prow-hurt.hurt-2 {
+  animation-duration: 560ms;
+}
+
+.prow-portrait {
+  position: relative;
+}
+
+/* The frame beats slowly when the protagonist is almost down: a ring that fades in and out. */
+.prow-portrait.is-low::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 3px #ff3b2f, inset 0 0 14px 4px rgba(255, 40, 30, 0.85);
+  opacity: 0.3;
+  animation: low-beat 1500ms ease-in-out infinite;
+  pointer-events: none;
+}
+
+.prow-portrait.is-low {
+  border-color: #ff6a55;
+}
+
+/* A status that has just been put on: its icon swells and bounces, its name stands beside it for a moment. */
+.b-status-chip {
+  position: relative;
+}
+
+.b-status-chip.is-new {
+  animation: chip-pop 1000ms ease-out;
+}
+
+.b-status-chip.is-new .art.b-chip-icon {
+  transform-origin: 20% 50%;
+  animation: icon-bounce 1000ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+.chip-name {
+  position: absolute;
+  top: 50%;
+  left: 100%;
+  margin-left: 6px;
+  padding: 2px 8px;
+  border: 1px solid var(--color-gold-light);
+  border-radius: 10px;
+  background: rgba(14, 10, 7, 0.92);
+  color: #ffd86b;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateY(-50%);
+  animation: chip-name 1000ms ease-out forwards;
+  pointer-events: none;
+}
+
+.b-chips-player .chip-name {
+  font-size: 12px;
+}
+
+/* The victory seal: struck onto the stage, then it stays while the sheet comes up. */
+.win-stamp {
+  position: absolute;
+  top: 44%;
+  left: 50%;
+  padding: 2px 30px 8px;
+  border: 4px solid #f0c674;
+  border-radius: 10px;
+  background: rgba(150, 28, 20, 0.94);
+  box-shadow: 0 0 0 3px rgba(90, 19, 14, 0.9), 0 8px 22px rgba(0, 0, 0, 0.65);
+  color: #fff4dc;
+  font-family: var(--font-display);
+  font-size: 76px;
+  line-height: 1.25;
+  letter-spacing: 6px;
+  text-shadow: 0 3px 0 rgba(60, 8, 4, 0.9);
+  transform: translate(-50%, -50%) rotate(-7deg);
+  pointer-events: none;
+}
+
+.win-stamp.is-slam {
+  animation: stamp-slam 520ms cubic-bezier(0.3, 0, 0.2, 1) both;
+}
+
+/* The screen goes dark, slowly, before the picture of being carried home. */
+.finale-dark {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  background: #000;
+  opacity: 0;
+  animation: dark-fall 1400ms ease-in forwards;
+  pointer-events: none;
+}
+
+/* ---- The hints ------------------------------------------------------------ */
+
+.tip-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 4px;
+  padding: 0 0 0 18px;
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+/* The fight is waiting and nothing under it can be pressed (the screen is busy), so the layer does not
+   dim the stage: the warning band stays as bright as it is, just under the card. */
+.tip-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 45;
+  pointer-events: none;
+}
+
+.tip-card {
+  position: absolute;
+  right: 8px;
+  bottom: 120px;
+  left: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 2px solid var(--color-gold-light);
+  border-radius: 12px;
+  background: linear-gradient(to bottom, #f3e6c4, #dcc690);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.7);
+  color: var(--color-ink);
+  pointer-events: auto;
+  animation: dock-in 260ms ease-out;
+}
+
+.tip-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 1.3;
+  color: #6b1912;
+}
+
+.tip-ways {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tip-ways li {
+  display: grid;
+  grid-template-columns: 78px 1fr;
+  gap: 8px;
+  align-items: baseline;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.tip-ways strong {
+  font-family: var(--font-display);
+  font-size: 15px;
+  color: #6b1912;
+}
+
+.tip-card .btn {
+  margin-top: 2px;
+}
+
+.defeat-way {
+  color: #f0c674;
+}
+
+.end-risk h4 {
+  margin: 0 0 2px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: #8a1c13;
+}
+
+.end-risk ul {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.end-risk .end-safe {
+  margin-top: 6px;
+}
+
+.hunt-risk {
+  margin: 0 var(--gutter);
+}
+
+.sheet-buttons .btn[data-loud] {
+  flex-direction: column;
+}
+
+/* The copy of the player's last skill, told on the band in orange with the element of that skill. */
+.banner.banner-copy {
+  background: linear-gradient(to bottom, #d9741c, #7a3a08);
+}
+
+.banner .banner-element {
+  flex: none;
+  display: flex;
+  margin-left: auto;
+}
+
+.banner .art.banner-element-img {
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--color-gold-light);
+  border-radius: 20px;
+  background: rgba(0, 0, 0, 0.35);
+}
+
 /* ---- Motion -------------------------------------------------------------- */
 
 @keyframes foe-enter {
@@ -2055,6 +2311,122 @@
   }
 }
 
+@keyframes fx-impact {
+  0% {
+    opacity: 0.95;
+    transform: scale(0.84);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.22);
+  }
+}
+
+@keyframes hurt-flash {
+  0% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes low-beat {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes chip-pop {
+  0% {
+    transform: scale(0.6);
+  }
+  22% {
+    transform: scale(1.18);
+  }
+  40% {
+    transform: scale(1);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes icon-bounce {
+  0% {
+    transform: scale(0.5);
+  }
+  20% {
+    transform: scale(2.1);
+  }
+  36% {
+    transform: scale(1.5);
+  }
+  50% {
+    transform: scale(1.8);
+  }
+  80% {
+    transform: scale(1.5);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes chip-name {
+  0% {
+    opacity: 0;
+    transform: translate(-8px, -50%);
+  }
+  14% {
+    opacity: 1;
+    transform: translate(0, -50%);
+  }
+  76% {
+    opacity: 1;
+    transform: translate(0, -50%);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0, -50%);
+  }
+}
+
+@keyframes stamp-slam {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(-16deg) scale(3);
+  }
+  52% {
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(-7deg) scale(0.93);
+  }
+  72% {
+    transform: translate(-50%, -50%) rotate(-7deg) scale(1.05);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(-7deg) scale(1);
+  }
+}
+
+@keyframes dark-fall {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
 /* Reduced motion: no pictures, shakes, flashes or rises. The numbers, the bars
    and the log stay; shell.css already stops every animation and transition, and
    the screen does not draw the pictures at all. */
@@ -2073,6 +2445,15 @@
   .stage.is-charging::after {
     opacity: 0.6;
   }
+
+  /* The ring that beats is still there, still. */
+  .prow-portrait.is-low::after {
+    opacity: 0.9;
+  }
+
+  .chip-name {
+    display: none;
+  }
 }
 
 .info-screen .character-loadout {
@@ -2087,4 +2468,9 @@
   line-height: 1.4;
   text-align: right;
   opacity: 0.85;
+}
+
+.loadout-hint .loadout-tips {
+  align-self: flex-start;
+  margin-top: 8px;
 }

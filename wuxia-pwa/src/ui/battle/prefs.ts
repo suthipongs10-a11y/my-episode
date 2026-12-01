@@ -1,7 +1,7 @@
 // Two small per-player conveniences. Neither is game state, so neither is in
 // the save: the player's setting for reduced motion comes from the device, and
 // "one tap uses the card" is remembered in the browser and works without it.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
 const QUERY = "(prefers-reduced-motion: reduce)";
 
@@ -53,4 +53,75 @@ export function useOneTap(): [boolean, (on: boolean) => void] {
     }
   }, []);
   return [on, set];
+}
+
+// ---------------------------------------------------------------------------
+// The first-time hints. "Seen" is remembered per device in the same place as the
+// switch above, never in the save. When the browser lets nothing be stored the
+// hint is told once per visit instead (kept in memory), so it neither nags on
+// every fight nor breaks the game.
+
+export type TipId = "fight" | "ultimate" | "defeat";
+
+const TIP_KEY = (id: TipId) => `wuxia.tip.${id}`;
+const TIP_IDS: readonly TipId[] = ["fight", "ultimate", "defeat"];
+
+/** What this visit has been told, for when the storage is not available. */
+const toldThisVisit = new Set<TipId>();
+const tipListeners = new Set<() => void>();
+let tipVersion = 0;
+
+function readTip(id: TipId): boolean {
+  if (toldThisVisit.has(id)) return true;
+  try {
+    return globalThis.localStorage?.getItem(TIP_KEY(id)) === "1";
+  } catch {
+    return false;
+  }
+}
+
+/** Whether this hint has been shown and closed on this device. */
+export function tipSeen(id: TipId): boolean {
+  return readTip(id);
+}
+
+function bump() {
+  tipVersion += 1;
+  tipListeners.forEach((l) => l());
+}
+
+/** Remembers that the hint has been read. */
+export function markTipSeen(id: TipId): void {
+  toldThisVisit.add(id);
+  try {
+    globalThis.localStorage?.setItem(TIP_KEY(id), "1");
+  } catch {
+    // Blocked storage: the in-memory note above keeps it quiet for this visit.
+  }
+  bump();
+}
+
+/** Makes every hint come again, as on a new device. */
+export function resetTips(): void {
+  toldThisVisit.clear();
+  for (const id of TIP_IDS) {
+    try {
+      globalThis.localStorage?.removeItem(TIP_KEY(id));
+    } catch {
+      // Nothing stored, nothing to remove.
+    }
+  }
+  bump();
+}
+
+/** Re-renders when any hint is read or reset. */
+export function useTipVersion(): number {
+  return useSyncExternalStore(
+    (cb) => {
+      tipListeners.add(cb);
+      return () => tipListeners.delete(cb);
+    },
+    () => tipVersion,
+    () => 0,
+  );
 }

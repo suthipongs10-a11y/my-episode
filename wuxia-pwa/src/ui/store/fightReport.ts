@@ -72,26 +72,26 @@ export function buildReport(events: readonly StepEvent[]): FightReport | null {
   let kind: ReportKind | null = null;
   let foe = "";
   let streak: FightReport["streak"] = null;
-  // After the player fell, the items that leave the bag are the outing's loot.
-  let fell = false;
 
   for (const e of events) {
     switch (e.type) {
       case "fight_started":
         fightKind ??= e.kind;
         foe = e.foe;
-        fell = false;
         break;
       case "foe_entered":
         foe = e.foe;
         break;
       case "item":
-        if (fell && e.delta < 0) add(taken, e.item, -e.delta);
-        else add(net, e.item, e.delta);
+        add(net, e.item, e.delta);
         break;
       case "coins":
-        // The coins a defeat takes are told by `carried_home`, below.
-        if (!(fell && e.delta < 0)) coins += e.delta;
+        // The coins a defeat takes are told by `carried_home`, below; what a fight gives is only ever added.
+        if (e.delta > 0) coins += e.delta;
+        break;
+      case "outing_lost":
+        // The engine says what a defeat took from the loot of the outing.
+        for (const x of e.items) add(taken, x.item, x.qty);
         break;
       case "carried_home":
         coinsLost = e.coinsLost;
@@ -108,7 +108,6 @@ export function buildReport(events: readonly StepEvent[]): FightReport | null {
       case "fight_ended":
         if (kind !== "streak") kind = OUTCOME_KIND[e.outcome];
         foe = e.foe;
-        if (e.outcome === "lost") fell = true;
         break;
       case "streak_summary":
         kind = "streak";

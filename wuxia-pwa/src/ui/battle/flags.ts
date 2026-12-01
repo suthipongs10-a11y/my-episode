@@ -16,6 +16,8 @@ export interface Flags {
   foeJolt: With<"jolt"> | null;
   playerJolt: With<"jolt"> | null;
   flash: With<"flash"> | null;
+  punch: With<"punch"> | null;
+  hurt: With<"hurt"> | null;
   shake: With<"shake"> | null;
   edge: With<"edge"> | null;
   charge: With<"charge"> | null;
@@ -32,6 +34,8 @@ export const NO_FLAGS: Flags = {
   foeJolt: null,
   playerJolt: null,
   flash: null,
+  punch: null,
+  hurt: null,
   shake: null,
   edge: null,
   charge: null,
@@ -58,6 +62,12 @@ export function deriveFlags(cues: readonly ActiveCue[]): Flags {
         break;
       case "flash":
         f.flash = { id, cue };
+        break;
+      case "punch":
+        f.punch = { id, cue };
+        break;
+      case "hurt":
+        f.hurt = { id, cue };
         break;
       case "shake":
         f.shake = { id, cue };

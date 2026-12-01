@@ -111,6 +111,10 @@ function Moves({ card }: { card: MonsterCard }) {
             <li key={u.id}>
               <strong>{u.name}</strong>
               <small className="bz-trigger">{T.trigger(u.trigger)}</small>
+              <span className={`bz-interrupt ${u.interruptible ? "is-yes" : "is-no"}`} data-interruptible={u.interruptible ? "1" : "0"}>
+                <b>{u.interruptible ? T.canInterrupt : T.cannotInterrupt}</b>
+                <small>{u.interruptible ? T.interruptHow : T.interruptNever}</small>
+              </span>
               <small>
                 {T.hits(u.hits)}
                 {u.mult === null ? ` · ${T.multNone}` : ` · ${T.multEach(u.mult)}`}

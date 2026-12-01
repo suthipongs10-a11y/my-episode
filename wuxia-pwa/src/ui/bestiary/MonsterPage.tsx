@@ -61,12 +61,14 @@ export function MonsterPage({ id }: { id: string }) {
   const complete = level >= KNOWLEDGE.max;
   const next = entry.next;
   const left = next ? Math.max(1, next.need - next.have) : 0;
+  // What the page shows came from news when the player has neither won nor fought yet: the line says the news counted.
+  const fromNews = level > 0 && entry.wins === 0 && entry.fights === 0;
   const nextLine = unmet
     ? T.unmetLine
     : next
       ? next.by === "wins"
-        ? T.nextWins(left, next.level)
-        : T.nextFights(left, next.level)
+        ? (fromNews ? T.nextAfterNews : T.nextWins)(left, next.level)
+        : (fromNews ? T.nextAfterNewsFights : T.nextFights)(left, next.level)
       : T.complete;
 
   const buy = () => {

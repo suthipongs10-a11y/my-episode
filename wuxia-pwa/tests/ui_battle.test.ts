@@ -19,7 +19,7 @@ import { bannerModel } from "../src/ui/battle/banner";
 import { deriveFlags } from "../src/ui/battle/flags";
 import { FX_IDS, FX_PATH, fxForFoeHit, fxForPlayerHit } from "../src/ui/battle/fx";
 import { applyEvent, shownFromView } from "../src/ui/battle/shown";
-import { buildLog, compress, planBeats, type PlanEnv, TURN_BUDGET_MS, totalMs } from "../src/ui/battle/timeline";
+import { buildLog, compress, planBeats, type PlanEnv, TURN_BUDGET_MS, totalMs, ULTIMATE_TURN_BUDGET_MS } from "../src/ui/battle/timeline";
 import { buildReport } from "../src/ui/store/fightReport";
 import { emphasis, EVENT_TEXT, hitLine, missLine, plain, turnLine } from "../src/ui/text/thai";
 
@@ -87,7 +87,9 @@ describe("beats follow the events in order, within the time a turn may take", ()
       expect(p.steps.length).toBeGreaterThan(0);
       for (const st of p.steps) {
         const { beats } = planBeats(st.events, envFor(st.before, foe));
-        expect(totalMs(beats)).toBeLessThanOrEqual(TURN_BUDGET_MS);
+        // Frozen impacts count: a plain turn is within 2.5 s, a turn with an ultimate within 3.2 s.
+        const withUltimate = st.events.some((e) => e.type === "fight_turn" && e.ultimate);
+        expect(totalMs(beats)).toBeLessThanOrEqual(withUltimate ? ULTIMATE_TURN_BUDGET_MS : TURN_BUDGET_MS);
         // The events the beats carry are the command's events, once each, in order (the ones that change what is drawn).
         const carried = beats.flatMap((b) => b.apply);
         const wanted = st.events.filter((e) => carried.includes(e));
@@ -127,7 +129,7 @@ describe("beats follow the events in order, within the time a turn may take", ()
     expect(rel?.ms ?? 0).toBeGreaterThan(Math.max(...beats.filter((b) => b !== rel).map((b) => b.ms)));
     // Three blows follow it, each a number on the player's side.
     expect(beats.filter((b) => b.cues.some((c) => c.kind === "number" && c.target === "player"))).toHaveLength(3);
-    expect(totalMs(beats)).toBeLessThanOrEqual(TURN_BUDGET_MS);
+    expect(totalMs(beats)).toBeLessThanOrEqual(ULTIMATE_TURN_BUDGET_MS);
   });
 
   it("a plain turn is much shorter than the budget; only a heavy one needs squeezing", () => {
@@ -264,9 +266,10 @@ describe("the effect table", () => {
     const p = played("m05_wolf_silverfur", { realm: 4, seed: 2 });
     for (const st of p.steps) {
       const { beats } = planBeats(st.events, envFor(st.before, "m05_wolf_silverfur"));
-      for (const b of beats) {
-        if (b.apply.some((e) => e.type === "fight_hit" && e.by === "player")) expect(b.cues.some((c) => c.kind === "fx")).toBe(true);
-      }
+      beats.forEach((b, i) => {
+        // The picture of a blow is on the stage from the frozen impact that comes right before the beat that applies it.
+        if (b.apply.some((e) => e.type === "fight_hit" && e.by === "player")) expect(beats[i - 1]?.cues.some((c) => c.kind === "fx")).toBe(true);
+      });
     }
   });
 });

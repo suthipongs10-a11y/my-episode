@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { canDo, playerView } from "../../engine";
+import { useEffect, useState } from "react";
+import { canDo, huntView, playerView } from "../../engine";
 import { Art } from "../components/Art";
 import { ConfirmSheet, Sheet } from "../components/Sheet";
 import { data } from "../store/instance";
@@ -12,7 +12,8 @@ import {
   reasonShort,
   REPORT_TEXT as R,
 } from "../text/thai";
-import { FOREST_EXIT, LOW_HP_RATIO } from "./constants";
+import { FOREST_EXIT, LOW_HP_RATIO, RISK_LOUD_KINDS } from "./constants";
+import { markTipSeen, tipSeen } from "./prefs";
 
 const itemArt = (id: string): string | null => data.items.find((i) => i.id === id)?.art ?? null;
 
@@ -51,6 +52,20 @@ function Gains({ report }: { report: FightReport }) {
         <ItemRows items={report.items} />
       </ul>
       {any ? null : <p className="end-none">{R.noItems}</p>}
+    </section>
+  );
+}
+
+/** The loot of this outing that is still carried and that a defeat would take, as the engine says (huntView.atRisk). */
+export function AtRisk({ items, withLine = true }: { items: readonly ItemTotal[]; withLine?: boolean }) {
+  if (items.length === 0) return null;
+  return (
+    <section className="end-risk" aria-label={R.atRisk.title}>
+      <h4>{R.atRisk.title}</h4>
+      <ul>
+        <ItemRows items={items} />
+      </ul>
+      {withLine ? <p className="end-safe">{R.atRisk.line}</p> : null}
     </section>
   );
 }
@@ -99,6 +114,12 @@ export function EndSheet() {
   const ended = useGame((s) => s.ended);
   const game = useGame((s) => s.game);
   const [asking, setAsking] = useState(false);
+  // The first defeat on this device says where to find the way to win; it is told once.
+  const lostNow = ended?.report.kind === "lost" || ended?.report.streak?.lost === true;
+  const [tellWay] = useState(() => !tipSeen("defeat"));
+  useEffect(() => {
+    if (lostNow) markTipSeen("defeat");
+  }, [lostNow]);
   if (!ended || !game) return null;
   const { report, stage } = ended;
   const store = gameActions();
@@ -129,6 +150,7 @@ export function EndSheet() {
             </ul>
           </section>
           <p className="defeat-note">{T.lost.dayOver}</p>
+          {tellWay ? <p className="defeat-way">{T.lost.way}</p> : null}
           <button type="button" className="btn btn-primary" onClick={() => store.closeEnded()}>
             {T.lost.button}
           </button>
@@ -196,6 +218,8 @@ export function EndSheet() {
     store.closeEnded();
   };
   const foeName = monsterNameOf(data, report.foe);
+  const risk = inForest ? huntView(game, data).atRisk : [];
+  const loud = risk.length >= RISK_LOUD_KINDS;
 
   return (
     <>
@@ -204,7 +228,7 @@ export function EndSheet() {
         <p className="sheet-body">{T.won.sub(foeName)}</p>
         <Gains report={report} />
         <Extras report={report} />
-        {inForest ? <p className="end-safe">{T.safeLine}</p> : null}
+        <AtRisk items={risk} />
         <div className="sheet-buttons">
           {again ? (
             <button
@@ -222,8 +246,9 @@ export function EndSheet() {
               <button type="button" className="btn" onClick={() => store.closeEnded()}>
                 {T.backToHunt}
               </button>
-              <button type="button" className="btn" onClick={leave}>
-                {T.leaveForest}
+              <button type="button" className={`btn${loud ? " btn-primary" : ""}`} onClick={leave} data-loud={loud ? "1" : undefined}>
+                <span>{T.leaveForest}</span>
+                {loud ? <small>{T.leaveForestNote}</small> : null}
               </button>
             </>
           ) : (

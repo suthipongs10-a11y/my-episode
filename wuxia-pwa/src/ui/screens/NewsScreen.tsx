@@ -25,18 +25,21 @@ function Offer({ offer, onBuy }: { offer: NewsOffer; onBuy: (o: NewsOffer) => vo
         </span>
         <small className="news-gives">{T.gives(offer.level)}</small>
       </div>
-      <button
-        type="button"
-        className={`btn btn-small news-buy${ok ? " btn-primary" : " is-blocked"}`}
-        aria-disabled={!ok}
-        aria-label={`${T.kind(offer.level)} ${offer.monster.name} ${offer.price}`}
-        onClick={() => onBuy(offer)}
-      >
-        <span>
-          <Art path="icon/it_coin_pouch.webp" alt="" className="icon icon-22" /> {T.buy(offer.price)}
-        </span>
-        {ok ? null : <small>{reasonShort(offer.verdict.reason, { data })}</small>}
-      </button>
+      <div className="news-side">
+        <button
+          type="button"
+          className={`btn btn-small news-buy${ok ? " btn-primary" : " is-blocked"}`}
+          aria-disabled={!ok}
+          aria-label={`${T.kind(offer.level)} ${offer.monster.name} ${offer.price}`}
+          onClick={() => onBuy(offer)}
+        >
+          <span>
+            <Art path="icon/it_coin_pouch.webp" alt="" className="icon icon-22" /> {T.buy(offer.price)}
+          </span>
+          {ok ? null : <small>{reasonShort(offer.verdict.reason, { data })}</small>}
+        </button>
+        {offer.next ? <small className="news-or">{offer.next.by === "wins" ? T.orWins(Math.max(1, offer.next.need - offer.next.have)) : T.orFights(Math.max(1, offer.next.need - offer.next.have))}</small> : null}
+      </div>
     </li>
   );
 }
@@ -63,10 +66,12 @@ export function NewsScreen() {
     else setNote(gameActions().narration?.lines[0] ?? null);
   };
 
-  const groups = [
-    { id: "normal", title: T.groups.normal, list: offers.filter((o) => o.tier === "normal") },
-    { id: "strong", title: T.groups.strong, list: offers.filter((o) => o.tier !== "normal") },
-  ].filter((g) => g.list.length > 0);
+  // One group for each forest depth the engine says the opponent lives in (its depthName), shallowest first.
+  const depths = [...new Set(offers.map((o) => o.depth))].sort((x, y) => x - y);
+  const groups = depths.map((depth) => {
+    const list = offers.filter((o) => o.depth === depth);
+    return { id: `d${depth}`, title: T.depthGroup(list[0]?.depthName ?? ""), list };
+  });
   const opened = just ? OPENED[just.level] : undefined;
 
   return (

@@ -1,7 +1,7 @@
 // The parts of the fight screen, top to bottom. Each is drawn from what the
 // engine answered (the FightView) or, while a command is playing, from the
 // `Shown` that follows the events; none of them works anything out.
-import type { ReactNode } from "react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import type { FightView, ModView, SkillCard, StatusView } from "../../engine";
 import { Art } from "../components/Art";
 import { SkillCardView } from "../components/SkillCardView";
@@ -15,12 +15,16 @@ import {
 } from "../text/thai";
 import { Bar } from "./Bars";
 import { CueLayer } from "./CueLayer";
+import { PORTRAIT_LOW_RATIO } from "./constants";
 import { ELEMENT_ICON, modIcon, STATUS_ICON } from "./fx";
 import type { Flags } from "./flags";
 import type { BannerModel } from "./banner";
 import type { Shown } from "./shown";
 import type { LogEntry } from "./timeline";
 import type { ActiveCue } from "./usePlayback";
+
+/** Whether the screen may move things (the player has not asked for less motion). */
+export type Motion = { reduced: boolean };
 
 // ---------------------------------------------------------------------------
 // Top bar
@@ -42,31 +46,61 @@ interface Chip {
   key: string;
   icon: string | null;
   text: string;
+  /** The word shown beside the icon for a moment when the status has just been put on. */
+  name: string;
 }
 
 function chipsOf(statuses: readonly StatusView[], mods: readonly ModView[]): Chip[] {
   return [
-    ...statuses.map((s) => ({ key: `s-${s.status}`, icon: STATUS_ICON[s.status], text: T.statusChip(STATUS_NAME[s.status], s.turns) })),
+    ...statuses.map((s) => ({
+      key: `s-${s.status}`,
+      icon: STATUS_ICON[s.status],
+      text: T.statusChip(STATUS_NAME[s.status], s.turns),
+      name: T.statusNew(STATUS_NAME[s.status]),
+    })),
     ...mods.map((m) => ({
       key: `m-${m.stat}`,
       icon: modIcon(m.stat, m.value),
       text: T.modChip(MOD_STAT_NAME[m.stat], m.value >= 0, m.turns),
+      name: T.modNew(MOD_STAT_NAME[m.stat], m.value >= 0),
     })),
   ];
 }
 
 const MAX_CHIPS = 2;
 
-export function StatusChips({ statuses, mods, className }: { statuses: readonly StatusView[]; mods: readonly ModView[]; className?: string }) {
+/**
+ * The statuses on one side. A chip that was not there a moment ago is "new": its
+ * icon swells and bounces once with the name of the status beside it, for about
+ * a second, and then settles into the chip it always is. Only transform and
+ * opacity move. The first drawing of the screen, and a player who asked for
+ * less motion, get no pop.
+ */
+export function StatusChips({ statuses, mods, className, calm }: { statuses: readonly StatusView[]; mods: readonly ModView[]; className?: string; calm?: boolean }) {
   const chips = chipsOf(statuses, mods);
-  const shown = chips.slice(0, MAX_CHIPS);
+  const keys = chips.map((c) => c.key).join("|");
+  // What was on the side at the last drawing, and which of it arrived since the screen was first drawn.
+  const [seen, setSeen] = useState<{ keys: string; fresh: readonly string[] }>({ keys, fresh: [] });
+  if (seen.keys !== keys) {
+    const now = new Set(chips.map((c) => c.key));
+    const was = new Set(seen.keys === "" ? [] : seen.keys.split("|"));
+    const fresh = [...seen.fresh.filter((k) => now.has(k)), ...chips.map((c) => c.key).filter((k) => !was.has(k) && !seen.fresh.includes(k))];
+    setSeen({ keys, fresh });
+  }
+  const isNew = (key: string) => !calm && seen.fresh.includes(key);
+  const shown = chips.filter((c, i) => i < MAX_CHIPS || isNew(c.key));
   const rest = chips.length - shown.length;
   return (
     <div className={`b-chips${className ? ` ${className}` : ""}`}>
       {shown.map((c) => (
-        <span key={c.key} className="b-status-chip">
+        <span key={c.key} className={`b-status-chip${isNew(c.key) ? " is-new" : ""}`} data-new={isNew(c.key) ? "1" : undefined}>
           {c.icon ? <Art path={c.icon} alt="" className="b-chip-icon" /> : null}
-          <span>{c.text}</span>
+          <span className="chip-text">{c.text}</span>
+          {isNew(c.key) ? (
+            <span className="chip-name" aria-hidden="true">
+              {c.name}
+            </span>
+          ) : null}
         </span>
       ))}
       {rest > 0 ? <span className="b-status-chip b-status-more">{T.more(rest)}</span> : null}
@@ -86,9 +120,30 @@ interface FoeStageProps {
   flags: Flags;
   cues: readonly ActiveCue[];
   banner: ReactNode;
+  /** The word of the victory seal while it is on the stage ("ชนะ"); null otherwise. */
+  stamp?: { text: string; slam: boolean } | null;
+  reduced?: boolean;
 }
 
-export function FoeStage({ view, shown, art, scene, flags, cues, banner }: FoeStageProps) {
+/** The stage leans in (a heavy blow) and comes back. Runs from a layout effect so a frozen impact can hold it still. */
+function usePunch(ref: React.RefObject<HTMLDivElement | null>, id: number | undefined) {
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || id === undefined || typeof el.animate !== "function") return;
+    el.animate(
+      [
+        { transform: "scale(1)", easing: "cubic-bezier(0.2, 0.9, 0.3, 1)" },
+        { transform: "scale(1.055)", offset: 0.32 },
+        { transform: "scale(1)" },
+      ],
+      { duration: 360 },
+    );
+  }, [id]);
+}
+
+export function FoeStage({ view, shown, art, scene, flags, cues, banner, stamp, reduced }: FoeStageProps) {
+  const worldRef = useRef<HTMLDivElement>(null);
+  usePunch(worldRef, reduced ? undefined : flags.punch?.id);
   const foe = view.foe;
   const known = foe.level >= 1;
   const tier = TIER_TAG[foe.card.tier];
@@ -97,6 +152,9 @@ export function FoeStage({ view, shown, art, scene, flags, cues, banner }: FoeSt
   const out = shown.foe.gone;
   return (
     <div className={`stage${charging ? " is-charging" : ""}`}>
+      {/* Everything that is the scene (not the labels over it) leans in together on a heavy blow. It has a
+          floor of its own, so the effect pictures that blend with it never meet a transparent group. */}
+      <div className="stage-world" ref={worldRef}>
       <Art path={scene} alt="" className="stage-bg" />
       <div className="stage-shade" />
       {charging ? <div className="foe-aura" key={`aura${flags.charge?.id ?? 0}`} /> : null}
@@ -111,6 +169,12 @@ export function FoeStage({ view, shown, art, scene, flags, cues, banner }: FoeSt
         </div>
       </div>
       <CueLayer target="foe" cues={cues} />
+      </div>
+      {stamp ? (
+        <div className={`win-stamp${stamp.slam ? " is-slam" : ""}`} role="img" aria-label={stamp.text}>
+          <span>{stamp.text}</span>
+        </div>
+      ) : null}
       <div className="foe-head">
         <div className="foe-name-row">
           {known ? (
@@ -126,7 +190,7 @@ export function FoeStage({ view, shown, art, scene, flags, cues, banner }: FoeSt
           {tier ? <span className="foe-tier">{tier}</span> : null}
         </div>
         <Bar tone="foe" percent={shown.foe.hpPercent} text={hpText} label={T.foeHpAria(shown.foe.hpPercent)} />
-        <StatusChips statuses={shown.foe.statuses} mods={shown.foe.mods} />
+        <StatusChips statuses={shown.foe.statuses} mods={shown.foe.mods} calm={reduced} />
       </div>
       {banner}
     </div>
@@ -138,12 +202,17 @@ export function FoeStage({ view, shown, art, scene, flags, cues, banner }: FoeSt
 
 export function Banner({ model, breaking }: { model: BannerModel; breaking: boolean }) {
   return (
-    <div className={`banner${model.ultimate ? " banner-ultimate" : " banner-skill"}${breaking ? " is-breaking" : ""}`} role="alert">
+    <div className={`banner${model.ultimate ? " banner-ultimate" : " banner-skill"}${model.copy ? " banner-copy" : ""}${breaking ? " is-breaking" : ""}`} role="alert">
       <Art path="icon/st_charge.webp" alt="" className="banner-icon" />
       <div className="banner-text">
         <strong className="banner-title">{model.title}</strong>
         <span className="banner-sub">{model.sub}</span>
       </div>
+      {model.copy && model.copy !== "wasted" ? (
+        <span className="banner-element" title={T.element(ELEMENT_NAME[model.copy.element])}>
+          <Art path={ELEMENT_ICON[model.copy.element]} alt={T.element(ELEMENT_NAME[model.copy.element])} className="banner-element-img" />
+        </span>
+      ) : null}
     </div>
   );
 }
@@ -182,23 +251,46 @@ interface PlayerRowProps {
   maxQi: number;
   flags: Flags;
   cues: readonly ActiveCue[];
+  reduced?: boolean;
 }
 
-export function PlayerRow({ portrait, alt, shown, maxHp, maxQi, flags, cues }: PlayerRowProps) {
+/** The protagonist's picture is knocked back when a blow lands; harder for an ultimate. A layout effect, so a frozen impact can hold it. */
+function useKnockback(ref: React.RefObject<HTMLDivElement | null>, hurt: { id: number; power: 1 | 2 } | undefined) {
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || !hurt || typeof el.animate !== "function") return;
+    const d = hurt.power === 2 ? 11 : 6;
+    el.animate(
+      [
+        { transform: "translate(0, 0) scale(1)", easing: "cubic-bezier(0.2, 0.8, 0.3, 1)" },
+        { transform: `translate(${-d}px, ${d * 0.5}px) scale(${hurt.power === 2 ? 0.9 : 0.95})`, offset: 0.3 },
+        { transform: `translate(${d * 0.35}px, ${-d * 0.2}px) scale(1.02)`, offset: 0.62 },
+        { transform: "translate(0, 0) scale(1)" },
+      ],
+      { duration: hurt.power === 2 ? 460 : 340 },
+    );
+  }, [hurt?.id]);
+}
+
+export function PlayerRow({ portrait, alt, shown, maxHp, maxQi, flags, cues, reduced }: PlayerRowProps) {
   const p = shown.player;
   const hpPercent = maxHp > 0 ? (p.hp / maxHp) * 100 : 0;
   const qiPercent = maxQi > 0 ? (p.castingQi / maxQi) * 100 : 0;
+  const low = !p.down && maxHp > 0 && p.hp / maxHp < PORTRAIT_LOW_RATIO;
+  const portraitRef = useRef<HTMLDivElement>(null);
+  useKnockback(portraitRef, reduced || !flags.hurt ? undefined : { id: flags.hurt.id, power: flags.hurt.cue.power });
   return (
     <div className={`prow${p.down ? " is-down" : ""}`}>
-      <div className="prow-portrait">
+      <div className={`prow-portrait${low ? " is-low" : ""}`} ref={portraitRef} data-low={low ? "1" : undefined}>
         <Art path={portrait} alt={alt} className="prow-img" />
+        {flags.hurt && !reduced ? <span className={`prow-hurt hurt-${flags.hurt.cue.power}`} key={flags.hurt.id} /> : null}
       </div>
       <div className="prow-bars">
         <div className={flags.playerJolt ? "bar-shake" : undefined} key={`h${flags.playerJolt?.id ?? 0}`}>
           <Bar tone="hp" percent={hpPercent} text={T.hpMeter(p.hp, maxHp)} label={T.hpLabel} />
         </div>
         <Bar tone="qi" percent={qiPercent} text={T.qiMeter(p.castingQi, maxQi)} label={T.qiLabel} />
-        <StatusChips statuses={p.statuses} mods={p.mods} className="b-chips-player" />
+        <StatusChips statuses={p.statuses} mods={p.mods} className="b-chips-player" calm={reduced} />
       </div>
       {/* The companion beast stands here in phase 4; the room is kept so the row will not have to change. */}
       <div className="prow-pet" aria-hidden="true" />
