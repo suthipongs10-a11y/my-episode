@@ -1,0 +1,31 @@
+// Every screen of the game, in one table. App.tsx draws whichever one the store
+// names. A new screen is: add its id to ScreenId (store/gameStore.ts), write the
+// component in this folder, add one entry here. The compiler refuses until all
+// three exist.
+//
+//   chrome "bare"  the screen fills the column by itself (title, new game)
+//   chrome "game"  inside the game shell: status bar on top, bottom menu below
+import type { ComponentType } from "react";
+import type { ScreenId } from "../store/gameStore";
+import { BagScreen } from "./BagScreen";
+import { CharacterScreen } from "./CharacterScreen";
+import { MapScreen } from "./MapScreen";
+import { NewGameScreen } from "./NewGameScreen";
+import { PanelScreen } from "./PanelScreen";
+import { PlayScreen } from "./PlayScreen";
+import { TitleScreen } from "./TitleScreen";
+
+export interface ScreenDef {
+  component: ComponentType;
+  chrome: "bare" | "game";
+}
+
+export const SCREENS: { readonly [K in ScreenId]: ScreenDef } = {
+  title: { component: TitleScreen, chrome: "bare" },
+  newGame: { component: NewGameScreen, chrome: "bare" },
+  play: { component: PlayScreen, chrome: "game" },
+  map: { component: MapScreen, chrome: "game" },
+  character: { component: CharacterScreen, chrome: "game" },
+  bag: { component: BagScreen, chrome: "game" },
+  panel: { component: PanelScreen, chrome: "game" },
+};
