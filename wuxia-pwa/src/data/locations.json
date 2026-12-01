@@ -55,7 +55,8 @@
         {"item": "w_iron_sword"},
         {"item": "a_leather_armor"},
         {"item": "it_pet_food"},
-        {"item": "acc_hawk_eye_ring", "requires": {"realmMin": 4}}
+        {"item": "acc_hawk_eye_ring", "requires": {"realmMin": 4}},
+        {"item": "it_tomb_token", "requires": {"realmMin": 4}}
       ],
       "buys": ["weapon", "armor", "accessory", "pill", "material", "misc"]
     }

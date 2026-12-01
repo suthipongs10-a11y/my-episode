@@ -287,6 +287,7 @@
     "name": "ยาสร้างฐาน",
     "effect": {"type": "foundation"},
     "price": 500,
+    "story": true,
     "desc": "ระดับต่ำ ใช้ทะลวงสู่ขั้นสร้างฐาน ได้ฐานสามัญ",
     "art": "icon/pill_foundation.webp"
   },
@@ -296,6 +297,7 @@
     "name": "ยาสร้างฐาน ระดับกลาง",
     "effect": {"type": "foundation", "grade": "mid"},
     "price": 1200,
+    "story": true,
     "desc": "ใช้ทะลวงสู่ขั้นสร้างฐาน ได้ฐานแกร่ง",
     "art": "icon/pill_foundation.webp"
   },
@@ -305,6 +307,7 @@
     "name": "ยาสร้างฐาน ระดับสูง",
     "effect": {"type": "foundation", "grade": "high"},
     "price": 2500,
+    "story": true,
     "desc": "ใช้ทะลวงสู่ขั้นสร้างฐาน ได้ฐานสมบูรณ์",
     "art": "icon/pill_foundation.webp"
   },
