@@ -18,7 +18,9 @@
 
 ## ไฟล์ที่มีอยู่แล้ว
 
-ห้ามแก้ ห้ามลบ ห้ามให้ตัวสร้างโปรเจกต์เขียนทับ: `CLAUDE.md` `README.md` `docs/` `art/` `art_inbox/`
+ห้ามแก้ ห้ามลบ ห้ามให้ตัวสร้างโปรเจกต์เขียนทับ: `CLAUDE.md` `README.md` `docs/` `art/` `art_inbox/` `.gitattributes` และภาพใน `public/assets/bg/` กับ `public/assets/char/`
+
+ภาพแพ็ก 1 (ฉาก 18 ไฟล์) และแพ็ก 2 (ตัวละคร 12 ไฟล์) ถูกวางไว้ใน `public/assets/` แล้ว ใบงานนี้ไม่ใช้ภาพเหล่านั้น แต่ต้องไม่ทำหาย แม่แบบของ Vite มีโฟลเดอร์ `public/` ของตัวเอง อย่าย้ายมาทับ
 
 `.gitignore` มีอยู่แล้วและแก้ปัญหาที่อธิบายในหัวข้อถัดไป เพิ่มบรรทัดได้ ห้ามลบบรรทัดเดิม
 
@@ -54,7 +56,7 @@ wuxia-pwa/
 ├─ scripts/
 │  └─ validate_data.ts        ตัวตรวจชั่วคราว (งานข้อ 4)
 ├─ public/assets/
-│  └─ bg/ char/ monster/ pet/ cg/ icon/ ui/     ว่าง มี .gitkeep
+│  └─ bg/ char/ monster/ pet/ cg/ icon/ ui/     bg และ char มีภาพแล้ว ที่เหลือว่าง มี .gitkeep
 ├─ src/
 │  ├─ main.tsx
 │  ├─ engine/                 ว่าง มี .gitkeep
@@ -215,7 +217,7 @@ jobs:
 2. `npm run build` สำเร็จ และ `npm run preview` เปิดหน้าชื่อเกมได้
 3. ที่จอ 360 × 740 ผ่านการตรวจสองอย่างในงานข้อ 7 พร้อมภาพหน้าจอ
 4. ทดสอบเฝ้ากฎมีกรณีที่พิสูจน์ว่าจับ `Math.random`, การ import `react` และการใช้ `document.` ได้ และมีกรณีที่โค้ดปกติผ่าน
-5. คำสั่ง `git check-ignore` ในงานข้อ 3 ไม่พิมพ์อะไร และ `git status` แสดง `.gitkeep` ของ `src/data/events/` กับ `public/assets/*/` เป็นไฟล์ใหม่
+5. คำสั่ง `git check-ignore` ในงานข้อ 3 ไม่พิมพ์อะไร และ `git status` แสดง `.gitkeep` ของ `src/data/events/` กับโฟลเดอร์ว่างทั้งห้าใต้ `public/assets/` เป็นไฟล์ใหม่ โดยไม่มีไฟล์ `.webp` ใดถูกลบหรือแก้
 6. หลัง `git add` แล้ว รัน `../tools/check-no-hardcoded-config.sh` ออกด้วยรหัส 0 สคริปต์นี้เป็นของ CI หลัก ถ้าล้มเพราะไฟล์ใน `wuxia-pwa/` ให้แก้ไฟล์ของเรา ห้ามแก้สคริปต์
 7. `git status` ไม่มีไฟล์นอก `wuxia-pwa/` ถูกแก้หรือเพิ่ม ยกเว้น `.github/workflows/wuxia.yml`
 8. ไม่มี `vite-plugin-pwa`, ESLint, Prettier หรือ Playwright ใน `package.json`

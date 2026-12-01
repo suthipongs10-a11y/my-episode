@@ -1,0 +1,6 @@
+# Images are binary. The repository root sets `* text=auto eol=lf`, which decides
+# by sniffing content; this makes it certain that no image is ever line-ending
+# normalised on commit or checkout.
+*.webp binary
+*.png  binary
+*.zip  binary
