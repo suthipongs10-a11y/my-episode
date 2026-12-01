@@ -1,7 +1,10 @@
 // The screens' store: it starts and plays a game through the engine, tells the
 // player what happened, and saves. Run against an in-memory save slot.
 import { describe, expect, it } from "vitest";
-import { gameData } from "../src/data";
+import { gameData as realData } from "../src/data";
+
+// Rules tests: the real data without its story events (see tests/events_content.test.ts).
+const gameData = { ...realData, events: [] };
 import { loadGame, newGame, serializeGame } from "../src/engine";
 import { createMemoryStore, type SaveStore } from "../src/platform/saveStore";
 import { createGameStore } from "../src/ui/store/gameStore";

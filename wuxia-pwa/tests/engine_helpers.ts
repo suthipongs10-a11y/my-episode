@@ -4,7 +4,10 @@ import { expect } from "vitest";
 import { gameData } from "../src/data";
 import { type Action, type GameState, newGame, step } from "../src/engine";
 
-export const data = gameData;
+// The real game data without its story events: these tests are about the rules
+// of work, practice and sleep, and an event waiting for a choice would refuse them.
+// tests/events_content.test.ts plays the real events.
+export const data = { ...gameData, events: [] };
 
 export const SEED = 20260729;
 

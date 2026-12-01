@@ -1,7 +1,10 @@
 // P1-03: the new-day summary, the hidden tester panel, erasing a save, and the
 // Thai of the new screens.
 import { describe, expect, it } from "vitest";
-import { gameData } from "../src/data";
+import { gameData as realData } from "../src/data";
+
+// Rules tests: the real data without its story events (see tests/events_content.test.ts).
+const gameData = { ...realData, events: [] };
 import { newGame, serializeGame, usedTester } from "../src/engine";
 import { createMemoryStore } from "../src/platform/saveStore";
 import { readDevMode } from "../src/ui/dev";

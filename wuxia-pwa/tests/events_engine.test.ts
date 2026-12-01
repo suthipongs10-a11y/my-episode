@@ -1,11 +1,12 @@
 // P3-01: the event engine. Every test event is under tests/ (fixtures or built
-// here); src/data/events/ stays empty. Numbers of monsters and damage are never
+// here); the real data is used without its own events (they are played in
+// tests/events_content.test.ts). Numbers of monsters and damage are never
 // pinned: they are read from the data or compared with each other.
 import { readdirSync, readFileSync } from "node:fs";
 import { join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { gameData } from "../src/data";
+import { gameData as realData } from "../src/data";
 import {
   type Action,
   beginFight,
@@ -28,6 +29,8 @@ import type { GameData, GameEvent } from "../src/schema";
 import { createMemoryStore } from "../src/platform/saveStore";
 import { createGameStore } from "../src/ui/store/gameStore";
 import { effectEvent, fixtureEvents, fxData, makeEvent, play, start, waiting, withEvents } from "./events_helpers";
+
+const gameData = { ...realData, events: [] };
 
 const ofType = <T extends StepEvent["type"]>(events: StepEvent[], type: T) =>
   events.filter((e): e is Extract<StepEvent, { type: T }> => e.type === type);

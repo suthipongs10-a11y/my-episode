@@ -1,0 +1,259 @@
+[
+  {
+    "id": "intro_01_elder_first_job",
+    "template": "T01",
+    "title": "งานแรกที่ลานหมู่บ้าน",
+    "priority": true,
+    "npc": "n01_elder_chief",
+    "art": "bg/bg_village_square.webp",
+    "when": { "location": "village_square", "slots": ["any"], "flagsNot": ["elder_gave_first_job"], "weight": 1 },
+    "text": "หมอกบางยังเกาะลานหมู่บ้าน ผู้เฒ่าหัวหน้าหมู่บ้านนั่งเคาะกล้องยาเส้นอยู่ริมบ่อน้ำ เห็นเจ้าเดินออกมาจากกระท่อมร้างก็กวักมือเรียก “ยี่สิบอีแปะในย่ามเจ้ากินได้ไม่กี่วัน ข้ามีงานแบกกระสอบข้าว ยามหนึ่งให้ยี่สิบ ทำได้วันละหนเท่านั้น”",
+    "repeatable": false,
+    "choices": [
+      {
+        "label": "ก้มศีรษะรับงานโดยไม่ต่อรอง",
+        "result": {
+          "text": "ผู้เฒ่าพยักหน้าช้า ๆ “รู้จักต่ำรู้จักสูง อยู่รอดได้นาน ทำงานเสร็จแล้วกลับไปพักที่เรือน นั่งหายใจให้ยาว ๆ คนเราไม่ได้เติบโตจากความเหนื่อยอย่างเดียว”",
+          "effects": [
+            { "relation": "n01_elder_chief", "delta": 3 },
+            { "setFlag": "elder_gave_first_job" },
+            { "setFlag": "took_work_humbly" }
+          ]
+        }
+      },
+      {
+        "label": "ขอต่อรองค่าแรงก่อนยกกระสอบ",
+        "result": {
+          "text": "ผู้เฒ่าแค่นหัวเราะ ควักเหรียญห้าอีแปะวางบนมือเจ้า “ค่าปากเจ้า ที่เหลือรับหลังงานเสร็จ” เหรียญยังอุ่นอยู่ แต่สายตาเขาเย็นลงไปสองส่วน",
+          "effects": [
+            { "coins": 5 },
+            { "relation": "n01_elder_chief", "delta": -2 },
+            { "setFlag": "elder_gave_first_job" },
+            { "setFlag": "haggled_with_elder" }
+          ]
+        }
+      },
+      {
+        "label": "ถามถึงคนที่เคยอยู่ในกระท่อมร้าง",
+        "result": {
+          "text": "ผู้เฒ่านิ่งไปนาน “คนเดินทางผู้หนึ่งอาศัยอยู่ แล้วหายไปในคืนฝนตก ข้าไม่เคยเห็นหน้าเขาชัด” เขาไม่ยื่นเงินล่วงหน้า แต่บอกให้เจ้าระวังพื้นเรือนที่ผุ",
+          "effects": [
+            { "relation": "n01_elder_chief", "delta": 1 },
+            { "setFlag": "elder_gave_first_job" },
+            { "setFlag": "asked_about_hut" }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "intro_02_scroll_under_floor",
+    "template": "T04",
+    "title": "ม้วนกระดาษใต้พื้นเรือน",
+    "priority": true,
+    "art": "cg/cg_ancient_scroll.webp",
+    "when": {
+      "location": "home",
+      "slots": ["any"],
+      "flags": ["elder_gave_first_job"],
+      "flagsNot": ["scroll_found"],
+      "weight": 1
+    },
+    "text": "เจ้ากลับถึงกระท่อมร้าง พื้นกระดานข้างเตียงยุบลงเมื่อเท้าเหยียบ ใต้นั้นมีกระบอกไม้ไผ่ผูกเชือกป่านเก่า ข้างในเป็นม้วนกระดาษสีเหลืองกรอบ ลายเส้นบนนั้นเลื้อยคดเคี้ยวเป็นตัวอักษรที่เจ้าไม่เคยเห็นที่ใด มองนานเข้า หัวใจเจ้าเต้นช้าลงเองอย่างประหลาด",
+    "repeatable": false,
+    "choices": [
+      {
+        "label": "คลี่ม้วนออกอ่านทันที",
+        "result": {
+          "text": "เจ้าจ้องลายเส้นจนตาพร่า อ่านไม่ออกสักตัว แต่ลมหายใจกลับยาวขึ้นเองราวมีมือหนึ่งกดไหล่ไว้ เจ้าพอรู้ว่าม้วนนี้ไม่ใช่ของที่อ่านด้วยตา",
+          "effects": [
+            { "give": "it_ancient_scroll", "qty": 1 },
+            { "setFlag": "scroll_found" },
+            { "setFlag": "scroll_read_alone" },
+            { "goto": "intro_03_white_lady" }
+          ]
+        }
+      },
+      {
+        "label": "ซ่อนม้วนไว้ในชายเสื้อแล้วเก็บเงียบ",
+        "result": {
+          "text": "เจ้ากดฝากระบอกลง ดึงเชือกรัดให้แน่น ไม่ใช่ทุกสิ่งใต้พื้นบ้านควรถูกเปิดต่อหน้าผู้คน จะมีสักคนที่ไว้ใจได้พอหรือไม่ เจ้ายังตอบไม่ได้",
+          "effects": [
+            { "give": "it_ancient_scroll", "qty": 1 },
+            { "setFlag": "scroll_found" },
+            { "setFlag": "scroll_kept_secret" },
+            { "goto": "intro_03_white_lady" }
+          ]
+        }
+      },
+      {
+        "label": "ถือม้วนวิ่งไปให้ผู้เฒ่าดู",
+        "result": {
+          "text": "ผู้เฒ่าดูม้วนนานจนเงียบ แล้วดันคืนใส่มือเจ้า “เก็บไว้ อย่าให้ใครเห็น” สีหน้าเขาไม่ใช่สีหน้าของคนที่ไม่รู้อะไรเลย",
+          "effects": [
+            { "give": "it_ancient_scroll", "qty": 1 },
+            { "relation": "n01_elder_chief", "delta": 2 },
+            { "setFlag": "scroll_found" },
+            { "setFlag": "scroll_shown_to_elder" },
+            { "goto": "intro_03_white_lady" }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "intro_03_white_lady",
+    "template": "T10",
+    "title": "หญิงชุดขาวที่ธรณีประตู",
+    "priority": true,
+    "npc": "n09_mysterious_lady",
+    "art": "cg/cg_first_qi.webp",
+    "when": {
+      "location": "home",
+      "slots": ["any"],
+      "flags": ["scroll_found"],
+      "flagsNot": ["first_art_learned"],
+      "weight": 1
+    },
+    "text": "ลมสายหนึ่งดันประตูไม้ที่ไม่มีใครแตะ หญิงชุดขาวยืนอยู่ตรงธรณี ใบหน้าอ่อนวัย แต่แววตาเหมือนผู้ผ่านฝนมาร้อยปี นางมองม้วนในมือเจ้า “ยังไม่ถึงเวลาอ่าน” แล้วบอกให้เจ้านั่งลง สอนให้ลมหายใจไหลไปถึงปลายนิ้ว “สามท่านี้ เจ้าเก็บติดตัวได้หนึ่ง เลือกเถิด”",
+    "repeatable": false,
+    "choices": [
+      {
+        "label": "รับฝ่ามือเหล็กกล้าที่หนักแน่น",
+        "result": {
+          "text": "ฝ่ามือเจ้าหนักลงทีละน้อย ปราณก้อนแรกวนอยู่ในอก นางลุกขึ้น “จิตเจ้านิ่งเมื่อใด ม้วนนั้นจึงอ่านออก ป่าหมอกอยู่ทางตะวันออก ลองวิชากับของจริงเสีย” แล้วจางไปกับลม",
+          "effects": [
+            { "unlock": "skill", "id": "s_iron_palm" },
+            { "qi": 60 },
+            { "relation": "n09_mysterious_lady", "delta": 3 },
+            { "setFlag": "first_art_learned" },
+            { "setFlag": "first_art_iron_palm" }
+          ]
+        }
+      },
+      {
+        "label": "รับแส้เถาวัลย์ที่พลิ้วไหว",
+        "result": {
+          "text": "แส้เถาวัลย์ในมือเจ้าพลิ้วเป็นเกลียว ปราณก้อนแรกไหลตามปลายนิ้ว “ม้วนนั้นรอจิตเจ้านิ่งก่อน ป่าหมอกอยู่ทางตะวันออก ลองกับของจริง แล้วกลับมานอนให้พอ” นางว่า แล้วเลือนหายไปกับลม",
+          "effects": [
+            { "unlock": "skill", "id": "s_vine_whip" },
+            { "qi": 60 },
+            { "relation": "n09_mysterious_lady", "delta": 3 },
+            { "setFlag": "first_art_learned" },
+            { "setFlag": "first_art_vine_whip" }
+          ]
+        }
+      },
+      {
+        "label": "รับหมัดเพลิงผลาญที่ร้อนแรง",
+        "result": {
+          "text": "ไฟวาบเล็กที่กำปั้นเจ้าแล้วดับ ปราณก้อนแรกร้อนวูบในอก “ไฟชอบเผาโดยไม่เลือก ฝึกจิตให้นิ่งก่อนจึงอ่านม้วนนั้นออก ป่าหมอกอยู่ทางตะวันออก” นางว่า แล้วจางหายไปกับลม",
+          "effects": [
+            { "unlock": "skill", "id": "s_flame_fist" },
+            { "qi": 60 },
+            { "relation": "n09_mysterious_lady", "delta": 3 },
+            { "setFlag": "first_art_learned" },
+            { "setFlag": "first_art_flame_fist" }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "intro_04_beast_kid_forest_edge",
+    "template": "T13",
+    "title": "เด็กเลี้ยงแพะปากทางป่า",
+    "priority": true,
+    "npc": "n10_beast_kid",
+    "art": "bg/bg_forest_outer.webp",
+    "when": {
+      "location": "forest",
+      "slots": ["any"],
+      "flags": ["first_art_learned"],
+      "flagsNot": ["forest_edge_warned"],
+      "weight": 1
+    },
+    "text": "ปากทางป่าหมอก เด็กชายเนื้อตัวเปื้อนโคลนนั่งยอง ๆ ข้างแพะสามตัว นิ้วชี้ไล้รอยเท้าเล็ก ๆ บนดิน “หนูเขี้ยวเหล็ก” เขาว่าโดยไม่เงยหน้า “ตัวเล็ก แต่ไวกว่าลูกตาเจ้า รังอยู่ใต้รากไม้ใหญ่ทางซ้ายมือ” แล้วจึงเงยหน้ายิ้มกว้างแบบคนขายของ",
+    "repeatable": false,
+    "choices": [
+      {
+        "label": "จ่ายสิบอีแปะซื้อเรื่องหนูกับงู",
+        "cost": { "coins": 10 },
+        "result": {
+          "text": "เด็กนับเหรียญสองรอบก่อนเล่าเป็นฉาก ๆ หนูกัดซ้ำสองหน เร็วจนเจ้ากะจังหวะไม่ทัน แต่เลือดน้อย ส่วนงูเขียวนั้นพิษซึมช้า ให้ระวังสีหน้ามันเวลามันชูคอ",
+          "effects": [
+            { "knowledge": "m01_rat_ironfang", "level": 2 },
+            { "knowledge": "m02_snake_mistgreen", "level": 1 },
+            { "relation": "n10_beast_kid", "delta": 2 },
+            { "setFlag": "forest_edge_warned" }
+          ]
+        }
+      },
+      {
+        "label": "นั่งฟังโดยไม่เสียเงินแล้วช่วยต้อนแพะ",
+        "result": {
+          "text": "เจ้าวิ่งตามแพะดื้อจนเหงื่อเปียกหลัง เด็กหัวเราะลั่น เล่าให้ฟังเท่าที่นึกออก หนูเขี้ยวเหล็กไวแต่บอบบาง ตีให้ถูกจังหวะก็ล้ม",
+          "effects": [
+            { "knowledge": "m01_rat_ironfang", "level": 1 },
+            { "relation": "n10_beast_kid", "delta": 5 },
+            { "setFlag": "forest_edge_warned" }
+          ]
+        }
+      },
+      {
+        "label": "เมินคำเตือนแล้วเดินเข้าป่าทันที",
+        "result": {
+          "text": "เด็กยักไหล่ “ตายแล้วอย่ามาโทษข้า” เสียงเขาจางหายหลังเจ้า ใจเจ้าฮึกเหิม ปราณคึกขึ้นอย่างหยาบ ๆ ทว่าเจ้าไม่รู้สักอย่างเกี่ยวกับสิ่งที่รออยู่",
+          "effects": [
+            { "qi": 10 },
+            { "relation": "n10_beast_kid", "delta": -2 },
+            { "setFlag": "forest_edge_warned" },
+            { "setFlag": "walked_into_forest_blind" }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "intro_05_first_step_reflection",
+    "template": "T03",
+    "title": "ก้าวแรกบนเส้นทาง",
+    "priority": true,
+    "art": "bg/bg_home_lv1.webp",
+    "when": {
+      "location": "home",
+      "slots": ["any"],
+      "realmMin": 2,
+      "flags": ["first_art_learned"],
+      "flagsNot": ["first_step_reflected"],
+      "weight": 1
+    },
+    "text": "ลมปราณเต็มอก กระดูกส่งเสียงเบา ๆ ราวไม้ไผ่ยืดข้อ เจ้าลืมตา เห็นแสงตกบนม้วนกระดาษข้างเตียง ลายเส้นตัวหนึ่งดูสว่างกว่าตัวอื่น ครั้นโน้มตัวเข้าไป ศีรษะกลับตื้อ ราวมองลงบ่อลึกที่ไม่เห็นก้น",
+    "repeatable": false,
+    "choices": [
+      {
+        "label": "ฝืนจ้องลายเส้นนั้นต่อไป",
+        "result": {
+          "text": "เจ้าจ้องจนน้ำตาซึม ลายเส้นนั้นเขยื้อนราวจะเป็นตัวอักษร แล้วทุกอย่างก็วูบดับ ศีรษะหนักอึ้ง แต่ในหัวยังเหลือรอยเส้นนั้นชัดเจน",
+          "effects": [
+            { "qi": 10 },
+            { "status": "qi_turmoil", "days": 1 },
+            { "setFlag": "glimpsed_scroll_glyph" },
+            { "setFlag": "first_step_reflected" }
+          ]
+        }
+      },
+      {
+        "label": "เก็บม้วนลงกระบอกแล้วคิดหาทางฝึกใจ",
+        "result": {
+          "text": "เจ้าเก็บม้วนลงกระบอก ใจเจ้ายังไม่นิ่งพอจะรับของแบบนี้ ต้องหาคนหรือที่ที่ฝึกใจได้ หมอยาเฒ่าหรือเถ้าแก่เนี้ยหอสุรา คงรู้เรื่องคนมากกว่าเจ้า",
+          "effects": [
+            { "virtue": 1 },
+            { "setFlag": "resolved_to_train_mind" },
+            { "setFlag": "first_step_reflected" }
+          ]
+        }
+      }
+    ]
+  }
+]
