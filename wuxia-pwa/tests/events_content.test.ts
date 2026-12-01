@@ -6,7 +6,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { gameData } from "../src/data";
-import { type Action, canDo, createRng, type GameState, newGame, runFight, step } from "../src/engine";
+import { type Action, canDo, createRng, DAY_SLOTS, type GameState, newGame, runFight, step } from "../src/engine";
 import type { GameEvent, Outcome } from "../src/schema";
 
 const data = gameData;
@@ -92,6 +92,52 @@ describe("the files", () => {
     expect(early.length).toBeGreaterThanOrEqual(7);
     expect(new Set(samples.map((e) => e.when.location)).size).toBeGreaterThanOrEqual(5);
     expect(new Set(samples.map((e) => e.npc).filter(Boolean)).size).toBeGreaterThanOrEqual(5);
+  });
+});
+
+describe("what a player reads (P3-06)", () => {
+  const drafts = (JSON.parse(readFileSync(new URL("../src/data/events/p3_05_drafts.json", import.meta.url), "utf8")) as GameEvent[]).map((e) => e.id);
+
+  it("never says 'first time' in an event that can come again", () => {
+    for (const e of events.filter((x) => x.repeatable)) {
+      const all = [e.title, e.text, ...e.choices.map((c) => c.label), ...outcomes(e).map((o) => o.text)].join("\n");
+      expect(all.includes("ครั้งแรก"), `${e.id} is repeatable and says ครั้งแรก`).toBe(false);
+    }
+  });
+
+  it("writes no digit in a label or an outcome: amounts are said in words", () => {
+    for (const e of events) {
+      for (const c of e.choices) expect(/[0-9๐-๙]/.test(c.label), `${e.id} label ${c.label}`).toBe(false);
+      for (const o of outcomes(e)) expect(/[0-9๐-๙]/.test(o.text), `${e.id} outcome ${o.text.slice(0, 12)}`).toBe(false);
+    }
+  });
+
+  it("keeps the 27 drafts to the tighter limits of P3-05: text 250, outcome 200, label 40, title 30", () => {
+    expect(drafts).toHaveLength(27);
+    for (const e of events.filter((x) => drafts.includes(x.id))) {
+      expect(e.title.length, `${e.id} title`).toBeLessThanOrEqual(30);
+      expect(e.text.length, `${e.id} text`).toBeLessThanOrEqual(250);
+      for (const c of e.choices) expect(c.label.length, `${e.id} label`).toBeLessThanOrEqual(40);
+      for (const o of outcomes(e)) expect(o.text.length, `${e.id} outcome`).toBeLessThanOrEqual(200);
+    }
+  });
+
+  it("uses the skill names of skills.json, not shortened ones", () => {
+    const wrong = [/ฝ่ามือเหล็ก(?!กล้า)/, /แส้เถา(?!วัลย์)/, /หมัดเพลิง(?!ผลาญ)/];
+    for (const e of events) {
+      const all = [e.title, e.text, ...e.choices.map((c) => c.label), ...outcomes(e).map((o) => o.text)].join("\n");
+      for (const re of wrong) expect(re.test(all), `${e.id} has a shortened skill name ${re}`).toBe(false);
+    }
+  });
+
+  it("can always pay a time price at some hour the event can happen (an evening event cannot cost two slots)", () => {
+    for (const e of events) {
+      const first = e.when.slots.includes("any") ? 0 : Math.min(...e.when.slots.map((s) => DAY_SLOTS.indexOf(s as (typeof DAY_SLOTS)[number])));
+      for (const c of e.choices) {
+        if (!("cost" in c) || c.cost.time === undefined) continue;
+        expect(DAY_SLOTS.length - first, `${e.id}: "${c.label}" costs ${c.cost.time} slots`).toBeGreaterThanOrEqual(c.cost.time);
+      }
+    }
   });
 });
 
