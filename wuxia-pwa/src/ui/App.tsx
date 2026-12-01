@@ -5,6 +5,7 @@ import { KnowledgeToast } from "./components/KnowledgeToast";
 import { StatusBar } from "./components/StatusBar";
 import { EndSheet } from "./battle/EndSheet";
 import { EventScreen } from "./screens/EventScreen";
+import { ExamIntroScreen } from "./screens/ExamIntroScreen";
 import { SCREENS } from "./screens/registry";
 import { gameActions, useGame } from "./store/useGame";
 
@@ -27,6 +28,8 @@ export function App() {
   // sheet is seen first (the fight branch below), then the event.
   const inEvent = hasGame && (eventStep !== null || pendingEvent !== null);
   const eventKey = `event-${eventStep?.seq ?? 0}-${pendingEvent?.id ?? ""}`;
+  // The entrance exam tells its first two stages before the fight of the third is shown (P4-04).
+  const examIntro = useGame((s) => s.examIntro !== null && s.game?.fight != null);
 
   useEffect(() => {
     void gameActions().boot();
@@ -35,6 +38,17 @@ export function App() {
   const def = SCREENS[hasGame ? (inFight ? "battle" : screen) : screen === "newGame" ? "newGame" : "title"];
   const Screen = def.component;
 
+  if (examIntro) {
+    return (
+      <div className="app">
+        <StatusBar />
+        <div className="app-main" key="exam-intro">
+          <ExamIntroScreen />
+        </div>
+        <DaySheet />
+      </div>
+    );
+  }
   if (def.chrome === "bare" && !(inEvent && eventStep !== null)) {
     return (
       <div className="app">

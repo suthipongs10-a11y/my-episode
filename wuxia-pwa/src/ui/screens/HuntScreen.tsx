@@ -4,6 +4,7 @@ import { AtRisk } from "../battle/EndSheet";
 import { LOW_HP_RATIO } from "../battle/constants";
 import { Art } from "../components/Art";
 import { Meter } from "../components/Meter";
+import { PetWarning } from "../components/PetWarning";
 import { Panel } from "../components/Panel";
 import { ScreenHeader } from "../components/ScreenHeader";
 import { ConfirmSheet } from "../components/Sheet";
@@ -67,6 +68,7 @@ export function HuntScreen() {
         {low ? <p className="hunt-warn">{T.lowHp}</p> : null}
         <p className="hunt-safe">{T.safe}</p>
       </Panel>
+      <PetWarning />
 
       {view.atRisk.length > 0 ? (
         <Panel className="hunt-risk" label={T.atRiskTitle}>

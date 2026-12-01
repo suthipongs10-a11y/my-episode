@@ -5,6 +5,7 @@ import { ScreenHeader } from "../components/ScreenHeader";
 import { ConfirmSheet } from "../components/Sheet";
 import { data } from "../store/instance";
 import { gameActions, useGame } from "../store/useGame";
+import { TESTER_P4 as TP4 } from "../text/phase4";
 import {
   TESTER_BREAKTHROUGH_TEXT as TB,
   TESTER_EVENT_TEXT as TE,
@@ -19,6 +20,47 @@ const FAIL_STEPS = [0, 1, 2, 3, 5] as const;
 const QUALITIES = data.realms.flatMap((r) => r.qualities ?? []);
 /** Items worth a shortcut when checking the phase. Codes are shown on purpose: this panel is for testers. */
 const QUICK_ITEMS = ["it_hunter_notes", "it_tomb_token", "w_iron_sword", "a_leather_armor", "acc_jade_pendant"] as const;
+
+/**
+ * Phase 4: each bundle is a few of the engine's own tester actions in a row, to reach one of the new
+ * screens quickly. There is no tester action for a beast's bond or hunger; skipping days is how hunger comes.
+ */
+type Step = Parameters<ReturnType<typeof gameActions>["perform"]>[0];
+const give = (item: string, qty: number): Step => ({ type: "tester_give_item", item, qty });
+const P4_BUNDLES: { id: string; steps: Step[] }[] = [
+  {
+    id: "brew",
+    steps: [
+      { type: "tester_add_coins", amount: 1000 },
+      give("mat_spirit_herb", 8),
+      give("mat_snake_gall", 4),
+      give("mat_iron_fang", 4),
+      give("mat_beast_core_low", 4),
+      give("mat_beast_core_mid", 4),
+      give("mat_jade_antler", 2),
+      give("mat_flame_fur", 2),
+    ],
+  },
+  {
+    id: "craft",
+    steps: [
+      { type: "tester_add_coins", amount: 1000 },
+      give("mat_alpha_fang", 1),
+      give("mat_iron_fang", 6),
+      give("mat_black_carapace", 2),
+      give("mat_mist_silk", 1),
+      give("mat_flame_fur", 4),
+      give("mat_beast_core_mid", 2),
+      give("mat_snake_gall", 2),
+      give("mat_spirit_herb", 2),
+    ],
+  },
+  { id: "sect", steps: [{ type: "tester_set_realm", realm: 4 }, { type: "tester_add_coins", amount: 500 }, give("mat_beast_core_low", 10), give("mat_beast_core_mid", 6), give("pill_heal", 4), give("pill_qi", 4)] },
+  { id: "foundation", steps: [{ type: "tester_set_realm", realm: 6 }, give("pill_foundation", 1), give("pill_foundation_mid", 1)] },
+  { id: "pet", steps: [{ type: "tester_trigger_event", event: "t13_fire_chick_night" }] },
+  { id: "food", steps: [give("it_pet_food", 12), give("mat_beast_core_low", 4), give("mat_flame_fur", 2), give("mat_spirit_herb", 2)] },
+  { id: "hunger", steps: [{ type: "tester_next_day" }, { type: "tester_next_day" }, { type: "tester_next_day" }, { type: "tester_next_day" }] },
+];
 
 /** Relationship values on both sides of every level's edge (-20/-19, 9/10, 29/30, 59/60) and the ends. */
 const RELATION_PRESETS = [-100, -21, -20, -19, 0, 9, 10, 29, 30, 59, 60, 100] as const;
@@ -199,6 +241,27 @@ export function TesterScreen() {
           {QUICK_ITEMS.map((id) => (
             <button key={id} type="button" className="btn btn-small chip" onClick={() => setCode(id)}>
               {id}
+            </button>
+          ))}
+        </div>
+      </Panel>
+
+      <Panel className="tester-section" label={TP4.title}>
+        <h3>{TP4.title}</h3>
+        <p className="tester-note">{TP4.note}</p>
+        <div className="tester-chips">
+          {P4_BUNDLES.map((b) => (
+            <button
+              key={b.id}
+              type="button"
+              className="btn btn-small chip"
+              data-bundle={b.id}
+              onClick={() => {
+                for (const step of b.steps) if (!gameActions().perform(step)) break;
+                setResult(gameActions().narration?.lines ?? []);
+              }}
+            >
+              {TP4.bundle[b.id as keyof typeof TP4.bundle]}
             </button>
           ))}
         </div>

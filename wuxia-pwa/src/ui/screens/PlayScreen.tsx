@@ -1,5 +1,6 @@
 import { useMemo } from "react";
-import { placeActions, playerView, type PlaceAction } from "../../engine";
+import { alchemyView, canDo, placeActions, playerView, sectView, type PlaceAction } from "../../engine";
+import { SECT_UI } from "../text/phase4";
 import { DAY_OVER_TEXT as DO } from "../text/thai";
 import { ActionButton } from "../components/ActionButton";
 import { Art } from "../components/Art";
@@ -14,7 +15,20 @@ export function PlayScreen() {
   const saveFailed = useGame((s) => s.saveFailed);
 
   const view = useMemo(() => (game ? playerView(game, data) : null), [game]);
-  const actions = useMemo(() => (game ? placeActions(game, data) : []), [game]);
+  const actions = useMemo(() => {
+    if (!game) return [];
+    // The sect yard's first button is "take the exam" in the data; for a disciple it opens the sect's page.
+    const disciple = (sectView(game, data)?.rank ?? "none") !== "none";
+    const furnace = alchemyView(game, data).furnace;
+    const first = data.recipes[0];
+    const noFurnace = first ? canDo(game, data, { type: "brew", recipe: first.id, fire: "mid", size: "small", choice: null }) : null;
+    return placeActions(game, data).map((a) => {
+      if (a.id === "sect_exam" && disciple) return { ...a, label: SECT_UI.title };
+      // A furnace the player does not have yet says so on its button instead of opening an empty page.
+      if (a.kind === "panel" && a.panel === "brew" && !furnace && noFurnace) return { ...a, status: noFurnace };
+      return a;
+    });
+  }, [game]);
   if (!view) return null;
 
   const press = (action: PlaceAction) => {
@@ -22,6 +36,7 @@ export function PlayScreen() {
     // The house upgrade shows the two levels and asks before paying; it is a screen, not a bare action.
     if (action.id === "upgrade_home") store.go("upgrade");
     else if (action.kind === "act" && action.action) store.perform(action.action);
+    else if (action.kind === "panel" && action.panel === "brew" && !action.status.ok) store.refuse(action.status.reason);
     else if (action.kind === "panel" && action.panel) store.openPanel({ id: action.panel, title: action.label });
     // P3-08: a place action that opens a full screen (the breakthrough at home).
     else if (action.kind === "screen" && action.screen && action.status.ok) store.go(action.screen);

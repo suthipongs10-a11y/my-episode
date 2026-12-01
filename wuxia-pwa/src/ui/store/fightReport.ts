@@ -5,7 +5,7 @@
 // `knowledge`, `carried_home`, `streak_summary`) over the fight, so it is the
 // same number the state moved by. A test replays real fights and compares the
 // sheet with the state before and after.
-import type { FightKindName, FightOutcome, StepEvent } from "../../engine";
+import type { ExamStage, FightKindName, FightOutcome, SectRank, StepEvent, TournamentPlace } from "../../engine";
 
 export interface ItemTotal {
   item: string;
@@ -17,7 +17,37 @@ export interface KnowledgeGain {
   level: number;
 }
 
-export type ReportKind = "won" | "lost" | "fled" | "foe_fled" | "streak";
+/**
+ * `spared` is a defeat in a fight that ends where it stands (the sect's exam and
+ * tournament): nobody carries the player home. `time_up` is the round limit
+ * running out with the foe still standing. P4-04.
+ */
+export type ReportKind = "won" | "lost" | "spared" | "fled" | "foe_fled" | "time_up" | "streak";
+
+/** How the stages of the entrance exam went, as the engine's events told them. */
+export interface ExamReport {
+  /** Each stage as decided so far; null while it has not been. */
+  stages: { [K in ExamStage]: { passed: boolean; chance: number | null } | null };
+  /** The verdict of the whole exam; null while the events hold none. */
+  ended: { passed: boolean; retryDay: number | null } | null;
+  rank: SectRank | null;
+  /** A skill the exam taught, and the fame it gave. */
+  skill: string | null;
+  fame: number;
+}
+
+/** What the sect's tournament told in this fight's events. */
+export interface TournamentReport {
+  /** The round the fight was for, from the events; null when the fight began before this record. */
+  round: number | null;
+  /** A round won: its number. */
+  wonRound: number | null;
+  /** The tournament is over: where it ended and at which round. */
+  ended: { place: TournamentPlace; round: number } | null;
+  /** Contribution points the events gave (net). */
+  contribution: number;
+  fame: number;
+}
 
 export interface FightReport {
   kind: ReportKind;
@@ -41,6 +71,12 @@ export interface FightReport {
   itemsTaken: ItemTotal[];
   coinsLost: number;
   streak: { planned: number; fought: number; won: number; hpLost: number; lost: boolean } | null;
+  /** P4-04: the exam this fight was the body stage of; null for any other fight. */
+  exam: ExamReport | null;
+  /** P4-04: the tournament round this fight was; null for any other fight. */
+  tournament: TournamentReport | null;
+  /** P4-04: the bond points the beast earned from the win, when the events say so. */
+  petBond: number;
 }
 
 function add(list: ItemTotal[], item: string, qty: number): void {
@@ -54,8 +90,8 @@ const OUTCOME_KIND: Record<FightOutcome, ReportKind> = {
   lost: "lost",
   fled: "fled",
   foe_fled: "foe_fled",
-  // P4-02: a round limit ran out; nothing was lost, as after running away.
-  time_up: "fled",
+  // P4-02: a round limit ran out; nothing was lost.
+  time_up: "time_up",
 };
 
 /**
@@ -74,6 +110,14 @@ export function buildReport(events: readonly StepEvent[]): FightReport | null {
   let kind: ReportKind | null = null;
   let foe = "";
   let streak: FightReport["streak"] = null;
+  let spared = false;
+  let petBond = 0;
+  let fame = 0;
+  let contribution = 0;
+  // Held in an object so the checks below see what the helpers filled in.
+  const held: { exam: ExamReport | null; tournament: TournamentReport | null } = { exam: null, tournament: null };
+  const examOf = (): ExamReport => (held.exam ??= { stages: { qi: null, wit: null, body: null }, ended: null, rank: null, skill: null, fame: 0 });
+  const tourOf = (): TournamentReport => (held.tournament ??= { round: null, wonRound: null, ended: null, contribution: 0, fame: 0 });
 
   for (const e of events) {
     switch (e.type) {
@@ -111,6 +155,39 @@ export function buildReport(events: readonly StepEvent[]): FightReport | null {
         if (kind !== "streak") kind = OUTCOME_KIND[e.outcome];
         foe = e.foe;
         break;
+      case "fight_spared":
+        spared = true;
+        break;
+      case "fame":
+        fame += e.delta;
+        break;
+      case "contribution":
+        contribution += e.delta;
+        break;
+      case "pet_bond":
+        if (e.source === "fight") petBond += e.delta;
+        break;
+      case "sect_exam_stage":
+        examOf().stages[e.stage] = { passed: e.passed, chance: e.chance };
+        break;
+      case "sect_exam_ended":
+        examOf().ended = { passed: e.passed, retryDay: e.retryDay };
+        break;
+      case "sect_rank":
+        examOf().rank = e.rank;
+        break;
+      case "skill_learned":
+        if (held.exam !== null) held.exam.skill = e.skill;
+        break;
+      case "tournament_round":
+        tourOf().round = e.round;
+        break;
+      case "tournament_round_won":
+        tourOf().wonRound = e.round;
+        break;
+      case "tournament_ended":
+        tourOf().ended = { place: e.place, round: e.round };
+        break;
       case "streak_summary":
         kind = "streak";
         foe = e.monster;
@@ -121,8 +198,13 @@ export function buildReport(events: readonly StepEvent[]): FightReport | null {
     }
   }
   if (kind === null) return null;
+  if (held.exam !== null) held.exam.fame = fame;
+  if (held.tournament !== null) {
+    held.tournament.contribution = contribution;
+    held.tournament.fame = fame;
+  }
   return {
-    kind,
+    kind: kind === "lost" && spared ? "spared" : kind,
     foe,
     fightKind,
     items: net.filter((x) => x.qty > 0),
@@ -134,5 +216,8 @@ export function buildReport(events: readonly StepEvent[]): FightReport | null {
     itemsTaken: taken,
     coinsLost,
     streak,
+    exam: held.exam,
+    tournament: held.tournament,
+    petBond,
   };
 }

@@ -218,6 +218,13 @@ describe("the screens hold no game rule (acceptance 13)", () => {
     ["an event check chance", /\b(checkChance|checkValue|checkBase|checkPerPoint|checkPerFamePoint|luckPerPoint|luckPivot)\b/],
     ["a breakthrough chance", /\b(chanceOf|chanceParts|pillPercent|failureQiLoss|baseMinor|baseMajor|perMind|perFailure|failQiLoss)\b/],
     ["the EVENTS and BREAKTHROUGH tables", /\b(EVENTS|BREAKTHROUGH|RELATION)\b/],
+    // P4-04: the brewing chance and its parts, the ingredients and yield, the craft, the shop price, the sect's
+    // points and its exam chance, and the bond of a beast are the engine's.
+    ["a brewing formula", /\b(brewChance|brewChanceParts|ingredientsFor|pillsMade|productOf|xpFor|alchemyLevel|levelStartXp|nextLevelXp|ALCHEMY|CRAFT|FIRES|BREW_SIZES)\b/],
+    ["a price", /\b(SELL_DIVISOR|newsPrice|craftLack|spareCount)\b|price\s*\/\s*2|price\s*\*\s*0\.5/],
+    ["sect points", /\b(offeringPoints|sectChanceParts|examChance|examRetryDay|daysWithoutDuty|findOffer|SECT)\b/],
+    // (a view field of the same name, read as `view.feedLeft`, is not the function: it is what the screen draws)
+    ["a beast's bond", /(?<![.\w])(bondFor|petLevel|foodPoints|feedOutcome|abilityAt|nextActRound|hungryOn|feedLeft|maxBond|PET|PET_LEVELS|daysUnfed)\b/],
   ];
 
   for (const f of files(UI)) {

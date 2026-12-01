@@ -9,10 +9,12 @@ import { createStore } from "zustand/vanilla";
 import type { gameData } from "../../data";
 import {
   type Action,
+  type BrewSize,
   type BreakthroughView,
   breakthroughView,
   eventView,
   type EventView,
+  type Fire,
   fightView,
   type FightView,
   type GameState,
@@ -28,6 +30,7 @@ import {
   type StepEvent,
 } from "../../engine";
 import type { SaveStore } from "../../platform/saveStore";
+import { SECT_UI, TOURNAMENT_UI } from "../text/phase4";
 import { ENDED_LINE, HUNT_TITLE, narrate, OPENING_LINE, reasonSentence, RESUME_LINE } from "../text/thai";
 import { type DaySummary, summarizeDay } from "./daySummary";
 import { buildReport, type FightReport } from "./fightReport";
@@ -46,6 +49,8 @@ export type ScreenId =
   | "loadout"
   | "bestiary"
   | "breakthrough"
+  /** P4-04: the companion beast's page. */
+  | "pet"
   /** Drawn whenever a fight is on (App.tsx), whatever screen the store names. */
   | "battle";
 
@@ -113,12 +118,52 @@ export interface BreakthroughStep {
   events: StepEvent[];
 }
 
+/** What was chosen at the furnace; kept so "brew again" and the furnace itself start from it. */
+export interface BrewPick {
+  recipe: string;
+  fire: Fire;
+  size: BrewSize;
+  choice: string | null;
+}
+
+/** One brew, as the furnace tells it (P4-04): the pick, the states either side and everything the engine reported. */
+export interface BrewStep {
+  seq: number;
+  pick: BrewPick;
+  before: GameState;
+  after: GameState;
+  events: StepEvent[];
+}
+
+/**
+ * The first two stages of the entrance exam (qi and wit) are decided by the
+ * action that starts it; the body stage is a fight. The exam screen tells the two
+ * before the fight is shown (P4-04). The fight itself is on `game.fight`.
+ */
+export interface ExamIntro {
+  seq: number;
+  events: StepEvent[];
+}
+
+/** One feeding of the companion beast, as its page tells it (P4-04). */
+export interface PetBeat {
+  seq: number;
+  before: GameState;
+  after: GameState;
+  events: StepEvent[];
+}
+
+/** Where the breakthrough screen was opened: the house, or the sect's training room (P4-04). */
+export type BreakthroughWhere = "home" | "sect";
+
 /** A short notice that knowledge of an opponent went up outside a fight (news bought, hunter's notes read). */
 export interface KnowledgeToast {
   /** Changes with every notice, so the screen restarts its timer. */
   seq: number;
   items: { monster: string; level: number }[];
 }
+
+const SECT_TITLE = SECT_UI.title;
 
 /** Actions that begin a fight the player plays. */
 const FIGHT_STARTERS: readonly string[] = ["hunt", "challenge", "tester_start_fight"];
@@ -154,6 +199,16 @@ export interface GameStoreState {
   eventStep: EventStep | null;
   /** The breakthrough just tried, while its result is being told (P3-03). */
   breakthroughStep: BreakthroughStep | null;
+  /** The brew just made, while the furnace is telling it (P4-04). */
+  brewStep: BrewStep | null;
+  /** What was last chosen at the furnace in this visit. */
+  lastBrew: BrewPick | null;
+  /** The exam's first two stages, waiting to be told before its fight is shown. */
+  examIntro: ExamIntro | null;
+  /** The feeding just done, while the beast's page tells it. */
+  petBeat: PetBeat | null;
+  /** Which breakthrough the breakthrough screen is for. */
+  breakthroughWhere: BreakthroughWhere;
   /** A told outcome is still playing: the top bar shows the numbers from before it, so it spoils nothing. */
   tellingOutcome: boolean;
 
@@ -182,6 +237,14 @@ export interface GameStoreState {
   setTelling(on: boolean): void;
   /** The result of a breakthrough has been read. */
   finishBreakthrough(): void;
+  /** Opens the breakthrough screen for the house or the sect's training room. */
+  openBreakthrough(where: BreakthroughWhere): void;
+  /** The brew has been read: back to the furnace. */
+  finishBrew(): void;
+  /** The exam's first two stages have been read: its fight is shown. */
+  finishExamIntro(): void;
+  /** The beast's reaction to the last feeding has been seen. */
+  finishPetBeat(): void;
   dismissDaySheet(): void;
   /** The battle screen has finished (or skipped) playing the last command. */
   finishStep(seq: number): void;
@@ -215,6 +278,9 @@ const FRESH_FIGHT = {
   eventStep: null,
   breakthroughStep: null,
   tellingOutcome: false,
+  brewStep: null,
+  examIntro: null,
+  petBeat: null,
 } as const;
 
 /**
@@ -290,6 +356,11 @@ export function createGameStore(deps: GameStoreDeps) {
       toast: null,
       eventStep: null,
       breakthroughStep: null,
+      brewStep: null,
+      lastBrew: null,
+      examIntro: null,
+      petBeat: null,
+      breakthroughWhere: "home",
       tellingOutcome: false,
 
       boot() {
@@ -325,6 +396,10 @@ export function createGameStore(deps: GameStoreDeps) {
           daySheet: null,
           ...FRESH_FIGHT,
           narration: { tone: "info", lines: [RESUME_LINE, ...recallOutcome(slot.state, deps.data)] },
+          // P4-04: a tournament waiting between two rounds is where the game opens again.
+          ...(slot.state.fight === null && slot.state.sect.tournament !== null && !slot.state.sect.tournament.fighting
+            ? { screen: "panel" as const, panel: { id: "tournament" as const, title: TOURNAMENT_UI.title } }
+            : {}),
         });
       },
 
@@ -367,6 +442,8 @@ export function createGameStore(deps: GameStoreDeps) {
           patch.lastStep = null;
           patch.ended = null;
           patch.narration = { tone: "ok", lines: narrate(action, result.events, ctx) };
+          // P4-04: the entrance exam tells its first two stages before its fight.
+          if (action.type === "sect_exam") patch.examIntro = { seq: (get().examIntro?.seq ?? 0) + 1, events: result.events };
         } else {
           patch.narration = { tone: "ok", lines: narrate(action, result.events, ctx) };
           if (action.type === "buy_news" || action.type === "use_hunter_notes") {
@@ -386,14 +463,20 @@ export function createGameStore(deps: GameStoreDeps) {
               events: result.events,
             };
           }
-        } else if (action.type === "breakthrough") {
+        } else if (action.type === "breakthrough" || action.type === "sect_breakthrough") {
           patch.breakthroughStep = {
             seq: (get().breakthroughStep?.seq ?? 0) + 1,
-            view: breakthroughView(game, deps.data),
+            view: breakthroughView(game, deps.data, action.type === "sect_breakthrough" ? "sect" : "home"),
             before: game,
             after: next,
             events: result.events,
           };
+        } else if (action.type === "brew") {
+          const pick: BrewPick = { recipe: action.recipe, fire: action.fire, size: action.size, choice: action.choice };
+          patch.lastBrew = pick;
+          patch.brewStep = { seq: (get().brewStep?.seq ?? 0) + 1, pick, before: game, after: next, events: result.events };
+        } else if (action.type === "feed_pet") {
+          patch.petBeat = { seq: (get().petBeat?.seq ?? 0) + 1, before: game, after: next, events: result.events };
         }
         set(patch);
         void persist(next);
@@ -410,6 +493,8 @@ export function createGameStore(deps: GameStoreDeps) {
         set({
           screen,
           previous: current === screen ? get().previous : current,
+          // The breakthrough opened by a plain go() is the house's; the sect's room opens it with openBreakthrough().
+          ...(screen === "breakthrough" ? { breakthroughWhere: "home" as const } : {}),
           // Going to the bestiary by its menu button always shows the list.
           ...(screen === "bestiary" ? { bestiaryMonster: null, bestiaryBack: "list" as const } : {}),
         });
@@ -444,6 +529,23 @@ export function createGameStore(deps: GameStoreDeps) {
         set({ breakthroughStep: null, tellingOutcome: false });
       },
 
+      openBreakthrough(where) {
+        const current = get().screen;
+        set({ breakthroughWhere: where, screen: "breakthrough", previous: current === "breakthrough" ? get().previous : current });
+      },
+
+      finishBrew() {
+        set({ brewStep: null, tellingOutcome: false });
+      },
+
+      finishExamIntro() {
+        set({ examIntro: null, tellingOutcome: false });
+      },
+
+      finishPetBeat() {
+        set({ petBeat: null });
+      },
+
       setTelling(on) {
         if (get().tellingOutcome !== on) set({ tellingOutcome: on });
       },
@@ -460,14 +562,20 @@ export function createGameStore(deps: GameStoreDeps) {
         const { ended, game } = get();
         if (!ended) return;
         const inForest = game?.location === "forest" && ended.report.kind !== "lost";
+        // P4-04: the exam and the tournament go back to the sect's own pages, whatever the result.
+        const back: Partial<GameStoreState> = ended.report.exam
+          ? { screen: "panel", panel: { id: "sect_exam", title: SECT_TITLE } }
+          : ended.report.tournament
+            ? { screen: "panel", panel: { id: "tournament", title: TOURNAMENT_UI.title } }
+            : inForest
+              ? { screen: "panel", panel: { id: "hunt", title: HUNT_TITLE } }
+              : { screen: "play" };
         set({
           ended: null,
           fightEvents: [],
           lastStep: null,
           narration: { tone: "info", lines: [ENDED_LINE[ended.report.kind]] },
-          ...(inForest
-            ? { screen: "panel" as const, panel: { id: "hunt" as const, title: HUNT_TITLE } }
-            : { screen: "play" as const }),
+          ...back,
         });
       },
 

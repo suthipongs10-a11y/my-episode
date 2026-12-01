@@ -2,10 +2,11 @@
 // engine answered (the FightView) or, while a command is playing, from the
 // `Shown` that follows the events; none of them works anything out.
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
-import type { FightView, ModView, OutsideStatusesView, OutsideStatusView, SkillCard, StatusView } from "../../engine";
+import type { FightPetView, FightView, ModView, OutsideStatusesView, OutsideStatusView, SkillCard, StatusView } from "../../engine";
 import { Art } from "../components/Art";
 import { Sheet } from "../components/Sheet";
 import { effectText, multView, SkillCardView } from "../components/SkillCardView";
+import { PET_UI } from "../text/phase4";
 import {
   BATTLE_TEXT as T,
   ELEMENT_NAME,
@@ -31,10 +32,17 @@ export type Motion = { reduced: boolean };
 // ---------------------------------------------------------------------------
 // Top bar
 
-export function TopBar({ place, round, level }: { place: string; round: number; level: number }) {
+export function TopBar({ place, round, level, extra }: { place: string; round: number; level: number; extra?: string | null }) {
   return (
     <div className="b-top">
-      <span className="b-chip b-chip-place">{place}</span>
+      {/* A fight with a limit on its rounds says how many are left where the place is named: the scene names the place. */}
+      {extra ? (
+        <span className="b-chip b-chip-limit" data-part="rounds-left">
+          {extra}
+        </span>
+      ) : (
+        <span className="b-chip b-chip-place">{place}</span>
+      )}
       <h2 className="b-round">{T.round(round)}</h2>
       <span className="b-chip b-chip-know">{T.knowledge(level)}</span>
     </div>
@@ -256,6 +264,36 @@ interface PlayerRowProps {
   reduced?: boolean;
   /** Statuses from outside the fight that are still on the player (P3-08); null for none. */
   outside?: OutsideStatusesView | null;
+  /** The companion beast (P4-04); null for a player who keeps none. */
+  pet?: FightPetView | null;
+}
+
+/** What the beast's corner of the row says: when it acts next, that it stands guard, or why it sits the fight out. */
+export function petStatus(pet: FightPetView): { text: string; state: "out" | "now" | "wait" | "guard" } {
+  if (pet.hungry) return { text: PET_UI.fightHungry, state: "out" };
+  if (!pet.inFight) return { text: PET_UI.fightNotIn, state: "out" };
+  if (pet.guard) return { text: PET_UI.fightGuard, state: "guard" };
+  if (pet.roundsLeft === 0) return { text: PET_UI.fightNow, state: "now" };
+  return { text: PET_UI.fightIn(pet.roundsLeft ?? 0), state: "wait" };
+}
+
+/** The beast in the player's row: its picture, and in words how many rounds until it acts (P4-04). */
+export function PetSlot({ pet, act, reduced }: { pet: FightPetView; act: { id: number; ability: keyof typeof PET_UI.fightAbility } | null; reduced?: boolean }) {
+  const st = petStatus(pet);
+  const ability = PET_UI.fightAbility[pet.ability.kind];
+  return (
+    <div className={`pet-slot is-${st.state}`} data-pet={pet.id} data-state={st.state} data-rounds-left={pet.roundsLeft ?? ""} aria-label={`${pet.pet.name} ${st.text}`}>
+      <div className={`pet-slot-img${act && !reduced ? ` is-acting act-${act.ability}` : ""}`} key={`a${act?.id ?? 0}`}>
+        <Art path={pet.art} alt="" className="pet-slot-art" />
+      </div>
+      <span className="pet-slot-text" data-part="pet-count">
+        {st.text}
+      </span>
+      <span className="pet-slot-ability" aria-hidden="true">
+        {ability}
+      </span>
+    </div>
+  );
 }
 
 /**
@@ -327,7 +365,7 @@ function useKnockback(ref: React.RefObject<HTMLDivElement | null>, hurt: { id: n
   }, [hurt?.id]);
 }
 
-export function PlayerRow({ portrait, alt, shown, maxHp, maxQi, flags, cues, reduced, outside }: PlayerRowProps) {
+export function PlayerRow({ portrait, alt, shown, maxHp, maxQi, flags, cues, reduced, outside, pet }: PlayerRowProps) {
   const p = shown.player;
   const hpPercent = maxHp > 0 ? (p.hp / maxHp) * 100 : 0;
   const qiPercent = maxQi > 0 ? (p.castingQi / maxQi) * 100 : 0;
@@ -335,7 +373,7 @@ export function PlayerRow({ portrait, alt, shown, maxHp, maxQi, flags, cues, red
   const portraitRef = useRef<HTMLDivElement>(null);
   useKnockback(portraitRef, reduced || !flags.hurt ? undefined : { id: flags.hurt.id, power: flags.hurt.cue.power });
   return (
-    <div className={`prow${p.down ? " is-down" : ""}`}>
+    <div className={`prow${p.down ? " is-down" : ""}${pet ? " has-pet" : ""}${pet && outside && outside.statuses.length > 0 ? " has-outside" : ""}`}>
       <div className={`prow-portrait${low ? " is-low" : ""}`} ref={portraitRef} data-low={low ? "1" : undefined}>
         <Art path={portrait} alt={alt} className="prow-img" />
         {flags.hurt && !reduced ? <span className={`prow-hurt hurt-${flags.hurt.cue.power}`} key={flags.hurt.id} /> : null}
@@ -347,9 +385,14 @@ export function PlayerRow({ portrait, alt, shown, maxHp, maxQi, flags, cues, red
         <Bar tone="qi" percent={qiPercent} text={T.qiMeter(p.castingQi, maxQi)} label={T.qiLabel} />
         <StatusChips statuses={p.statuses} mods={p.mods} className="b-chips-player" calm={reduced} />
       </div>
-      {/* The statuses from outside the fight stand here; the companion beast of phase 4 will share the room. */}
+      {/* The statuses from outside the fight, and the companion beast, share the room at the end of the row. */}
+      {pet && outside && outside.statuses.length > 0 ? (
+        <div className="prow-pet prow-outside">
+          <OutsideChips outside={outside} />
+        </div>
+      ) : null}
       <div className="prow-pet">
-        <OutsideChips outside={outside} />
+        {pet ? <PetSlot pet={pet} act={flags.petAct ? { id: flags.petAct.id, ability: flags.petAct.cue.ability } : null} reduced={reduced} /> : <OutsideChips outside={outside} />}
       </div>
       {flags.guardUp ? <Art path="ui/fx_guard.webp" alt="" className="fx fx-guard fx-stay" /> : null}
       <CueLayer target="player" cues={cues} />

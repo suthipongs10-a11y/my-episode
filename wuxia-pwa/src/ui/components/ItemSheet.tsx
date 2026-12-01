@@ -1,83 +1,13 @@
 import { useState } from "react";
-import {
-  type BagEntry,
-  buyable,
-  canDo,
-  EQUIP_SLOTS,
-  type EquipSlot,
-  type GameState,
-  type PlayerView,
-  playerView,
-  sellPrice,
-  step,
-} from "../../engine";
+import { type BagEntry, buyable, canDo, EQUIP_SLOTS, type EquipSlot, type GameState, playerView, sellPrice, type step } from "../../engine";
 import { data } from "../store/instance";
 import { gameActions } from "../store/useGame";
-import { BAG_TEXT as T, BAG_USE_TEXT as USE, EQUIP_SLOT_NAME, ITEM_KIND_NAME, STAT_DIFF_NAME } from "../text/thai";
+import { BAG_TEXT as T, BAG_USE_TEXT as USE, EQUIP_SLOT_NAME, ITEM_KIND_NAME } from "../text/thai";
 import { Art } from "./Art";
+import { DiffTable, diffAfter } from "./Diff";
+import { GEAR_TEXT, gearSpecialLine } from "../text/phase4";
+import { ItemUses } from "./ItemUses";
 import { Sheet } from "./Sheet";
-
-type StatKey = keyof typeof STAT_DIFF_NAME;
-const ALWAYS: readonly StatKey[] = ["atk", "def", "spd"];
-const ORDER: readonly StatKey[] = ["maxHp", "maxCastingQi", "atk", "def", "spd", "body", "qi", "mind", "wit", "luck"];
-
-function valueOf(view: PlayerView, key: StatKey): number {
-  switch (key) {
-    case "maxHp":
-      return view.combat.maxHp;
-    case "maxCastingQi":
-      return view.combat.maxCastingQi;
-    case "atk":
-    case "def":
-    case "spd":
-      return view.combat[key];
-    default:
-      return view.stats[key];
-  }
-}
-
-interface DiffRow {
-  key: StatKey;
-  before: number;
-  after: number;
-}
-
-/** What the player's numbers would be after `action`, from the engine itself. null when the engine would refuse. */
-function diffAfter(game: GameState, action: Parameters<typeof step>[2]): DiffRow[] | null {
-  const result = step(game, data, action);
-  if (!result.ok) return null;
-  const before = playerView(game, data);
-  const after = playerView(result.state, data);
-  return ORDER.flatMap((key) => {
-    const a = valueOf(before, key);
-    const b = valueOf(after, key);
-    return a !== b || ALWAYS.includes(key) ? [{ key, before: a, after: b }] : [];
-  });
-}
-
-function DiffTable({ rows, title }: { rows: DiffRow[]; title: string }) {
-  const changed = rows.some((r) => r.before !== r.after);
-  return (
-    <section className="diff" aria-label={title}>
-      <h4>{title}</h4>
-      <ul>
-        {rows.map((r) => {
-          const delta = r.after - r.before;
-          return (
-            <li key={r.key} className={delta > 0 ? "is-up" : delta < 0 ? "is-down" : ""}>
-              <span className="diff-name">{STAT_DIFF_NAME[r.key]}</span>
-              <span className="diff-values">
-                {r.before} <span aria-hidden="true">→</span> <strong>{r.after}</strong>
-              </span>
-              <span className="diff-delta">{delta === 0 ? "" : delta > 0 ? `+${delta}` : `${delta}`}</span>
-            </li>
-          );
-        })}
-      </ul>
-      {changed ? null : <p className="diff-none">{T.noChange}</p>}
-    </section>
-  );
-}
 
 interface ItemSheetProps {
   entry: BagEntry;
@@ -127,6 +57,11 @@ export function ItemSheet({ entry, game, onClose, onDone }: ItemSheetProps) {
           {item.name} · {T.slotLabel(EQUIP_SLOT_NAME[slot as EquipSlot])}
         </p>
         <DiffTable rows={wearRows} title={T.ifWornInstead(occupant.name)} />
+        {gearSpecialLine(slot !== null && "special" in item ? item.special : undefined) ? (
+          <p className="sheet-body craft-special">
+            <strong>{GEAR_TEXT.special}</strong> {gearSpecialLine("special" in item ? item.special : undefined)}
+          </p>
+        ) : null}
         <div className="sheet-buttons">
           <button type="button" className="btn btn-primary" onClick={() => run({ type: "equip", item: item.id })}>
             {T.confirmWear}
@@ -153,7 +88,7 @@ export function ItemSheet({ entry, game, onClose, onDone }: ItemSheetProps) {
         </div>
       </div>
       {"desc" in item ? <p className="sheet-body">{item.desc}</p> : null}
-      <p className="sheet-body sheet-market">{market === null ? T.marketRefuses : T.marketBuys(market)}</p>
+      <ItemUses game={game} item={item} price={market} />
 
       {wearRows ? <DiffTable rows={wearRows} title={T.ifWorn} /> : null}
       {offRows ? <DiffTable rows={offRows} title={T.ifTakenOff} /> : null}

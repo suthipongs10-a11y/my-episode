@@ -33,6 +33,8 @@ export interface Tale {
   fightFoe: string | null;
   /** Another event follows at once. */
   nextEvent: boolean;
+  /** P4-04: the companion beast that joined the player in this outcome; null for none. */
+  petJoined: string | null;
 }
 
 export const HP_ICON = "icon/res_hp.webp";
@@ -59,7 +61,7 @@ export function costLine(p: CostPart, data: typeof gameData): { icon: string; la
 }
 
 export function buildTale(step: EventStep, data: typeof gameData): Tale {
-  const tale: Tale = { check: null, outcome: null, lines: [], fightFoe: null, nextEvent: false };
+  const tale: Tale = { check: null, outcome: null, lines: [], fightFoe: null, nextEvent: false, petJoined: null };
   // P3-08: hidden choices are left out of the view, so find the choice by its index, not its position.
   const choice = step.view.choices.find((c) => c.index === step.choice);
   let ended = false;
@@ -149,6 +151,9 @@ export function buildTale(step: EventStep, data: typeof gameData): Tale {
         add({ kind: `unlock:${e.kind}`, tone: "gain", icon: null, label, amount: null, data: e.id });
         break;
       }
+      case "pet_joined":
+        tale.petJoined = e.pet;
+        break;
       case "status_added": {
         const st = data.statuses.find((x) => x.id === e.status);
         add({ kind: `status:${e.status}`, tone: "loss", icon: st?.icon ?? null, label: T.status(st?.name ?? "อาการหนึ่ง"), amount: T.statusDays(e.days), data: String(e.days) });

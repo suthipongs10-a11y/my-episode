@@ -1,13 +1,17 @@
-import { useMemo, useState } from "react";
-import { breakthroughView, EQUIP_SLOTS, playerView, type CoreStats } from "../../engine";
+import { useMemo } from "react";
+import { alchemyView, breakthroughView, EQUIP_SLOTS, petView, playerView, sectView, type CoreStats } from "../../engine";
 import { Art } from "../components/Art";
 import { Meter } from "../components/Meter";
 import { Panel } from "../components/Panel";
 import { ScreenHeader } from "../components/ScreenHeader";
 import { data } from "../store/instance";
 import { gameActions, useGame } from "../store/useGame";
-import { PetPanel } from "./PetScreens";
+import { gearSpecialLine, PET_UI, SECT_UI } from "../text/phase4";
 import {
+  alchemyLevelName,
+  bondLevelName,
+  SECT_RANK_NAME,
+  TOURNAMENT_RESULT_NAME,
   BREAKTHROUGH_UI as BT,
   PEOPLE_TEXT as PT,
   relationLevelName,
@@ -16,12 +20,16 @@ import {
   CORE_STAT_NAME,
   EQUIP_SLOT_NAME,
   LOADOUT_TEXT,
-  PET_TEXT,
   PROTAGONIST_NAME,
   RESOURCE_NAME,
 } from "../text/thai";
 
 const STATS = Object.keys(CORE_STAT_NAME) as (keyof CoreStats)[];
+const ALCHEMY_LABEL = "ฝีมือปรุงยา";
+const T4 = {
+  level: (n: number, max: number, name: string) => `ระดับ ${n}/${max} · ${name}`,
+  xp: (xp: number, next: number | null) => (next === null ? `ประสบการณ์ ${xp} · สูงสุดแล้ว` : `ประสบการณ์ ${xp}/${next}`),
+} as const;
 
 const RESOURCES = [
   { key: "coins", icon: "icon/it_coin_pouch.webp" },
@@ -29,6 +37,94 @@ const RESOURCES = [
   { key: "contribution", icon: "icon/res_contribution.webp" },
   { key: "virtue", icon: "icon/res_virtue.webp" },
 ] as const;
+
+/** A part of the page that folds away, so a page of many things stays findable. */
+function Group({ id, title, open = true, children }: { id: string; title: string; open?: boolean; children: React.ReactNode }) {
+  return (
+    <details className="char-group" open={open} data-group={id}>
+      <summary>
+        <h3>{title}</h3>
+        <span className="char-group-mark" aria-hidden="true" />
+      </summary>
+      <div className="char-group-body">{children}</div>
+    </details>
+  );
+}
+
+/** The player's crafts and standing: the furnace, the sect, the tournament (P4-04). */
+function Standing() {
+  const game = useGame((s) => s.game);
+  const alchemy = useMemo(() => (game ? alchemyView(game, data) : null), [game]);
+  const sect = useMemo(() => (game ? sectView(game, data) : null), [game]);
+  if (!alchemy) return null;
+  const sk = alchemy.skill;
+  return (
+    <ul className="standing-list" data-part="standing">
+      <li data-part="alchemy">
+        <span className="standing-k">{ALCHEMY_LABEL}</span>
+        <span className="standing-v">
+          {T4.level(sk.level, sk.maxLevel, alchemyLevelName(sk.level))}
+          <Meter
+            label={ALCHEMY_LABEL}
+            tone="cultivation"
+            value={sk.next === null ? 1 : sk.xp - sk.from}
+            max={sk.next === null ? 1 : sk.next - sk.from}
+            text={T4.xp(sk.xp, sk.next)}
+          />
+        </span>
+      </li>
+      {sect ? (
+        <>
+          <li data-part="sect-rank">
+            <span className="standing-k">{SECT_UI.rankTitle}</span>
+            <span className="standing-v">{SECT_RANK_NAME[sect.rank]}</span>
+          </li>
+          {sect.rank !== "none" ? (
+            <li data-part="sect-points">
+              <span className="standing-k">{SECT_UI.points}</span>
+              <span className="standing-v">
+                {SECT_UI.pointsNow(sect.contribution)} · {SECT_UI.earned(sect.earned)}
+              </span>
+            </li>
+          ) : null}
+          <li data-part="tournament">
+            <span className="standing-k">{SECT_UI.tournamentTitle}</span>
+            <span className="standing-v">{TOURNAMENT_RESULT_NAME[sect.tournament.result]}</span>
+          </li>
+        </>
+      ) : null}
+    </ul>
+  );
+}
+
+/** The way into the companion beast's page, with a line of how it is. */
+function PetEntry() {
+  const game = useGame((s) => s.game);
+  const pet = useMemo(() => (game ? petView(game, data) : null), [game]);
+  return (
+    <Panel className="stat-panel pet-entry" label={PET_UI.title}>
+      {pet ? (
+        <>
+          <div className="pet-entry-row">
+            <Art path={pet.art} alt="" className="pet-entry-img" />
+            <div>
+              <strong>{pet.pet.name}</strong>
+              <small data-part="pet-bond">{PET_UI.bond(pet.level, pet.maxLevel, bondLevelName(pet.level))}</small>
+              {pet.hungry ? <small className="pet-entry-hungry">{PET_UI.hungryChip}</small> : null}
+            </div>
+          </div>
+          <button type="button" className="btn character-loadout" data-open="pet" onClick={() => gameActions().go("pet")}>
+            <span>{PET_UI.toPet}</span>
+          </button>
+        </>
+      ) : (
+        <p className="hero-note" data-part="no-pet">
+          {PET_UI.none}
+        </p>
+      )}
+    </Panel>
+  );
+}
 
 /** The way into the breakthrough screen: the next step and how far the qi has gathered. */
 function BreakthroughEntry() {
@@ -116,13 +212,11 @@ function Statuses({ view }: { view: ReturnType<typeof playerView> }) {
 export function CharacterScreen() {
   const game = useGame((s) => s.game);
   const view = useMemo(() => (game ? playerView(game, data) : null), [game]);
-  // P4-03: the companion beast's temporary page opens in place (P4-04 gives it a screen of its own).
-  const [petOpen, setPetOpen] = useState(false);
   if (!view) return null;
   const next = view.nextRealm;
 
   return (
-    <div className="info-screen">
+    <div className="info-screen character-page">
       <ScreenHeader title="ตัวละคร" backLabel="กลับ" onBack={() => gameActions().go("play")} />
 
       <Panel className="hero">
@@ -151,8 +245,7 @@ export function CharacterScreen() {
 
       <Statuses view={view} />
 
-      <Panel className="stat-panel">
-        <h3>ค่าหลัก</h3>
+      <Group id="stats" title="ค่าและพลังต่อสู้">
         <ul className="stat-grid five">
           {STATS.map((key) => (
             <li key={key}>
@@ -162,7 +255,6 @@ export function CharacterScreen() {
             </li>
           ))}
         </ul>
-        <h3>พลังต่อสู้</h3>
         <ul className="stat-grid three">
           <li>
             <span>{COMBAT_STAT_NAME.atk}</span>
@@ -177,10 +269,9 @@ export function CharacterScreen() {
             <strong>{view.combat.spd}</strong>
           </li>
         </ul>
-      </Panel>
+      </Group>
 
-      <Panel className="stat-panel">
-        <h3>ทรัพย์และชื่อเสียง</h3>
+      <Group id="wealth" title="ทรัพย์และชื่อเสียง">
         <ul className="stat-grid four">
           {RESOURCES.map(({ key, icon }) => (
             <li key={key}>
@@ -190,36 +281,43 @@ export function CharacterScreen() {
             </li>
           ))}
         </ul>
-      </Panel>
+      </Group>
+
+      <Group id="standing" title="ฝีมือและสำนัก">
+        <Standing />
+      </Group>
+
+      <Group id="pet" title={PET_UI.title}>
+        <PetEntry />
+      </Group>
 
       <button type="button" className="btn character-loadout" onClick={() => gameActions().go("loadout")}>
         <span>{LOADOUT_TEXT.title}</span>
         <small>{LOADOUT_TEXT.fightNote}</small>
       </button>
 
-      <button type="button" className="btn character-loadout" data-open="pet" onClick={() => setPetOpen((o) => !o)}>
-        <span>{petOpen ? PET_TEXT.close : PET_TEXT.open}</span>
-        <small>{PET_TEXT.openNote}</small>
-      </button>
-      {petOpen ? <PetPanel /> : null}
-
-      <People view={view} />
-
-      <Panel className="stat-panel">
-        <h3>ที่สวมอยู่</h3>
+      <Group id="equipment" title="ที่สวมอยู่">
         <ul className="equip-list">
           {EQUIP_SLOTS.map((slot) => {
             const item = view.equipment[slot];
+            const special = item && "special" in item ? gearSpecialLine(item.special) : "";
             return (
               <li key={slot} className={item ? "" : "is-empty"}>
                 <span className="equip-slot">{EQUIP_SLOT_NAME[slot]}</span>
                 {item ? <Art path={item.art} alt="" className="icon icon-32" /> : null}
-                <span className="equip-name">{item ? item.name : "ว่าง"}</span>
+                <span className="equip-name">
+                  {item ? item.name : "ว่าง"}
+                  {special ? <small className="equip-special">{special}</small> : null}
+                </span>
               </li>
             );
           })}
         </ul>
-      </Panel>
+      </Group>
+
+      <Group id="people" title={PT.title} open={false}>
+        <People view={view} />
+      </Group>
     </div>
   );
 }

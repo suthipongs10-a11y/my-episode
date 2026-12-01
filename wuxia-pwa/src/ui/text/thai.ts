@@ -47,7 +47,15 @@ export const TIME_SLOT_NAME: Record<TimeSlot, string> = {
 export const DAY_OVER_NAME = "สิ้นวัน";
 
 /** P4-01: the three fires of the furnace and the two sizes. */
-export const FIRE_NAME: Record<Fire, string> = { low: "อ่อน", mid: "กลาง", high: "แรง" };
+export const FIRE_NAME: Record<Fire, string> = { low: "ไฟอ่อน", mid: "ไฟกลาง", high: "ไฟแรง" };
+
+/** The five levels of the alchemy craft, from the level 1 the player starts at, and the five of a bond with a companion beast. */
+export const ALCHEMY_LEVEL_NAME = ["หัดก่อไฟ", "คุมไฟเป็น", "รู้ใจตัวยา", "ชำนาญเตา", "ยอดหมอยา"] as const;
+export const alchemyLevelName = (level: number): string =>
+  ALCHEMY_LEVEL_NAME[Math.max(0, Math.min(ALCHEMY_LEVEL_NAME.length - 1, level - 1))] ?? ALCHEMY_LEVEL_NAME[0];
+export const BOND_LEVEL_NAME = ["แรกรู้จัก", "เริ่มคุ้นกัน", "ไว้ใจ", "ผูกพัน", "ใจเดียวกัน"] as const;
+export const bondLevelName = (level: number): string =>
+  BOND_LEVEL_NAME[Math.max(0, Math.min(BOND_LEVEL_NAME.length - 1, level - 1))] ?? BOND_LEVEL_NAME[0];
 export const BREW_SIZE_NAME: Record<BrewSize, string> = { small: "ทดลองเล็ก", full: "เต็มเตา" };
 
 export const CORE_STAT_NAME: Record<keyof CoreStats, string> = {
@@ -516,7 +524,7 @@ export const REASON_TEXT: { [K in ReasonCode]: ReasonSpec<Extract<Reason, { code
   },
   // P4-01: foundation pills of several grades
   foundation_pill_needed: {
-    sentence: (r, c) => `เจ้ามียาสร้างฐานหลายระดับ ต้องเลือกก่อนว่าจะใช้เม็ดใด: ${r.options.map((id) => itemName(c, id)).join(" ")}`,
+    sentence: (r, c) => `เจ้ามียาสร้างฐานหลายระดับ ต้องเลือกก่อนว่าจะกลืนเม็ดใด ${r.options.map((id) => itemName(c, id)).join(" หรือ ")}`,
     short: () => "ต้องเลือกยาสร้างฐาน",
   },
   not_foundation_pill: {
@@ -524,20 +532,20 @@ export const REASON_TEXT: { [K in ReasonCode]: ReasonSpec<Extract<Reason, { code
     short: () => "ไม่ใช่ยาสร้างฐาน",
   },
   foundation_pill_unused: {
-    sentence: (r, c) => `การทะลวงครั้งนี้ยังไม่ต้องใช้${itemName(c, r.item)}`,
+    sentence: (r, c) => `ก้าวนี้ยังไม่ต้องใช้${itemName(c, r.item)} เก็บไว้ก่อนเถิด`,
     short: () => "ยังไม่ต้องใช้",
   },
   // P4-01: alchemy. A recipe is named by the pill it makes.
   unknown_recipe: {
-    sentence: () => "ไม่มีสูตรยาเช่นนั้น",
+    sentence: () => "ในตำราหมอยาไม่มีสูตรเช่นนั้น",
     short: () => "ไม่มีสูตรนี้",
   },
   recipe_known: {
-    sentence: (r, c) => `เจ้ารู้สูตร${itemName(c, r.recipe)}อยู่แล้ว`,
+    sentence: (r, c) => `สูตร${itemName(c, r.recipe)}เจ้าเรียนมาแล้ว`,
     short: () => "รู้แล้ว",
   },
   recipe_not_taught: {
-    sentence: (r, c) => `หมอยาไม่สอนสูตร${itemName(c, r.recipe)} ต้องได้มาทางอื่น`,
+    sentence: (r, c) => `หมอยาไม่สอนสูตร${itemName(c, r.recipe)} เจ้าต้องไปหามาทางอื่น`,
     short: () => "ไม่มีสอน",
   },
   recipe_locked: {
@@ -545,20 +553,23 @@ export const REASON_TEXT: { [K in ReasonCode]: ReasonSpec<Extract<Reason, { code
     short: () => "ยังไม่ถ่ายทอด",
   },
   no_furnace: {
-    sentence: (r, c) =>
-      `ที่นี่ไม่มีเตาปรุงยา เจ้าปรุงได้ที่${r.places.map((id) => placeName(c, id)).join(" ")}${r.places.length > 0 ? " หรือ" : ""}ที่เรือนพักเมื่อเรือนมีเตาของตัวเอง`,
+    sentence: (r, c) => {
+      const home = c.data.locations.find((l) => l.id === "home")?.levels?.find((l) => l.furnace === true)?.name;
+      const places = r.places.map((id) => placeName(c, id)).join(" ");
+      return `ที่นี่ไม่มีเตาปรุงยา${places ? ` เจ้าปรุงได้ที่${places}` : ""}${home ? `${places ? " หรือ" : " เจ้าปรุงได้"}ที่เรือนพักเมื่ออัปเกรดเป็น${home}` : ""}`;
+    },
     short: () => "ไม่มีเตา",
   },
   recipe_not_learned: {
-    sentence: (r, c) => `เจ้ายังไม่รู้สูตร${itemName(c, r.recipe)}`,
+    sentence: (r, c) => `เจ้ายังไม่รู้สูตร${itemName(c, r.recipe)} ไปเรียนที่เรือนหมอยาก่อน`,
     short: () => "ยังไม่รู้สูตร",
   },
   alchemy_too_low: {
-    sentence: (r, c) => `ฝีมือปรุงยาของเจ้ายังไม่ถึง สูตร${itemName(c, r.recipe)}ต้องใช้ระดับ ${r.need} เจ้าอยู่ระดับ ${r.have}`,
+    sentence: (r, c) => `ฝีมือปรุงยาของเจ้ายังไม่ถึง สูตร${itemName(c, r.recipe)}ต้องถึงระดับ ${r.need} (${alchemyLevelName(r.need)}) เจ้าอยู่ระดับ ${r.have} (${alchemyLevelName(r.have)})`,
     short: (r) => `ต้องฝีมือระดับ ${r.need}`,
   },
   missing_ingredients: {
-    sentence: (r, c) => `วัตถุดิบไม่พอ ${r.lacking.map((l) => `${itemName(c, l.item)} ต้องใช้ ${l.need} มี ${l.have}`).join(" ")}`,
+    sentence: (r, c) => `วัตถุดิบไม่พอ ${r.lacking.map((l) => `${itemName(c, l.item)} ต้องใช้ ${l.need} เจ้ามี ${l.have}`).join(" · ")}`,
     short: () => "วัตถุดิบไม่พอ",
   },
   choice_needed: {
@@ -570,7 +581,7 @@ export const REASON_TEXT: { [K in ReasonCode]: ReasonSpec<Extract<Reason, { code
     short: () => "ใช้ของนี้ไม่ได้",
   },
   single_brew: {
-    sentence: (r, c) => `${itemName(c, r.recipe)}ปรุงได้ครั้งละเม็ดเดียว ใส่เต็มเตาไม่ได้`,
+    sentence: (r, c) => `${itemName(c, r.recipe)}ปรุงได้ครั้งละเม็ดเดียว ใส่ให้เต็มเตาไม่ได้`,
     short: () => "ปรุงได้ทีละเม็ด",
   },
   not_craftable: {
@@ -938,7 +949,8 @@ export const EVENT_TEXT: { [K in StepEventType]: (e: Extract<StepEvent, { type: 
       case "location":
         return `เจ้ารู้ทางไป${placeName(c, e.id)}แล้ว`;
       case "pet":
-        return `${petName(c, e.id)}ยอมติดตามเจ้า`;
+        // pet_joined, which always follows, tells it.
+        return "";
     }
   },
   status_added: (e, c) => `เจ้าติดอาการ${statusName(c, e.status)} อีก ${e.days} วัน`,
@@ -958,17 +970,17 @@ export const EVENT_TEXT: { [K in StepEventType]: (e: Extract<StepEvent, { type: 
   realm_reached: (e, c) => `เจ้าก้าวสู่${realmName(c, e.realm)} เลือดและปราณเต็มเปี่ยม`,
   foundation_set: (e, c) => `รากฐานของเจ้าเป็น${qualityName(c, e.quality)}`,
   chapter_ended: (e) => `บทที่ ${e.chapter} ของเส้นทางเจ้าจบลงแล้ว แต่หนทางยังทอดยาว เจ้าเดินต่อได้`,
-  // P4-01. Plain sentences; P4-03 polishes them.
+  // P4-01
   brew_rolled: (e, c) =>
     e.success
-      ? `ไฟ${FIRE_NAME[e.fire]} โอกาส ${e.chance}% ยาเข้าที่ เจ้าได้${itemName(c, e.product)} ${e.qty} เม็ด`
-      : `ไฟ${FIRE_NAME[e.fire]} โอกาส ${e.chance}% ยาไหม้ติดก้นเตา วัตถุดิบเสียหมด`,
-  alchemy_xp: (e) => `ฝีมือปรุงยาของเจ้าเพิ่มขึ้น ${e.delta} รวม ${e.xp} อยู่ระดับ ${e.level}`,
-  alchemy_level: (e) => `ฝีมือปรุงยาของเจ้าขึ้นสู่ระดับ ${e.level}`,
-  crafted: (e, c) => `ช่างตีขึ้นรูป${itemName(c, e.item)}เสร็จ เจ้ารับของมาไว้ในมือ`,
-  // P4-02. Plain sentences; P4-04 polishes them.
-  fight_time_up: (e) => `ครบ ${e.rounds} ตาแล้ว ผู้คุมสั่งหยุดมือ`,
-  fight_spared: () => "เจ้าล้มลงกลางลาน แต่ไม่มีใครหามเจ้ากลับ เจ้าลุกขึ้นได้เอง ไม่เสียสิ่งใด",
+      ? `${FIRE_NAME[e.fire]} โอกาส ${e.chance}% ยาเข้าที่ เจ้าได้${itemName(c, e.product)} ${e.qty} เม็ด`
+      : `${FIRE_NAME[e.fire]} โอกาส ${e.chance}% ยาไหม้ติดก้นเตา วัตถุดิบเสียหมด`,
+  alchemy_xp: (e) => `ฝีมือปรุงยาของเจ้าได้ประสบการณ์ ${e.delta} รวมเป็น ${e.xp}`,
+  alchemy_level: (e) => `ฝีมือปรุงยาของเจ้าก้าวเป็นระดับ ${e.level} · ${alchemyLevelName(e.level)}`,
+  crafted: (e, c) => `ช่างตี${itemName(c, e.item)}เสร็จ ส่งมอบให้เจ้าทันที`,
+  // P4-02
+  fight_time_up: (e) => `ครบ ${e.rounds} ตาแล้ว ผู้คุมสั่งหยุดมือ ศึกนี้ไม่มีผู้ชนะ`,
+  fight_spared: () => "เจ้าล้มลงกลางลาน แต่ที่นี่ไม่มีใครหามเจ้ากลับเรือน เจ้าลุกขึ้นได้เอง ไม่เสียสิ่งใด",
   contribution: (e) =>
     e.delta >= 0
       ? `แต้มผลงานเพิ่ม ${e.delta} ${CONTRIBUTION_FROM[e.source]} รวม ${e.total}`
@@ -986,20 +998,23 @@ export const EVENT_TEXT: { [K in StepEventType]: (e: Extract<StepEvent, { type: 
   tournament_round_won: (e, c) => `เจ้าชนะ${monsterName(c, e.foe)}ในรอบที่ ${e.round}`,
   tournament_ended: (e) => `การประลองของเจ้าจบลงที่รอบที่ ${e.round} ได้ตำแหน่ง${TOURNAMENT_RESULT_NAME[e.place]}`,
   // P4-03
-  pet_joined: (e, c) => `${petName(c, e.pet)}ยอมติดตามเจ้าเป็นสัตว์คู่กาย`,
+  pet_joined: (e, c) => `${petName(c, e.pet)}ยอมติดตามเจ้า นับแต่นี้มันเป็นสัตว์คู่กายของเจ้า`,
   pet_refused: (e, c) => `${petName(c, e.pet)}ขู่ฟ่อใส่${petName(c, e.current)}แล้วหนีหายไป มันไม่ยอมอยู่ร่วมกับตัวที่เจ้าเลี้ยงอยู่`,
   pet_fed: (e, c) =>
-    `เจ้าป้อน${itemName(c, e.item)}ให้${petName(c, e.pet)}${e.liked ? " มันกินอย่างเอร็ดอร่อย" : ""}${e.gained > 0 ? ` ความผูกพันเพิ่ม ${e.gained}` : ""}`,
+    `เจ้าป้อน${itemName(c, e.item)}ให้${petName(c, e.pet)}${e.liked ? " มันกินอย่างเอร็ดอร่อย" : ""}${e.gained > 0 ? ` ความผูกพันเพิ่ม ${e.gained}` : " มันอิ่มแล้ว ความผูกพันไม่เพิ่ม"}`,
+  // What a feeding gave is already in the sentence above; the other sources tell their own.
   pet_bond: (e, c) =>
-    e.delta > 0
-      ? `ความผูกพันกับ${petName(c, e.pet)}เพิ่มขึ้น ${e.delta} เป็น ${e.bond}`
-      : `ความผูกพันกับ${petName(c, e.pet)}ลดลง ${-e.delta} เหลือ ${e.bond}`,
+    e.source === "feed"
+      ? ""
+      : e.delta > 0
+        ? `ความผูกพันกับ${petName(c, e.pet)}เพิ่มขึ้น ${e.delta} เป็น ${e.bond}`
+        : `ความผูกพันกับ${petName(c, e.pet)}ลดลง ${-e.delta} เหลือ ${e.bond}`,
   pet_level: (e, c) =>
     e.level > e.from
-      ? `${petName(c, e.pet)}สนิทกับเจ้าขึ้นเป็นระดับ ${e.level}`
-      : `${petName(c, e.pet)}ห่างเหินจากเจ้าลงเหลือระดับ ${e.level}`,
-  pet_grown: (e, c) => `${petName(c, e.pet)}เติบใหญ่ขึ้น รูปร่างไม่ใช่ลูกสัตว์ตัวน้อยอีกต่อไป`,
-  pet_hungry: (e, c) => `${petName(c, e.pet)}ไม่ได้กินมา ${e.days} วัน มันหิวโซ ไม่ยอมออกรบจนกว่าเจ้าจะป้อนอาหาร`,
+      ? `${petName(c, e.pet)}ไว้ใจเจ้ามากขึ้น ความผูกพันเป็นระดับ ${e.level} · ${bondLevelName(e.level)}`
+      : `${petName(c, e.pet)}ห่างเหินจากเจ้า ความผูกพันตกเหลือระดับ ${e.level} · ${bondLevelName(e.level)}`,
+  pet_grown: (e, c) => `${petName(c, e.pet)}เติบใหญ่ขึ้น ไม่ใช่ลูกสัตว์ตัวน้อยอีกต่อไป`,
+  pet_hungry: (e, c) => `${petName(c, e.pet)}ไม่ได้กินมา ${e.days} วัน มันหิวจนไม่ยอมออกรบ ป้อนอาหารให้มันเสียก่อน`,
   pet_sated: (e, c) => `${petName(c, e.pet)}หายหิวแล้ว พร้อมออกรบเคียงข้างเจ้าอีกครั้ง`,
   pet_act: (e, c) => petActLine(e, c),
   pet_hit: (e, c) => `${petName(c, e.pet)}ทำความเสียหาย ${e.damage}`,
@@ -1168,43 +1183,6 @@ export const MARKET_TEXT = {
     `ราคานี้เป็นครึ่งหนึ่งหรือมากกว่าของอีแปะที่เจ้ามี (${coins}) และของขายคืนได้เพียงครึ่งราคา`,
   confirmYes: "ซื้อเลย",
   confirmNo: "ยังก่อน",
-} as const;
-
-/** P4-01: the interim alchemy and crafting screens (P4-03 replaces them). */
-export const ALCHEMY_TEXT = {
-  recipesTitle: "สูตรยาของหมอยา",
-  recipesHint: "เรียนสูตรด้วยอีแปะ ไม่ต้องมีฝีมือถึงก็เรียนได้ แต่จะปรุงได้เมื่อฝีมือถึงขั้นของสูตร",
-  brewTitle: "เตาปรุงยา",
-  skill: (level: number, max: number) => `ฝีมือปรุงยา ระดับ ${level}/${max}`,
-  progress: (xp: number, next: number | null) => (next === null ? `ประสบการณ์ ${xp} ถึงขั้นสูงสุดแล้ว` : `ประสบการณ์ ${xp}/${next}`),
-  noFurnace: "ที่นี่ไม่มีเตา เจ้าดูสูตรได้ แต่ต้องไปปรุงที่เตา",
-  noKnown: "เจ้ายังไม่รู้สูตรยาใดเลย ไปเรียนที่เรือนหมอยาก่อน",
-  known: "รู้แล้ว",
-  minSkill: (n: number) => `ฝีมือขั้นต่ำ ${n}`,
-  learnFor: (coins: number) => (coins > 0 ? `เรียน ${coins} อีแปะ` : "รับสูตร"),
-  notTaught: "ไม่มีสอน",
-  needs: "ต้องใช้ต่อชุด",
-  have: (have: number, need: number) => `มี ${have} ต้องใช้ ${need}`,
-  fire: "ไฟ",
-  size: "ขนาด",
-  choice: "วัตถุดิบตัวเลือก",
-  successChance: (n: number) => `โอกาสสำเร็จ ${n}%`,
-  gives: (name: string, n: number) => `สำเร็จได้${name} ${n} เม็ด`,
-  loses: (list: string) => `ล้มเหลวเสีย ${list}`,
-  brew: "ปรุง",
-  pick: "เลือกสูตร",
-} as const;
-
-export const CRAFT_TEXT = {
-  title: "ช่างสั่งทำ",
-  hint: "นำวัตถุดิบมาพร้อมค่าแรง ช่างทำให้ทันที ไม่มีวันพลาด",
-  labor: (n: number) => `ค่าแรง ${n} อีแปะ`,
-  material: (name: string, qty: number, have: number) => `${name} ${qty} (มี ${have})`,
-  worn: (name: string | null) => (name === null ? "ช่องนี้ยังว่าง" : `เทียบกับ${name}ที่สวมอยู่`),
-  change: "ถ้าสวมแทน",
-  noChange: "ค่าพลังไม่เปลี่ยน",
-  make: "สั่งทำ",
-  owned: (n: number) => `มีอยู่ ${n}`,
 } as const;
 
 export const BAG_TEXT = {
@@ -1445,6 +1423,8 @@ export const TIP_TEXT = {
 export const ENDED_LINE: Record<ReportKind, string> = {
   won: "เจ้าชนะศึกนี้ ของที่ได้ยังอยู่ในสัมภาระ",
   lost: "เจ้าตื่นขึ้นที่เรือนพัก ยามที่เหลือของวันหมดไปแล้ว",
+  spared: "เจ้าลุกขึ้นกลางลาน ไม่มีใครหามเจ้ากลับ และเจ้าไม่เสียสิ่งใด",
+  time_up: "ครบจำนวนตา ผู้คุมสั่งหยุดมือ",
   fled: "เจ้าถอยออกจากศึกอย่างปลอดภัย",
   foe_fled: "คู่ต่อสู้หนีไปได้ ศึกจบลง",
   streak: "เจ้าล่าต่อเนื่องจบลงแล้ว",
@@ -1959,99 +1939,6 @@ export const TESTER_PEOPLE_TEXT = {
 export function layoutStory(text: string): string {
   return text.replace(/ (?=\u0e46)/g, "\u00a0");
 }
-
-// ---------------------------------------------------------------------------
-// P4-02: the sect's interim screens. Plain lines; P4-04 replaces the screens.
-
-export const SECT_TEXT = {
-  hallTitle: "ลานสำนักสาขา",
-  trainTitle: "ห้องฝึกของสำนัก",
-  exchangeTitle: "หอแลกของสำนัก",
-  tournamentTitle: "ประลองศิษย์ใหม่",
-  rank: (name: string) => `ฐานะของเจ้า: ${name}`,
-  points: (now: number, earned: number) => `แต้มผลงาน ${now} (เคยได้รวม ${earned})`,
-  hint: "ทุกปุ่มบอกเหตุผลเมื่อยังทำไม่ได้",
-  examTitle: "สอบเข้าสำนัก",
-  examRule: (pass: number, slots: number) => `สามด่าน ผ่าน ${pass} ด่านขึ้นไปถือว่าผ่าน ใช้ ${slots} ยาม`,
-  examQi: (have: number, need: number, ok: boolean) => `ด่านปราณ: ปราณสะสม ${have}/${need} ${ok ? "ผ่านแน่" : "ยังไม่ถึง"}`,
-  examWit: (stat: string, value: number, dc: number, chance: number) => `ด่านไหวพริบ: ${stat} ${value} เทียบเกณฑ์ ${dc} โอกาส ${chance}%`,
-  examBody: (name: string, rounds: number) => `ด่านกาย: ทำลาย${name}ให้ได้ภายใน ${rounds} ตา`,
-  examReward: (skill: string, fame: number, extra: number) => `ผ่านแล้วได้วิชา${skill} ชื่อเสียง ${fame} ผ่านครบสามด่านได้เพิ่มอีก ${extra}`,
-  examRetry: (day: number) => `สอบใหม่ได้ตั้งแต่วันที่ ${day}`,
-  examGo: "เข้าสอบ",
-  promoteTitle: "เลื่อนเป็นศิษย์ใน",
-  promoteEarned: (have: number, need: number) => `แต้มผลงานที่เคยได้ ${have}/${need}`,
-  promoteRealm: (name: string, ok: boolean) => `ขั้นพลัง${name} ${ok ? "ถึงแล้ว" : "ยังไม่ถึง"}`,
-  promoteGo: "ขอเลื่อนขั้น",
-  dutyTitle: "เวรของสำนัก",
-  dutyLine: (points: number, slots: number) => `ทำเวร ${slots} ยาม ได้แต้ม ${points} วันละครั้ง`,
-  dutyIdle: (idle: number, days: number, penalty: number) => `ไม่ได้ทำเวรมา ${idle} วัน ครบ ${days} วันจะถูกหัก ${penalty} แต้ม`,
-  dutyGo: "ทำเวร",
-  offerTitle: "ส่งของให้สำนัก",
-  offerLine: (name: string, points: number, have: number) => `${name} ชิ้นละ ${points} แต้ม (มี ${have})`,
-  offerOne: "ส่งหนึ่งชิ้น",
-  offerAll: "ส่งทั้งหมด",
-  trainLine: (cost: number, qi: number, slots: number) => `ใช้ ${cost} แต้ม ${slots} ยาม ได้ปราณสะสม ${qi}`,
-  trainGo: "ฝึกในห้องฝึก",
-  btTitle: "ทะลวงขั้นในห้องฝึก",
-  btLine: (cost: number, percent: number) => `ใช้ ${cost} แต้มต่อครั้ง ไม่ว่าสำเร็จหรือไม่ โอกาสเพิ่ม ${percent}%`,
-  btChance: (chance: number) => `โอกาสสำเร็จ ${chance}%`,
-  btStat: "ค่าหลักที่จะเสริม",
-  btGo: "ทะลวงขั้น",
-  btNone: "เจ้าอยู่ขั้นสูงสุดแล้ว",
-  cost: (n: number) => `${n} แต้ม`,
-  forRank: (name: string) => `สำหรับ${name}`,
-  known: "มีแล้ว",
-  exchangeGo: "แลก",
-  status: {
-    closed: "ยังลงประลองไม่ได้",
-    open: "เปิดรับผู้ลงประลอง",
-    fighting: "กำลังประลอง",
-    between: "พักระหว่างรอบ",
-    done: "การประลองจบแล้ว",
-  },
-  round: (n: number, name: string) => `รอบที่ ${n}: ${name}`,
-  roundState: { won: "ชนะแล้ว", lost: "แพ้รอบนี้", current: "รอบนี้", ahead: "" },
-  knownLevel: (name: string) => `ความรู้: ${name}`,
-  news: (price: number) => `ข่าวที่หอสุรา ${price} อีแปะ`,
-  rules: (realm: string, rank: string, slot: string) => `เฉพาะ${rank}ที่บรรลุ${realm}ขึ้นไป เริ่มได้ตั้งแต่เช้าตรู่ถึงยาม${slot} ใช้ทั้งวัน`,
-  heal: (percent: number) => `ระหว่างรอบเลือดฟื้น ${percent}% ของเลือดสูงสุด ปราณไม่ฟื้น ยาในเข็มขัดใช้ได้`,
-  you: (hp: number, maxHp: number, qi: number, maxQi: number) => `เลือด ${hp}/${maxHp} ปราณ ${qi}/${maxQi}`,
-  prize: (place: string, items: string, fame: number) => `${place}: ${items}${items ? " " : ""}ชื่อเสียง ${fame}`,
-  winPoints: (n: number) => `ชนะแต่ละรอบได้แต้มผลงาน ${n}`,
-  result: (name: string) => `ผลของเจ้า: ${name}`,
-  enter: "ลงประลอง",
-  next: "ขึ้นเวทีรอบถัดไป",
-  loadout: "จัดวิชาและเข็มขัด",
-} as const;
-
-/** P4-03: the companion beast's temporary page (P4-04 replaces it). */
-export const PET_TEXT = {
-  open: "สัตว์คู่กาย",
-  openNote: "ดูความผูกพันและป้อนอาหาร",
-  close: "ซ่อน",
-  title: "สัตว์คู่กาย",
-  none: "เจ้ายังไม่มีสัตว์คู่กาย ลองช่วยเหลือสัตว์ที่บาดเจ็บดูสักครั้ง",
-  intro: "ป้อนอาหารแล้วผลจะขึ้นที่นี่",
-  form: (grown: boolean) => (grown ? "ร่างโตเต็มวัย" : "ร่างลูกสัตว์"),
-  level: (level: number, max: number) => `ความผูกพันระดับ ${level}/${max}`,
-  bondBar: (bond: number, next: number | null) => (next === null ? `แต้มผูกพัน ${bond} เต็มแล้ว` : `แต้มผูกพัน ${bond}/${next}`),
-  now: "ความสามารถตอนนี้",
-  next: (level: number) => `เมื่อถึงระดับ ${level}`,
-  nextGrows: "ร่างจะโตขึ้น",
-  second: "ความสามารถที่สอง",
-  secondAt: (level: number) => `ปลดได้ที่ระดับ ${level}`,
-  hungry: "มันหิวโซ ไม่ยอมออกรบจนกว่าเจ้าจะป้อนอาหาร และความผูกพันลดลงทุกวัน",
-  hungryIn: (nights: number, fedToday: boolean) =>
-    `${fedToday ? "วันนี้ได้กินแล้ว " : ""}ถ้าไม่ได้กินอีก ${nights} คืน มันจะหิวและไม่ยอมออกรบ`,
-  quota: (left: number, limit: number) => `วันนี้ป้อนแล้วยังได้แต้มอีก ${left} จาก ${limit}`,
-  wins: (done: number, limit: number) => `ชนะการต่อสู้ที่มันได้ลงมือ วันนี้ได้แต้มแล้ว ${done} จาก ${limit}`,
-  foodsTitle: "ของที่ป้อนได้",
-  food: (points: number, gain: number, liked: boolean) =>
-    `${liked ? "ของโปรด " : ""}${points} แต้ม${gain !== points ? ` (ตอนนี้ได้จริง ${gain})` : ""}`,
-  have: (n: number) => `มี ${n}`,
-  feed: "ป้อน",
-} as const;
 
 /** P4-03: what the ability does at one level, in a line. */
 export function petAbilityLine(a: PetAbilityNow): string {

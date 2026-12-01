@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
-import { breakthroughView, type BreakthroughView, type CoreStats, type StepEvent } from "../../engine";
+import { type Action, breakthroughView, type BreakthroughView, canDo, type CoreStats, sectView, type StepEvent } from "../../engine";
 import { useReducedMotion } from "../battle/prefs";
 import { Art } from "../components/Art";
 import { Meter } from "../components/Meter";
 import { Panel } from "../components/Panel";
 import { ScreenHeader } from "../components/ScreenHeader";
+import { ConfirmSheet } from "../components/Sheet";
 import { useReveal } from "../events/useReveal";
 import { data } from "../store/instance";
-import type { BreakthroughStep } from "../store/gameStore";
+import type { BreakthroughStep, BreakthroughWhere } from "../store/gameStore";
 import { slotNote } from "../store/slots";
 import { gameActions, useGame } from "../store/useGame";
 import {
@@ -19,19 +20,28 @@ import {
   requirementLine,
   STAT_GIVES,
 } from "../text/thai";
+import { BREAKTHROUGH_P4 as B4 } from "../text/phase4";
 import "../styles/events.css";
+import "../styles/phase4.css";
 
 const STATS = Object.keys(CORE_STAT_NAME) as (keyof CoreStats)[];
 const statusOf = (id: string) => data.statuses.find((s) => s.id === id);
 const realmNameOf = (order: number) => data.realms.find((r) => r.order === order)?.name ?? "";
-const qualityNameOf = (id: string) => data.realms.flatMap((r) => r.qualities ?? []).find((q) => q.id === id)?.name ?? "";
+const qualityOf = (id: string) => data.realms.flatMap((r) => r.qualities ?? []).find((q) => q.id === id);
+const qualityNameOf = (id: string) => qualityOf(id)?.name ?? "";
 
 /** What the screen shows before an attempt: where the player stands, what the step needs, what it risks. */
-function Planning({ view }: { view: BreakthroughView }) {
+function Planning({ view, where }: { view: BreakthroughView; where: BreakthroughWhere }) {
   const [pill, setPill] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false);
+  // P4-01: which foundation pill to use, when several grades are carried. Starts at the one the engine would choose.
+  const carried = view.foundationPills.filter((p) => p.have > 0);
+  const [picked, setPicked] = useState<string | null>(null);
+  const foundation = carried.length > 1 ? (carried.find((p) => p.item === picked)?.item ?? view.foundationChoice) : view.foundationChoice;
+  const game = useGame((st) => st.game);
+  const sect = where === "sect" && game ? sectView(game, data) : null;
   const [stat, setStat] = useState<keyof CoreStats | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const game = useGame((st) => st.game);
   const next = view.next;
   if (!next) {
     return (
@@ -47,24 +57,41 @@ function Planning({ view }: { view: BreakthroughView }) {
   const qiOk = view.qi.need !== null && view.qi.have >= view.qi.need;
   const needStat = minor && stat === null;
   // The time the attempt takes is the engine's answer for the very action the button sends.
-  const goNote = game ? slotNote(game, data, { type: "breakthrough", pill: option ? option.item : null, stat: minor ? stat : null, foundation: view.foundationChoice }) : null;
+  const actionWith = (asked: keyof CoreStats | null): Action => {
+    const body = { pill: option ? option.item : null, stat: asked, foundation };
+    return where === "sect" ? { type: "sect_breakthrough", ...body } : { type: "breakthrough", ...body };
+  };
+  const actionNow = (): Action => actionWith(minor ? stat : null);
+  const goNote = game ? slotNote(game, data, actionNow()) : null;
+  // The view's verdict is for the pill the engine would choose; another grade is asked of the engine on its own.
+  const verdict =
+    game && foundation !== view.foundationChoice
+      ? canDo(game, data, actionWith(minor ? (stat ?? "body") : null))
+      : view.verdict;
 
+  const send = () => {
+    setAsking(false);
+    setNotice(null);
+    gameActions().perform(actionNow());
+  };
   const attempt = () => {
     // The engine decides whether the attempt can be made; a missing stat is asked for once nothing else stands in the way.
-    if (!view.verdict.ok) {
-      setNotice(reasonSentence(view.verdict.reason, { data }));
+    if (!verdict.ok) {
+      setNotice(reasonSentence(verdict.reason, { data }));
       return;
     }
     if (needStat) {
       setNotice(reasonSentence({ code: "stat_not_chosen" }, { data }));
       return;
     }
-    setNotice(null);
-    gameActions().perform({ type: "breakthrough", pill: option ? option.item : null, stat: minor ? stat : null, foundation: view.foundationChoice });
+    // A foundation is for good: with a choice of grades the player is asked once more.
+    if (carried.length > 1) setAsking(true);
+    else send();
   };
   // A missing stat is the only thing the verdict (asked with any stat) does not know.
-  const blocked = !view.verdict.ok || needStat;
-  const why = !view.verdict.ok ? reasonShort(view.verdict.reason, { data }) : needStat ? reasonShort({ code: "stat_not_chosen" }, { data }) : null;
+  const blocked = !verdict.ok || needStat;
+  const why = !verdict.ok ? reasonShort(verdict.reason, { data }) : needStat ? reasonShort({ code: "stat_not_chosen" }, { data }) : null;
+  const pickedPill = carried.find((p) => p.item === foundation) ?? null;
 
   return (
     <>
@@ -140,6 +167,45 @@ function Planning({ view }: { view: BreakthroughView }) {
             ))}
           </details>
         </Panel>
+
+        {sect ? (
+          <Panel className="bt-card sect-room" label={B4.sectTitle}>
+            <h3>{B4.sectTitle}</h3>
+            <p className="bt-note" data-part="sect-room">
+              {B4.sectLine(sect.breakthrough.percent, sect.breakthrough.cost)}
+            </p>
+            <p className={`bt-note${sect.contribution >= sect.breakthrough.cost ? "" : " is-lack"}`} data-part="sect-points">
+              {B4.sectHave(sect.contribution)}
+            </p>
+          </Panel>
+        ) : null}
+
+        {carried.length > 1 ? (
+          <Panel className="bt-card" label={B4.foundationTitle}>
+            <h3>{B4.foundationTitle}</h3>
+            <p className="bt-note">{B4.foundationNote}</p>
+            <div className="pick-grid one" role="radiogroup" aria-label={B4.foundationTitle} data-part="foundation-pick">
+              {carried.map((p) => {
+                const q = p.quality ? qualityOf(p.quality) : undefined;
+                return (
+                  <button
+                    key={p.item}
+                    type="button"
+                    role="radio"
+                    aria-checked={foundation === p.item}
+                    className={`pick pick-stack${foundation === p.item ? " is-on" : ""}`}
+                    data-pill={p.item}
+                    onClick={() => setPicked(p.item)}
+                  >
+                    <strong>{itemNameOf(data, p.item)}</strong>
+                    <span>{B4.foundationGives(q?.name ?? "", Math.round(p.statBonus * 100))}</span>
+                    {q?.note ? <small>{q.note}</small> : null}
+                  </button>
+                );
+              })}
+            </div>
+          </Panel>
+        ) : null}
 
         {/* What is decided sits together, above the button: the chance, the pill, the stat. */}
         <Panel className="bt-card bt-chance-card" label={T.chanceTitle}>
@@ -225,6 +291,7 @@ function Planning({ view }: { view: BreakthroughView }) {
           <p>
             <strong>{T.failTitle}</strong> {T.failQi(view.failure.qiLost)}
             {status ? ` · ${T.failStatus(status.name, view.failure.days, status.desc)}` : ""}. {T.failBonus(view.failure.nextBonus)}
+            {sect ? ` ${B4.sectPrice(sect.breakthrough.cost)}` : ""}
           </p>
         </div>
         {notice ? (
@@ -237,6 +304,16 @@ function Planning({ view }: { view: BreakthroughView }) {
           <small>{why ?? goNote}</small>
         </button>
       </div>
+      {asking && pickedPill ? (
+        <ConfirmSheet
+          title={B4.confirmTitle(itemNameOf(data, pickedPill.item))}
+          body={B4.confirmBody(qualityNameOf(pickedPill.quality ?? ""))}
+          yes={B4.confirmYes}
+          no={B4.confirmNo}
+          onYes={send}
+          onNo={() => setAsking(false)}
+        />
+      ) : null}
     </>
   );
 }
@@ -262,6 +339,9 @@ function Result({ step }: { step: BreakthroughStep }) {
       case "cultivated_qi":
         if (e.delta < 0) lines.push({ key: "qi", kind: "qi", text: T.failLost(-e.delta) });
         break;
+      case "contribution":
+        if (e.delta < 0) lines.push({ key: "contribution", kind: "contribution", text: B4.sectPaid(-e.delta) });
+        break;
       case "status_added":
         lines.push({ key: `status:${e.status}`, kind: `status:${e.status}`, text: T.failedStatus(statusOf(e.status)?.name ?? "", e.days) });
         break;
@@ -272,7 +352,8 @@ function Result({ step }: { step: BreakthroughStep }) {
         break;
     }
   }
-  const after = useMemo(() => breakthroughView(step.after, data), [step]);
+  const where = useGame((s) => s.breakthroughWhere);
+  const after = useMemo(() => breakthroughView(step.after, data, where), [step, where]);
   const reached = events.find((e): e is Extract<StepEvent, { type: "realm_reached" }> => e.type === "realm_reached");
   const nextCard = step.view?.next ?? null;
   const art = !success
@@ -377,13 +458,14 @@ export function BreakthroughScreen() {
   const game = useGame((s) => s.game);
   const step = useGame((s) => s.breakthroughStep);
   const previous = useGame((s) => s.previous);
-  const view = useMemo(() => (game ? breakthroughView(game, data) : null), [game]);
+  const where = useGame((s) => s.breakthroughWhere);
+  const view = useMemo(() => (game ? breakthroughView(game, data, where) : null), [game, where]);
   if (!game || !view) return null;
   if (step) return <Result step={step} />;
   return (
-    <div className="bt-screen">
-      <ScreenHeader title={T.title} backLabel="กลับ" onBack={() => gameActions().go(previous === "breakthrough" ? "play" : previous)} />
-      <Planning key={`${view.realm.order}-${view.fails}`} view={view} />
+    <div className="bt-screen" data-where={where}>
+      <ScreenHeader title={where === "sect" ? B4.sectScreenTitle : T.title} backLabel="กลับ" onBack={() => gameActions().go(previous === "breakthrough" ? "play" : previous)} />
+      <Planning key={`${view.realm.order}-${view.fails}-${where}`} view={view} where={where} />
     </div>
   );
 }

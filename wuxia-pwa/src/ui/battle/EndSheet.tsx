@@ -14,6 +14,8 @@ import {
   REPORT_TEXT as R,
 } from "../text/thai";
 import { FOREST_EXIT, LOW_HP_RATIO, RISK_LOUD_KINDS } from "./constants";
+import { ExamEnd, TournamentEnd } from "./SectEnd";
+import { PET_UI } from "../text/phase4";
 import { markTipSeen, tipSeen } from "./prefs";
 
 const itemArt = (id: string): string | null => data.items.find((i) => i.id === id)?.art ?? null;
@@ -33,7 +35,7 @@ function ItemRows({ items }: { items: readonly ItemTotal[] }) {
 }
 
 function Gains({ report }: { report: FightReport }) {
-  const any = report.items.length > 0 || report.coins > 0 || report.qi > 0;
+  const any = report.items.length > 0 || report.coins > 0 || report.qi > 0 || report.petBond > 0;
   return (
     <section className="end-gains" aria-label={R.gain}>
       <h4>{R.gain}</h4>
@@ -51,6 +53,12 @@ function Gains({ report }: { report: FightReport }) {
           </li>
         ) : null}
         <ItemRows items={report.items} />
+        {report.petBond > 0 ? (
+          <li className="end-row" data-kind="pet-bond">
+            <Art path="icon/nav_pet.webp" alt="" className="icon icon-32" />
+            <span className="end-name">{PET_UI.winBond(report.petBond)}</span>
+          </li>
+        ) : null}
       </ul>
       {any ? null : <p className="end-none">{R.noItems}</p>}
     </section>
@@ -125,6 +133,10 @@ export function EndSheet() {
   const { report, stage } = ended;
   const store = gameActions();
   const T = R;
+
+  // P4-04: the sect's fights end on their own sheets; nobody carries the player home from them.
+  if (report.exam) return <ExamEnd report={report} />;
+  if (report.tournament) return <TournamentEnd report={report} />;
 
   if (report.kind === "lost" || report.streak?.lost) {
     return (

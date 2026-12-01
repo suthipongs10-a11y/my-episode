@@ -26,6 +26,8 @@ export interface Flags {
   foeIn: With<"foeIn"> | null;
   playerDown: boolean;
   guardUp: boolean;
+  /** The beast's turn is on (P4-04). */
+  petAct: With<"petAct"> | null;
 }
 
 export const NO_FLAGS: Flags = {
@@ -44,6 +46,7 @@ export const NO_FLAGS: Flags = {
   foeIn: null,
   playerDown: false,
   guardUp: false,
+  petAct: null,
 };
 
 export function deriveFlags(cues: readonly ActiveCue[]): Flags {
@@ -92,6 +95,9 @@ export function deriveFlags(cues: readonly ActiveCue[]): Flags {
         break;
       case "guardUp":
         f.guardUp = true;
+        break;
+      case "petAct":
+        f.petAct = { id, cue };
         break;
       default:
         break;

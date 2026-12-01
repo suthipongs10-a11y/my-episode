@@ -13,7 +13,7 @@
 // ULTIMATE_TURN_BUDGET_MS when the turn holds an ultimate). A blow that lands
 // is two beats: a frozen impact (a "hold": everything on the stage stands still
 // for STOP_MS, and it is never squeezed) and then the reaction.
-import type { StepEvent } from "../../engine";
+import type { PetAbilityKind, StepEvent } from "../../engine";
 import {
   hitLine,
   missLine,
@@ -45,6 +45,8 @@ const MIN_BEAT_MS = 90;
 export const STOP_MS = { plain: 60, heavy: 100, ultimate: 140 } as const;
 /** The card (or the attack button) reaches its highest point this long after it leaves; the blow lands then. */
 export const CAST_APEX_MS = 190;
+/** The beast's own turn, before its blow or its shield or its fire is drawn. */
+export const PET_ACT_MS = 340;
 /** The opponent's lunge is at its nearest to the player this long after it starts. */
 export const LUNGE_APEX_MS = 140;
 
@@ -83,7 +85,9 @@ export type Cue =
   | { kind: "foeIn" }
   | { kind: "playerDown" }
   /** The shield stays up over the player for the rest of the command. */
-  | { kind: "guardUp" };
+  | { kind: "guardUp" }
+  /** The companion beast takes its turn (P4-04): its picture in the player's row leaps, rears or spreads its wings. */
+  | { kind: "petAct"; ability: PetAbilityKind };
 
 export interface Beat {
   ms: number;
@@ -324,10 +328,17 @@ export function planBeats(events: readonly StepEvent[], env: PlanEnv): { beats: 
         beat(at, 520, [{ kind: "foeIn" }], [e]);
         break;
       case "fight_round":
-      case "fight_qi":
         // Silent: it takes effect with the beat that follows.
         carry.apply.push(e);
         break;
+      case "fight_qi": {
+        // The warmth of a firebird's breath is seen as the qi it gives back; every other change of qi is silent.
+        const before = events[at - 1];
+        if (before && before.type === "pet_act" && before.ability === "kindle" && e.delta > 0) {
+          beat(at, 360, [{ kind: "number", target: "player", text: `+${e.delta}`, tone: "heal", tags: ["ปราณ"] }], [e]);
+        } else carry.apply.push(e);
+        break;
+      }
       case "fight_turn": {
         ultimate = e.kind === "release" && e.ultimate;
         beat(at, ...turnBeat(e, env), [e], e.side === "foe" && e.ultimate && (e.kind === "charge" || e.kind === "gathering") ? { gate: "ultimate" } : {});
@@ -508,18 +519,41 @@ export function planBeats(events: readonly StepEvent[], env: PlanEnv): { beats: 
         if (e.outcome === "lost") beat(at, 700, [{ kind: "playerDown" }], [e]);
         else carry.apply.push(e);
         break;
-      // P4-03 (temporary until P4-04 draws the beast): a beat each, so the log line and the foe's hp show in turn.
+      // P4-04: the beast's turn. Each of the three has its own picture frozen for a moment, like a blow of the player's.
       case "pet_act":
-        beat(at, 320, [], [e]);
+        beat(at, PET_ACT_MS, [{ kind: "petAct", ability: e.ability }], [e]);
+        if (e.ability === "shield") {
+          impact(at, STOP_MS.plain, [{ kind: "fx", target: "player", fx: "guard", hit: true }]);
+        } else if (e.ability === "kindle") {
+          impact(at, STOP_MS.plain, [
+            { kind: "fx", target: "foe", fx: "fire", hit: true },
+            { kind: "fx", target: "player", fx: "heal", hit: true },
+          ]);
+        }
         break;
       case "pet_hit":
+        impact(at, STOP_MS.plain, [{ kind: "fx", target: "foe", fx: "claw", hit: true }, { kind: "flash" }]);
         beat(at, 380, [{ kind: "number", target: "foe", text: String(e.damage), tone: "none" }, { kind: "jolt", target: "foe", power: 1 }], [e]);
         break;
       case "pet_miss":
         beat(at, 320, [{ kind: "word", target: "foe", text: "หลบ", tone: "plain" }], [e]);
         break;
       case "pet_block":
-        beat(at, 420, [{ kind: "word", target: "player", text: "รับแทน", tone: "plain" }], [e]);
+        impact(at, STOP_MS.plain, [{ kind: "fx", target: "player", fx: "guard", hit: true }]);
+        beat(
+          at,
+          420,
+          [
+            { kind: "number", target: "player", text: String(e.absorbed), tone: "plain", tags: ["รับแทน"] },
+            ...(e.reflected > 0
+              ? ([
+                  { kind: "number", target: "foe", text: String(e.reflected), tone: "none", tags: ["สะท้อน"] },
+                  { kind: "jolt", target: "foe", power: 1 },
+                ] as Cue[])
+              : []),
+          ],
+          [e],
+        );
         break;
       default:
         break;

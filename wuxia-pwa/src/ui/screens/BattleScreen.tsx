@@ -15,6 +15,7 @@ import { Sheet } from "../components/Sheet";
 import type { StepRecord } from "../store/gameStore";
 import { data } from "../store/instance";
 import { gameActions, useGame } from "../store/useGame";
+import { BATTLE_P4 } from "../text/phase4";
 import { BATTLE_TEXT as T, TIP_TEXT, moveNameOf, reasonSentence, reasonShort } from "../text/thai";
 import "../styles/battle.css";
 
@@ -158,6 +159,9 @@ export function BattleScreen() {
   const stage = stageFor(base, data, game.location);
   const busy = pb.playing;
   const finished = !busy && view === null;
+  // The entrance exam's body stage has a round limit: how many rounds are left, counting this one (P4-04).
+  const limit = idView.roundLimit;
+  const roundsLeftText = limit === null ? null : BATTLE_P4.roundsLeft(Math.max(0, limit - shown.round + 1));
 
   // The warning band.
   const gathered = shown.foe.charging;
@@ -262,7 +266,7 @@ export function BattleScreen() {
       data-finale={finale.phase}
     >
       <div className="b-shake" ref={shakeRef}>
-        <TopBar place={stage.place} round={shown.round} level={idView.foe.level} />
+        <TopBar place={stage.place} round={shown.round} level={idView.foe.level} extra={roundsLeftText} />
         <FoeStage view={idView} shown={shown} art={art} scene={stage.art} flags={flags} cues={pb.cues} banner={bannerNode} stamp={stamp} reduced={reduced} />
         <div className="mid">
           <LogPanel entries={entries} onOpen={() => setShowLog(true)} />
@@ -276,6 +280,7 @@ export function BattleScreen() {
             cues={pb.cues}
             reduced={reduced}
             outside={base.outside}
+            pet={base.pet}
           />
           <Dock content={dock} oneTap={oneTap} onOneTap={setOneTap} onConfirm={confirm} canUse={selectedCard?.verdict.ok === true} />
         </div>

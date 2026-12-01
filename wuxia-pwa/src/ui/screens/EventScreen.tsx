@@ -9,8 +9,10 @@ import { useReveal } from "../events/useReveal";
 import { sceneArtFor } from "../layout/sceneArt";
 import { data } from "../store/instance";
 import { gameActions, useGame } from "../store/useGame";
+import { PET_UI } from "../text/phase4";
 import { EVENT_UI as T, layoutStory, reasonSentence, relationLevelName } from "../text/thai";
 import "../styles/events.css";
+import "../styles/phase4.css";
 
 /** The picture of the event, with the character standing on it when there is one. */
 function EventArt({ view, fallback }: { view: EventView; fallback: string | null }) {
@@ -47,6 +49,10 @@ function stepsOf(tale: Tale): { names: string[]; delays: number[] } {
     names.push(`line${i}`);
     delays.push(320);
   });
+  if (tale.petJoined !== null) {
+    names.push("pet");
+    delays.push(900);
+  }
   if (tale.fightFoe !== null) {
     names.push("fight");
     delays.push(300);
@@ -94,6 +100,15 @@ function Outcome({ view, tale, names, stage, scroll }: { view: EventView; tale: 
           ) : null,
         )}
       </ul>
+      {tale.petJoined !== null && reached("pet") ? (
+        <figure className="pet-join" data-part="pet-joined">
+          <Art path="cg/cg_pet_bond.webp" alt="" />
+          <figcaption>
+            <strong>{PET_UI.joinedTitle(data.pets.find((p) => p.id === tale.petJoined)?.name ?? "")}</strong>
+            <span>{PET_UI.joinedBody}</span>
+          </figcaption>
+        </figure>
+      ) : null}
       {tale.fightFoe !== null && reached("fight") ? (
         <p className="ev-fight-line" data-part="fight">
           {T.fightLine(tale.fightFoe)}

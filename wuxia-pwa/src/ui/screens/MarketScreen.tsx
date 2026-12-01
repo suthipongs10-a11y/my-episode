@@ -1,14 +1,22 @@
 import { useMemo, useState } from "react";
-import { bagView, canDo, type SellOffer, type ShopOffer, shopView } from "../../engine";
+import { bagView, canDo, type Reason, type SellOffer, type ShopOffer, shopView } from "../../engine";
 import { Art } from "../components/Art";
 import { Panel } from "../components/Panel";
 import { ConfirmSheet } from "../components/Sheet";
 import type { Narration } from "../store/gameStore";
 import { data } from "../store/instance";
 import { gameActions, useGame } from "../store/useGame";
+import { gearSpecialLine, SHOP_UI } from "../text/phase4";
 import { ITEM_KIND_NAME, MARKET_TEXT as T, reasonSentence } from "../text/thai";
 
 type Tab = "buy" | "sell";
+
+/** Why a shop will not take a thing: where it can be sold instead, or that nobody buys it. */
+function sellWhy(reason: Reason): string {
+  if (reason.code === "wrong_location") return SHOP_UI.sellElsewhere(data.locations.find((l) => l.id === reason.need)?.name ?? "");
+  if (reason.code === "cannot_sell") return SHOP_UI.sellNowhere;
+  return reasonSentence(reason, { data });
+}
 
 /** A purchase this big (half the coins in hand or more) is asked about first: a slip of the thumb is easy on a small screen. */
 const ASK_FROM_FRACTION = 0.5;
@@ -125,6 +133,13 @@ export function MarketScreen() {
                       <div className="trade-text">
                         <strong>{item.name}</strong>
                         <small>{"desc" in item ? item.desc : ITEM_KIND_NAME[item.kind]}</small>
+                        {item.kind === "weapon" || item.kind === "armor" || item.kind === "accessory" ? (
+                          gearSpecialLine(item.special) ? (
+                            <small className="craft-special" data-part="special">
+                              <strong>{SHOP_UI.special}</strong> {gearSpecialLine(item.special)}
+                            </small>
+                          ) : null
+                        ) : null}
                       </div>
                     </div>
                     {!verdict.ok ? <p className="trade-why">{reasonSentence(verdict.reason, { data })}</p> : null}
@@ -172,7 +187,7 @@ export function MarketScreen() {
                       </small>
                     </div>
                   </div>
-                  {!verdict.ok ? <p className="trade-why">{reasonSentence(verdict.reason, { data })}</p> : null}
+                  {!verdict.ok ? <p className="trade-why">{sellWhy(verdict.reason)}</p> : null}
                   <div className="trade-foot">
                     <span className="trade-price">
                       {offer.price === null ? null : (

@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { playerView, usedTester } from "../../engine";
+import { petView, playerView, usedTester } from "../../engine";
 import { data } from "../store/instance";
-import { useGame } from "../store/useGame";
+import { gameActions, useGame } from "../store/useGame";
+import { PET_UI } from "../text/phase4";
 import { DAY_OVER_NAME, RESOURCE_NAME, STATUS_UI, TESTER_TEXT, TIME_SLOT_NAME } from "../text/thai";
 import { Art } from "./Art";
 import { Meter } from "./Meter";
@@ -13,7 +14,7 @@ export function StatusBar() {
   // While an outcome is being told the bar still shows the numbers from before it.
   const game = useGame((s) => {
     if (s.tellingOutcome) {
-      const held = s.eventStep?.before ?? s.breakthroughStep?.before;
+      const held = s.eventStep?.before ?? s.breakthroughStep?.before ?? s.brewStep?.before;
       if (held) return held;
     }
     return s.game;
@@ -21,6 +22,7 @@ export function StatusBar() {
   const [openStatus, setOpenStatus] = useState<string | null>(null);
   if (!game) return null;
   const view = playerView(game, data);
+  const hungryPet = petView(game, data)?.hungry === true;
   const { time } = view;
   const slotName = time.slot === null ? DAY_OVER_NAME : TIME_SLOT_NAME[time.slot];
   const timeIcon = `icon/time_${time.slot ?? "night"}.webp`;
@@ -46,6 +48,12 @@ export function StatusBar() {
       <div className="status-row status-meters">
         <Meter label="เลือด" value={view.hp} max={view.combat.maxHp} tone="hp" />
         <Meter label="ปราณ" value={view.castingQi} max={view.combat.maxCastingQi} tone="qi" />
+        {hungryPet ? (
+          <button type="button" className="status-chip is-pet" data-part="pet-hungry" aria-label={PET_UI.hungryChip} onClick={() => gameActions().go("pet")}>
+            <Art path="icon/nav_pet.webp" alt="" className="icon icon-22" />
+            <span>{PET_UI.hungryShort}</span>
+          </button>
+        ) : null}
         {view.statuses.map((s) => (
           <button
             key={s.id}

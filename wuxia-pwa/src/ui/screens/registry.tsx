@@ -16,6 +16,7 @@ import { LoadoutScreen } from "./LoadoutScreen";
 import { MapScreen } from "./MapScreen";
 import { NewGameScreen } from "./NewGameScreen";
 import { PanelScreen } from "./PanelScreen";
+import { PetScreen } from "./PetScreen";
 import { PlayScreen } from "./PlayScreen";
 import { TesterScreen } from "./TesterScreen";
 import { TitleScreen } from "./TitleScreen";
@@ -39,6 +40,7 @@ export const SCREENS: { readonly [K in ScreenId]: ScreenDef } = {
   loadout: { component: LoadoutScreen, chrome: "game" },
   bestiary: { component: BestiaryScreen, chrome: "game" },
   breakthrough: { component: BreakthroughScreen, chrome: "game" },
+  pet: { component: PetScreen, chrome: "game" },
   // The fight fills the column by itself: no status bar, no menu, no way out but its end.
   battle: { component: BattleScreen, chrome: "bare" },
 };
