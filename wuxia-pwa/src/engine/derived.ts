@@ -1,0 +1,122 @@
+// Values computed from the state and the data, never stored: equipment
+// bonuses, max hp, the casting qi bar, attack, defence, speed, bag capacity,
+// and the lookups everything else uses. All pure; a missing entry in the data
+// gives undefined or 0 rather than an exception.
+import type { BONUS_STATS, EquipmentItem, GameData, HomeLevel, Item, Location, Realm } from "../schema";
+import { EQUIP_SLOTS, type EquipSlot } from "./action";
+import { BASE_SPD, CASTING_QI_PER_QI_STAT, HOME, SELL_DIVISOR } from "./rules";
+import type { CoreStats, GameState } from "./state";
+
+export type BonusStat = (typeof BONUS_STATS)[number];
+export type BonusTotals = Record<BonusStat, number>;
+
+export interface CombatStats {
+  maxHp: number;
+  /** Size of the casting qi bar. */
+  maxCastingQi: number;
+  atk: number;
+  def: number;
+  spd: number;
+}
+
+// ---------------------------------------------------------------------------
+// Lookups
+
+export function findItem(data: GameData, id: string): Item | undefined {
+  return data.items.find((i) => i.id === id);
+}
+
+export function findLocation(data: GameData, id: string): Location | undefined {
+  return data.locations.find((l) => l.id === id);
+}
+
+export function findRealm(data: GameData, order: number): Realm | undefined {
+  return data.realms.find((r) => r.order === order);
+}
+
+/** The house levels, from the home location. */
+export function homeLevels(data: GameData): HomeLevel[] {
+  return findLocation(data, HOME)?.levels ?? [];
+}
+
+export function findHomeLevel(data: GameData, level: number): HomeLevel | undefined {
+  return homeLevels(data).find((l) => l.level === level);
+}
+
+export function isEquipment(item: Item): item is EquipmentItem {
+  return (EQUIP_SLOTS as readonly string[]).includes(item.kind);
+}
+
+/** The slot an item is worn in, or null when it is not equipment. */
+export function slotOf(item: Item): EquipSlot | null {
+  return isEquipment(item) ? item.kind : null;
+}
+
+// ---------------------------------------------------------------------------
+// Bag
+
+/** Quantity of an item carried, worn ones included. */
+export function countItem(state: GameState, id: string): number {
+  return Object.hasOwn(state.bag, id) ? (state.bag[id] ?? 0) : 0;
+}
+
+/** Number of item kinds carried; each kind takes one slot, any quantity. */
+export function bagUsed(state: GameState): number {
+  return Object.keys(state.bag).length;
+}
+
+/** Item kinds the bag can hold: `storage` of the current house level. */
+export function bagCapacity(state: GameState, data: GameData): number {
+  return findHomeLevel(data, state.homeLevel)?.storage ?? 0;
+}
+
+/** The slot an item is worn in right now, or null. */
+export function wornSlot(state: GameState, id: string): EquipSlot | null {
+  return EQUIP_SLOTS.find((s) => state.equipment[s] === id) ?? null;
+}
+
+/** What the market pays for one: half the price, rounded down. null when it has no price. */
+export function sellPrice(item: Item): number | null {
+  return item.price === undefined ? null : Math.floor(item.price / SELL_DIVISOR);
+}
+
+// ---------------------------------------------------------------------------
+// Stats
+
+/** Sum of the bonuses of everything worn, every bonus stat present (0 when none). */
+export function equipmentBonus(state: GameState, data: GameData): BonusTotals {
+  const total: BonusTotals = { hp: 0, atk: 0, def: 0, spd: 0, qiMax: 0, body: 0, qi: 0, mind: 0, wit: 0, luck: 0 };
+  for (const slot of EQUIP_SLOTS) {
+    const id = state.equipment[slot];
+    const item = id === null ? undefined : findItem(data, id);
+    if (!item || !isEquipment(item)) continue;
+    for (const [stat, value] of Object.entries(item.bonus) as [BonusStat, number | undefined][]) {
+      total[stat] += value ?? 0;
+    }
+  }
+  return total;
+}
+
+/** Core stats with equipment. Conditions (statMin) and the qi bar use these. */
+export function effectiveStats(state: GameState, data: GameData): CoreStats {
+  const b = equipmentBonus(state, data);
+  const s = state.stats;
+  return { body: s.body + b.body, qi: s.qi + b.qi, mind: s.mind + b.mind, wit: s.wit + b.wit, luck: s.luck + b.luck };
+}
+
+/**
+ * Max hp, attack and defence: the current realm's values plus equipment.
+ * The casting qi bar: core stat qi (with equipment) x CASTING_QI_PER_QI_STAT,
+ * plus the equipment bonus qiMax. Phase 2 brings the formulas where body counts.
+ */
+export function combatStats(state: GameState, data: GameData): CombatStats {
+  const realm = findRealm(data, state.realm);
+  const b = equipmentBonus(state, data);
+  return {
+    maxHp: (realm?.hp ?? 0) + b.hp,
+    maxCastingQi: effectiveStats(state, data).qi * CASTING_QI_PER_QI_STAT + b.qiMax,
+    atk: (realm?.atk ?? 0) + b.atk,
+    def: (realm?.def ?? 0) + b.def,
+    spd: BASE_SPD + b.spd,
+  };
+}

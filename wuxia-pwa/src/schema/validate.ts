@@ -248,6 +248,17 @@ export function validateData(input: Readonly<Record<string, string>>): Validatio
 
   for (const e of realms) checkCondition(at(e, "requires"), e.value.requires);
 
+  // A place action's id is what the engine acts on, so it names one button in
+  // one place: unique across the whole file, not only within a place.
+  const actionSeen = new Map<string, string>();
+  for (const e of locations) {
+    e.value.actions.forEach((a, i) => {
+      const first = actionSeen.get(a.id);
+      if (first) fail(at(e, "actions", i, "id"), `duplicate action id "${a.id}", first used by ${first}`);
+      else actionSeen.set(a.id, e.value.id);
+    });
+  }
+
   for (const e of locations) {
     const loc = e.value;
     checkCondition(at(e, "unlock"), loc.unlock);

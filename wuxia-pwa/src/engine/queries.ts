@@ -1,0 +1,240 @@
+// Read-only answers for screens, so a screen draws buttons, maps and panels
+// without any game rule of its own. Every "can I?" comes from canDo(), the
+// same check step() runs, so a button and its action can never disagree.
+import type { GameData, HomeLevel, Item, Location, LocationActionId, Realm } from "../schema";
+import type { Action, EquipSlot } from "./action";
+import {
+  bagCapacity,
+  bagUsed,
+  combatStats,
+  type CombatStats,
+  effectiveStats,
+  findHomeLevel,
+  findItem,
+  findLocation,
+  findRealm,
+  sellPrice,
+  wornSlot,
+} from "./derived";
+import { HANDLERS } from "./handlers";
+import { type PanelId, PLACE_ACTIONS } from "./places";
+import type { TimeSlot, Verdict } from "./results";
+import { DAY_SLOTS } from "./rules";
+import type { CoreStats, GameState, Protagonist } from "./state";
+import { canDo } from "./step";
+
+// ---------------------------------------------------------------------------
+// Time
+
+export interface TimeView {
+  day: number;
+  /** The current slot; null once the night slot is used. */
+  slot: TimeSlot | null;
+  /** 0 for dawn ... 5 for night, 6 when the day is over. */
+  slotIndex: number;
+  /** Only free actions, travel and sleep remain. */
+  dayOver: boolean;
+}
+
+export function timeOf(state: GameState): TimeView {
+  const slot = DAY_SLOTS[state.slot] ?? null;
+  return { day: state.day, slot, slotIndex: state.slot, dayOver: slot === null };
+}
+
+// ---------------------------------------------------------------------------
+// Places
+
+export interface TravelOption {
+  location: Location;
+  /** The player is here now (status is then already_here). */
+  here: boolean;
+  /** ok, or why not: already_here, or location_locked with the unmet part of the unlock condition. */
+  status: Verdict;
+}
+
+/** Every place of the data, in data order, with whether the player can walk there now. */
+export function travelOptions(state: GameState, data: GameData): TravelOption[] {
+  return data.locations.map((location) => ({
+    location,
+    here: location.id === state.location,
+    status: canDo(state, data, { type: "travel", to: location.id }),
+  }));
+}
+
+export interface PlaceAction {
+  id: LocationActionId;
+  /** Button text from locations.json. */
+  label: string;
+  kind: "act" | "panel" | "closed";
+  /** kind "act": pass this to step(). Otherwise null. */
+  action: Action | null;
+  /** kind "panel": the screen to open. Otherwise null. */
+  panel: PanelId | null;
+  /** Doing it uses a time slot. */
+  usesTime: boolean;
+  /** act: canDo() of the action. panel: always ok. closed: not_open_yet with the phase. */
+  status: Verdict;
+}
+
+/** The actions of the current place, in data order, each with whether it can be done now. */
+export function placeActions(state: GameState, data: GameData): PlaceAction[] {
+  const place = findLocation(data, state.location);
+  if (!place) return [];
+  return place.actions.map(({ id, label }): PlaceAction => {
+    const spec = PLACE_ACTIONS[id];
+    switch (spec.kind) {
+      case "act":
+        return {
+          id,
+          label,
+          kind: "act",
+          action: spec.action,
+          panel: null,
+          usesTime: HANDLERS[spec.action.type].slots > 0,
+          status: canDo(state, data, spec.action),
+        };
+      case "panel":
+        return { id, label, kind: "panel", action: null, panel: spec.panel, usesTime: false, status: { ok: true } };
+      case "closed":
+        return {
+          id,
+          label,
+          kind: "closed",
+          action: null,
+          panel: null,
+          usesTime: false,
+          status: { ok: false, reason: { code: "not_open_yet", phase: spec.phase } },
+        };
+    }
+  });
+}
+
+// ---------------------------------------------------------------------------
+// The player
+
+export interface PlayerView {
+  protagonist: Protagonist;
+  time: TimeView;
+  /** null only if the state names a place the data does not have. */
+  location: Location | null;
+  realm: Realm | null;
+  /** The next realm, null at the last one. Its qiRequired is the breakthrough target. */
+  nextRealm: Realm | null;
+  /** Core stats with equipment. */
+  stats: CoreStats;
+  /** Core stats without equipment. */
+  baseStats: CoreStats;
+  /** Max hp, max casting qi, attack, defence, speed, equipment included. */
+  combat: CombatStats;
+  hp: number;
+  castingQi: number;
+  cultivatedQi: number;
+  coins: number;
+  fame: number;
+  contribution: number;
+  virtue: number;
+  /** What is worn in each slot. */
+  equipment: Record<EquipSlot, Item | null>;
+  home: HomeLevel | null;
+  /** The next house level and its price, null at the top. */
+  nextHome: HomeLevel | null;
+}
+
+export function playerView(state: GameState, data: GameData): PlayerView {
+  const worn = (slot: EquipSlot): Item | null => {
+    const id = state.equipment[slot];
+    return id === null ? null : (findItem(data, id) ?? null);
+  };
+  return {
+    protagonist: state.origin.protagonist,
+    time: timeOf(state),
+    location: findLocation(data, state.location) ?? null,
+    realm: findRealm(data, state.realm) ?? null,
+    nextRealm: findRealm(data, state.realm + 1) ?? null,
+    stats: effectiveStats(state, data),
+    baseStats: { ...state.stats },
+    combat: combatStats(state, data),
+    hp: state.hp,
+    castingQi: state.castingQi,
+    cultivatedQi: state.cultivatedQi,
+    coins: state.coins,
+    fame: state.fame,
+    contribution: state.contribution,
+    virtue: state.virtue,
+    equipment: { weapon: worn("weapon"), armor: worn("armor"), accessory: worn("accessory") },
+    home: findHomeLevel(data, state.homeLevel) ?? null,
+    nextHome: findHomeLevel(data, state.homeLevel + 1) ?? null,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Bag and shop
+
+export interface BagEntry {
+  id: string;
+  /** null only if the state holds an id the data does not have. */
+  item: Item | null;
+  qty: number;
+  /** The slot it is worn in, or null. */
+  worn: EquipSlot | null;
+}
+
+export interface BagView {
+  /** Item kinds carried. */
+  used: number;
+  /** Item kinds the bag can hold. */
+  capacity: number;
+  entries: BagEntry[];
+}
+
+export function bagView(state: GameState, data: GameData): BagView {
+  return {
+    used: bagUsed(state),
+    capacity: bagCapacity(state, data),
+    entries: Object.entries(state.bag).map(([id, qty]) => ({
+      id,
+      item: findItem(data, id) ?? null,
+      qty,
+      worn: wornSlot(state, id),
+    })),
+  };
+}
+
+export interface ShopOffer {
+  item: Item;
+  /** Price of one. */
+  price: number;
+  /** Whether one can be bought now. */
+  verdict: Verdict;
+}
+
+export interface SellOffer {
+  item: Item;
+  /** Quantity carried. */
+  qty: number;
+  /** What the market pays for one, null when it does not buy this item. */
+  price: number | null;
+  /** Whether one can be sold now (cannot_sell, item_equipped, wrong_location ...). */
+  verdict: Verdict;
+}
+
+export interface ShopView {
+  /** Everything the market sells: items with a price, in data order. */
+  buy: ShopOffer[];
+  /** Everything carried, in bag order. */
+  sell: SellOffer[];
+}
+
+export function shopView(state: GameState, data: GameData): ShopView {
+  const buy: ShopOffer[] = data.items.flatMap((item) =>
+    item.price === undefined
+      ? []
+      : [{ item, price: item.price, verdict: canDo(state, data, { type: "buy", item: item.id, qty: 1 }) }],
+  );
+  const sell: SellOffer[] = Object.entries(state.bag).flatMap(([id, qty]) => {
+    const item = findItem(data, id);
+    if (!item) return [];
+    return [{ item, qty, price: sellPrice(item), verdict: canDo(state, data, { type: "sell", item: id, qty: 1 }) }];
+  });
+  return { buy, sell };
+}

@@ -1,0 +1,160 @@
+// GameState: everything about one game, as plain JSON-safe data (no classes,
+// functions, Map, Set or Date). The Zod schema below is the single source of
+// its type, and the same schema checks a save's shape when it is loaded.
+//
+// "Qi" means three different things, and each has its own name here:
+//   stats.qi      the core stat
+//   castingQi     the bar spent on skills (current; its max is derived)
+//   cultivatedQi  the total gathered toward the next breakthrough
+//
+// Values that follow from others (max hp, attack, bag capacity ...) are not
+// stored; derived.ts computes them. A field that may be empty holds null,
+// never undefined, so a JSON round trip gives back exactly the same object.
+import { z } from "zod";
+import type { GameData } from "../schema";
+import { idSchema } from "../schema";
+import { actionSchema } from "./action";
+import { combatStats } from "./derived";
+import { normalizeSeed } from "./rng";
+import {
+  DAY_SLOTS,
+  FIRST_DAY,
+  START_ARMOR,
+  START_COINS,
+  START_HOME_LEVEL,
+  START_LOCATION,
+  START_REALM,
+  START_STAT,
+  VIRTUE_MAX,
+  VIRTUE_MIN,
+} from "./rules";
+
+export const PROTAGONISTS = ["p_male", "p_female"] as const;
+export const protagonistSchema = z.enum(PROTAGONISTS);
+export type Protagonist = z.infer<typeof protagonistSchema>;
+
+const uint32 = z.int().min(0).max(0xffffffff);
+const count = z.int().nonnegative();
+const itemCounts = z.record(idSchema, z.int().positive());
+
+export const coreStatsSchema = z.strictObject({
+  body: count,
+  qi: count,
+  mind: count,
+  wit: count,
+  luck: count,
+});
+export type CoreStats = z.infer<typeof coreStatsSchema>;
+
+export const equipmentSchema = z.strictObject({
+  weapon: idSchema.nullable(),
+  armor: idSchema.nullable(),
+  accessory: idSchema.nullable(),
+});
+export type Equipment = z.infer<typeof equipmentSchema>;
+
+/** What a new game was started with. Replaying the log from this gives the same game. */
+export const originSchema = z.strictObject({
+  seed: uint32,
+  protagonist: protagonistSchema,
+});
+export type Origin = z.infer<typeof originSchema>;
+
+export const gameStateSchema = z
+  .strictObject({
+    origin: originSchema,
+    /** State of the seeded random generator (rng.ts). */
+    rng: uint32,
+
+    day: z.int().min(FIRST_DAY),
+    /**
+     * Index into DAY_SLOTS of the current slot. DAY_SLOTS.length means the
+     * night slot has been used: the day is over until the player sleeps.
+     */
+    slot: z.int().min(0).max(DAY_SLOTS.length),
+    location: idSchema,
+
+    /** Realm `order` in realms.json. */
+    realm: z.int().min(1),
+    /** Core stats before equipment. */
+    stats: coreStatsSchema,
+    hp: count,
+    castingQi: count,
+    cultivatedQi: count,
+
+    coins: count,
+    fame: z.int(),
+    /** Sect contribution points. */
+    contribution: count,
+    virtue: z.int().min(VIRTUE_MIN).max(VIRTUE_MAX),
+
+    /** House level, `level` in locations.json home.levels. */
+    homeLevel: z.int().min(1),
+    /**
+     * Items carried: id -> quantity. A kind with quantity 0 is removed, so the
+     * number of keys is the number of bag slots in use. Worn items stay here.
+     */
+    bag: itemCounts,
+    equipment: equipmentSchema,
+
+    /** Story flags that are set, sorted, each once. Written from phase 3. */
+    flags: z.array(idSchema),
+    /** Wins against each monster id. Written from phase 2. */
+    defeats: itemCounts,
+    /** Per-day counters (e.g. "work"), cleared when a new day starts. */
+    daily: itemCounts,
+
+    /** Every action that succeeded, in order. */
+    log: z.array(actionSchema),
+  })
+  .superRefine((s, ctx) => {
+    for (const [slot, item] of Object.entries(s.equipment)) {
+      if (item !== null && !Object.hasOwn(s.bag, item)) {
+        ctx.addIssue({ code: "custom", path: ["equipment", slot], message: `worn item "${item}" is not in the bag` });
+      }
+    }
+    const sorted = [...new Set(s.flags)].sort();
+    if (sorted.length !== s.flags.length || sorted.some((f, i) => f !== s.flags[i])) {
+      ctx.addIssue({ code: "custom", path: ["flags"], message: "flags must be sorted and unique" });
+    }
+  });
+
+export type GameState = z.infer<typeof gameStateSchema>;
+
+export interface NewGameSetup {
+  /** Any number; its low 32 bits are used. The screen chooses it, not the engine. */
+  seed: number;
+  protagonist: Protagonist;
+}
+
+/** A new game: day 1 at dawn, at home, with the starting values of rules.ts. */
+export function newGame(data: GameData, setup: NewGameSetup): GameState {
+  const seed = normalizeSeed(setup.seed);
+  const state: GameState = {
+    origin: { seed, protagonist: setup.protagonist },
+    rng: seed,
+    day: FIRST_DAY,
+    slot: 0,
+    location: START_LOCATION,
+    realm: START_REALM,
+    stats: { body: START_STAT, qi: START_STAT, mind: START_STAT, wit: START_STAT, luck: START_STAT },
+    hp: 0,
+    castingQi: 0,
+    cultivatedQi: 0,
+    coins: START_COINS,
+    fame: 0,
+    contribution: 0,
+    virtue: 0,
+    homeLevel: START_HOME_LEVEL,
+    bag: { [START_ARMOR]: 1 },
+    equipment: { weapon: null, armor: START_ARMOR, accessory: null },
+    flags: [],
+    defeats: {},
+    daily: {},
+    log: [],
+  };
+  const max = combatStats(state, data);
+  state.hp = max.maxHp;
+  state.castingQi = max.maxCastingQi;
+  return state;
+}

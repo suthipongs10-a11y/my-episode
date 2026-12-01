@@ -2,14 +2,23 @@
   {
     "id": "village_square",
     "name": "ลานหมู่บ้าน",
-    "actions": ["รับงานจากผู้เฒ่า", "คุยกับชาวบ้าน", "ป้ายประกาศ"],
+    "actions": [
+      {"id": "work", "label": "รับงานจากผู้เฒ่า"},
+      {"id": "talk", "label": "คุยกับชาวบ้าน"},
+      {"id": "board", "label": "ป้ายประกาศ"}
+    ],
     "unlock": {},
     "art": "bg/bg_village_square.webp"
   },
   {
     "id": "home",
     "name": "เรือนพัก",
-    "actions": ["นั่งฝึก", "นอน", "เก็บของ", "อัปเกรดเรือน"],
+    "actions": [
+      {"id": "meditate", "label": "นั่งฝึก"},
+      {"id": "sleep", "label": "นอน"},
+      {"id": "storage", "label": "เก็บของ"},
+      {"id": "upgrade_home", "label": "อัปเกรดเรือน"}
+    ],
     "unlock": {},
     "art": "bg/bg_home_lv1.webp",
     "levels": [
@@ -21,28 +30,43 @@
   {
     "id": "inn",
     "name": "หอสุรา",
-    "actions": ["ซื้อข่าวอสูร", "รับภารกิจ", "ฟังข่าวลือ"],
+    "actions": [
+      {"id": "buy_news", "label": "ซื้อข่าวอสูร"},
+      {"id": "quests", "label": "รับภารกิจ"},
+      {"id": "rumors", "label": "ฟังข่าวลือ"}
+    ],
     "unlock": {},
     "art": "bg/bg_inn.webp"
   },
   {
     "id": "market",
     "name": "ตลาด",
-    "actions": ["ซื้อขายของ อาวุธ วัตถุดิบ"],
+    "actions": [
+      {"id": "trade", "label": "ซื้อขายของ อาวุธ วัตถุดิบ"}
+    ],
     "unlock": {},
     "art": "bg/bg_market.webp"
   },
   {
     "id": "apothecary",
     "name": "เรือนหมอยา",
-    "actions": ["เรียนสูตร", "ปรุงยา", "ขายยา"],
+    "actions": [
+      {"id": "learn_recipe", "label": "เรียนสูตร"},
+      {"id": "brew", "label": "ปรุงยา"},
+      {"id": "sell_pills", "label": "ขายยา"}
+    ],
     "unlock": {"dayMin": 2},
     "art": "bg/bg_apothecary.webp"
   },
   {
     "id": "sect_yard",
     "name": "ลานสำนักสาขา",
-    "actions": ["สอบเข้า", "ฝึก", "แลกวิชา", "ประลอง"],
+    "actions": [
+      {"id": "sect_exam", "label": "สอบเข้า"},
+      {"id": "sect_train", "label": "ฝึก"},
+      {"id": "sect_exchange", "label": "แลกวิชา"},
+      {"id": "tournament", "label": "ประลอง"}
+    ],
     "unlock": {"realmMin": 3},
     "art": "bg/bg_sect_yard.webp",
     "arenaArt": "bg/bg_arena.webp"
@@ -50,7 +74,11 @@
   {
     "id": "forest",
     "name": "ป่าหมอก",
-    "actions": ["ล่าอสูร", "เก็บวัตถุดิบ", "สำรวจ"],
+    "actions": [
+      {"id": "hunt", "label": "ล่าอสูร"},
+      {"id": "gather", "label": "เก็บวัตถุดิบ"},
+      {"id": "explore", "label": "สำรวจ"}
+    ],
     "unlock": {},
     "art": "bg/bg_forest_outer.webp",
     "nightArt": "bg/bg_forest_night.webp",
@@ -63,7 +91,9 @@
   {
     "id": "tomb",
     "name": "สุสานโบราณ",
-    "actions": ["ลงสำรวจ"],
+    "actions": [
+      {"id": "delve", "label": "ลงสำรวจ"}
+    ],
     "unlock": {"realmMin": 4, "hasItem": "it_tomb_token"},
     "art": "bg/bg_tomb_gate.webp",
     "depths": [
