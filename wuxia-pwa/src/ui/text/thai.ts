@@ -108,6 +108,8 @@ const depthName = (c: TextCtx, location: string, depth: number) =>
 const eventTitle = (c: TextCtx, id: string) => c.data.events.find((e) => e.id === id)?.title ?? "เหตุการณ์หนึ่ง";
 const npcName = (c: TextCtx, id: string) => c.data.npcs.find((n) => n.id === id)?.name ?? "ผู้หนึ่ง";
 const statusName = (c: TextCtx, id: string) => c.data.statuses.find((s) => s.id === id)?.name ?? "อาการหนึ่ง";
+const qualityName = (c: TextCtx, id: string) =>
+  c.data.realms.flatMap((r) => r.qualities ?? []).find((q) => q.id === id)?.name ?? "ฐานหนึ่ง";
 const petName = (c: TextCtx, id: string) => c.data.pets.find((p) => p.id === id)?.name ?? "สัตว์ตัวหนึ่ง";
 /** What an event check tests, by name. */
 export const CHECK_STAT_NAME: Record<CheckStat, string> = {
@@ -180,6 +182,9 @@ export function describeCondition(cond: Condition, c: TextCtx): string {
   if (cond.flags !== undefined) parts.push("ต้องผ่านเรื่องราวบางอย่างก่อน");
   if (cond.flagsNot !== undefined) parts.push("ต้องยังไม่เกิดเรื่องราวบางอย่าง");
   if (cond.defeat !== undefined) parts.push(`ต้องปราบอสูรที่${placeName(c, cond.defeat.location)}ให้ได้ก่อน`);
+  for (const [npc, level] of Object.entries(cond.relationMin ?? {})) {
+    parts.push(`ต้องสนิทกับ${npcName(c, npc)}ถึงระดับ ${level}`);
+  }
   return parts.length > 0 ? parts.join(" และ") : "ยังไม่ถึงเวลา";
 }
 
@@ -402,6 +407,39 @@ export const REASON_TEXT: { [K in ReasonCode]: ReasonSpec<Extract<Reason, { code
   unknown_npc: {
     sentence: () => "เจ้าไม่รู้จักผู้นั้น",
     short: () => "ไม่รู้จัก",
+  },
+  // P3-02: breakthroughs and pills. Plain sentences; P3-03 polishes them.
+  realm_max: {
+    sentence: () => "เจ้าถึงขั้นสูงสุดที่ทางนี้พาไปได้แล้ว",
+    short: () => "ถึงขั้นสูงสุด",
+  },
+  qi_short: {
+    sentence: (r) => `ปราณสะสมยังไม่พอทะลวงขั้น ต้องมี ${r.need} เจ้ามี ${r.have}`,
+    short: (r) => `ต้องมีปราณ ${r.need}`,
+  },
+  realm_locked: {
+    sentence: (r, c) => `ยังทะลวงสู่${realmName(c, r.realm)}ไม่ได้ ${describeCondition(r.unmet, c)}`,
+    short: () => "เงื่อนไขยังไม่ครบ",
+  },
+  not_breakthrough_pill: {
+    sentence: (r, c) => `${itemName(c, r.item)}ไม่ช่วยในการทะลวงขั้น`,
+    short: () => "ไม่ใช่ยาทะลวง",
+  },
+  no_breakthrough_pill: {
+    sentence: (r, c) => `เจ้าไม่มี${itemName(c, r.item)}ติดตัว`,
+    short: () => "ไม่มียา",
+  },
+  stat_not_chosen: {
+    sentence: () => "เจ้าต้องเลือกก่อนว่าจะเสริมค่าใดเมื่อทะลวงสำเร็จ",
+    short: () => "ต้องเลือกค่า",
+  },
+  pill_daily_limit: {
+    sentence: (r, c) => `วันนี้เจ้ากิน${itemName(c, r.item)}ครบ ${r.limit} เม็ดแล้ว พรุ่งนี้ค่อยกินใหม่`,
+    short: () => "ครบวันนี้แล้ว",
+  },
+  pill_max_uses: {
+    sentence: (r, c) => `${itemName(c, r.item)}ไม่ส่งผลต่อเจ้าอีกแล้ว เจ้ากินครบ ${r.limit} เม็ด`,
+    short: () => "กินครบแล้ว",
   },
 };
 
@@ -688,6 +726,14 @@ export const EVENT_TEXT: { [K in StepEventType]: (e: Extract<StepEvent, { type: 
   },
   status_added: (e, c) => `เจ้าติดอาการ${statusName(c, e.status)} อีก ${e.days} วัน`,
   status_ended: (e, c) => `อาการ${statusName(c, e.status)}ของเจ้าหายไปแล้ว`,
+  // P3-02: breakthroughs. Plain sentences; P3-03 polishes them.
+  breakthrough_rolled: (e, c) =>
+    `เจ้าฝืนทะลวงสู่${realmName(c, e.to)} โอกาส ${e.chance}% ${e.success ? "สำเร็จ" : "ไม่สำเร็จ"}`,
+  breakthrough_failed: (e) =>
+    `ลมปราณตีกลับ ปราณสะสมสลายไป ${e.qiLost} ครั้งหน้าโอกาสจะสูงขึ้น เพราะเจ้าล้มมาแล้ว ${e.fails} ครั้ง`,
+  realm_reached: (e, c) => `เจ้าบรรลุ${realmName(c, e.realm)} เลือดและปราณเต็มเปี่ยม`,
+  foundation_set: (e, c) => `รากฐานของเจ้าเป็น${qualityName(c, e.quality)}`,
+  chapter_ended: (e) => `บทที่ ${e.chapter} ของเส้นทางเจ้าจบลง แต่หนทางยังทอดยาวต่อไป`,
 };
 
 /** The first line of the story of an action, before what happened. null: the events say it all. */
@@ -715,6 +761,8 @@ export const ACTION_LEAD: { [K in ActionType]: string | null } = {
   talk: "เจ้าเดินพูดคุยกับผู้คนในลานหมู่บ้าน",
   rumors: "เจ้านั่งฟังข่าวลือในหอสุรา",
   explore: "เจ้าออกสำรวจป่าหมอก",
+  // P3-02
+  breakthrough: "เจ้านั่งขัดสมาธิ รวบรวมลมปราณเพื่อทะลวงขั้น",
 };
 
 /** The same for the tester's group, which only a page opened with ?dev=1 can do. */
@@ -729,6 +777,8 @@ export const TESTER_LEAD: { [K in TesterActionType]: string } = {
   tester_set_flag: "ผู้ทดสอบตั้งธงเรื่อง",
   tester_clear_flag: "ผู้ทดสอบล้างธงเรื่อง",
   tester_set_relation: "ผู้ทดสอบปรับความสัมพันธ์",
+  tester_set_breakthrough_fails: "ผู้ทดสอบตั้งจำนวนครั้งที่ทะลวงล้มเหลว",
+  tester_set_foundation: "ผู้ทดสอบตั้งคุณภาพฐาน",
 };
 
 /** The lines that tell the player what an action did. */
@@ -1286,3 +1336,26 @@ export const NEWS_TEXT = {
   openPage: "ดูหน้าของมันในตำรา",
   toast: (name: string, level: number) => `เจ้ารู้เรื่อง${name}เพิ่ม: ${knowledgeName(level)}`,
 };
+
+// ---------------------------------------------------------------------------
+// P3-02: the interim breakthrough control on the character screen (P3-03
+// replaces it with the real screen) and the tester's breakthrough tools.
+
+export const BREAKTHROUGH_INTERIM_TEXT = {
+  title: "ทะลวงขั้น",
+  odds: (percent: number) => `โอกาสสำเร็จ ${percent}%`,
+  withPill: (name: string, percent: number, have: number) => `กิน${name}ด้วย (โอกาส ${percent}% มีอยู่ ${have} เม็ด)`,
+  pickStat: "ค่าที่จะเสริมเมื่อสำเร็จ",
+  allStats: "สำเร็จแล้วค่าหลักทุกอย่างเพิ่มขึ้น",
+  failPrice: (qi: number) => `ถ้าล้มเหลว ปราณสะสมสลายไป ${qi} และลมปราณปั่นป่วนหนึ่งวัน`,
+  go: "ทะลวงขั้น",
+} as const;
+
+/** Codes are shown on purpose: this panel is for testers. */
+export const TESTER_BREAKTHROUGH_TEXT = {
+  failsTitle: "จำนวนครั้งที่ทะลวงล้มเหลว",
+  failsNow: (n: number) => `ตอนนี้ ${n} ครั้ง`,
+  foundationTitle: "คุณภาพฐาน",
+  foundationNone: "ไม่มีฐาน",
+  foundationNow: (name: string) => `ตอนนี้: ${name}`,
+} as const;

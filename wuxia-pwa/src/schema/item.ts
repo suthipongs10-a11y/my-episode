@@ -15,6 +15,7 @@ import {
   thaiText,
   tierSchema,
 } from "./common";
+import { PILL_GRADES } from "./realm";
 
 /** Stats equipment can add. */
 export const BONUS_STATS = ["hp", "atk", "def", "spd", "qiMax", "body", "qi", "mind", "wit", "luck"] as const;
@@ -39,7 +40,12 @@ export const pillEffectSchema = z.discriminatedUnion("type", [
     maxUses: positiveInt.optional(),
   }),
   z.strictObject({ type: z.literal("breakthroughBonus"), value: chanceSchema }),
-  z.strictObject({ type: z.literal("foundation") }),
+  /**
+   * Needed to break through to a realm with foundation qualities. `grade`
+   * picks the quality (the realm's quality with that pillGrade); a pill that
+   * names none is of the low grade.
+   */
+  z.strictObject({ type: z.literal("foundation"), grade: z.enum(PILL_GRADES).optional() }),
 ]);
 
 /**

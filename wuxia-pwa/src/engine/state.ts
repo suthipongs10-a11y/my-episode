@@ -23,6 +23,7 @@ import {
   FIRST_DAY,
   KNOWLEDGE,
   LOADOUT_SIZE,
+  RELATION,
   START_ARMOR,
   START_COINS,
   START_HOME_LEVEL,
@@ -158,11 +159,19 @@ export const gameStateSchema = z
     pendingEvent: pendingEventSchema.nullable(),
     /** The day each event last happened (began). An event does not happen again for EVENTS.repeatDays days. */
     eventDays: z.record(idSchema, z.int().min(FIRST_DAY)),
-    /** Relationship with each character (npcs.json id); a character never touched is absent (0). */
-    relations: z.record(idSchema, z.int()),
+    /** Relationship with each character (npcs.json id), RELATION.min..max (P3-02); a character never touched is absent (0). */
+    relations: z.record(idSchema, z.int().min(RELATION.min).max(RELATION.max)),
     /** Out-of-combat statuses (statuses.json id) -> days left. A new day takes one off; at 0 it ends. */
     dayStatuses: z.record(idSchema, z.int().positive()),
     unlocked: unlockedSchema,
+
+    // Phase 3, P3-02 (save version 4)
+    /** Breakthrough attempts failed since the last success; each adds BREAKTHROUGH.perFailure to the next chance. */
+    breakthroughFails: count,
+    /** The foundation quality (an `id` of a realm's `qualities` in realms.json), null until a foundation is built. */
+    foundation: idSchema.nullable(),
+    /** Pills with a lifetime limit (statUp maxUses) taken so far: item id -> count. */
+    pillUses: itemCounts,
 
     /** Every action that succeeded, in order. */
     log: z.array(actionSchema),
@@ -233,6 +242,9 @@ export function newGame(data: GameData, setup: NewGameSetup): GameState {
     relations: {},
     dayStatuses: {},
     unlocked: { recipes: [], locations: [], pets: [] },
+    breakthroughFails: 0,
+    foundation: null,
+    pillUses: {},
     log: [],
   };
   const max = combatStats(state, data);

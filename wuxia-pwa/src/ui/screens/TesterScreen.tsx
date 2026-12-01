@@ -5,9 +5,17 @@ import { ScreenHeader } from "../components/ScreenHeader";
 import { ConfirmSheet } from "../components/Sheet";
 import { data } from "../store/instance";
 import { gameActions, useGame } from "../store/useGame";
-import { TESTER_EVENT_TEXT as TE, TESTER_FIGHT_TEXT as TF, TESTER_TEXT as T } from "../text/thai";
+import {
+  TESTER_BREAKTHROUGH_TEXT as TB,
+  TESTER_EVENT_TEXT as TE,
+  TESTER_FIGHT_TEXT as TF,
+  TESTER_TEXT as T,
+} from "../text/thai";
 
 const COIN_STEPS = [100, 500, 1000, 5000] as const;
+const FAIL_STEPS = [0, 1, 2, 3, 5] as const;
+/** Every foundation quality of the data. */
+const QUALITIES = data.realms.flatMap((r) => r.qualities ?? []);
 /** Items worth a shortcut when checking the phase. Codes are shown on purpose: this panel is for testers. */
 const QUICK_ITEMS = ["it_hunter_notes", "it_tomb_token", "w_iron_sword", "a_leather_armor", "acc_jade_pendant"] as const;
 
@@ -76,6 +84,52 @@ export function TesterScreen() {
               onClick={() => run({ type: "tester_set_realm", realm: realm.order })}
             >
               {realm.order}
+            </button>
+          ))}
+        </div>
+      </Panel>
+
+      <Panel className="tester-section">
+        <h3>{TB.failsTitle}</h3>
+        <p className="tester-note">{TB.failsNow(game.breakthroughFails)}</p>
+        <div className="tester-grid four">
+          {FAIL_STEPS.map((n) => (
+            <button
+              key={n}
+              type="button"
+              className={`btn btn-small${game.breakthroughFails === n ? " btn-primary" : ""}`}
+              aria-pressed={game.breakthroughFails === n}
+              onClick={() => run({ type: "tester_set_breakthrough_fails", count: n })}
+            >
+              {n}
+            </button>
+          ))}
+        </div>
+      </Panel>
+
+      <Panel className="tester-section">
+        <h3>{TB.foundationTitle}</h3>
+        <p className="tester-note">
+          {TB.foundationNow(QUALITIES.find((q) => q.id === game.foundation)?.name ?? TB.foundationNone)}
+        </p>
+        <div className="tester-grid four">
+          <button
+            type="button"
+            className={`btn btn-small${game.foundation === null ? " btn-primary" : ""}`}
+            aria-pressed={game.foundation === null}
+            onClick={() => run({ type: "tester_set_foundation", quality: null })}
+          >
+            {TB.foundationNone}
+          </button>
+          {QUALITIES.map((q) => (
+            <button
+              key={q.id}
+              type="button"
+              className={`btn btn-small${game.foundation === q.id ? " btn-primary" : ""}`}
+              aria-pressed={game.foundation === q.id}
+              onClick={() => run({ type: "tester_set_foundation", quality: q.id })}
+            >
+              {q.name}
             </button>
           ))}
         </div>

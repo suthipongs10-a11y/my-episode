@@ -12,11 +12,11 @@
 // and add MIGRATIONS[old] that turns a version-`old` state into a
 // version-`old + 1` one. Chains run one step at a time, so every old save
 // still loads.
-import { BELT_SIZE, LOADOUT_SIZE, START_SKILLS } from "./rules";
+import { BELT_SIZE, LOADOUT_SIZE, RELATION, START_SKILLS } from "./rules";
 import { type GameState, gameStateSchema } from "./state";
 
 export const SAVE_GAME_ID = "wuxia-pwa";
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 /** Turns the `state` of a version-N save into the `state` of a version N+1 save. */
 export type Migration = (state: unknown) => unknown;
@@ -62,8 +62,27 @@ export function migrateV2toV3(state: unknown): unknown {
   };
 }
 
+/**
+ * 3 -> 4 (P3-02, breakthroughs): no failed attempts, no foundation and no
+ * limited pill taken yet. Relationships were unbounded integers in version 3;
+ * they are pinned to RELATION.min..max now. A relationships value that is not
+ * an object is left for the shape check to report.
+ */
+export function migrateV3toV4(state: unknown): unknown {
+  if (!isObject(state)) return state;
+  const relations = isObject(state.relations)
+    ? Object.fromEntries(
+        Object.entries(state.relations).map(([npc, v]) => [
+          npc,
+          typeof v === "number" ? Math.min(RELATION.max, Math.max(RELATION.min, v)) : v,
+        ]),
+      )
+    : state.relations;
+  return { ...state, relations, breakthroughFails: 0, foundation: null, pillUses: {} };
+}
+
 /** MIGRATIONS[n] upgrades version n to n + 1. */
-export const MIGRATIONS: Readonly<Record<number, Migration>> = { 1: migrateV1toV2, 2: migrateV2toV3 };
+export const MIGRATIONS: Readonly<Record<number, Migration>> = { 1: migrateV1toV2, 2: migrateV2toV3, 3: migrateV3toV4 };
 
 /** The version a loader writes and reads up to, and how it upgrades older saves. */
 export interface SaveFormat {

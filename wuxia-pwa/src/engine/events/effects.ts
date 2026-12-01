@@ -1,6 +1,7 @@
 // The 15 effects of an event outcome, run in data order on the draft. Each
 // reports itself as a step event. None throws, none drives a value outside
 // what the state allows:
+//   relation  stays within RELATION.min..max (P3-02)
 //   take      takes what there is (never a worn piece), never below 0
 //   coins/qi  never below 0; virtue stays within VIRTUE_MIN..MAX; fame may go negative
 //   give      a full bag leaves the item behind (loot_lost), as fight drops do
@@ -16,9 +17,10 @@ import { bagCapacity, bagUsed, combatStats, countItem, findItem, findLocation } 
 import type { StepContext } from "../handler";
 import { setKnowledge } from "../handlers/combat";
 import { changeItem } from "../mutate";
+import { relationValue, setRelation } from "../relations";
 import { TESTER_FLAG, VIRTUE_MAX, VIRTUE_MIN } from "../rules";
 import type { GameState } from "../state";
-import { findStatus } from "./statuses";
+import { addDayStatus } from "./statuses";
 import { spareItems } from "./choices";
 import { findEvent } from "./happen";
 
@@ -87,9 +89,7 @@ function applyEffect(draft: GameState, data: GameData, effect: EventEffect, next
     draft.fame += effect.fame;
     ctx.emit({ type: "fame", delta: effect.fame, total: draft.fame });
   } else if ("relation" in effect) {
-    const total = (Object.hasOwn(draft.relations, effect.relation) ? (draft.relations[effect.relation] ?? 0) : 0) + effect.delta;
-    draft.relations[effect.relation] = total;
-    ctx.emit({ type: "relation", npc: effect.relation, delta: effect.delta, total });
+    setRelation(draft, effect.relation, relationValue(draft, effect.relation) + effect.delta, ctx);
   } else if ("setFlag" in effect) {
     setFlag(draft, effect.setFlag, true, ctx);
   } else if ("clearFlag" in effect) {
@@ -122,11 +122,7 @@ function applyEffect(draft: GameState, data: GameData, effect: EventEffect, next
   } else if ("knowledge" in effect) {
     if (findMonster(data, effect.knowledge)) setKnowledge(draft, data, effect.knowledge, effect.level, ctx);
   } else if ("status" in effect) {
-    if (!findStatus(data, effect.status)) return;
-    const had = Object.hasOwn(draft.dayStatuses, effect.status) ? (draft.dayStatuses[effect.status] ?? 0) : 0;
-    const days = Math.max(had, effect.days);
-    draft.dayStatuses[effect.status] = days;
-    ctx.emit({ type: "status_added", status: effect.status, days });
+    addDayStatus(draft, data, effect.status, effect.days, ctx);
   } else if ("fight" in effect) {
     if (findMonster(data, effect.fight)) for (let i = 0; i < effect.count; i++) next.fight.push(effect.fight);
   } else if ("goto" in effect) {

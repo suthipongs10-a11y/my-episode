@@ -10,7 +10,7 @@
 // Adding an action in a later phase: add its object here, then its handler in
 // handlers/index.ts. The type check fails until both exist.
 import { z } from "zod";
-import { idSchema } from "../schema";
+import { coreStatSchema, idSchema } from "../schema";
 
 export const EQUIP_SLOTS = ["weapon", "armor", "accessory"] as const;
 export const equipSlotSchema = z.enum(EQUIP_SLOTS);
@@ -101,6 +101,14 @@ export const actionSchema = z.discriminatedUnion("type", [
   /** Explore an open forest depth: one slot, an event of that depth if any can happen. */
   z.object({ type: z.literal("explore"), depth: z.int().positive() }),
 
+  // P3-02: breakthroughs
+  /**
+   * Try to break through to the next realm, at home, in one slot. `pill`: a
+   * breakthrough pill to take with the attempt, or null. `stat`: the core stat
+   * a step inside a stage raises (required then); ignored for a major one.
+   */
+  z.object({ type: z.literal("breakthrough"), pill: idSchema.nullable(), stat: coreStatSchema.nullable() }),
+
   // The tester's own group (handlers/tester.ts). Every one marks the game as
   // one that used it, for good. The screens offer them only behind ?dev=1.
   /** Adds coins. Anywhere, free. */
@@ -124,7 +132,11 @@ export const actionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("tester_set_flag"), flag: idSchema }),
   /** Clears a story flag (never the tester's own mark). Anywhere, free. */
   z.object({ type: z.literal("tester_clear_flag"), flag: idSchema }),
-  /** Sets the relationship with a character to `value`. Anywhere, free. */
+  /** Sets the number of breakthrough failures since the last success. Anywhere, free. */
+  z.object({ type: z.literal("tester_set_breakthrough_fails"), count: z.int().min(0).max(TESTER_MAX_AMOUNT) }),
+  /** Sets the foundation quality (a realms.json qualities id), or none. Anywhere, free. */
+  z.object({ type: z.literal("tester_set_foundation"), quality: idSchema.nullable() }),
+  /** Sets the relationship with a character to `value` (pinned to the range). Anywhere, free. */
   z.object({
     type: z.literal("tester_set_relation"),
     npc: idSchema,

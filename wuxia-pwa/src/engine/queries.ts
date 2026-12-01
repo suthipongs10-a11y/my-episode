@@ -3,6 +3,7 @@
 // same check step() runs, so a button and its action can never disagree.
 import type { GameData, HomeLevel, Item, Location, LocationActionId, Npc, Realm, Status } from "../schema";
 import { findStatus } from "./events/statuses";
+import { relationInfo } from "./relations";
 import type { Action, EquipSlot } from "./action";
 import {
   bagCapacity,
@@ -156,7 +157,12 @@ export interface DayStatusEntry {
 export interface RelationEntry {
   id: string;
   npc: Npc;
+  /** RELATION.min..max. */
   value: number;
+  /** The level the value gives (P3-02): -1, 0, 1, 2 or 3. */
+  level: number;
+  /** The next level up and the value that reaches it; null at the top level (P3-02). */
+  next: { level: number; at: number } | null;
 }
 
 export function playerView(state: GameState, data: GameData): PlayerView {
@@ -185,7 +191,7 @@ export function playerView(state: GameState, data: GameData): PlayerView {
     nextHome: findHomeLevel(data, state.homeLevel + 1) ?? null,
     statuses: Object.entries(state.dayStatuses).map(([id, daysLeft]) => ({ id, status: findStatus(data, id) ?? null, daysLeft })),
     relations: data.npcs.flatMap((npc) =>
-      Object.hasOwn(state.relations, npc.id) ? [{ id: npc.id, npc, value: state.relations[npc.id] ?? 0 }] : [],
+      Object.hasOwn(state.relations, npc.id) ? [{ id: npc.id, npc, ...relationInfo(state, npc.id) }] : [],
     ),
   };
 }

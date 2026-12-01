@@ -1,12 +1,22 @@
-import { useMemo } from "react";
-import { EQUIP_SLOTS, playerView, type CoreStats } from "../../engine";
+import { useMemo, useState } from "react";
+import { breakthroughView, EQUIP_SLOTS, playerView, type CoreStats } from "../../engine";
 import { Art } from "../components/Art";
 import { Meter } from "../components/Meter";
 import { Panel } from "../components/Panel";
 import { ScreenHeader } from "../components/ScreenHeader";
 import { data } from "../store/instance";
 import { gameActions, useGame } from "../store/useGame";
-import { COMBAT_STAT_NAME, CORE_STAT_NAME, EQUIP_SLOT_NAME, LOADOUT_TEXT, PROTAGONIST_NAME, RESOURCE_NAME } from "../text/thai";
+import {
+  BREAKTHROUGH_INTERIM_TEXT as BT,
+  COMBAT_STAT_NAME,
+  CORE_STAT_NAME,
+  EQUIP_SLOT_NAME,
+  itemNameOf,
+  LOADOUT_TEXT,
+  PROTAGONIST_NAME,
+  RESOURCE_NAME,
+  reasonShort,
+} from "../text/thai";
 
 const STATS = Object.keys(CORE_STAT_NAME) as (keyof CoreStats)[];
 
@@ -17,7 +27,59 @@ const RESOURCES = [
   { key: "virtue", icon: "icon/res_virtue.webp" },
 ] as const;
 
-// Read-only in this phase: wearing and taking off belong to the bag work (P1-03).
+/**
+ * The interim breakthrough control (P3-02): the chance, an optional pill, the
+ * stat to raise, the price of failure, one button. P3-03 makes the real screen.
+ */
+function BreakthroughControl() {
+  const game = useGame((s) => s.game);
+  const view = useMemo(() => (game ? breakthroughView(game, data) : null), [game]);
+  const [pill, setPill] = useState<string | null>(null);
+  const [stat, setStat] = useState<keyof CoreStats>("body");
+  if (!view || !view.next) return null;
+  const option = view.chance.pills.find((p) => p.item === pill && p.have > 0) ?? null;
+  const usable = view.chance.pills.filter((p) => p.have > 0);
+  const chance = option ? option.chance : view.chance.withoutPill;
+  const major = view.statGain?.kind === "all";
+  const attempt = () => {
+    const ok = gameActions().perform({ type: "breakthrough", pill: option ? option.item : null, stat: major ? null : stat });
+    setPill(null);
+    if (ok) gameActions().go("play");
+  };
+  return (
+    <Panel className="stat-panel">
+      <h3>{BT.title}</h3>
+      <p className="hero-note">{BT.odds(chance)}</p>
+      {usable.map((p) => (
+        <label key={p.item} className="field">
+          <input type="checkbox" checked={pill === p.item} onChange={(e) => setPill(e.target.checked ? p.item : null)} />
+          <span>{BT.withPill(itemNameOf(data, p.item), p.chance, p.have)}</span>
+        </label>
+      ))}
+      {major ? (
+        <p className="hero-note">{BT.allStats}</p>
+      ) : (
+        <select className="input" aria-label={BT.pickStat} value={stat} onChange={(e) => setStat(e.target.value as keyof CoreStats)}>
+          {STATS.map((k) => (
+            <option key={k} value={k}>
+              {CORE_STAT_NAME[k]}
+            </option>
+          ))}
+        </select>
+      )}
+      <p className="hero-note">{BT.failPrice(view.failure.qiLost)}</p>
+      <button
+        type="button"
+        className={`btn btn-primary${view.verdict.ok ? "" : " is-blocked"}`}
+        aria-disabled={!view.verdict.ok}
+        onClick={() => view.verdict.ok && attempt()}
+      >
+        {view.verdict.ok ? BT.go : reasonShort(view.verdict.reason, { data })}
+      </button>
+    </Panel>
+  );
+}
+
 export function CharacterScreen() {
   const game = useGame((s) => s.game);
   const view = useMemo(() => (game ? playerView(game, data) : null), [game]);
@@ -49,6 +111,8 @@ export function CharacterScreen() {
           {next ? <small>ขั้นถัดไป: {next.name}</small> : null}
         </div>
       </Panel>
+
+      <BreakthroughControl />
 
       <Panel className="stat-panel">
         <h3>ค่าหลัก</h3>

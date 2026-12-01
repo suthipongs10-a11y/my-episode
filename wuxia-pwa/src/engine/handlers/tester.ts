@@ -5,21 +5,52 @@
 //
 // Anywhere, free, even after the night slot. Nothing here is reachable from the
 // game's own screens; the UI offers them only behind ?dev=1.
+import type { GameData } from "../../schema";
 import type { ActionOf } from "../action";
+import { foundationRealm } from "../breakthrough";
 import { startFight } from "../combat/fight";
 import { findMonster } from "../combat/knowledge";
 import { findPlayerSkill } from "../combat/numbers";
-import { bagCapacity, bagUsed, combatStats, countItem, findItem, findRealm } from "../derived";
-import type { ActionHandler } from "../handler";
+import { bagCapacity, bagUsed, combatStats, countItem, findItem, findQuality, findRealm } from "../derived";
+import type { ActionHandler, StepContext } from "../handler";
 import { changeCoins, changeItem } from "../mutate";
 import { beginEvent, findEvent } from "../events/happen";
-import { TESTER_FLAG } from "../rules";
+import { setRelation } from "../relations";
+import { CHAPTER, TESTER_FLAG } from "../rules";
 import type { GameState } from "../state";
 import { sleep } from "./home";
 
 /** Whether this game ever used a tester action. */
 export function usedTester(state: GameState): boolean {
   return state.flags.includes(TESTER_FLAG);
+}
+
+/**
+ * Keeps the foundation in line with the realm after the tester moved it
+ * (P3-02): at or above the first realm with qualities a game has a foundation
+ * (its first quality when it had none) and the chapter-end flag; below it, it
+ * has neither.
+ */
+function fitFoundation(draft: GameState, data: GameData, ctx: StepContext): void {
+  const found = foundationRealm(data);
+  const first = found?.qualities?.[0];
+  if (!found || !first) return;
+  if (draft.realm >= found.order) {
+    if (draft.foundation === null) {
+      draft.foundation = first.id;
+      ctx.emit({ type: "foundation_set", quality: first.id, statBonus: first.statBonus });
+    }
+    if (!draft.flags.includes(CHAPTER.endFlag)) {
+      draft.flags = [...draft.flags, CHAPTER.endFlag].sort();
+      ctx.emit({ type: "flag", flag: CHAPTER.endFlag, set: true });
+    }
+  } else {
+    draft.foundation = null;
+    if (draft.flags.includes(CHAPTER.endFlag)) {
+      draft.flags = draft.flags.filter((f) => f !== CHAPTER.endFlag);
+      ctx.emit({ type: "flag", flag: CHAPTER.endFlag, set: false });
+    }
+  }
 }
 
 /** Flags stay sorted and unique (the state schema requires it). */
@@ -48,6 +79,9 @@ export const testerSetRealm: ActionHandler<ActionOf<"tester_set_realm">> = {
   apply(draft, data, { realm }, ctx) {
     markTester(draft);
     draft.realm = realm;
+    fitFoundation(draft, data, ctx);
+    // A count of failures belongs to the breakthrough out of the old realm.
+    draft.breakthroughFails = 0;
     const max = combatStats(draft, data);
     draft.hp = max.maxHp;
     draft.castingQi = max.maxCastingQi;
@@ -165,8 +199,42 @@ export const testerSetRelation: ActionHandler<ActionOf<"tester_set_relation">> =
   },
   apply(draft, _data, { npc, value }, ctx) {
     markTester(draft);
-    const before = Object.hasOwn(draft.relations, npc) ? (draft.relations[npc] ?? 0) : 0;
-    draft.relations[npc] = value;
-    ctx.emit({ type: "relation", npc, delta: value - before, total: value });
+    setRelation(draft, npc, value, ctx);
+  },
+};
+
+export const testerSetBreakthroughFails: ActionHandler<ActionOf<"tester_set_breakthrough_fails">> = {
+  at: null,
+  slots: 0,
+  check: () => null,
+  apply(draft, _data, { count }) {
+    markTester(draft);
+    draft.breakthroughFails = count;
+  },
+};
+
+/**
+ * Sets the foundation quality, hp and casting qi refilled to the new maximums.
+ * A quality while below the foundation realm is allowed on purpose: it lets a
+ * tester compare fights at any realm.
+ */
+export const testerSetFoundation: ActionHandler<ActionOf<"tester_set_foundation">> = {
+  at: null,
+  slots: 0,
+  check(_state, data, { quality }) {
+    if (quality !== null && !findQuality(data, quality)) {
+      return { code: "invalid_action", detail: `quality: no foundation quality "${quality}"` };
+    }
+    return null;
+  },
+  apply(draft, data, { quality }, ctx) {
+    markTester(draft);
+    draft.foundation = quality;
+    const q = quality === null ? undefined : findQuality(data, quality);
+    if (q) ctx.emit({ type: "foundation_set", quality: q.id, statBonus: q.statBonus });
+    const max = combatStats(draft, data);
+    draft.hp = max.maxHp;
+    draft.castingQi = max.maxCastingQi;
+    ctx.emit({ type: "restored", hp: draft.hp, castingQi: draft.castingQi });
   },
 };

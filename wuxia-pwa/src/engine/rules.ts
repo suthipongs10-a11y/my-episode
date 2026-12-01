@@ -2,7 +2,7 @@
 // in later phases edits this file and nothing else. Content (monsters, items,
 // prices, house levels) stays in src/data/*.json; what lives here are the
 // rules the data does not carry.
-import type { Element, Slot, Tier } from "../schema";
+import type { Element, PillGrade, Slot, Tier } from "../schema";
 
 // ---------------------------------------------------------------------------
 // Time
@@ -220,3 +220,67 @@ export const EVENTS = {
  * format at version 1.
  */
 export const TESTER_FLAG = "used_tester_panel";
+
+// ---------------------------------------------------------------------------
+// Breakthroughs (P3-02). GDD 4 fixes the chances, the cap, the 30% loss, the
+// qi turmoil and the +10% compensation; the work order P3-02 decided the rest
+// (where, how long, rounding, what is used up, the stat rise, the flag).
+// Chances are whole percents.
+
+export const BREAKTHROUGH = {
+  /** Done at home, in one slot. */
+  place: HOME,
+  slots: SLOTS_PER_ACTION,
+  /** Base chance of a step inside a stage, and of a major breakthrough (a new stage). */
+  baseMinor: 70,
+  baseMajor: 50,
+  /** Percent per point of mind (with equipment). */
+  perMind: 1,
+  /** Percent added per failure since the last success; back to 0 on a success. */
+  perFailure: 10,
+  /** No chance goes above this, whatever the parts add up to. */
+  cap: 95,
+  /** A failure loses this fraction of the cultivated qi held, rounded down. */
+  failQiLoss: 0.3,
+  /** And puts this out-of-combat status (statuses.json) on the player for this many days. */
+  failStatus: "qi_turmoil",
+  failStatusDays: 1,
+  /** A step inside a stage raises the one core stat the player picks by this; a major one raises every core stat. */
+  minorStatGain: 1,
+  majorStatGain: 1,
+  /** The grade of a foundation pill whose data names none (schema item.ts). */
+  defaultPillGrade: "low",
+} as const satisfies { defaultPillGrade: PillGrade } & Record<string, unknown>;
+
+/**
+ * Reaching a realm that has foundation `qualities` (realms.json) ends this
+ * chapter: the quality is recorded for good and this flag is set.
+ */
+export const CHAPTER = {
+  number: 1,
+  endFlag: "chapter_1_done",
+} as const;
+
+/** Pill effects the use_item action takes outside a fight (P3-02 added cultivate and statUp). */
+export const USE_EFFECTS = ["healHp", "restoreQi", "cure", "cultivate", "statUp"] as const;
+/** GameState.daily key that counts today's uses of a pill with a dailyLimit: prefix + item id. */
+export const PILL_DAY_KEY_PREFIX = "used_";
+
+// ---------------------------------------------------------------------------
+// Relationships (P3-02). The GDD speaks of "relationship level 3" without
+// defining levels; the work order P3-02 did.
+
+export const RELATION = {
+  min: -100,
+  max: 100,
+  /**
+   * Levels other than 0, the default. A positive level is reached at a value
+   * of `at` or more, a negative one at a value of `at` or less. Sorted by level.
+   */
+  levels: [
+    { level: -1, at: -20 },
+    { level: 1, at: 10 },
+    { level: 2, at: 30 },
+    { level: 3, at: 60 },
+  ],
+} as const;

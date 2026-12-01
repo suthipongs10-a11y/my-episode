@@ -25,3 +25,15 @@ export function passDayStatuses(draft: GameState, ctx: StepContext): void {
     }
   }
 }
+
+/**
+ * Puts an out-of-combat status on the player for `days` days; one already on
+ * keeps the longer of the two. Nothing for an id the data does not have.
+ */
+export function addDayStatus(draft: GameState, data: GameData, id: string, days: number, ctx: StepContext): void {
+  if (!findStatus(data, id)) return;
+  const had = Object.hasOwn(draft.dayStatuses, id) ? (draft.dayStatuses[id] ?? 0) : 0;
+  const total = Math.max(had, days);
+  draft.dayStatuses[id] = total;
+  ctx.emit({ type: "status_added", status: id, days: total });
+}

@@ -2,7 +2,7 @@
 // here); src/data/events/ stays empty. Numbers of monsters and damage are never
 // pinned: they are read from the data or compared with each other.
 import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { gameData } from "../src/data";
@@ -45,11 +45,11 @@ function chooseOn(data: GameData, s: GameState, event: string, choice: number) {
 // ---------------------------------------------------------------------------
 
 describe("criterion 3: saves", () => {
-  it("the save version went up to 3 and a version 2 save loads, migrated, and plays on", () => {
-    expect(SAVE_VERSION).toBe(3);
+  it("a version 2 save loads, migrated through version 3 (P3-02 raised SAVE_VERSION to 4), and plays on", () => {
+    expect(SAVE_VERSION).toBe(4);
     const s = play(gameData, start(gameData), { type: "travel", to: "village_square" }, { type: "work" }).state;
-    const { pendingEvent, eventDays, relations, dayStatuses, unlocked, ...v2 } = s;
-    void [pendingEvent, eventDays, relations, dayStatuses, unlocked];
+    const { pendingEvent, eventDays, relations, dayStatuses, unlocked, breakthroughFails, foundation, pillUses, ...v2 } = s;
+    void [pendingEvent, eventDays, relations, dayStatuses, unlocked, breakthroughFails, foundation, pillUses];
     const text = JSON.stringify({ game: "wuxia-pwa", version: 2, state: v2 });
     const r = loadGame(text);
     expect(r.ok && r.fromVersion).toBe(2);
@@ -803,7 +803,12 @@ describe("criterion 14: no content in the engine", () => {
     const ids = [...fixtureEvents.map((e) => e.id), ...gameData.npcs.map((n) => n.id), "qi_turmoil"];
     for (const [file, text] of sources) {
       expect(/[ก-๙]/.test(text), `${file} has Thai text`).toBe(false);
-      for (const id of ids) expect(text.includes(id), `${file} names ${id}`).toBe(false);
+      for (const id of ids) {
+        // P3-02: the GDD names qi turmoil as what a failed breakthrough puts on,
+        // so rules.ts (the one home of fixed ids) holds it as BREAKTHROUGH.failStatus.
+        if (id === "qi_turmoil" && file.endsWith(`${sep}rules.ts`)) continue;
+        expect(text.includes(id), `${file} names ${id}`).toBe(false);
+      }
     }
   });
 });

@@ -11,6 +11,7 @@
 import type { CombatStatus, CoreStat, Condition, Element, ModStat } from "../schema";
 import type { EquipSlot } from "./action";
 import type { DAY_SLOTS } from "./rules";
+import type { ChancePart } from "./breakthrough";
 import type { EventVia, GameState } from "./state";
 
 export type TimeSlot = (typeof DAY_SLOTS)[number];
@@ -102,7 +103,7 @@ export type Reason =
   | { code: "not_met"; monster: string }
 
   // P2-02
-  /** use_item with an item that is not a pill that heals, restores qi or cures. */
+  /** use_item with an item that is not a pill it takes (rules.ts USE_EFFECTS: heal, qi, cure, and since P3-02 cultivate and statUp). */
   | { code: "cannot_use_item"; item: string }
   /**
    * use_item would change nothing: hp (or casting qi) is already full, or it
@@ -124,7 +125,25 @@ export type Reason =
   /** No event with that id in the data. */
   | { code: "unknown_event"; event: string }
   /** No character with that id in npcs.json. */
-  | { code: "unknown_npc"; npc: string };
+  | { code: "unknown_npc"; npc: string }
+
+  // P3-02: breakthroughs and pills
+  /** At the last realm: there is nothing to break through to. */
+  | { code: "realm_max"; realm: number }
+  /** Cultivated qi has not reached the next realm's qiRequired. */
+  | { code: "qi_short"; need: number; have: number }
+  /** The next realm's own requirement does not hold; `unmet` is the part that fails (as location_locked). */
+  | { code: "realm_locked"; realm: number; unmet: Condition }
+  /** The pill chosen for a breakthrough is not a breakthrough pill. */
+  | { code: "not_breakthrough_pill"; item: string }
+  /** The breakthrough pill chosen is not carried. */
+  | { code: "no_breakthrough_pill"; item: string }
+  /** A step inside a stage needs the core stat to raise to be chosen. */
+  | { code: "stat_not_chosen" }
+  /** A pill with a daily limit was already taken `limit` times today. */
+  | { code: "pill_daily_limit"; item: string; limit: number }
+  /** A pill with a lifetime limit was already taken `limit` times. */
+  | { code: "pill_max_uses"; item: string; limit: number };
 
 /** One part of a cost the player cannot pay: have is below need. */
 export type CostLack =
@@ -263,7 +282,23 @@ export type StepEvent =
   /** An out-of-combat status was put on; `days` is how many days it now has left. */
   | { type: "status_added"; status: string; days: number }
   /** An out-of-combat status ran out at the start of a day. */
-  | { type: "status_ended"; status: string };
+  | { type: "status_ended"; status: string }
+
+  // P3-02: breakthroughs. In order on a success:
+  //   breakthrough_rolled [item: the pill taken] [item: required pills used]
+  //   [stat ...] [foundation_set] realm_reached [chapter_ended]
+  // and on a failure:
+  //   breakthrough_rolled [item: the pill taken] [cultivated_qi] [status_added] breakthrough_failed
+  /** An attempt: the chance rolled (whole percent, after the cap), its parts, the pill taken, and the result. */
+  | { type: "breakthrough_rolled"; from: number; to: number; chance: number; parts: ChancePart[]; pill: string | null; success: boolean }
+  /** A failed attempt: qi lost, qi left, and failures since the last success (each adds to the next chance). */
+  | { type: "breakthrough_failed"; qiLost: number; qi: number; fails: number }
+  /** The new realm; hp and casting qi refilled to its maximums. */
+  | { type: "realm_reached"; from: number; realm: number; hp: number; castingQi: number }
+  /** A foundation was built with this quality (a realms.json qualities id); statBonus 0.1 is +10%. */
+  | { type: "foundation_set"; quality: string; statBonus: number }
+  /** The chapter is over (the game goes on). */
+  | { type: "chapter_ended"; chapter: number; foundation: string };
 
 /** What a check in an event can test: a core stat or fame. */
 export type CheckStat = CoreStat | "fame";

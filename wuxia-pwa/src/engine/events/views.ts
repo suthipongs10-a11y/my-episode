@@ -10,6 +10,7 @@ import type { EventVia, GameState } from "../state";
 import { canDo } from "../step";
 import { checkChance, checkValue } from "./choices";
 import { pendingEventOf } from "./happen";
+import { findNpc, relationInfo } from "../relations";
 
 /** One part of what a cost choice takes. */
 export type CostPart =
@@ -41,7 +42,27 @@ export interface EventView {
   /** Image path, null for none. */
   art: string | null;
   via: EventVia;
+  /**
+   * P3-02: the character met in this event, for a portrait: name and art from
+   * npcs.json, the relationship from the state. null when the event names none
+   * (or names one the data does not have).
+   */
+  npc: EventNpc | null;
   choices: EventChoiceView[];
+}
+
+export interface EventNpc {
+  id: string;
+  name: string;
+  art: string;
+  relation: { value: number; level: number };
+}
+
+function npcOf(state: GameState, data: GameData, id: string | undefined): EventNpc | null {
+  const npc = id === undefined ? undefined : findNpc(data, id);
+  if (!npc) return null;
+  const { value, level } = relationInfo(state, npc.id);
+  return { id: npc.id, name: npc.name, art: npc.art, relation: { value, level } };
 }
 
 /** The event waiting for a choice, ready to draw; null when none waits. */
@@ -55,6 +76,7 @@ export function eventView(state: GameState, data: GameData): EventView | null {
     text: ev.text,
     art: ev.art ?? null,
     via: state.pendingEvent.via,
+    npc: npcOf(state, data, ev.npc),
     choices: ev.choices.map((c, index): EventChoiceView => {
       const verdict = canDo(state, data, { type: "choose", event: ev.id, choice: index });
       if ("check" in c) {

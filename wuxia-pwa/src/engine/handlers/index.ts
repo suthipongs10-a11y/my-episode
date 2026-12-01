@@ -2,6 +2,7 @@
 // schema in action.ts and its handler here; the HandlerTable type makes both
 // required.
 import type { HandlerTable } from "../handler";
+import { breakthrough } from "./breakthrough";
 import { buyNews, challenge, fight, hunt, huntStreak, setBelt, setSkill, useHunterNotes } from "./combat";
 import { equip, unequip } from "./equipment";
 import { meditate, sleep, upgradeHome } from "./home";
@@ -11,6 +12,8 @@ import { choose, explore, rumors, talk } from "./events";
 import {
   testerAddCoins,
   testerClearFlag,
+  testerSetBreakthroughFails,
+  testerSetFoundation,
   testerGiveItem,
   testerLearnSkill,
   testerNextDay,
@@ -46,6 +49,7 @@ export const HANDLERS: HandlerTable = {
   talk,
   rumors,
   explore,
+  breakthrough,
   tester_add_coins: testerAddCoins,
   tester_set_realm: testerSetRealm,
   tester_give_item: testerGiveItem,
@@ -56,4 +60,6 @@ export const HANDLERS: HandlerTable = {
   tester_set_flag: testerSetFlag,
   tester_clear_flag: testerClearFlag,
   tester_set_relation: testerSetRelation,
+  tester_set_breakthrough_fails: testerSetBreakthroughFails,
+  tester_set_foundation: testerSetFoundation,
 };

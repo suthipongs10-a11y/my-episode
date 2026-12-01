@@ -1,0 +1,165 @@
+// What the breakthrough screen draws (P3-02). Every number comes from the
+// functions of breakthrough.ts that the action itself runs, so the chance and
+// the price shown are the ones that apply.
+import type { CoreStat, GameData, Realm, RealmStage } from "../schema";
+import {
+  breakthroughPills,
+  type ChancePart,
+  chanceOf,
+  chanceParts,
+  failureQiLoss,
+  nextRealmOf,
+  pillPercent,
+  qualityFor,
+  statGains,
+  usedOnSuccess,
+} from "./breakthrough";
+import { type ConditionPart, conditionParts } from "./conditions";
+import { combatStats, countItem, findRealm } from "./derived";
+import type { ItemQty, Verdict } from "./results";
+import { BREAKTHROUGH } from "./rules";
+import type { GameState } from "./state";
+import { canDo } from "./step";
+
+export interface RealmCard {
+  order: number;
+  name: string;
+  stage: RealmStage;
+  /** Reaching it is a major breakthrough (a new stage). */
+  major: boolean;
+}
+
+/** Max hp, attack and defence: what the realm table changes. Equipment and stats included. */
+export interface PowerStats {
+  maxHp: number;
+  atk: number;
+  def: number;
+}
+
+export interface BreakthroughPillOption {
+  item: string;
+  /** How many are carried; 0 means it cannot be taken now. */
+  have: number;
+  /** What it adds, in percent. */
+  percent: number;
+  /** The total chance with it taken, after the cap. */
+  chance: number;
+}
+
+export interface BreakthroughView {
+  realm: RealmCard;
+  /** null at the last realm. */
+  next: RealmCard | null;
+  /**
+   * Power now, and after a success. `after` counts what a success surely
+   * gives: the new realm, every stat +1 on a major breakthrough, the
+   * foundation quality; not the one stat a step inside a stage lets the player
+   * choose (see `statGain`). null at the last realm.
+   */
+  power: { before: PowerStats; after: PowerStats | null };
+  /** What a success raises: one chosen core stat ("one", the action's `stat`), or every one ("all"). null at the last realm. */
+  statGain: { kind: "one" | "all"; amount: number } | null;
+  /** Cultivated qi held, and what the next realm needs (null at the last realm). */
+  qi: { have: number; need: number | null };
+  /** Every part of the next realm's `requires`, met or not, with progress (the forest depths' shape plus `met`). */
+  requirements: ConditionPart[];
+  /** Items a success uses up (required pills). Other required items are only needed. */
+  usedOnSuccess: ItemQty[];
+  /** The foundation quality a success records, null when the next realm has none. */
+  foundation: { quality: string; statBonus: number } | null;
+  chance: {
+    /** Base, mind, failures: the parts without a pill. */
+    parts: ChancePart[];
+    /** The total without a pill, after the cap. */
+    withoutPill: number;
+    cap: number;
+    /** Each breakthrough pill of the data, carried or not, and the chance with it. */
+    pills: BreakthroughPillOption[];
+  };
+  /** What a failure costs now: cultivated qi lost, the status put on and for how long, and the next attempt's extra percent. */
+  failure: { qiLost: number; status: string; days: number; nextBonus: number };
+  /** Failures since the last success. */
+  fails: number;
+  /**
+   * canDo() of the attempt without a pill. For a step inside a stage it is
+   * asked with a stat chosen (any stat gives the same answer); the action
+   * itself must name one, or it is refused with stat_not_chosen.
+   */
+  verdict: Verdict;
+}
+
+const card = (r: Realm): RealmCard => ({ order: r.order, name: r.name, stage: r.stage, major: r.major });
+
+function power(state: GameState, data: GameData): PowerStats {
+  const c = combatStats(state, data);
+  return { maxHp: c.maxHp, atk: c.atk, def: c.def };
+}
+
+/** A stat to ask canDo() with when the attempt is a step inside a stage. */
+const ANY_STAT: CoreStat = "body";
+
+export function breakthroughView(state: GameState, data: GameData): BreakthroughView | null {
+  const realm = findRealm(data, state.realm);
+  if (!realm) return null;
+  const next = nextRealmOf(state, data) ?? null;
+  const qiLost = failureQiLoss(state.cultivatedQi);
+  const failure = {
+    qiLost,
+    status: BREAKTHROUGH.failStatus,
+    days: BREAKTHROUGH.failStatusDays,
+    nextBonus: BREAKTHROUGH.perFailure,
+  };
+  if (!next) {
+    return {
+      realm: card(realm),
+      next: null,
+      power: { before: power(state, data), after: null },
+      statGain: null,
+      qi: { have: state.cultivatedQi, need: null },
+      requirements: [],
+      usedOnSuccess: [],
+      foundation: null,
+      chance: { parts: [], withoutPill: 0, cap: BREAKTHROUGH.cap, pills: [] },
+      failure,
+      fails: state.breakthroughFails,
+      verdict: canDo(state, data, { type: "breakthrough", pill: null, stat: null }),
+    };
+  }
+
+  const quality = qualityFor(data, next);
+  const after: GameState = {
+    ...state,
+    realm: next.order,
+    stats: { ...state.stats },
+    foundation: quality?.id ?? state.foundation,
+  };
+  for (const { stat, delta } of statGains(next, null)) after.stats[stat] += delta;
+
+  const parts = chanceParts(state, data, next, null);
+  return {
+    realm: card(realm),
+    next: card(next),
+    power: { before: power(state, data), after: power(after, data) },
+    statGain: next.major
+      ? { kind: "all", amount: BREAKTHROUGH.majorStatGain }
+      : { kind: "one", amount: BREAKTHROUGH.minorStatGain },
+    qi: { have: state.cultivatedQi, need: next.qiRequired },
+    requirements: conditionParts(next.requires, state, data),
+    usedOnSuccess: usedOnSuccess(data, next),
+    foundation: quality ? { quality: quality.id, statBonus: quality.statBonus } : null,
+    chance: {
+      parts,
+      withoutPill: chanceOf(parts),
+      cap: BREAKTHROUGH.cap,
+      pills: breakthroughPills(data).map((p) => ({
+        item: p.id,
+        have: countItem(state, p.id),
+        percent: pillPercent(data, p.id),
+        chance: chanceOf(chanceParts(state, data, next, p.id)),
+      })),
+    },
+    failure,
+    fails: state.breakthroughFails,
+    verdict: canDo(state, data, { type: "breakthrough", pill: null, stat: next.major ? null : ANY_STAT }),
+  };
+}

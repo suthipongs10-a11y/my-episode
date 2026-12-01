@@ -182,6 +182,12 @@ export const eventSchema = z.strictObject({
   text: thaiText,
   art: artPath("bg", "cg").optional(),
   /**
+   * P3-02: the character the player meets in this event (npcs.json id), so the
+   * screen can show a portrait. It changes nothing about when the event
+   * happens or what it does.
+   */
+  npc: idSchema.optional(),
+  /**
    * A story event (P3-01): it happens as soon as `when` holds at that place and
    * slot, before any random draw, instead of being drawn by weight. When several
    * hold at once they happen one at a time, in file order. `weight` is then

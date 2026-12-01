@@ -220,6 +220,9 @@ export function validateData(input: Readonly<Record<string, string>>): Validatio
   const needMonster = (a: At, id: string) => {
     if (!monsterIds.has(id)) fail(a, `monster "${id}" is not in monsters.json`);
   };
+  const needNpc = (a: At, id: string) => {
+    if (!npcIds.has(id)) fail(a, `character "${id}" is not in npcs.json`);
+  };
   const needRealm = (a: At, order: number) => {
     if (!realmOrders.has(order)) fail(a, `realm ${order} is not in realms.json`);
   };
@@ -241,6 +244,7 @@ export function validateData(input: Readonly<Record<string, string>>): Validatio
     if (c.realmMin !== undefined) needRealm(sub(a, "realmMin"), c.realmMin);
     if (c.realmMax !== undefined) needRealm(sub(a, "realmMax"), c.realmMax);
     if (c.defeat) needPlace(sub(a, "defeat"), c.defeat.location, c.defeat.depth);
+    for (const npc of Object.keys(c.relationMin ?? {})) needNpc(sub(a, "relationMin", npc), npc);
   };
   const checkNumbering = (a: At, numbers: number[], what: string) => {
     numbers.forEach((n, i) => {
@@ -330,9 +334,8 @@ export function validateData(input: Readonly<Record<string, string>>): Validatio
     else if ("status" in effect) {
       if (!statusIds.has(effect.status)) fail(sub(a, "status"), `status "${effect.status}" is not in statuses.json`);
     }
-    else if ("relation" in effect) {
-      if (!npcIds.has(effect.relation)) fail(sub(a, "relation"), `character "${effect.relation}" is not in npcs.json`);
-    } else if ("goto" in effect) {
+    else if ("relation" in effect) needNpc(sub(a, "relation"), effect.relation);
+    else if ("goto" in effect) {
       if (effect.goto === selfId) fail(sub(a, "goto"), "goto points at its own event");
       else if (!eventIds.has(effect.goto)) fail(sub(a, "goto"), `event "${effect.goto}" is not in any events/*.json file`);
     } else if ("unlock" in effect) {
@@ -372,6 +375,7 @@ export function validateData(input: Readonly<Record<string, string>>): Validatio
     }
     gotos.set(ev.id, edges);
     checkCondition(at(e, "when"), ev.when);
+    if (ev.npc !== undefined) needNpc(at(e, "npc"), ev.npc);
     needPlace(at(e, "when"), ev.when.location, ev.when.depth);
     ev.choices.forEach((c, i) => {
       const a = at(e, "choices", i);

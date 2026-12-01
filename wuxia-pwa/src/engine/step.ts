@@ -13,7 +13,8 @@ import { eventsAfterStep, findEvent, pendingEventOf } from "./events/happen";
 import type { ActionHandler, StepContext } from "./handler";
 import { HANDLERS } from "./handlers";
 import { spendSlots } from "./mutate";
-import type { Reason, StepEvent, StepResult, Verdict } from "./results";
+import type { FightKind } from "./combat/fightState";
+import type { FightOutcome, Reason, StepEvent, StepResult, Verdict } from "./results";
 import { createRng } from "./rng";
 import { DAY_SLOTS } from "./rules";
 import { type GameState, newGame, type Origin } from "./state";
@@ -47,8 +48,23 @@ function checkAction(state: GameState, data: GameData, raw: unknown): Checked {
 /** The actions that look for an event themselves, so no wayside one follows them. */
 const SEEKING: readonly string[] = ["talk", "rumors", "explore"];
 
-/** A wayside event may follow an action that uses time (sleep uses none) or arriving at a place. */
-function bringsWayside(action: Action, handler: ActionHandler<Action>): boolean {
+/** Fights begun by an action that used time (hunt, challenge); events and the tester begin "scripted" ones. */
+const TIMED_FIGHTS: readonly FightKind[] = ["hunt", "challenge"];
+/** How a fight must end for a wayside event to follow it: never after a defeat. */
+const WAYSIDE_OUTCOMES: readonly FightOutcome[] = ["won", "fled", "foe_fled"];
+
+/**
+ * A wayside event may follow an action that uses time (sleep uses none) or
+ * arriving at a place (P3-01), and since P3-02 the end of a fight that a
+ * time-using action began, unless it was lost. A streak is one action, so it
+ * gets one draw after its last fight, none when it ended in a defeat. `ended`
+ * is how a fight ended in this step, null when none did.
+ */
+function bringsWayside(before: GameState, action: Action, handler: ActionHandler<Action>, ended: FightOutcome | null): boolean {
+  if (action.type === "fight") {
+    return before.fight !== null && TIMED_FIGHTS.includes(before.fight.kind) && ended !== null && WAYSIDE_OUTCOMES.includes(ended);
+  }
+  if (ended === "lost") return false;
   return action.type === "travel" || (handler.slots > 0 && !SEEKING.includes(action.type));
 }
 
@@ -86,7 +102,15 @@ export function step(state: GameState, data: GameData, action: Action): StepResu
   const draft: GameState = { ...structuredClone(rest), log: [...log, c.action] };
   const events: StepEvent[] = [];
   const rng = createRng(draft.rng);
-  const ctx: StepContext = { rng, emit: (e) => events.push(e) };
+  // The last fight that ended in this step, for the wayside rule.
+  let ended: FightOutcome | null = null;
+  const ctx: StepContext = {
+    rng,
+    emit: (e) => {
+      if (e.type === "fight_ended") ended = e.outcome;
+      events.push(e);
+    },
+  };
 
   // A waiting event the data no longer has (a save from a build with other
   // events) would hold the game for good; it is dropped instead.
@@ -94,7 +118,8 @@ export function step(state: GameState, data: GameData, action: Action): StepResu
 
   c.handler.apply(draft, data, c.action, ctx);
   spendSlots(draft, c.handler.slots, ctx);
-  eventsAfterStep(draft, data, { wayside: bringsWayside(c.action, c.handler), depth: depthOf(state, data, c.action) }, ctx);
+  const wayside = bringsWayside(state, c.action, c.handler, ended);
+  eventsAfterStep(draft, data, { wayside, depth: depthOf(state, data, c.action) }, ctx);
   draft.rng = rng.state;
   return { ok: true, state: draft, events };
 }

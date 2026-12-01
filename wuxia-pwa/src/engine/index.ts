@@ -72,8 +72,8 @@ export type { PanelId } from "./places";
 export { combatStats, effectiveStats, equipmentBonus, bagCapacity, bagUsed, sellPrice } from "./derived";
 export type { CombatStats, BonusTotals } from "./derived";
 export { evaluateCondition, unmetParts } from "./conditions";
-export { conditionProgress } from "./conditions";
-export type { ConditionProgress } from "./conditions";
+export { conditionProgress, conditionParts } from "./conditions";
+export type { ConditionProgress, ConditionPart } from "./conditions";
 
 // Saves
 export { serializeGame, loadGame, SAVE_VERSION } from "./save";
@@ -129,7 +129,7 @@ export {
 
 // Events (P3-01)
 export { eventView, exploreView } from "./events/views";
-export type { EventView, EventChoiceView, CostPart, ExploreDepth } from "./events/views";
+export type { EventView, EventChoiceView, EventNpc, CostPart, ExploreDepth } from "./events/views";
 export { checkChance, costLacking } from "./events/choices";
 export { canHappen, findEvent, repeatWait } from "./events/happen";
 export { findStatus, skillPowerFactor } from "./events/statuses";
@@ -137,3 +137,15 @@ export { findStatus, skillPowerFactor } from "./events/statuses";
 // Rules
 export { DAY_SLOTS, TESTER_FLAG, COMBAT, STREAK, KNOWLEDGE, LOADOUT_SIZE, BELT_SIZE, EVENTS } from "./rules";
 export { usedTester } from "./handlers/tester";
+
+// Breakthroughs (P3-02)
+export { breakthroughView } from "./breakthroughView";
+export type { BreakthroughView, BreakthroughPillOption, RealmCard, PowerStats } from "./breakthroughView";
+export { chanceParts, chanceOf, failureQiLoss, breakthroughPills, pillPercent, nextRealmOf, qualityFor } from "./breakthrough";
+export type { ChancePart, ChanceSource, Attempt } from "./breakthrough";
+export { pillDayKey, pillUses } from "./handlers/items";
+export { BREAKTHROUGH, CHAPTER, RELATION } from "./rules";
+
+// Relationships (P3-02)
+export { levelOf, relationInfo, relationLevel, nextLevel, valueForLevel } from "./relations";
+export type { RelationInfo } from "./relations";

@@ -100,6 +100,14 @@ const REASONS: { [K in ReasonCode]: Extract<Reason, { code: K }> } = {
   },
   unknown_event: { code: "unknown_event", event: "t99_nothing" },
   unknown_npc: { code: "unknown_npc", npc: "n99_nobody" },
+  realm_max: { code: "realm_max", realm: 7 },
+  qi_short: { code: "qi_short", need: 100, have: 40 },
+  realm_locked: { code: "realm_locked", realm: 4, unmet: { hasItem: "it_ancient_scroll", statMin: { mind: 8 } } },
+  not_breakthrough_pill: { code: "not_breakthrough_pill", item: "pill_heal" },
+  no_breakthrough_pill: { code: "no_breakthrough_pill", item: "pill_breakthrough" },
+  stat_not_chosen: { code: "stat_not_chosen" },
+  pill_daily_limit: { code: "pill_daily_limit", item: "pill_boost", limit: 2 },
+  pill_max_uses: { code: "pill_max_uses", item: "pill_body", limit: 5 },
 };
 
 const EVENTS: { [K in StepEventType]: Extract<StepEvent, { type: K }> } = {
@@ -160,6 +168,23 @@ const EVENTS: { [K in StepEventType]: Extract<StepEvent, { type: K }> } = {
   unlocked: { type: "unlocked", kind: "recipe", id: "pill_heal" },
   status_added: { type: "status_added", status: "qi_turmoil", days: 1 },
   status_ended: { type: "status_ended", status: "qi_turmoil" },
+  breakthrough_rolled: {
+    type: "breakthrough_rolled",
+    from: 1,
+    to: 2,
+    chance: 75,
+    parts: [
+      { source: "base", percent: 70 },
+      { source: "mind", percent: 5 },
+      { source: "failures", percent: 0 },
+    ],
+    pill: null,
+    success: true,
+  },
+  breakthrough_failed: { type: "breakthrough_failed", qiLost: 30, qi: 70, fails: 1 },
+  realm_reached: { type: "realm_reached", from: 1, realm: 2, hp: 130, castingQi: 50 },
+  foundation_set: { type: "foundation_set", quality: "common", statBonus: 0 },
+  chapter_ended: { type: "chapter_ended", chapter: 1, foundation: "common" },
 };
 
 /** Every line a player could be shown must be Thai and must not leak a code. */
@@ -220,6 +245,8 @@ describe("events and actions", () => {
         "use_item",
         // P3-01
         "choose", "talk", "rumors", "explore",
+        // P3-02
+        "breakthrough",
       ].sort(),
     );
     for (const t of types) if (ACTION_LEAD[t] !== null) expectPlayerText(ACTION_LEAD[t]);

@@ -2,7 +2,7 @@
 // bonuses, max hp, the casting qi bar, attack, defence, speed, bag capacity,
 // and the lookups everything else uses. All pure; a missing entry in the data
 // gives undefined or 0 rather than an exception.
-import type { BONUS_STATS, EquipmentItem, GameData, HomeLevel, Item, Location, Realm } from "../schema";
+import type { BONUS_STATS, EquipmentItem, FoundationQuality, GameData, HomeLevel, Item, Location, Realm } from "../schema";
 import { EQUIP_SLOTS, type EquipSlot } from "./action";
 import { BASE_SPD, BODY_STEP, CASTING_QI_PER_QI_STAT, HOME, SELL_DIVISOR, STAT_PIVOT } from "./rules";
 import type { CoreStats, GameState } from "./state";
@@ -32,6 +32,20 @@ export function findLocation(data: GameData, id: string): Location | undefined {
 
 export function findRealm(data: GameData, order: number): Realm | undefined {
   return data.realms.find((r) => r.order === order);
+}
+
+/** A foundation quality by id, from whichever realm lists it (P3-02). */
+export function findQuality(data: GameData, id: string): FoundationQuality | undefined {
+  for (const r of data.realms) {
+    const q = r.qualities?.find((x) => x.id === id);
+    if (q) return q;
+  }
+  return undefined;
+}
+
+/** The foundation's stat bonus (0.1 = +10%), 0 with no foundation yet. Permanent once built. */
+export function foundationBonus(state: GameState, data: GameData): number {
+  return state.foundation === null ? 0 : (findQuality(data, state.foundation)?.statBonus ?? 0);
 }
 
 /** The house levels, from the home location. */
@@ -106,7 +120,7 @@ export function effectiveStats(state: GameState, data: GameData): CoreStats {
 
 /**
  * Max hp, attack and defence: the current realm's value x (1 + BODY_STEP x
- * (body - STAT_PIVOT)), rounded, plus equipment. At body 5 that is exactly
+ * (body - STAT_PIVOT)) x (1 + the foundation's statBonus), rounded, plus equipment. At body 5 that is exactly
  * the realm table. The casting qi bar: core stat qi (with equipment) x
  * CASTING_QI_PER_QI_STAT, plus the equipment bonus qiMax. Speed: BASE_SPD +
  * wit, plus equipment.
@@ -115,7 +129,9 @@ export function combatStats(state: GameState, data: GameData): CombatStats {
   const realm = findRealm(data, state.realm);
   const b = equipmentBonus(state, data);
   const stats = effectiveStats(state, data);
-  const body = (value: number) => Math.round(value * (1 + BODY_STEP * (stats.body - STAT_PIVOT)));
+  // P3-02: the foundation quality multiplies the realm's numbers (x 1 with none, which changes nothing).
+  const foundation = 1 + foundationBonus(state, data);
+  const body = (value: number) => Math.round(value * foundation * (1 + BODY_STEP * (stats.body - STAT_PIVOT)));
   return {
     maxHp: body(realm?.hp ?? 0) + b.hp,
     maxCastingQi: stats.qi * CASTING_QI_PER_QI_STAT + b.qiMax,

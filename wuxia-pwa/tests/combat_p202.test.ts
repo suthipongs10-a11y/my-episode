@@ -217,7 +217,9 @@ describe("5. taking a pill outside a fight", () => {
       const v = canDo(st, data, a);
       return v.ok ? null : v.reason;
     };
-    expect(why({ type: "use_item", item: "pill_boost" })).toEqual({ code: "cannot_use_item", item: "pill_boost" });
+    // P3-02 made the training pills (cultivate, statUp) usable here; the breakthrough pills still are not.
+    expect(why({ type: "use_item", item: "pill_breakthrough" })).toEqual({ code: "cannot_use_item", item: "pill_breakthrough" });
+    expect(why({ type: "use_item", item: "pill_foundation" })).toEqual({ code: "cannot_use_item", item: "pill_foundation" });
     expect(why({ type: "use_item", item: "w_wood_sword" })).toEqual({ code: "cannot_use_item", item: "w_wood_sword" });
     expect(why({ type: "use_item", item: "it_nothing" })).toEqual({ code: "unknown_item", item: "it_nothing" });
     expect(why({ type: "use_item", item: "pill_heal" }, { ...s, bag: { a_cloth_robe: 1 } })).toMatchObject({ code: "not_enough_items" });

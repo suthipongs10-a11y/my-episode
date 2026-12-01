@@ -4,7 +4,10 @@
 // unmetParts() returns the part of a condition that does not hold, in the
 // same shape, so a screen can say exactly what is missing ("from day 2",
 // "realm 3") without knowing the rules. An empty object means it holds.
-import type { Condition, DefeatCondition, GameData, StatMin } from "../schema";import { countItem, effectiveStats } from "./derived";
+import type { Condition, DefeatCondition, GameData, RelationMin, StatMin } from "../schema";
+import { countItem, effectiveStats } from "./derived";
+import { relationLevel, relationValue, valueForLevel } from "./relations";
+import { RELATION } from "./rules";
 import type { CoreStats, GameState } from "./state";
 
 /** Wins counted toward a `defeat` condition. */
@@ -47,6 +50,13 @@ export function unmetParts(cond: Condition, state: GameState, data: GameData): C
     const need = cond.defeat.distinct ?? cond.defeat.count ?? 0;
     if (defeatProgress(cond.defeat, state, data) < need) out.defeat = cond.defeat;
   }
+  if (cond.relationMin !== undefined) {
+    const short: RelationMin = {};
+    for (const [npc, level] of Object.entries(cond.relationMin)) {
+      if (relationLevel(state, npc) < level) short[npc] = level;
+    }
+    if (Object.keys(short).length > 0) out.relationMin = short;
+  }
   return out;
 }
 
@@ -64,7 +74,25 @@ export type ConditionProgress =
   | { kind: "hasItem"; item: string; have: number; need: number }
   | { kind: "statMin"; stat: keyof CoreStats; have: number; need: number }
   | { kind: "flags"; flag: string; have: number; need: number }
-  | { kind: "flagsNot"; flag: string; have: number; need: number };
+  | { kind: "flagsNot"; flag: string; have: number; need: number }
+  /**
+   * P3-02: a relationship level. `have` is the relationship value now and
+   * `need` the value that reaches `needLevel`; `level` is the level now.
+   */
+  | { kind: "relationMin"; npc: string; level: number; needLevel: number; have: number; need: number };
+
+/** Progress toward a relationship level, as a ConditionProgress. */
+function relationProgress(state: GameState, npc: string, needLevel: number): ConditionProgress {
+  return {
+    kind: "relationMin",
+    npc,
+    level: relationLevel(state, npc),
+    needLevel,
+    have: relationValue(state, npc),
+    // A level above the top one cannot be reached: one more than the highest value.
+    need: valueForLevel(needLevel) ?? RELATION.max + 1,
+  };
+}
 
 /** The unmet parts of `cond`, each with how far the player is toward it; `[]` when all of it holds. */
 export function conditionProgress(cond: Condition, state: GameState, data: GameData): ConditionProgress[] {
@@ -86,7 +114,46 @@ export function conditionProgress(cond: Condition, state: GameState, data: GameD
   }
   for (const flag of unmet.flags ?? []) out.push({ kind: "flags", flag, have: 0, need: 1 });
   for (const flag of unmet.flagsNot ?? []) out.push({ kind: "flagsNot", flag, have: 1, need: 0 });
+  for (const [npc, level] of Object.entries(unmet.relationMin ?? {})) out.push(relationProgress(state, npc, level));
   return out;
+}
+
+/** One part of a condition, met or not, in the same shape as conditionProgress (P3-02). */
+export type ConditionPart = ConditionProgress & { met: boolean };
+
+/**
+ * Every part of `cond`, met or not, in the order of conditionProgress, each
+ * with how far the player is. A breakthrough screen lists them all; `[]` for `{}`.
+ */
+export function conditionParts(cond: Condition, state: GameState, data: GameData): ConditionPart[] {
+  const unmet = conditionProgress(cond, state, data);
+  const key = (p: ConditionProgress) =>
+    `${p.kind}:${"stat" in p ? p.stat : "item" in p ? p.item : "flag" in p ? p.flag : "npc" in p ? p.npc : ""}`;
+  const unmetKeys = new Set(unmet.map(key));
+  // The parts that hold are measured the same way, with the condition read as if none held.
+  const all: ConditionProgress[] = [];
+  if (cond.defeat !== undefined) {
+    const d = cond.defeat;
+    all.push({ kind: "defeat", defeat: d, have: defeatProgress(d, state, data), need: d.distinct ?? d.count ?? 0 });
+  }
+  if (cond.dayMin !== undefined) all.push({ kind: "dayMin", have: state.day, need: cond.dayMin });
+  if (cond.realmMin !== undefined) all.push({ kind: "realmMin", have: state.realm, need: cond.realmMin });
+  if (cond.realmMax !== undefined) all.push({ kind: "realmMax", have: state.realm, need: cond.realmMax });
+  if (cond.hasItem !== undefined) {
+    all.push({ kind: "hasItem", item: cond.hasItem, have: Math.min(1, countItem(state, cond.hasItem)), need: 1 });
+  }
+  if (cond.statMin !== undefined) {
+    const stats = effectiveStats(state, data);
+    for (const [stat, min] of Object.entries(cond.statMin) as [keyof CoreStats, number | undefined][]) {
+      if (min !== undefined) all.push({ kind: "statMin", stat, have: stats[stat], need: min });
+    }
+  }
+  for (const flag of cond.flags ?? []) all.push({ kind: "flags", flag, have: state.flags.includes(flag) ? 1 : 0, need: 1 });
+  for (const flag of cond.flagsNot ?? []) {
+    all.push({ kind: "flagsNot", flag, have: state.flags.includes(flag) ? 1 : 0, need: 0 });
+  }
+  for (const [npc, level] of Object.entries(cond.relationMin ?? {})) all.push(relationProgress(state, npc, level));
+  return all.map((p) => ({ ...p, met: !unmetKeys.has(key(p)) }));
 }
 
 /** Whether every part of `cond` holds. `{}` always holds. */
