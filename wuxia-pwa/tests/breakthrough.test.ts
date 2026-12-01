@@ -163,7 +163,7 @@ describe("criterion 5: the chance", () => {
 // ---------------------------------------------------------------------------
 
 describe("criterion 6: a failure hurts but never ends the game", () => {
-  it("loses 30% of the qi rounded down, puts qi turmoil on for a day, raises the next chance, uses the pill only", () => {
+  it("loses 30% of the qi gathered since the current realm, rounded down, puts qi turmoil on for a day, raises the next chance, uses the pill only", () => {
     const qi = 2503;
     const s = at(6, {
       cultivatedQi: qi,
@@ -171,8 +171,13 @@ describe("criterion 6: a failure hurts but never ends the game", () => {
     });
     const before = breakthroughView(s, data);
     const { state, events } = rigged(s, attempt(null, BT_PILL), false);
-    const lost = failureQiLoss(qi);
-    expect(lost).toBe(Math.floor(qi * 0.3));
+    const held = data.realms.find((r) => r.order === 6)?.qiRequired ?? 0;
+    const lost = failureQiLoss(qi, held);
+    expect(held).toBeGreaterThan(0);
+    expect(lost).toBe(Math.floor((qi - held) * 0.3));
+    // never below what the realm already reached needed, even from just above it
+    expect(failureQiLoss(held, held)).toBe(0);
+    expect(held + 1 - failureQiLoss(held + 1, held)).toBeGreaterThanOrEqual(held);
     expect(before?.failure.qiLost).toBe(lost);
     expect(state.cultivatedQi).toBe(qi - lost);
     expect(state.dayStatuses).toEqual({ [BREAKTHROUGH.failStatus]: BREAKTHROUGH.failStatusDays });

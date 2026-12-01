@@ -240,7 +240,7 @@ export const BREAKTHROUGH = {
   perFailure: 10,
   /** No chance goes above this, whatever the parts add up to. */
   cap: 95,
-  /** A failure loses this fraction of the cultivated qi held, rounded down. */
+  /** A failure loses this fraction of the cultivated qi gathered since the current realm, rounded down. */
   failQiLoss: 0.3,
   /** And puts this out-of-combat status (statuses.json) on the player for this many days. */
   failStatus: "qi_turmoil",

@@ -8,6 +8,7 @@ import {
   chanceOf,
   chanceParts,
   failureQiLoss,
+  heldQi,
   nextRealmOf,
   pillPercent,
   qualityFor,
@@ -102,7 +103,7 @@ export function breakthroughView(state: GameState, data: GameData): Breakthrough
   const realm = findRealm(data, state.realm);
   if (!realm) return null;
   const next = nextRealmOf(state, data) ?? null;
-  const qiLost = failureQiLoss(state.cultivatedQi);
+  const qiLost = failureQiLoss(state.cultivatedQi, heldQi(state, data));
   const failure = {
     qiLost,
     status: BREAKTHROUGH.failStatus,

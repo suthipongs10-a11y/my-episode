@@ -42,7 +42,7 @@ describe("criterion 12: the pacing table", () => {
         const first = Math.min(BREAKTHROUGH.cap, base + p.mind * BREAKTHROUGH.perMind + (p.pill ? Math.round(pillValue * 100) : 0));
         expect(p.first, `${order} mind ${p.mind} pill ${p.pill}`).toBe(first);
         expect(p.attempts).toBeCloseTo(attempts(first), 9);
-        expect(p.qiLost).toBeCloseTo((attempts(first) - 1) * Math.floor(realm.qiRequired * 0.3), 6);
+        expect(p.qiLost).toBeCloseTo((attempts(first) - 1) * Math.floor((realm.qiRequired - prev.qiRequired) * 0.3), 6);
       }
       expect(row.profiles.map((p) => [p.mind, p.pill])).toEqual([[5, false], [5, true], [8, false], [8, true]]);
     });

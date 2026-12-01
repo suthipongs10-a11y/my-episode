@@ -141,7 +141,7 @@ export { usedTester } from "./handlers/tester";
 // Breakthroughs (P3-02)
 export { breakthroughView } from "./breakthroughView";
 export type { BreakthroughView, BreakthroughPillOption, RealmCard, PowerStats } from "./breakthroughView";
-export { chanceParts, chanceOf, failureQiLoss, breakthroughPills, pillPercent, nextRealmOf, qualityFor } from "./breakthrough";
+export { chanceParts, chanceOf, failureQiLoss, heldQi, breakthroughPills, pillPercent, nextRealmOf, qualityFor } from "./breakthrough";
 export type { ChancePart, ChanceSource, Attempt } from "./breakthrough";
 export { pillDayKey, pillUses } from "./handlers/items";
 export { BREAKTHROUGH, CHAPTER, RELATION } from "./rules";

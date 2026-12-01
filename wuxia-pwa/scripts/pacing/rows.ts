@@ -9,7 +9,7 @@
 //     qiRequired, and after a failure gathers the lost qi back first;
 //   - attempt k (from 0) has the chance with k failures behind it, so
 //     E[attempts] = sum over k of P(the first k all failed);
-//   - each failure loses failureQiLoss(qiRequired);
+//   - each failure loses failureQiLoss(qiRequired, the qiRequired of the realm before);
 //   - "with pill" means one pill on every attempt.
 import { breakthroughPills, chanceOf, chanceParts, type GameState, newGame } from "../../src/engine";
 import { failureQiLoss } from "../../src/engine/breakthrough";
@@ -83,7 +83,7 @@ export function pacingRows(data: GameData): PacingRow[] {
           pill: withPill,
           first: attemptChance(data, realm, mind, p, 0),
           attempts,
-          qiLost: (attempts - 1) * failureQiLoss(realm.qiRequired),
+          qiLost: (attempts - 1) * failureQiLoss(realm.qiRequired, prev.qiRequired),
         });
       }
     }
@@ -113,7 +113,7 @@ export function pacingMarkdown(data: GameData): string {
     `- ผู้เล่นค่าหลักทุกอย่าง 5 ยกเว้นจิต ไม่มีของสวมใส่ ลองทันทีที่ปราณถึงเกณฑ์ ล้มแล้วนั่งฝึกเก็บปราณที่เสียคืนก่อนลองใหม่`,
   );
   out.push(`- กินยา = กิน${pillName} 1 เม็ดทุกครั้งที่ลอง เพดาน ${BREAKTHROUGH.cap}% ล้มแต่ละครั้ง +${BREAKTHROUGH.perFailure}%`);
-  out.push(`- ปราณที่คาดว่าจะเสีย = (ครั้งที่คาดว่าต้องลอง − 1) × ${Math.round(BREAKTHROUGH.failQiLoss * 100)}% ของเกณฑ์ ปัดลง`);
+  out.push(`- ปราณที่คาดว่าจะเสีย = (ครั้งที่คาดว่าต้องลอง − 1) × ${Math.round(BREAKTHROUGH.failQiLoss * 100)}% ของปราณที่ต้องสะสมเพิ่มในขั้นนั้น ปัดลง`);
   out.push("- ขั้นที่มีเงื่อนไขเพิ่ม (ของหรือค่าหลัก) ถ้าจิตไม่ถึงจะลองไม่ได้จริง ตารางยังแสดงโอกาสไว้เทียบ");
   out.push("");
   out.push("## ปราณและเวลา");

@@ -13,7 +13,7 @@
 //            stat. Required pills are used up; other required items are kept.
 //            A realm with foundation qualities records the quality (picked by
 //            the grade of the foundation pill used) and ends the chapter.
-//   failure  loses BREAKTHROUGH.failQiLoss of the qi held (rounded down),
+//   failure  loses BREAKTHROUGH.failQiLoss of the qi gathered since the current realm (rounded down),
 //            puts the fail status on, and adds one to the failure count. The
 //            realm stays; nothing else is lost. Hp is not touched.
 // A pill chosen for the attempt is used up either way.
@@ -81,10 +81,22 @@ export function chanceOf(parts: readonly ChancePart[]): number {
   return Math.min(BREAKTHROUGH.cap, Math.max(0, sum));
 }
 
-/** Cultivated qi a failure would take from `qi`: BREAKTHROUGH.failQiLoss of it, rounded down (integer arithmetic). */
-export function failureQiLoss(qi: number): number {
+/**
+ * Cultivated qi a failure would take from `qi`: BREAKTHROUGH.failQiLoss of what
+ * was gathered since the realm the player is in (whose own threshold is
+ * `held`), rounded down, integer arithmetic. A failure therefore never drops
+ * the total below the realm already reached, and costs a share of this step's
+ * work, not of every step before it (P3-02 review: 30% of the total cost 750 qi
+ * at the last step, 75% of that step).
+ */
+export function failureQiLoss(qi: number, held: number): number {
   const perHundred = Math.round(BREAKTHROUGH.failQiLoss * 100);
-  return Math.floor((qi * perHundred) / 100);
+  return Math.floor((Math.max(0, qi - held) * perHundred) / 100);
+}
+
+/** The cultivated qi the realm the player is in needed: what a failure cannot take. */
+export function heldQi(state: GameState, data: GameData): number {
+  return data.realms.find((r) => r.order === state.realm)?.qiRequired ?? 0;
 }
 
 /** The items of `next.requires` that a success uses up: the required pills, one each. */
@@ -149,7 +161,7 @@ export function attemptBreakthrough(draft: GameState, data: GameData, a: Attempt
   if (a.pill !== null) changeItem(draft, a.pill, -1, ctx);
 
   if (!success) {
-    const lost = failureQiLoss(draft.cultivatedQi);
+    const lost = failureQiLoss(draft.cultivatedQi, heldQi(draft, data));
     changeCultivatedQi(draft, -lost, ctx);
     addDayStatus(draft, data, BREAKTHROUGH.failStatus, BREAKTHROUGH.failStatusDays, ctx);
     draft.breakthroughFails += 1;
