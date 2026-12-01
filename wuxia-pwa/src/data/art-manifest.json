@@ -246,25 +246,70 @@
       "height": 1536,
       "bytes": 157094
     },
+    "icon/a_carapace_armor.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 12518
+    },
     "icon/a_cloth_robe.webp": {
       "width": 256,
       "height": 256,
       "bytes": 10710
+    },
+    "icon/a_flame_fur_cloak.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 12070
     },
     "icon/a_leather_armor.webp": {
       "width": 256,
       "height": 256,
       "bytes": 11102
     },
+    "icon/a_mist_silk_robe.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 11512
+    },
     "icon/a_sect_robe.webp": {
       "width": 256,
       "height": 256,
       "bytes": 11462
     },
+    "icon/acc_antidote_sachet.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 10002
+    },
+    "icon/acc_calm_beads.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 7756
+    },
+    "icon/acc_hawk_eye_ring.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 7398
+    },
     "icon/acc_jade_pendant.webp": {
       "width": 256,
       "height": 256,
       "bytes": 7990
+    },
+    "icon/acc_lucky_coin.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 10330
+    },
+    "icon/acc_spirit_gourd.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 7984
+    },
+    "icon/acc_thunder_bell.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 7948
     },
     "icon/acc_wolf_fang_charm.webp": {
       "width": 256,
@@ -465,6 +510,11 @@
       "width": 256,
       "height": 256,
       "bytes": 14832
+    },
+    "icon/nav_craft.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 9126
     },
     "icon/nav_map.webp": {
       "width": 256,
@@ -786,10 +836,30 @@
       "height": 256,
       "bytes": 8042
     },
+    "icon/ui_slot_empty.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 7780
+    },
     "icon/ui_work.webp": {
       "width": 256,
       "height": 256,
       "bytes": 14170
+    },
+    "icon/w_carapace_mace.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 6500
+    },
+    "icon/w_fang_dagger.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 7360
+    },
+    "icon/w_flame_saber.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 7854
     },
     "icon/w_iron_sword.webp": {
       "width": 256,
@@ -800,6 +870,16 @@
       "width": 256,
       "height": 256,
       "bytes": 7840
+    },
+    "icon/w_sect_sword.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 6528
+    },
+    "icon/w_vine_staff.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 6644
     },
     "icon/w_wood_sword.webp": {
       "width": 256,
@@ -935,6 +1015,76 @@
       "width": 1024,
       "height": 1024,
       "bytes": 144448
+    },
+    "ui/fx_claw.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 36974
+    },
+    "ui/fx_earth.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 61016
+    },
+    "ui/fx_fire.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 70604
+    },
+    "ui/fx_guard.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 44002
+    },
+    "ui/fx_heal.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 36656
+    },
+    "ui/fx_interrupt.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 68340
+    },
+    "ui/fx_metal.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 25436
+    },
+    "ui/fx_poison.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 28744
+    },
+    "ui/fx_roar.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 40448
+    },
+    "ui/fx_slash.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 11014
+    },
+    "ui/fx_strike.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 66920
+    },
+    "ui/fx_ultimate.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 131440
+    },
+    "ui/fx_water.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 53032
+    },
+    "ui/fx_wood.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 45966
     },
     "ui/ui_button.webp": {
       "width": 1024,
