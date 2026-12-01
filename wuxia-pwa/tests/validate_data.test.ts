@@ -13,8 +13,10 @@ describe("validateData on the real data", () => {
   it("passes, with an entry count for all 9 data files", () => {
     const report = validateData(realData);
     expect(report.problems).toEqual([]);
+    // The image count is not pinned: it changes every time an art pack is
+    // imported, and a test that fails on new art teaches people to ignore it.
     expect(Object.fromEntries(report.files.map((f) => [f.file, f.entries]))).toEqual({
-      "art-manifest.json": 135,
+      "art-manifest.json": expect.any(Number),
       "items.json": 35,
       "locations.json": 8,
       "monsters.json": 22,

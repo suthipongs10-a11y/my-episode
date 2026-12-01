@@ -91,6 +91,11 @@
       "height": 1024,
       "bytes": 338494
     },
+    "cg/cg_alchemy_fail.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 146708
+    },
     "cg/cg_alchemy_success.webp": {
       "width": 1536,
       "height": 1024,
@@ -100,6 +105,11 @@
       "width": 1536,
       "height": 1024,
       "bytes": 328388
+    },
+    "cg/cg_arena_defeat.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 200534
     },
     "cg/cg_arena_victory.webp": {
       "width": 1536,
@@ -116,6 +126,26 @@
       "height": 1024,
       "bytes": 314938
     },
+    "cg/cg_defeat_rescue.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 178922
+    },
+    "cg/cg_ending_disciple.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 282070
+    },
+    "cg/cg_ending_shortcut.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 173018
+    },
+    "cg/cg_ending_wanderer.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 312264
+    },
     "cg/cg_first_qi.webp": {
       "width": 1536,
       "height": 1024,
@@ -125,6 +155,11 @@
       "width": 1536,
       "height": 1024,
       "bytes": 347052
+    },
+    "cg/cg_pet_bond.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 202972
     },
     "cg/cg_sect_exam.webp": {
       "width": 1536,
@@ -150,6 +185,16 @@
       "width": 1024,
       "height": 1536,
       "bytes": 214330
+    },
+    "char/h05_training_dummy.webp": {
+      "width": 1024,
+      "height": 1536,
+      "bytes": 286518
+    },
+    "char/h06_new_disciple.webp": {
+      "width": 1024,
+      "height": 1536,
+      "bytes": 180090
     },
     "char/n01_elder_chief.webp": {
       "width": 1024,
@@ -225,6 +270,66 @@
       "width": 256,
       "height": 256,
       "bytes": 7050
+    },
+    "icon/cmd_attack.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 10774
+    },
+    "icon/cmd_dodge.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 11156
+    },
+    "icon/cmd_flee.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 8318
+    },
+    "icon/cmd_guard.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 12316
+    },
+    "icon/cmd_item.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 10072
+    },
+    "icon/cmd_skill.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 11000
+    },
+    "icon/el_earth.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 12178
+    },
+    "icon/el_fire.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 11970
+    },
+    "icon/el_metal.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 9354
+    },
+    "icon/el_none.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 7600
+    },
+    "icon/el_water.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 13296
+    },
+    "icon/el_wood.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 10662
     },
     "icon/it_ancient_scroll.webp": {
       "width": 256,
@@ -346,6 +451,46 @@
       "height": 256,
       "bytes": 10134
     },
+    "icon/nav_bag.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 14180
+    },
+    "icon/nav_bestiary.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 16542
+    },
+    "icon/nav_character.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 14832
+    },
+    "icon/nav_map.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 16190
+    },
+    "icon/nav_pet.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 12624
+    },
+    "icon/nav_quest.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 13386
+    },
+    "icon/nav_settings.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 14042
+    },
+    "icon/nav_skills.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 14376
+    },
     "icon/pill_antidote.webp": {
       "width": 256,
       "height": 256,
@@ -400,6 +545,51 @@
       "width": 256,
       "height": 256,
       "bytes": 10086
+    },
+    "icon/room_boss.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 16464
+    },
+    "icon/room_descend.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 12914
+    },
+    "icon/room_exit.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 18950
+    },
+    "icon/room_monster.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 13778
+    },
+    "icon/room_puzzle.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 17362
+    },
+    "icon/room_rest.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 13552
+    },
+    "icon/room_stranger.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 10416
+    },
+    "icon/room_trap.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 12722
+    },
+    "icon/room_unknown.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 13722
     },
     "icon/s_basic_strike.webp": {
       "width": 256,
@@ -456,10 +646,50 @@
       "height": 256,
       "bytes": 6290
     },
+    "icon/st_atk_down.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 6692
+    },
+    "icon/st_atk_up.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 10152
+    },
+    "icon/st_bind.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 16772
+    },
+    "icon/st_blind.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 10488
+    },
     "icon/st_burn.webp": {
       "width": 256,
       "height": 256,
       "bytes": 5394
+    },
+    "icon/st_charge.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 14732
+    },
+    "icon/st_def_down.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 11014
+    },
+    "icon/st_def_up.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 14148
+    },
+    "icon/st_dodge_up.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 10904
     },
     "icon/st_guard.webp": {
       "width": 256,
@@ -470,6 +700,16 @@
       "width": 256,
       "height": 256,
       "bytes": 5792
+    },
+    "icon/st_qi_turmoil.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 13038
+    },
+    "icon/st_regen.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 10788
     },
     "icon/st_slow.webp": {
       "width": 256,
@@ -505,6 +745,51 @@
       "width": 256,
       "height": 256,
       "bytes": 11904
+    },
+    "icon/time_afternoon.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 11496
+    },
+    "icon/time_dawn.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 8120
+    },
+    "icon/time_evening.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 8450
+    },
+    "icon/time_morning.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 8612
+    },
+    "icon/time_night.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 7240
+    },
+    "icon/time_noon.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 11616
+    },
+    "icon/ui_lock.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 9510
+    },
+    "icon/ui_sleep.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 8042
+    },
+    "icon/ui_work.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 14170
     },
     "icon/w_iron_sword.webp": {
       "width": 256,
