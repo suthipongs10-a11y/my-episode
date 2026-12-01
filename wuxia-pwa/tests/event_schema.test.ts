@@ -31,7 +31,7 @@ describe("event schema (acceptance 3)", () => {
     ]);
   });
 
-  it("rejects an effect type that is not one of the 15", () => {
+  it("rejects an effect type that is not one of the 17", () => {
     const found = issues(edited((e) => { e.choices[1].result.effects[0] = { heal: 50 }; }));
     expect(found).toHaveLength(1);
     expect(found[0]).toMatchObject({ path: "choices.1.result.effects.0" });
@@ -57,7 +57,7 @@ describe("event schema (acceptance 3)", () => {
 });
 
 describe("event schema: the rest of the shape", () => {
-  it("has exactly 15 effect types, each accepted in its documented shape", () => {
+  it("has exactly 17 effect types (P3-08 added hp and time), each accepted in its documented shape", () => {
     const shapes = [
       { give: "mat_spirit_herb", qty: 2 },
       { virtue: -5 },
@@ -74,8 +74,10 @@ describe("event schema: the rest of the shape", () => {
       { knowledge: "m05_wolf_silverfur", level: 2 },
       { status: "qi_turmoil", days: 1 },
       { goto: "t04_spirit_grass_cliff" },
+      { hp: -10 },
+      { time: 2 },
     ];
-    expect(EFFECT_TYPES).toHaveLength(15);
+    expect(EFFECT_TYPES).toHaveLength(17);
     for (const s of shapes) expect(eventEffectSchema.safeParse(s).success, JSON.stringify(s)).toBe(true);
     expect(new Set(shapes.map((s) => Object.keys(s)[0]))).toEqual(new Set(EFFECT_TYPES));
   });

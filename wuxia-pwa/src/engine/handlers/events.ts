@@ -5,11 +5,11 @@ import type { GameData, GameEvent } from "../../schema";
 import type { ActionOf } from "../action";
 import { startFight } from "../combat/fight";
 import { depthReason } from "../combat/hunting";
-import { checkChance, costLacking } from "../events/choices";
+import { checkChance, choiceShown, costLacking } from "../events/choices";
 import { applyEffects } from "../events/effects";
 import { beginEvent, drawEvent, drawPool, findEvent, pendingEventOf, storyEvent } from "../events/happen";
 import type { ActionHandler, StepContext } from "../handler";
-import { changeCultivatedQi, changeItem } from "../mutate";
+import { changeCultivatedQi, changeHp, changeItem, passEventTime } from "../mutate";
 import type { Reason, SeekAction } from "../results";
 import { EVENTS, FOREST, INN, SLOTS_PER_ACTION, VILLAGE_SQUARE } from "../rules";
 import type { GameState } from "../state";
@@ -23,6 +23,8 @@ export const choose: ActionHandler<ActionOf<"choose">> = {
     if (ev.id !== event) return { code: "wrong_event", event, pending: ev.id };
     const c = ev.choices[choice];
     if (!c) return { code: "unknown_choice", event, choice };
+    // P3-08: a choice whose condition does not hold is not there for the player.
+    if (!choiceShown(state, data, c)) return { code: "choice_hidden", event, choice };
     if ("cost" in c) {
       const lacking = costLacking(state, c.cost);
       if (lacking.length > 0) return { code: "cannot_pay", lacking };
@@ -37,7 +39,7 @@ export const choose: ActionHandler<ActionOf<"choose">> = {
 
     let success: boolean | null = null;
     if ("cost" in c) {
-      const { coins, items, qi, qiCost } = c.cost;
+      const { coins, items, qi, qiCost, hp, time } = c.cost;
       if (coins !== undefined) {
         draft.coins -= coins;
         ctx.emit({ type: "coins", delta: -coins, total: draft.coins });
@@ -48,6 +50,9 @@ export const choose: ActionHandler<ActionOf<"choose">> = {
         draft.castingQi -= qiCost;
         ctx.emit({ type: "casting_qi", delta: -qiCost, total: draft.castingQi });
       }
+      // P3-08. check() made sure 1 hp is left and the day has the slots.
+      if (hp !== undefined) changeHp(draft, data, -hp, ctx);
+      if (time !== undefined) passEventTime(draft, time, ctx);
     }
     if ("check" in c) {
       const chance = checkChance(draft, data, c.check);

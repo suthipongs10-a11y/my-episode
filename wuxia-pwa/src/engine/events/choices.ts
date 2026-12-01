@@ -1,8 +1,10 @@
 // What a choice asks of the player: the chance of a stat check, and whether a
 // cost can be paid. The view and the choose handler both call these, so the
 // percentage the player sees is the one that is rolled.
-import type { Check, Cost, GameData } from "../../schema";
+import type { Check, Cost, EventChoice, GameData } from "../../schema";
+import { evaluateCondition } from "../conditions";
 import { countItem, effectiveStats, wornSlot } from "../derived";
+import { slotsLeft } from "../mutate";
 import type { CheckStat, CostLack } from "../results";
 import { EVENTS } from "../rules";
 import type { GameState } from "../state";
@@ -42,5 +44,18 @@ export function costLacking(state: GameState, cost: Cost): CostLack[] {
   if (cost.qiCost !== undefined && state.castingQi < cost.qiCost) {
     out.push({ kind: "qiCost", need: cost.qiCost, have: state.castingQi });
   }
+  // P3-08: 1 hp must be left after paying; the day must have the slots left.
+  if (cost.hp !== undefined && state.hp - cost.hp < 1) out.push({ kind: "hp", need: cost.hp + 1, have: state.hp });
+  if (cost.time !== undefined && slotsLeft(state) < cost.time) {
+    out.push({ kind: "time", need: cost.time, have: slotsLeft(state) });
+  }
   return out;
+}
+
+/**
+ * P3-08: whether a choice is shown: it has no `requires`, or it holds now.
+ * The view, the choose check and the content tests all ask this one function.
+ */
+export function choiceShown(state: GameState, data: GameData, choice: EventChoice): boolean {
+  return choice.requires === undefined || evaluateCondition(choice.requires, state, data);
 }

@@ -15,7 +15,8 @@ export function ActionButton({ action, onPress }: ActionButtonProps) {
   let note = "";
   if (!status.ok) note = reasonShort(status.reason, { data });
   else if (action.kind === "panel") note = "เปิดดู ›";
-  else if (action.usesTime) note = SLOT_USE_TEXT;
+  else if (action.kind === "screen") note = action.slots > 0 ? `${SLOT_USE_TEXT(action.slots)} ›` : "เปิดดู ›";
+  else if (action.slots > 0) note = SLOT_USE_TEXT(action.slots);
   return (
     <button
       type="button"

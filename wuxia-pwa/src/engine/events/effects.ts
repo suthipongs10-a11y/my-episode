@@ -1,4 +1,4 @@
-// The 15 effects of an event outcome, run in data order on the draft. Each
+// The 17 effects of an event outcome, run in data order on the draft. Each
 // reports itself as a step event. None throws, none drives a value outside
 // what the state allows:
 //   relation  stays within RELATION.min..max (P3-02)
@@ -6,6 +6,9 @@
 //   coins/qi  never below 0; virtue stays within VIRTUE_MIN..MAX; fame may go negative
 //   give      a full bag leaves the item behind (loot_lost), as fight drops do
 //   knowledge raises, never lowers
+//   hp        stays within 1..max hp (P3-08): no one dies outside a fight
+//   time      moves the slot on, stopping at the end of the day; never a new
+//             day, never a wayside event (P3-08)
 //   unlock    of something already unlocked does nothing
 //   fight     every `fight` of the outcome is one fight, started by the caller
 //             after everything else (the schema puts fight and goto last)
@@ -16,7 +19,7 @@ import { findMonster } from "../combat/knowledge";
 import { bagCapacity, bagUsed, combatStats, countItem, findItem, findLocation } from "../derived";
 import type { StepContext } from "../handler";
 import { setKnowledge } from "../handlers/combat";
-import { changeItem } from "../mutate";
+import { changeHp, changeItem, passEventTime } from "../mutate";
 import { relationValue, setRelation } from "../relations";
 import { TESTER_FLAG, VIRTUE_MAX, VIRTUE_MIN } from "../rules";
 import type { GameState } from "../state";
@@ -123,6 +126,10 @@ function applyEffect(draft: GameState, data: GameData, effect: EventEffect, next
     if (findMonster(data, effect.knowledge)) setKnowledge(draft, data, effect.knowledge, effect.level, ctx);
   } else if ("status" in effect) {
     addDayStatus(draft, data, effect.status, effect.days, ctx);
+  } else if ("hp" in effect) {
+    changeHp(draft, data, effect.hp, ctx);
+  } else if ("time" in effect) {
+    passEventTime(draft, effect.time, ctx);
   } else if ("fight" in effect) {
     if (findMonster(data, effect.fight)) for (let i = 0; i < effect.count; i++) next.fight.push(effect.fight);
   } else if ("goto" in effect) {

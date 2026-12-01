@@ -131,11 +131,28 @@ export function costPartText(p: CostPart, c: TextCtx): string {
       return `ปราณในกาย ${p.amount}`;
     case "item":
       return `${itemName(c, p.item)} ${p.qty} ชิ้น`;
+    case "hp":
+      return `เลือด ${p.amount}`;
+    case "time":
+      return `เวลา ${p.amount} ยาม`;
   }
 }
 const lackText = (l: CostLack, c: TextCtx): string => {
-  const what = l.kind === "item" ? itemName(c, l.item) : l.kind === "coins" ? "อีแปะ" : l.kind === "qi" ? "ปราณสะสม" : "ปราณในกาย";
-  return `${what} ต้องใช้ ${l.need} มี ${l.have}`;
+  switch (l.kind) {
+    case "item":
+      return `${itemName(c, l.item)} ต้องใช้ ${l.need} มี ${l.have}`;
+    case "coins":
+      return `อีแปะ ต้องใช้ ${l.need} มี ${l.have}`;
+    case "qi":
+      return `ปราณสะสม ต้องใช้ ${l.need} มี ${l.have}`;
+    case "qiCost":
+      return `ปราณในกาย ต้องใช้ ${l.need} มี ${l.have}`;
+    // 1 hp must be left: need is the cost plus 1.
+    case "hp":
+      return `เลือด ต้องมีอย่างน้อย ${l.need} มี ${l.have}`;
+    case "time":
+      return `เวลา ต้องใช้ ${l.need} ยาม วันนี้เหลือ ${l.have} ยาม`;
+  }
 };
 const SEEK_NONE: Record<SeekAction, string> = {
   talk: "ชาวบ้านทักทายกันตามปกติ วันนี้ไม่มีเรื่องใดให้เจ้าได้ฟังเป็นพิเศษ แต่การนั่งสงบใจกลางลานก็ทำให้ลมปราณไหลเรียบขึ้นเล็กน้อย",
@@ -407,6 +424,11 @@ export const REASON_TEXT: { [K in ReasonCode]: ReasonSpec<Extract<Reason, { code
   unknown_npc: {
     sentence: () => "เจ้าไม่รู้จักผู้นั้น",
     short: () => "ไม่รู้จัก",
+  },
+  // P3-08: says no more than unknown_choice, so a hidden way stays hidden.
+  choice_hidden: {
+    sentence: () => "ไม่มีทางเลือกนั้นให้เจ้าเลือก",
+    short: () => "ไม่มีทางนี้",
   },
   // P3-02: breakthroughs and pills. Plain sentences; P3-03 polishes them.
   realm_max: {
@@ -726,6 +748,13 @@ export const EVENT_TEXT: { [K in StepEventType]: (e: Extract<StepEvent, { type: 
   },
   status_added: (e, c) => `เจ้าติดอาการ${statusName(c, e.status)} อีก ${e.days} วัน`,
   status_ended: (e, c) => `อาการ${statusName(c, e.status)}ของเจ้าจางหายไปแล้ว`,
+  // P3-08. Plain sentences; P3-06 polishes them.
+  hp: (e) =>
+    e.delta >= 0 ? `เลือดของเจ้าฟื้นขึ้น ${e.delta} เป็น ${e.total}/${e.max}` : `เจ้าเสียเลือด ${-e.delta} เหลือ ${e.total}/${e.max}`,
+  time_spent: (e) =>
+    e.slot === null
+      ? `เวลาล่วงไป ${e.slots} ยาม ฟ้ามืดสนิท ยามของวันนี้หมดแล้ว`
+      : `เวลาล่วงไป ${e.slots} ยาม บัดนี้ยาม${TIME_SLOT_NAME[e.slot]}`,
   // P3-02: breakthroughs. Plain sentences; P3-03 polishes them.
   breakthrough_rolled: (e, c) =>
     `เจ้าฝ่าด่านสู่${realmName(c, e.to)} โอกาส ${e.chance}% ${e.success ? "ลมปราณหลอมรวมสำเร็จ" : "ลมปราณตีกลับ"}`,
@@ -1400,6 +1429,10 @@ export const EVENT_UI = {
   qiCost: "ปราณในกาย",
   qiGathered: "ปราณสะสม",
   paid: "จ่ายแล้ว",
+  // P3-08: hp and time as a cost or a change.
+  hp: "เลือด",
+  time: "เวลา",
+  slots: (n: number) => `${n} ยาม`,
 } as const;
 
 export const SEEK_TEXT = {
@@ -1410,7 +1443,8 @@ export const SEEK_TEXT = {
   locked: "ยังเข้าไม่ถึง",
 } as const;
 
-export const SLOT_USE_TEXT = "ใช้ 1 ยาม";
+/** How many time slots a place action takes (P3-08: the number comes from the engine). */
+export const SLOT_USE_TEXT = (slots: number) => `ใช้ ${slots} ยาม`;
 
 export const PEOPLE_TEXT = {
   title: "ผู้คนที่เจ้ารู้จัก",
@@ -1484,7 +1518,6 @@ export const BREAKTHROUGH_UI = {
   done: "ไปต่อ",
   tapSkip: "แตะที่ใดก็ได้เพื่อข้าม",
   atHomeOnly: "ต้องทะลวงที่เรือนพัก",
-  entryHome: "ทะลวงขั้น",
 } as const;
 
 /** A requirement of a breakthrough, as what the player has to do and how far they are. */

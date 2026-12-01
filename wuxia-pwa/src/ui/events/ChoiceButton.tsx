@@ -56,7 +56,7 @@ export function ChoiceButton({ choice, state, onPress }: Props) {
           {choice.cost.map((p, i) => {
             const line = costLine(p, data);
             const lack = lackOf(choice, p);
-            const amount = p.kind === "item" ? p.qty : p.amount;
+            const amount = p.kind === "item" ? p.qty : p.kind === "time" ? T.slots(p.amount) : p.amount;
             return (
               <span key={i} className={`ev-cost${lack ? " is-lack" : ""}`} data-cost={p.kind}>
                 {line.icon ? <Art path={line.icon} alt="" className="icon icon-22" /> : null}

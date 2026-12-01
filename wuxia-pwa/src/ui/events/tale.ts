@@ -48,12 +48,18 @@ export function costLine(p: CostPart, data: typeof gameData): { icon: string; la
       return { icon: "icon/stat_qi.webp", label: T.qiCost };
     case "item":
       return { icon: data.items.find((i) => i.id === p.item)?.art ?? "", label: itemNameOf(data, p.item) };
+    // P3-08. Icons and the look come in P3-06.
+    case "hp":
+      return { icon: "", label: T.hp };
+    case "time":
+      return { icon: "", label: T.time };
   }
 }
 
 export function buildTale(step: EventStep, data: typeof gameData): Tale {
   const tale: Tale = { check: null, outcome: null, lines: [], fightFoe: null, nextEvent: false };
-  const choice = step.view.choices[step.choice];
+  // P3-08: hidden choices are left out of the view, so find the choice by its index, not its position.
+  const choice = step.view.choices.find((c) => c.index === step.choice);
   let ended = false;
   const flagsBefore = new Set(step.before.flags);
   let flagSet = false;
@@ -93,6 +99,12 @@ export function buildTale(step: EventStep, data: typeof gameData): Tale {
         break;
       case "stat":
         if (e.delta !== 0) add({ kind: `stat:${e.stat}`, tone: tone(e.delta), icon: `icon/stat_${e.stat}.webp`, label: CORE_STAT_NAME[e.stat], amount: sign(e.delta), data: String(e.delta) });
+        break;
+      case "hp":
+        add({ kind: "hp", tone: tone(e.delta), icon: null, label: T.hp, amount: sign(e.delta), data: String(e.delta) });
+        break;
+      case "time_spent":
+        add({ kind: "time", tone: "note", icon: null, label: T.time, amount: T.slots(e.slots), data: String(e.slots) });
         break;
       case "virtue":
         if (e.delta !== 0) add({ kind: "virtue", tone: tone(e.delta), icon: "icon/res_virtue.webp", label: "คุณธรรม", amount: sign(e.delta), data: String(e.delta) });

@@ -1042,14 +1042,13 @@ function playerAct(draft: GameState, data: GameData, cmd: FightCommand | null, c
         applyEffects(draft, data, "player", s.effects, ctx, { landed: true, damage: 0, source: s.id });
         return;
       }
-      const stats = playerNumbers(draft, data).stats;
       playerHit(
         draft,
         data,
         {
           move: s.id,
           // Out-of-combat statuses (P3-01) weaken or strengthen skills, never the attack command.
-          mult: skillMult(s.mult, stats.qi) * skillPowerFactor(draft, data),
+          mult: skillMultNow(draft, data, s.mult),
           element: s.element,
           ignoreDef: s.ignoreDef,
           spentQi: s.qiCost > 0,
@@ -1061,6 +1060,16 @@ function playerAct(draft: GameState, data: GameData, cmd: FightCommand | null, c
       return;
     }
   }
+}
+
+/**
+ * The multiplier a player skill of data multiplier `mult` hits with now: the
+ * core stat qi (formulas.ts skillMult), then out-of-combat statuses (P3-01),
+ * which weaken or strengthen skills, never the attack command. The fight and
+ * the fight view's skill cards (P3-08) both use this, so they cannot differ.
+ */
+export function skillMultNow(state: GameState, data: GameData, mult: number): number {
+  return skillMult(mult, playerNumbers(state, data).stats.qi) * skillPowerFactor(state, data);
 }
 
 // ---------------------------------------------------------------------------

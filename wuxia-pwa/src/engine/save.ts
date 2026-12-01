@@ -16,7 +16,7 @@ import { BELT_SIZE, LOADOUT_SIZE, RELATION, START_SKILLS } from "./rules";
 import { type GameState, gameStateSchema } from "./state";
 
 export const SAVE_GAME_ID = "wuxia-pwa";
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 /** Turns the `state` of a version-N save into the `state` of a version N+1 save. */
 export type Migration = (state: unknown) => unknown;
@@ -81,8 +81,24 @@ export function migrateV3toV4(state: unknown): unknown {
   return { ...state, relations, breakthroughFails: 0, foundation: null, pillUses: {} };
 }
 
+/**
+ * 4 -> 5 (P3-08, people met): everyone the player already has a relationship
+ * value with counts as met, sorted. A relationships value that is not an
+ * object gives an empty list and is left for the shape check to report.
+ */
+export function migrateV4toV5(state: unknown): unknown {
+  if (!isObject(state)) return state;
+  const met = isObject(state.relations) ? Object.keys(state.relations).sort() : [];
+  return { ...state, met };
+}
+
 /** MIGRATIONS[n] upgrades version n to n + 1. */
-export const MIGRATIONS: Readonly<Record<number, Migration>> = { 1: migrateV1toV2, 2: migrateV2toV3, 3: migrateV3toV4 };
+export const MIGRATIONS: Readonly<Record<number, Migration>> = {
+  1: migrateV1toV2,
+  2: migrateV2toV3,
+  3: migrateV3toV4,
+  4: migrateV4toV5,
+};
 
 /** The version a loader writes and reads up to, and how it upgrades older saves. */
 export interface SaveFormat {

@@ -7,6 +7,10 @@
 //   cost    { label, cost: { ... }, result }                    pay, then a fixed outcome
 //   result  { label, result }                                   a fixed outcome
 //
+// P3-08: any choice may carry `requires`, a condition of the same shape as
+// everywhere else. While it does not hold, the choice is not shown at all.
+// Every event keeps at least MIN_OPEN_CHOICES choices without `requires`.
+//
 // An effect is an object with exactly one type key, and that key is its type:
 // `{ "give": "mat_spirit_herb", "qty": 2 }` is a `give`.
 import { z } from "zod";
@@ -22,11 +26,11 @@ import {
   slotListSchema,
   thaiText,
 } from "./common";
-import { conditionShape, realmOrderMessage, realmOrderOk } from "./conditions";
+import { conditionSchema, conditionShape, realmOrderMessage, realmOrderOk } from "./conditions";
 
 export const UNLOCK_KINDS = ["skill", "recipe", "location", "pet"] as const;
 
-/** The 15 effect types, keyed by their type key. */
+/** The 17 effect types, keyed by their type key. */
 export const effectBranches = {
   /** Add items to the bag. */
   give: z.strictObject({ give: idSchema, qty: positiveInt }),
@@ -49,6 +53,16 @@ export const effectBranches = {
   knowledge: z.strictObject({ knowledge: idSchema, level: z.int().min(1).max(3) }),
   /** An out-of-combat status lasting some days. */
   status: z.strictObject({ status: idSchema, days: positiveInt }),
+  /**
+   * P3-08: current hp, plus or minus. Never below 1 (no one dies outside a
+   * fight) and never above the maximum.
+   */
+  hp: z.strictObject({ hp: nonZeroInt }),
+  /**
+   * P3-08: time moves on by this many slots. It stops at the end of the day and
+   * never begins a new one; no wayside event comes of it.
+   */
+  time: z.strictObject({ time: positiveInt }),
   /** Start a fight. Several `fight` effects in a row are one fight against all of them. */
   fight: z.strictObject({ fight: idSchema, count: positiveInt }),
   /** Continue straight into another event. */
@@ -120,11 +134,29 @@ export const costSchema = z
     qi: positiveInt.optional(),
     /** Casting qi from the qi bar. */
     qiCost: positiveInt.optional(),
+    /** P3-08: current hp. Cannot be paid unless at least 1 hp is left afterwards. */
+    hp: positiveInt.optional(),
+    /** P3-08: time slots. Cannot be paid unless the day has this many slots left. */
+    time: positiveInt.optional(),
   })
   .refine((c) => Object.keys(c).length > 0, { message: "cost must take something" });
 
+/**
+ * P3-08: what must hold for a choice to be shown, in the shape of every other
+ * condition (flags, relationMin, hasItem, statMin, realmMin ...). A choice
+ * whose `requires` does not hold is left out of the event: the player never
+ * learns it exists, and choosing it is refused.
+ */
+export const choiceRequiresSchema = conditionSchema.refine((c) => Object.keys(c).length > 0, {
+  message: "requires must name at least one condition; leave it out for a choice that is always shown",
+});
+
+/** Choices without `requires` every event must have, so the player always has a real choice. */
+export const MIN_OPEN_CHOICES = 2;
+
 export const checkChoiceSchema = z.strictObject({
   label: thaiText,
+  requires: choiceRequiresSchema.optional(),
   check: checkSchema,
   onSuccess: outcomeSchema,
   onFail: outcomeSchema,
@@ -132,12 +164,14 @@ export const checkChoiceSchema = z.strictObject({
 
 export const costChoiceSchema = z.strictObject({
   label: thaiText,
+  requires: choiceRequiresSchema.optional(),
   cost: costSchema,
   result: outcomeSchema,
 });
 
 export const resultChoiceSchema = z.strictObject({
   label: thaiText,
+  requires: choiceRequiresSchema.optional(),
   result: outcomeSchema,
 });
 
@@ -200,7 +234,13 @@ export const eventSchema = z.strictObject({
    * outcomes and list it in when.flagsNot.
    */
   repeatable: z.boolean().default(false),
-  choices: z.array(choiceSchema).min(2).max(4),
+  choices: z
+    .array(choiceSchema)
+    .min(2)
+    .max(4)
+    .refine((cs) => cs.filter((c) => c.requires === undefined).length >= MIN_OPEN_CHOICES, {
+      message: `an event needs at least ${MIN_OPEN_CHOICES} choices without requires, so the player always has a real choice`,
+    }),
 });
 
 export const eventFileSchema = z.array(eventSchema);
@@ -214,5 +254,6 @@ export type CheckChoice = z.infer<typeof checkChoiceSchema>;
 export type CostChoice = z.infer<typeof costChoiceSchema>;
 export type ResultChoice = z.infer<typeof resultChoiceSchema>;
 export type EventChoice = z.infer<typeof choiceSchema>;
+export type ChoiceRequires = z.infer<typeof choiceRequiresSchema>;
 export type EventWhen = z.infer<typeof eventWhenSchema>;
 export type GameEvent = z.infer<typeof eventSchema>;

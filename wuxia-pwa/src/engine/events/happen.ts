@@ -14,6 +14,7 @@ import type { GameData, GameEvent } from "../../schema";
 import { evaluateCondition } from "../conditions";
 import type { StepContext } from "../handler";
 import { countToday, doneToday } from "../mutate";
+import { meet } from "../relations";
 import { DAY_SLOTS, EVENTS } from "../rules";
 import type { EventVia, GameState } from "../state";
 
@@ -61,10 +62,11 @@ export function drawPool(state: GameState, data: GameData, depth: number | null)
   return data.events.filter((ev) => ev.priority !== true && canHappen(state, data, ev, depth));
 }
 
-/** Makes `ev` the waiting event and records the day it happened. */
+/** Makes `ev` the waiting event and records the day it happened, and (P3-08) that its character was met. */
 export function beginEvent(draft: GameState, ev: GameEvent, via: EventVia, depth: number | null, ctx: StepContext): void {
   draft.pendingEvent = { id: ev.id, via, depth };
   draft.eventDays[ev.id] = draft.day;
+  if (ev.npc !== undefined) meet(draft, ev.npc);
   ctx.emit({ type: "event_started", event: ev.id, via });
 }
 

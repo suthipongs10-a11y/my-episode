@@ -307,12 +307,15 @@ describe("each action", () => {
 describe("placeActions: what the buttons of a place show", () => {
   it("home on day 1", () => {
     const list = placeActions(start(), data);
-    expect(list.map((a) => [a.id, a.kind, a.usesTime, a.status.ok])).toEqual([
-      ["meditate", "act", true, true],
-      ["sleep", "act", false, true],
-      ["storage", "panel", false, true],
-      ["upgrade_home", "act", false, false],
+    // P3-08: time as a number of slots, and the breakthrough as a screen of its own.
+    expect(list.map((a) => [a.id, a.kind, a.slots, a.status.ok])).toEqual([
+      ["meditate", "act", 1, true],
+      ["sleep", "act", 0, true],
+      ["storage", "panel", 0, true],
+      ["upgrade_home", "act", 0, false],
+      ["breakthrough", "screen", 1, true],
     ]);
+    expect(list[4]?.screen).toBe("breakthrough");
     expect(list[0]?.label).toBe("นั่งฝึก");
     expect(list[2]?.panel).toBe("storage");
     expect(list[3]?.status).toEqual({ ok: false, reason: { code: "not_enough_coins", need: 400, have: 20 } });

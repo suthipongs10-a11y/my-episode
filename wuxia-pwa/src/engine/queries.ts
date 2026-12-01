@@ -19,7 +19,7 @@ import {
   wornSlot,
 } from "./derived";
 import { HANDLERS } from "./handlers";
-import { type PanelId, PLACE_ACTIONS } from "./places";
+import { type PanelId, PLACE_ACTIONS, type PlaceScreenId } from "./places";
 import type { TimeSlot, Verdict } from "./results";
 import { DAY_SLOTS } from "./rules";
 import type { CoreStats, GameState, Protagonist } from "./state";
@@ -67,15 +67,35 @@ export interface PlaceAction {
   id: LocationActionId;
   /** Button text from locations.json. */
   label: string;
-  kind: "act" | "panel" | "closed";
+  kind: "act" | "panel" | "screen" | "closed";
   /** kind "act": pass this to step(). Otherwise null. */
   action: Action | null;
   /** kind "panel": the screen to open. Otherwise null. */
   panel: PanelId | null;
-  /** Doing it uses a time slot. */
-  usesTime: boolean;
-  /** act: canDo() of the action. panel: always ok. closed: not_open_yet with the phase. */
+  /** kind "screen" (P3-08): the full screen to open. Otherwise null. */
+  screen: PlaceScreenId | null;
+  /**
+   * P3-08: time slots the action takes, as a number. act: what step() spends
+   * for it (0 for sleep, the house upgrade). screen: what the screen's own
+   * action spends (the breakthrough: 1). panel and closed: 0, since opening
+   * one spends nothing (the actions inside a panel say their own time).
+   */
+  slots: number;
+  /**
+   * act: canDo() of the action. panel: always ok. closed: not_open_yet with
+   * the phase. screen: ok while the screen has something to do (the
+   * breakthrough: realm_max at the last realm); the screen itself says whether
+   * its action can be done now.
+   */
   status: Verdict;
+}
+
+/** Whether a `screen` place action has anything to open (P3-08). */
+function screenStatus(state: GameState, data: GameData, screen: PlaceScreenId): Verdict {
+  switch (screen) {
+    case "breakthrough":
+      return findRealm(data, state.realm + 1) ? { ok: true } : { ok: false, reason: { code: "realm_max", realm: state.realm } };
+  }
 }
 
 /** The actions of the current place, in data order, each with whether it can be done now. */
@@ -92,11 +112,23 @@ export function placeActions(state: GameState, data: GameData): PlaceAction[] {
           kind: "act",
           action: spec.action,
           panel: null,
-          usesTime: HANDLERS[spec.action.type].slots > 0,
+          screen: null,
+          slots: HANDLERS[spec.action.type].slots,
           status: canDo(state, data, spec.action),
         };
       case "panel":
-        return { id, label, kind: "panel", action: null, panel: spec.panel, usesTime: false, status: { ok: true } };
+        return { id, label, kind: "panel", action: null, panel: spec.panel, screen: null, slots: 0, status: { ok: true } };
+      case "screen":
+        return {
+          id,
+          label,
+          kind: "screen",
+          action: null,
+          panel: null,
+          screen: spec.screen,
+          slots: HANDLERS[spec.action].slots,
+          status: screenStatus(state, data, spec.screen),
+        };
       case "closed":
         return {
           id,
@@ -104,7 +136,8 @@ export function placeActions(state: GameState, data: GameData): PlaceAction[] {
           kind: "closed",
           action: null,
           panel: null,
-          usesTime: false,
+          screen: null,
+          slots: 0,
           status: { ok: false, reason: { code: "not_open_yet", phase: spec.phase } },
         };
     }
@@ -142,7 +175,10 @@ export interface PlayerView {
   nextHome: HomeLevel | null;
   /** Out-of-combat statuses on the player (P3-01), in the order put on. */
   statuses: DayStatusEntry[];
-  /** Relationships with characters (P3-01), every character of npcs.json touched so far, in data order. */
+  /**
+   * Relationships with characters (P3-01), in npcs.json order. P3-08: every
+   * character the player has met (GameState.met), at relationship 0 too.
+   */
   relations: RelationEntry[];
 }
 
@@ -161,6 +197,11 @@ export interface RelationEntry {
   value: number;
   /** The level the value gives (P3-02): -1, 0, 1, 2 or 3. */
   level: number;
+  /**
+   * P3-08: the lowest value of `level`; with `next.at` it gives the two ends
+   * of a progress bar, negative levels included (level -1: -100 to -19).
+   */
+  from: number;
   /** The next level up and the value that reaches it; null at the top level (P3-02). */
   next: { level: number; at: number } | null;
 }
@@ -191,7 +232,7 @@ export function playerView(state: GameState, data: GameData): PlayerView {
     nextHome: findHomeLevel(data, state.homeLevel + 1) ?? null,
     statuses: Object.entries(state.dayStatuses).map(([id, daysLeft]) => ({ id, status: findStatus(data, id) ?? null, daysLeft })),
     relations: data.npcs.flatMap((npc) =>
-      Object.hasOwn(state.relations, npc.id) ? [{ id: npc.id, npc, ...relationInfo(state, npc.id) }] : [],
+      state.met.includes(npc.id) || Object.hasOwn(state.relations, npc.id) ? [{ id: npc.id, npc, ...relationInfo(state, npc.id) }] : [],
     ),
   };
 }

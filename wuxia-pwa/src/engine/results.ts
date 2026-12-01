@@ -126,6 +126,11 @@ export type Reason =
   | { code: "unknown_event"; event: string }
   /** No character with that id in npcs.json. */
   | { code: "unknown_npc"; npc: string }
+  /**
+   * P3-08: the choice's `requires` does not hold, so it is not shown. Says no
+   * more than that: what it needs stays hidden, like the choice itself.
+   */
+  | { code: "choice_hidden"; event: string; choice: number }
 
   // P3-02: breakthroughs and pills
   /** At the last realm: there is nothing to break through to. */
@@ -153,7 +158,14 @@ export type CostLack =
   /** Casting qi. */
   | { kind: "qiCost"; need: number; have: number }
   /** `have` leaves out a worn piece, which cannot be paid. */
-  | { kind: "item"; item: string; need: number; have: number };
+  | { kind: "item"; item: string; need: number; have: number }
+  /**
+   * P3-08: current hp. 1 hp must be left after paying, so `need` is the cost
+   * plus 1 and `have` is the hp now: a cost of 10 with 8 hp is need 11, have 8.
+   */
+  | { kind: "hp"; need: number; have: number }
+  /** P3-08: time slots; `have` is the slots left in the day (0 once the night slot is used). */
+  | { kind: "time"; need: number; have: number };
 
 export type ReasonCode = Reason["code"];
 
@@ -283,6 +295,16 @@ export type StepEvent =
   | { type: "status_added"; status: string; days: number }
   /** An out-of-combat status ran out at the start of a day. */
   | { type: "status_ended"; status: string }
+
+  // P3-08: hp and time from an event (a cost paid, or an effect)
+  /** Current hp changed outside a fight: by `delta` (never 0), now `total`, at most `max`. */
+  | { type: "hp"; delta: number; total: number; max: number }
+  /**
+   * Time moved on by `slots` (never 0) because of an event, without a new day:
+   * `slot` is the slot now current, null when the day is over. step() emits
+   * time_passed only for an action's own time; this is the event's.
+   */
+  | { type: "time_spent"; slots: number; day: number; slot: TimeSlot | null }
 
   // P3-02: breakthroughs. In order on a success:
   //   breakthrough_rolled [item: the pill taken] [item: required pills used]

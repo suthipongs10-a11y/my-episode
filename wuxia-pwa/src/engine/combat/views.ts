@@ -2,7 +2,7 @@
 // screen draws them without any rule of its own. Every "can I?" is canDo() of
 // the very action the button would send. What the player does not know about
 // an opponent is never in these answers (knowledge.ts, monsterCard()).
-import type { CombatStatus, Element, GameData, Item, LocationDepth, ModStat, PlayerSkill, Tier } from "../../schema";
+import type { CombatStatus, Element, GameData, Item, LocationDepth, ModStat, PlayerSkill, Status, Tier } from "../../schema";
 import type { FightCommand } from "../action";
 import { type ConditionProgress, conditionProgress } from "../conditions";
 import { findItem, findLocation } from "../derived";
@@ -11,7 +11,8 @@ import { BELT_SIZE, FOREST, KNOWLEDGE, LOADOUT_SIZE, STREAK } from "../rules";
 import type { GameState } from "../state";
 import { canDo } from "../step";
 import type { FightKind } from "./fightState";
-import { decideFoe, playerActsFirst, runChanceNow } from "./fight";
+import { findStatus, skillPowerFactor } from "../events/statuses";
+import { decideFoe, playerActsFirst, runChanceNow, skillMultNow } from "./fight";
 import { capDodge, dodgeCommandChance, hpPercent } from "./formulas";
 import { inOpenForest, newsPrice, openDepths, respawnDays } from "./hunting";
 import {
@@ -84,6 +85,12 @@ export interface SkillCard {
   slot: number;
   /** null for an empty slot. */
   skill: PlayerSkill | null;
+  /**
+   * P3-08: the multiplier the skill hits with now, the one the damage is
+   * computed with: the data's `mult`, the core stat qi, and out-of-combat
+   * statuses. null for an empty slot or a skill that does not attack.
+   */
+  mult: number | null;
   /** canDo() of using it now. */
   verdict: Verdict;
   /** It is an interrupt skill and the foe is gathering a move it can stop. */
@@ -141,6 +148,41 @@ export interface FightView {
   };
   skills: SkillCard[];
   belt: BeltCard[];
+  /**
+   * P3-08: out-of-combat statuses on the player (statuses.json, they last
+   * days) and what they do to skills in this fight; null when there are none.
+   */
+  outside: OutsideStatusesView | null;
+}
+
+/** One out-of-combat status on the player, seen from a fight (P3-08). */
+export interface OutsideStatusView {
+  id: string;
+  /** null only if the state holds an id the data does not have. */
+  status: Status | null;
+  /** Days left, counting today. */
+  daysLeft: number;
+  /** Its own factor on skill power; 1 when it does not touch skills. */
+  skillPower: number;
+}
+
+export interface OutsideStatusesView {
+  /** In the order put on. */
+  statuses: OutsideStatusView[];
+  /** All of them together on skill power (the product); 0.8 is skills at 80%. Not the attack command. */
+  skillPower: number;
+}
+
+function outsideView(state: GameState, data: GameData): OutsideStatusesView | null {
+  const entries = Object.entries(state.dayStatuses);
+  if (entries.length === 0) return null;
+  return {
+    statuses: entries.map(([id, daysLeft]) => {
+      const status = findStatus(data, id) ?? null;
+      return { id, status, daysLeft, skillPower: status?.effects.skillPower ?? 1 };
+    }),
+    skillPower: skillPowerFactor(state, data),
+  };
 }
 
 function moveName(data: GameData, monsterId: string, move: string): string {
@@ -254,6 +296,7 @@ export function fightView(state: GameState, data: GameData): FightView | null {
       return {
         slot,
         skill,
+        mult: skill === null || skill.mult === null ? null : skillMultNow(state, data, skill.mult),
         verdict: skill
           ? verdictOf(state, data, { kind: "skill", skill: skill.id })
           : { ok: false, reason: { code: "skill_not_set", skill: "" } },
@@ -261,6 +304,7 @@ export function fightView(state: GameState, data: GameData): FightView | null {
       };
     }),
     belt: beltCards(state, data),
+    outside: outsideView(state, data),
   };
 }
 

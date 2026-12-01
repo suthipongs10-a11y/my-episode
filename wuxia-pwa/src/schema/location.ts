@@ -37,7 +37,7 @@ export const locationDepthSchema = z.strictObject({
  */
 export const LOCATION_ACTION_IDS = [
   "work", "talk", "board",
-  "meditate", "sleep", "storage", "upgrade_home",
+  "meditate", "sleep", "storage", "upgrade_home", "breakthrough",
   "buy_news", "quests", "rumors",
   "trade",
   "learn_recipe", "brew", "sell_pills",

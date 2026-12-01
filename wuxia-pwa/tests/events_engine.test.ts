@@ -48,11 +48,11 @@ function chooseOn(data: GameData, s: GameState, event: string, choice: number) {
 // ---------------------------------------------------------------------------
 
 describe("criterion 3: saves", () => {
-  it("a version 2 save loads, migrated through version 3 (P3-02 raised SAVE_VERSION to 4), and plays on", () => {
-    expect(SAVE_VERSION).toBe(4);
+  it("a version 2 save loads, migrated through versions 3 and 4 (P3-08 raised SAVE_VERSION to 5), and plays on", () => {
+    expect(SAVE_VERSION).toBe(5);
     const s = play(gameData, start(gameData), { type: "travel", to: "village_square" }, { type: "work" }).state;
-    const { pendingEvent, eventDays, relations, dayStatuses, unlocked, breakthroughFails, foundation, pillUses, ...v2 } = s;
-    void [pendingEvent, eventDays, relations, dayStatuses, unlocked, breakthroughFails, foundation, pillUses];
+    const { pendingEvent, eventDays, relations, dayStatuses, unlocked, breakthroughFails, foundation, pillUses, met, ...v2 } = s;
+    void [pendingEvent, eventDays, relations, dayStatuses, unlocked, breakthroughFails, foundation, pillUses, met];
     const text = JSON.stringify({ game: "wuxia-pwa", version: 2, state: v2 });
     const r = loadGame(text);
     expect(r.ok && r.fromVersion).toBe(2);

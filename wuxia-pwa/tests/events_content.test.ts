@@ -62,6 +62,10 @@ describe("the files", () => {
     for (const e of events) expect(e.choices.some((c) => !("cost" in c)), e.id).toBe(true);
   });
 
+  it("gives every event at least 2 choices without a condition (P3-08), so there is always a real choice", () => {
+    for (const e of events) expect(e.choices.filter((c) => c.requires === undefined).length, e.id).toBeGreaterThanOrEqual(2);
+  });
+
   it("uses the three kinds of choice, and 3 or more choices in at least 4 samples", () => {
     const kinds = new Set(samples.flatMap((e) => e.choices.map((c) => ("check" in c ? "check" : "cost" in c ? "cost" : "result"))));
     expect([...kinds].sort()).toEqual(["check", "cost", "result"]);

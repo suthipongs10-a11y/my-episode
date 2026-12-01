@@ -48,24 +48,38 @@ export function nextLevel(value: number): { level: number; at: number } | null {
   return at === null ? null : { level, at };
 }
 
-/** Sets a relationship, pinned to the range, and reports the change that really happened. */
+/** P3-08: records that the player has met `npc` (GameState.met stays sorted and unique). Says nothing. */
+export function meet(draft: GameState, npc: string): void {
+  if (draft.met.includes(npc)) return;
+  draft.met = [...draft.met, npc].sort();
+}
+
+/** Sets a relationship, pinned to the range, and reports the change that really happened. The character counts as met. */
 export function setRelation(draft: GameState, npc: string, value: number, ctx: StepContext): void {
   const before = relationValue(draft, npc);
   const total = clamp(value);
   draft.relations[npc] = total;
+  meet(draft, npc);
   ctx.emit({ type: "relation", npc, delta: total - before, total });
 }
 
 export interface RelationInfo {
   value: number;
   level: number;
+  /**
+   * P3-08: the lowest value of the current level, so a bar can run from here to
+   * `next.at`: RELATION.min for the lowest level, -19 for level 0 (level -1 is
+   * -20 and below), 10 for level 1 and so on.
+   */
+  from: number;
   /** The next level and the value it needs; null at the top level. */
   next: { level: number; at: number } | null;
 }
 
 export function relationInfo(state: GameState, npc: string): RelationInfo {
   const value = relationValue(state, npc);
-  return { value, level: levelOf(value), next: nextLevel(value) };
+  const level = levelOf(value);
+  return { value, level, from: valueForLevel(level) ?? RELATION.min, next: nextLevel(value) };
 }
 
 export function findNpc(data: GameData, id: string): Npc | undefined {

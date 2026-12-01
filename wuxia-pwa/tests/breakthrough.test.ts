@@ -406,17 +406,19 @@ describe("criterion 10: the training pills", () => {
 // ---------------------------------------------------------------------------
 
 describe("criterion 3: saves", () => {
-  it("the version is 4; a version 3 save (and through it a version 2 one) loads and plays on", () => {
-    expect(SAVE_VERSION).toBe(4);
+  it("a version 3 save (and through it a version 2 one) loads and plays on (P3-08 raised the version to 5)", () => {
+    expect(SAVE_VERSION).toBe(5);
     const s = at(1);
-    const { breakthroughFails, foundation, pillUses, ...v3 } = s;
-    void [breakthroughFails, foundation, pillUses];
+    const { breakthroughFails, foundation, pillUses, met, ...v3 } = s;
+    void [breakthroughFails, foundation, pillUses, met];
     const r = loadGame(JSON.stringify({ game: "wuxia-pwa", version: 3, state: { ...v3, relations: { n02_innkeeper: 250, n01_elder_chief: -400, n03_old_apothecary: 7 } } }));
     expect(r.ok && r.fromVersion).toBe(3);
     if (!r.ok) return;
     expect(r.state.relations).toEqual({ n02_innkeeper: 100, n01_elder_chief: -100, n03_old_apothecary: 7 });
     expect(r.state.breakthroughFails).toBe(0);
     expect(r.state.foundation).toBeNull();
+    // 4 -> 5: everyone with a relationship value counts as met.
+    expect(r.state.met).toEqual(["n01_elder_chief", "n02_innkeeper", "n03_old_apothecary"]);
     expect(step(r.state, data, attempt()).ok).toBe(true);
 
     const { pendingEvent, eventDays, relations, dayStatuses, unlocked, ...v2 } = v3;

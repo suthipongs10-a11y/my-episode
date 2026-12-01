@@ -379,6 +379,7 @@ export function validateData(input: Readonly<Record<string, string>>): Validatio
     needPlace(at(e, "when"), ev.when.location, ev.when.depth);
     ev.choices.forEach((c, i) => {
       const a = at(e, "choices", i);
+      if (c.requires) checkCondition(sub(a, "requires"), c.requires);
       if ("check" in c) {
         checkOutcome(sub(a, "onSuccess"), c.onSuccess, ev.id);
         checkOutcome(sub(a, "onFail"), c.onFail, ev.id);

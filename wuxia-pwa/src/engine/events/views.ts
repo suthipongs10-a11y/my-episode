@@ -8,7 +8,7 @@ import type { CheckStat, Verdict } from "../results";
 import { FOREST } from "../rules";
 import type { EventVia, GameState } from "../state";
 import { canDo } from "../step";
-import { checkChance, checkValue } from "./choices";
+import { checkChance, checkValue, choiceShown } from "./choices";
 import { pendingEventOf } from "./happen";
 import { findNpc, relationInfo } from "../relations";
 
@@ -19,14 +19,23 @@ export type CostPart =
   | { kind: "qi"; amount: number }
   /** Casting qi. */
   | { kind: "qiCost"; amount: number }
-  | { kind: "item"; item: string; qty: number };
+  | { kind: "item"; item: string; qty: number }
+  /** P3-08: current hp (at least 1 is always left). */
+  | { kind: "hp"; amount: number }
+  /** P3-08: time slots of today. */
+  | { kind: "time"; amount: number };
 
 export interface EventChoiceView {
   /** Pass as `choice` of the choose action. */
   index: number;
   kind: "check" | "cost" | "result";
   label: string;
-  /** kind cost: what it takes, in this order: coins, items, cultivated qi, casting qi. [] otherwise. */
+  /**
+   * P3-08: the choice has a `requires` and it holds now, so the screen can
+   * mark it as a way only this player has. false for an ordinary choice.
+   */
+  special: boolean;
+  /** kind cost: what it takes, in this order: coins, items, cultivated qi, casting qi, hp, time. [] otherwise. */
   cost: CostPart[];
   /** kind check: the stat, its value now, and the success chance in percent (the one rolled). null otherwise. */
   check: { stat: CheckStat; value: number; chance: number } | null;
@@ -48,6 +57,11 @@ export interface EventView {
    * (or names one the data does not have).
    */
   npc: EventNpc | null;
+  /**
+   * The choices shown, in data order. P3-08: a choice whose `requires` does not
+   * hold is left out entirely (nothing of it is here, not even a count), and
+   * `index` keeps its place in the file, so indexes may skip a number.
+   */
   choices: EventChoiceView[];
 }
 
@@ -77,17 +91,22 @@ export function eventView(state: GameState, data: GameData): EventView | null {
     art: ev.art ?? null,
     via: state.pendingEvent.via,
     npc: npcOf(state, data, ev.npc),
-    choices: ev.choices.map((c, index): EventChoiceView => {
+    choices: ev.choices.flatMap((c, index): EventChoiceView[] => {
+      if (!choiceShown(state, data, c)) return [];
       const verdict = canDo(state, data, { type: "choose", event: ev.id, choice: index });
+      const special = c.requires !== undefined;
       if ("check" in c) {
-        return {
-          index,
-          kind: "check",
-          label: c.label,
-          cost: [],
-          check: { stat: c.check.stat, value: checkValue(state, data, c.check.stat), chance: checkChance(state, data, c.check) },
-          verdict,
-        };
+        return [
+          {
+            index,
+            kind: "check",
+            label: c.label,
+            special,
+            cost: [],
+            check: { stat: c.check.stat, value: checkValue(state, data, c.check.stat), chance: checkChance(state, data, c.check) },
+            verdict,
+          },
+        ];
       }
       if ("cost" in c) {
         const cost: CostPart[] = [];
@@ -95,9 +114,11 @@ export function eventView(state: GameState, data: GameData): EventView | null {
         for (const { item, qty } of c.cost.items ?? []) cost.push({ kind: "item", item, qty });
         if (c.cost.qi !== undefined) cost.push({ kind: "qi", amount: c.cost.qi });
         if (c.cost.qiCost !== undefined) cost.push({ kind: "qiCost", amount: c.cost.qiCost });
-        return { index, kind: "cost", label: c.label, cost, check: null, verdict };
+        if (c.cost.hp !== undefined) cost.push({ kind: "hp", amount: c.cost.hp });
+        if (c.cost.time !== undefined) cost.push({ kind: "time", amount: c.cost.time });
+        return [{ index, kind: "cost", label: c.label, special, cost, check: null, verdict }];
       }
-      return { index, kind: "result", label: c.label, cost: [], check: null, verdict };
+      return [{ index, kind: "result", label: c.label, special, cost: [], check: null, verdict }];
     }),
   };
 }

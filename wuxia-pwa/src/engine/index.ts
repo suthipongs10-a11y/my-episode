@@ -66,7 +66,7 @@ export type {
   DayStatusEntry,
   RelationEntry,
 } from "./queries";
-export type { PanelId } from "./places";
+export type { PanelId, PlaceScreenId } from "./places";
 
 // Derived values and conditions
 export { combatStats, effectiveStats, equipmentBonus, bagCapacity, bagUsed, sellPrice } from "./derived";
@@ -101,7 +101,10 @@ export type {
   IntentView,
   StatusView,
   ModView,
+  OutsideStatusView,
+  OutsideStatusesView,
 } from "./combat/views";
+export { skillMultNow } from "./combat/fight";
 export { knowledgeLevel, monsterCard } from "./combat/knowledge";
 export type { MonsterCard, NextLevel, MonsterSkillInfo, UltimateInfo, DropInfo } from "./combat/knowledge";
 export type { FightState, FightKind } from "./combat/fightState";
@@ -130,11 +133,12 @@ export {
 // Events (P3-01)
 export { eventView, exploreView } from "./events/views";
 export type { EventView, EventChoiceView, EventNpc, CostPart, ExploreDepth } from "./events/views";
-export { checkChance, costLacking } from "./events/choices";
+export { checkChance, choiceShown, costLacking } from "./events/choices";
 export { canHappen, findEvent, repeatWait } from "./events/happen";
 export { findStatus, skillPowerFactor } from "./events/statuses";
 
 // Rules
+export { slotsLeft } from "./mutate";
 export { DAY_SLOTS, TESTER_FLAG, COMBAT, STREAK, KNOWLEDGE, LOADOUT_SIZE, BELT_SIZE, EVENTS } from "./rules";
 export { usedTester } from "./handlers/tester";
 

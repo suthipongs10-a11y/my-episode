@@ -17,7 +17,8 @@
       {"id": "meditate", "label": "นั่งฝึก"},
       {"id": "sleep", "label": "นอน"},
       {"id": "storage", "label": "เก็บของ"},
-      {"id": "upgrade_home", "label": "อัปเกรดเรือน"}
+      {"id": "upgrade_home", "label": "อัปเกรดเรือน"},
+      {"id": "breakthrough", "label": "ทะลวงขั้น"}
     ],
     "unlock": {},
     "art": "bg/bg_home_lv1.webp",

@@ -173,6 +173,14 @@ export const gameStateSchema = z
     /** Pills with a lifetime limit (statUp maxUses) taken so far: item id -> count. */
     pillUses: itemCounts,
 
+    // Phase 3, P3-08 (save version 5)
+    /**
+     * Characters (npcs.json ids) the player has met, sorted, each once: an
+     * event naming the character began, or the relationship with them changed.
+     * The people list shows every one of them, even at relationship 0.
+     */
+    met: z.array(idSchema),
+
     /** Every action that succeeded, in order. */
     log: z.array(actionSchema),
   })
@@ -194,6 +202,10 @@ export const gameStateSchema = z
     }
     if (sorted.length !== s.flags.length || sorted.some((f, i) => f !== s.flags[i])) {
       ctx.addIssue({ code: "custom", path: ["flags"], message: "flags must be sorted and unique" });
+    }
+    const metSorted = [...new Set(s.met)].sort();
+    if (metSorted.length !== s.met.length || metSorted.some((f, i) => f !== s.met[i])) {
+      ctx.addIssue({ code: "custom", path: ["met"], message: "met must be sorted and unique" });
     }
   });
 
@@ -245,6 +257,7 @@ export function newGame(data: GameData, setup: NewGameSetup): GameState {
     breakthroughFails: 0,
     foundation: null,
     pillUses: {},
+    met: [],
     log: [],
   };
   const max = combatStats(state, data);
