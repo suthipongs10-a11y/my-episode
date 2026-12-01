@@ -2,10 +2,11 @@
 // schema in action.ts and its handler here; the HandlerTable type makes both
 // required.
 import type { HandlerTable } from "../handler";
+import { buyNews, challenge, fight, hunt, huntStreak, setBelt, setSkill, useHunterNotes } from "./combat";
 import { equip, unequip } from "./equipment";
 import { meditate, sleep, upgradeHome } from "./home";
 import { buy, sell } from "./market";
-import { testerAddCoins, testerGiveItem, testerNextDay, testerSetRealm } from "./tester";
+import { testerAddCoins, testerGiveItem, testerLearnSkill, testerNextDay, testerSetRealm } from "./tester";
 import { travel } from "./travel";
 import { work } from "./work";
 
@@ -19,8 +20,17 @@ export const HANDLERS: HandlerTable = {
   upgrade_home: upgradeHome,
   equip,
   unequip,
+  hunt,
+  challenge,
+  hunt_streak: huntStreak,
+  fight,
+  set_skill: setSkill,
+  set_belt: setBelt,
+  buy_news: buyNews,
+  use_hunter_notes: useHunterNotes,
   tester_add_coins: testerAddCoins,
   tester_set_realm: testerSetRealm,
   tester_give_item: testerGiveItem,
   tester_next_day: testerNextDay,
+  tester_learn_skill: testerLearnSkill,
 };

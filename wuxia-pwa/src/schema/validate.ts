@@ -286,6 +286,16 @@ export function validateData(input: Readonly<Record<string, string>>): Validatio
     });
     m.drops.forEach((d, i) => needItem(at(e, "drops", i, "item"), d.item));
     m.habitats.forEach((h, i) => needPlace(at(e, "habitats", i), h.location, h.depth));
+    const b = m.behavior;
+    if (b?.opener !== undefined && !m.skills.includes(b.opener)) {
+      fail(at(e, "behavior", "opener"), `opener "${b.opener}" is not one of this monster's skills`);
+    }
+    for (const key of Object.keys(b?.weights ?? {})) {
+      if (key !== "attack" && !m.skills.includes(key)) {
+        fail(at(e, "behavior", "weights", key), `weight "${key}" is neither "attack" nor one of this monster's skills`);
+      }
+    }
+    if (b?.pack?.blockedByItem !== undefined) needItem(at(e, "behavior", "pack", "blockedByItem"), b.pack.blockedByItem);
     m.ultimates.forEach((u, i) => {
       const first = ultimateSeen.get(u.id);
       if (first) fail(at(e, "ultimates", i, "id"), `duplicate ultimate id "${u.id}", first used by ${first}`);

@@ -4,7 +4,7 @@
 // gives undefined or 0 rather than an exception.
 import type { BONUS_STATS, EquipmentItem, GameData, HomeLevel, Item, Location, Realm } from "../schema";
 import { EQUIP_SLOTS, type EquipSlot } from "./action";
-import { BASE_SPD, CASTING_QI_PER_QI_STAT, HOME, SELL_DIVISOR } from "./rules";
+import { BASE_SPD, BODY_STEP, CASTING_QI_PER_QI_STAT, HOME, SELL_DIVISOR, STAT_PIVOT } from "./rules";
 import type { CoreStats, GameState } from "./state";
 
 export type BonusStat = (typeof BONUS_STATS)[number];
@@ -105,18 +105,33 @@ export function effectiveStats(state: GameState, data: GameData): CoreStats {
 }
 
 /**
- * Max hp, attack and defence: the current realm's values plus equipment.
- * The casting qi bar: core stat qi (with equipment) x CASTING_QI_PER_QI_STAT,
- * plus the equipment bonus qiMax. Phase 2 brings the formulas where body counts.
+ * Max hp, attack and defence: the current realm's value x (1 + BODY_STEP x
+ * (body - STAT_PIVOT)), rounded, plus equipment. At body 5 that is exactly
+ * the realm table. The casting qi bar: core stat qi (with equipment) x
+ * CASTING_QI_PER_QI_STAT, plus the equipment bonus qiMax. Speed: BASE_SPD +
+ * wit, plus equipment.
  */
 export function combatStats(state: GameState, data: GameData): CombatStats {
   const realm = findRealm(data, state.realm);
   const b = equipmentBonus(state, data);
+  const stats = effectiveStats(state, data);
+  const body = (value: number) => Math.round(value * (1 + BODY_STEP * (stats.body - STAT_PIVOT)));
   return {
-    maxHp: (realm?.hp ?? 0) + b.hp,
-    maxCastingQi: effectiveStats(state, data).qi * CASTING_QI_PER_QI_STAT + b.qiMax,
-    atk: (realm?.atk ?? 0) + b.atk,
-    def: (realm?.def ?? 0) + b.def,
-    spd: BASE_SPD + b.spd,
+    maxHp: body(realm?.hp ?? 0) + b.hp,
+    maxCastingQi: stats.qi * CASTING_QI_PER_QI_STAT + b.qiMax,
+    atk: body(realm?.atk ?? 0) + b.atk,
+    def: body(realm?.def ?? 0) + b.def,
+    spd: BASE_SPD + stats.wit + b.spd,
   };
+}
+
+/** Every worn piece of equipment, in slot order. */
+export function wornItems(state: GameState, data: GameData): EquipmentItem[] {
+  const out: EquipmentItem[] = [];
+  for (const slot of EQUIP_SLOTS) {
+    const id = state.equipment[slot];
+    const item = id === null ? undefined : findItem(data, id);
+    if (item && isEquipment(item)) out.push(item);
+  }
+  return out;
 }

@@ -13,7 +13,12 @@ export const TIERS = ["normal", "elite", "king", "boss"] as const;
 export const SLOTS = ["dawn", "morning", "noon", "afternoon", "evening", "night", "any"] as const;
 /** The five core stats. `qi` here is the core stat, not the casting bar or the cultivation total. */
 export const CORE_STATS = ["body", "qi", "mind", "wit", "luck"] as const;
-export const COMBAT_STATUSES = ["poison", "burn", "stun", "slow", "guard"] as const;
+/**
+ * Combat statuses. P2-01 replaced "guard" (guarding is a command, not a status)
+ * with the two the combat rules need: bind (cannot use the dodge command) and
+ * blind (attacks and skills miss more often).
+ */
+export const COMBAT_STATUSES = ["poison", "burn", "stun", "slow", "bind", "blind"] as const;
 export const EVENT_TEMPLATES = [
   "T01", "T02", "T03", "T04", "T05", "T06", "T07",
   "T08", "T09", "T10", "T11", "T12", "T13",

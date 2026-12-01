@@ -4,6 +4,7 @@ import {
   artPath,
   chanceSchema,
   checkArtPrefix,
+  combatStatusSchema,
   descText,
   elementSchema,
   idSchema,
@@ -14,6 +15,7 @@ import {
   thaiText,
   tierSchema,
 } from "./common";
+import { combatEffectSchema } from "./skill";
 
 /** Where and when a monster is met. No `depth` means every depth of that place. */
 export const habitatSchema = z.strictObject({
@@ -44,6 +46,74 @@ export const ultimateSchema = z.strictObject({
   mult: multSchema.nullable(),
   interruptible: z.boolean(),
   note: descText.optional(),
+  /** Effects on a hit that land before the damage (e.g. a stun, then the blow). */
+  preEffects: z.array(combatEffectSchema).optional(),
+  /** Effects on a hit that land after the damage; for a move with mult null, all it does. */
+  effects: z.array(combatEffectSchema).optional(),
+});
+
+const effectList = z.array(combatEffectSchema).min(1);
+const statusList = z.array(combatStatusSchema).min(1);
+
+/**
+ * What makes an opponent fight unlike the others. Every key is a reusable
+ * mechanism the engine runs for any monster that carries it; nothing in the
+ * engine names a monster. All optional; a monster without `behavior` fights
+ * by the plain rules.
+ */
+export const behaviorSchema = z.strictObject({
+  /**
+   * Weights of the random pick among usable moves: "attack" (the plain blow,
+   * x 1.0) and the monster's skill ids. Missing keys weigh 1. 0 never picks it.
+   */
+  weights: z.record(idSchema, z.number().nonnegative()).optional(),
+  /** Its first action of every fight is this skill (one of its own). */
+  opener: idSchema.optional(),
+  /** Innate chance to dodge the player's moves. */
+  dodge: chanceSchema.optional(),
+  /** In the round after the player guarded, the player's moves cannot be dodged. */
+  sureHitAfterGuard: z.literal(true).optional(),
+  /**
+   * Comes as `count` in a row: when one is beaten the next enters at full hp,
+   * with no rest between. None follow while the player carries `blockedByItem`.
+   */
+  pack: z.strictObject({ count: z.int().min(2), blockedByItem: idSchema.optional() }).optional(),
+  /** Effects on the player whenever one of its moves hits. */
+  onHit: effectList.optional(),
+  /** When a player move of `element` hits it: clear these statuses from the player, then these effects. */
+  onElementHit: z
+    .array(
+      z.strictObject({
+        element: elementSchema,
+        clearEnemy: statusList.optional(),
+        effects: z.array(combatEffectSchema),
+      }),
+    )
+    .optional(),
+  /** When it gets `status`: clear these from the player, and/or drop its venom stacks. */
+  onSelfStatus: z
+    .array(
+      z.strictObject({
+        status: combatStatusSchema,
+        clearEnemy: statusList.optional(),
+        clearStacks: z.literal(true).optional(),
+      }),
+    )
+    .optional(),
+  /** Heals this fraction of max hp at the end of every round. */
+  regen: chanceSchema.optional(),
+  /** Effects when one of its ultimates is interrupted. Target "self" is the monster. */
+  onInterrupted: effectList.optional(),
+  /** Effects when one of its ultimates ends, landed or interrupted. */
+  afterUltimate: effectList.optional(),
+  /** Damage it takes from player moves that spend no casting qi (the attack command included) is multiplied by this. */
+  noQiDamageMult: z.number().positive().optional(),
+  /** On its action with hp below `hpBelow` of max it leaves the fight. */
+  escape: z.strictObject({ hpBelow: chanceSchema, countsAsWin: z.boolean() }).optional(),
+  /** The first time the player's hp is below `playerHpBelow` of max, it wastes its action gloating. */
+  taunt: z.strictObject({ playerHpBelow: chanceSchema }).optional(),
+  /** Effects at the start of the fight, before the first round. */
+  startEffects: effectList.optional(),
 });
 
 export const monsterSchema = z
@@ -61,6 +131,9 @@ export const monsterSchema = z
     skills: z.array(idSchema),
     ultimates: z.array(ultimateSchema),
     drops: z.array(dropSchema),
+    /** Cultivated qi the player gains for beating it. */
+    qiReward: nonNegativeInt,
+    behavior: behaviorSchema.optional(),
     coins: z
       .strictObject({ min: nonNegativeInt, max: nonNegativeInt })
       .refine((c) => c.min <= c.max, { message: "coins.min must not be greater than coins.max" })
@@ -85,3 +158,4 @@ export type Drop = z.infer<typeof dropSchema>;
 export type UltimateTrigger = z.infer<typeof ultimateTriggerSchema>;
 export type Ultimate = z.infer<typeof ultimateSchema>;
 export type Monster = z.infer<typeof monsterSchema>;
+export type Behavior = z.infer<typeof behaviorSchema>;

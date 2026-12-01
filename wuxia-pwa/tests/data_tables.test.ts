@@ -86,6 +86,9 @@ describe("monsters.json", () => {
     expect(sum(monsters, (m) => m.stats.def)).toBe(280);
     expect(sum(monsters, (m) => m.stats.spd)).toBe(267);
   });
+  it("matches the qiReward column of P2-01", () => {
+    expect(sum(monsters, (m) => m.qiReward)).toBe(417);
+  });
   it("matches the tier and element counts", () => {
     expect(count(monsters, "tier")).toEqual({ normal: 14, elite: 6, king: 1, boss: 1 });
     expect(count(monsters, "element")).toEqual({ earth: 6, metal: 4, water: 4, fire: 4, wood: 3, none: 1 });

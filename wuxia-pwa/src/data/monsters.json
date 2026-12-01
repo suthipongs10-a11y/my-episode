@@ -12,6 +12,7 @@
     "skills": ["bite_double"],
     "ultimates": [],
     "drops": [{"item": "mat_iron_fang", "qty": 1, "chance": 0.6}],
+    "qiReward": 3,
     "art": "monster/m01_rat_ironfang.webp"
   },
   {
@@ -27,6 +28,7 @@
     "skills": ["strike_venom", "coil_bind"],
     "ultimates": [],
     "drops": [{"item": "mat_snake_gall", "qty": 1, "chance": 0.6}],
+    "qiReward": 4,
     "art": "monster/m02_snake_mistgreen.webp"
   },
   {
@@ -42,6 +44,7 @@
     "skills": ["charge_ram"],
     "ultimates": [],
     "drops": [{"item": "mat_beast_core_low", "qty": 1, "chance": 0.6}],
+    "qiReward": 5,
     "art": "monster/m03_boar_stonehide.webp"
   },
   {
@@ -57,6 +60,8 @@
     "skills": ["peck_eyes"],
     "ultimates": [],
     "drops": [{"item": "mat_beast_core_low", "qty": 1, "chance": 0.6}],
+    "qiReward": 5,
+    "behavior": {"dodge": 0.3, "sureHitAfterGuard": true},
     "art": "monster/m04_crow_shadow.webp"
   },
   {
@@ -72,6 +77,8 @@
     "skills": ["bite_tear", "howl_rally"],
     "ultimates": [],
     "drops": [{"item": "mat_beast_core_low", "qty": 1, "chance": 0.6}],
+    "qiReward": 9,
+    "behavior": {"pack": {"count": 2, "blockedByItem": "it_torch"}},
     "art": "monster/m05_wolf_silverfur.webp"
   },
   {
@@ -87,6 +94,7 @@
     "skills": ["throw_rock", "snatch_item"],
     "ultimates": [],
     "drops": [{"item": "mat_beast_core_low", "qty": 1, "chance": 0.6}],
+    "qiReward": 10,
     "art": "monster/m06_ape_cliff.webp"
   },
   {
@@ -102,6 +110,8 @@
     "skills": ["spit_web", "bite_venom"],
     "ultimates": [],
     "drops": [{"item": "mat_spirit_herb", "qty": 1, "chance": 0.6}],
+    "qiReward": 9,
+    "behavior": {"onSelfStatus": [{"status": "burn", "clearEnemy": ["bind"]}]},
     "art": "monster/m07_spider_mistweb.webp"
   },
   {
@@ -117,6 +127,7 @@
     "skills": ["gore", "flee"],
     "ultimates": [],
     "drops": [{"item": "mat_jade_antler", "qty": 1, "chance": 0.6}],
+    "qiReward": 10,
     "art": "monster/m08_deer_jadehorn.webp"
   },
   {
@@ -135,6 +146,7 @@
       {"item": "mat_flame_fur", "qty": 1, "chance": 0.6},
       {"item": "mat_beast_core_mid", "qty": 1, "chance": 0.3}
     ],
+    "qiReward": 18,
     "art": "monster/m09_tiger_flamestripe.webp"
   },
   {
@@ -150,6 +162,7 @@
     "skills": ["bite_venom", "curl_armor"],
     "ultimates": [],
     "drops": [{"item": "mat_beast_core_mid", "qty": 1, "chance": 0.6}],
+    "qiReward": 20,
     "art": "monster/m10_centipede_blackarmor.webp"
   },
   {
@@ -165,6 +178,7 @@
     "skills": ["bite_drain", "sonic_wave"],
     "ultimates": [],
     "drops": [{"item": "mat_beast_core_mid", "qty": 1, "chance": 0.6}],
+    "qiReward": 17,
     "art": "monster/m11_bat_bloodwing.webp"
   },
   {
@@ -183,6 +197,8 @@
     "skills": ["chill_touch", "mist_form"],
     "ultimates": [],
     "drops": [{"item": "mat_spirit_herb", "qty": 1, "chance": 0.6}],
+    "qiReward": 18,
+    "behavior": {"noQiDamageMult": 0.5},
     "art": "monster/m12_wraith_mist.webp"
   },
   {
@@ -203,6 +219,7 @@
       {"item": "mat_beast_core_mid", "qty": 1, "chance": 0.8},
       {"item": "mat_alpha_fang", "qty": 1, "chance": 0.35}
     ],
+    "qiReward": 26,
     "art": "monster/e01_alpha_silverwolf.webp"
   },
   {
@@ -217,12 +234,14 @@
     "hiddenWeakness": "ไหม้ล้างใยและไข่",
     "skills": ["spit_web", "bite_venom", "lay_eggs"],
     "ultimates": [
-      {"id": "web_nest_deadly", "name": "รังใยมรณะ", "trigger": {"type": "turn", "first": 6}, "hits": 1, "mult": null, "interruptible": true, "note": "พันทั้งตัว เสียเลือด 3 ตา"}
+      {"id": "web_nest_deadly", "name": "รังใยมรณะ", "trigger": {"type": "turn", "first": 6}, "hits": 1, "mult": null, "interruptible": true, "note": "พันทั้งตัว เสียเลือด 3 ตา", "effects": [{"kind": "status", "target": "enemy", "status": "bind", "turns": 3}, {"kind": "status", "target": "enemy", "status": "poison", "turns": 3}]}
     ],
     "drops": [
       {"item": "mat_spirit_herb", "qty": 3, "chance": 0.8},
       {"item": "mat_mist_silk", "qty": 1, "chance": 0.35}
     ],
+    "qiReward": 28,
+    "behavior": {"onSelfStatus": [{"status": "burn", "clearEnemy": ["bind"], "clearStacks": true}]},
     "art": "monster/e02_queen_mistspider.webp"
   },
   {
@@ -243,6 +262,8 @@
       {"item": "mat_flame_fur", "qty": 2, "chance": 0.8},
       {"item": "mat_beast_core_mid", "qty": 2, "chance": 0.8}
     ],
+    "qiReward": 38,
+    "behavior": {"onHit": [{"kind": "status", "target": "enemy", "status": "burn", "turns": 2}], "onElementHit": [{"element": "water", "clearEnemy": ["burn"], "effects": [{"kind": "mod", "target": "self", "stat": "atk", "value": -0.2, "turns": 2}]}]},
     "art": "monster/e03_elder_flametiger.webp"
   },
   {
@@ -266,6 +287,8 @@
       {"item": "mat_beast_core_mid", "qty": 2, "chance": 0.8},
       {"item": "mat_black_carapace", "qty": 1, "chance": 0.35}
     ],
+    "qiReward": 38,
+    "behavior": {"regen": 0.03, "onInterrupted": [{"kind": "status", "target": "self", "status": "poison", "turns": 3, "perTurnFraction": 0.05}]},
     "art": "monster/e04_centipede_thousand.webp"
   },
   {
@@ -280,9 +303,10 @@
     "hiddenWeakness": "ใช้วิชาอ่อนล่อให้ลอก แล้วค่อยใช้วิชาแรง",
     "skills": ["mist_palm", "mimic_skill", "leap_evade"],
     "ultimates": [
-      {"id": "mist_shroud", "name": "พันหมอกบดบัง", "trigger": {"type": "hpBelow", "value": 0.5}, "hits": 1, "mult": 2.2, "interruptible": true, "note": "ผู้เล่นหลบไม่ได้ 2 ตา"}
+      {"id": "mist_shroud", "name": "พันหมอกบดบัง", "trigger": {"type": "hpBelow", "value": 0.5}, "hits": 1, "mult": 2.2, "interruptible": true, "note": "ผู้เล่นหลบไม่ได้ 2 ตา", "effects": [{"kind": "status", "target": "enemy", "status": "bind", "turns": 2}]}
     ],
     "drops": [{"item": "mat_whitemist_fruit", "qty": 1, "chance": 1}],
+    "qiReward": 40,
     "art": "monster/k01_ape_whitemist.webp"
   },
   {
@@ -304,6 +328,8 @@
       {"item": "mat_stone_heart", "qty": 1, "chance": 1},
       {"item": "it_skill_manual", "qty": 1, "chance": 1}
     ],
+    "qiReward": 40,
+    "behavior": {"afterUltimate": [{"kind": "mod", "target": "self", "stat": "damageTaken", "value": 0.5, "turns": 1}]},
     "phase2": {"hpBelow": 0.5, "atkMult": 1.3, "defMult": 0.5, "art": "monster/b01_guardian_stone_p2.webp"},
     "art": "monster/b01_guardian_stone_p1.webp"
   },
@@ -321,6 +347,8 @@
     "ultimates": [],
     "drops": [],
     "coins": {"min": 10, "max": 25},
+    "qiReward": 5,
+    "behavior": {"escape": {"hpBelow": 0.3, "countsAsWin": true}},
     "art": "char/h01_bandit_forest.webp"
   },
   {
@@ -340,6 +368,7 @@
     "ultimates": [],
     "drops": [{"item": "pill_heal", "qty": 1, "chance": 0.5}],
     "coins": {"min": 30, "max": 60},
+    "qiReward": 16,
     "art": "char/h02_rival_disciple.webp"
   },
   {
@@ -357,6 +386,8 @@
       {"id": "hundred_shadow_sword", "name": "กระบี่ร้อยเงา", "trigger": {"type": "turn", "first": 4, "every": 6}, "hits": 1, "mult": 2.3, "interruptible": true}
     ],
     "drops": [],
+    "qiReward": 30,
+    "behavior": {"opener": "iron_palm_strike", "taunt": {"playerHpBelow": 0.3}},
     "art": "char/h03_senior_arrogant.webp"
   },
   {
@@ -371,10 +402,12 @@
     "hiddenWeakness": "เจรจาแบ่งสมบัติแทนการสู้ได้",
     "skills": ["flying_dagger", "smoke_bomb"],
     "ultimates": [
-      {"id": "iron_net", "name": "ตาข่ายเหล็ก", "trigger": {"type": "hpBelow", "value": 0.5}, "hits": 1, "mult": 2.0, "interruptible": true, "note": "ผู้เล่นขยับไม่ได้ 1 ตา แล้วจึงโจมตี"}
+      {"id": "iron_net", "name": "ตาข่ายเหล็ก", "trigger": {"type": "hpBelow", "value": 0.5}, "hits": 1, "mult": 2.0, "interruptible": true, "note": "ผู้เล่นขยับไม่ได้ 1 ตา แล้วจึงโจมตี", "preEffects": [{"kind": "status", "target": "enemy", "status": "stun", "turns": 1}]}
     ],
     "drops": [{"item": "it_tomb_token", "qty": 1, "chance": 1}],
     "coins": {"min": 80, "max": 150},
+    "qiReward": 28,
+    "behavior": {"startEffects": [{"kind": "status", "target": "enemy", "status": "bind", "turns": 1}]},
     "art": "char/h04_tomb_raider.webp"
   }
 ]

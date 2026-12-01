@@ -135,8 +135,9 @@ describe("validateData: other references", () => {
       .toMatchObject({ file: "realms.json", path: "[1].order" });
   });
 
-  it("a monster skill entry with an unknown key, as P2-01 must add fields to the schema first", () => {
-    const p = only(problemsWith("skills.json", (d) => { d[11].mult = 1.2; }));
+  it("a monster skill entry with an unknown key", () => {
+    // P2-01 gave monster skills their combat fields (mult is one now), so the unknown key is another.
+    const p = only(problemsWith("skills.json", (d) => { d[11].colour = "red"; }));
     expect(p).toMatchObject({ file: "skills.json", path: "[11]", entry: "bite_double" });
   });
 

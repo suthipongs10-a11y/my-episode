@@ -82,6 +82,38 @@ export const ITEM_KIND_NAME: Record<Data["items"][number]["kind"], string> = {
 const placeName = (c: TextCtx, id: string) => c.data.locations.find((l) => l.id === id)?.name ?? "ที่แห่งนั้น";
 const itemName = (c: TextCtx, id: string) => c.data.items.find((i) => i.id === id)?.name ?? "ของชิ้นหนึ่ง";
 const realmName = (c: TextCtx, order: number) => c.data.realms.find((r) => r.order === order)?.name ?? "ขั้นถัดไป";
+const monsterName = (c: TextCtx, id: string) => c.data.monsters.find((m) => m.id === id)?.name ?? "คู่ต่อสู้";
+const skillName = (c: TextCtx, id: string) => c.data.skills.find((s) => s.id === id)?.name ?? "วิชานั้น";
+/** A skill or an ultimate by id. */
+const moveName = (c: TextCtx, id: string | null) =>
+  id === null
+    ? "การโจมตี"
+    : (c.data.skills.find((s) => s.id === id)?.name ??
+      c.data.monsters.flatMap((m) => m.ultimates).find((u) => u.id === id)?.name ??
+      "ท่าหนึ่ง");
+const depthName = (c: TextCtx, location: string, depth: number) =>
+  c.data.locations.find((l) => l.id === location)?.depths?.find((d) => d.depth === depth)?.name ?? "ชั้นนั้น";
+const who = (side: "player" | "foe") => (side === "player" ? "เจ้า" : "คู่ต่อสู้");
+
+/** Combat statuses (P2-01). */
+export const STATUS_NAME: Record<"poison" | "burn" | "stun" | "slow" | "bind" | "blind", string> = {
+  poison: "พิษ",
+  burn: "ไหม้",
+  stun: "มึนงง",
+  slow: "เชื่องช้า",
+  bind: "พันธนาการ",
+  blind: "ตาพร่า",
+};
+
+/** Stats a combat effect raises or lowers (P2-01). */
+export const MOD_STAT_NAME: Record<"atk" | "def" | "spd" | "dodge" | "accuracy" | "damageTaken", string> = {
+  atk: "โจมตี",
+  def: "ป้องกัน",
+  spd: "ความเร็ว",
+  dodge: "การหลบ",
+  accuracy: "ความแม่น",
+  damageTaken: "ความเสียหายที่รับ",
+};
 
 // ---------------------------------------------------------------------------
 // Unlock conditions
@@ -191,6 +223,102 @@ export const REASON_TEXT: { [K in ReasonCode]: ReasonSpec<Extract<Reason, { code
     sentence: () => "ทางนี้ยังไม่เปิด รออีกสักพักเถิด",
     short: () => "ยังไม่เปิด",
   },
+  in_fight: {
+    sentence: () => "เจ้ากำลังต่อสู้อยู่ ต้องจบศึกนี้ก่อน",
+    short: () => "กำลังต่อสู้",
+  },
+  not_in_fight: {
+    sentence: () => "ตอนนี้ไม่มีศึกให้สู้",
+    short: () => "ไม่ได้ต่อสู้",
+  },
+  unknown_depth: {
+    sentence: () => "ป่านี้ไม่มีชั้นนั้น",
+    short: () => "ไม่มีชั้นนี้",
+  },
+  depth_locked: {
+    sentence: (r, c) => `${depthName(c, r.location, r.depth)}ยังเข้าไม่ได้ ${describeCondition(r.unmet, c)}`,
+    short: () => "ยังล็อก",
+  },
+  nothing_to_hunt: {
+    sentence: () => "ยามนี้ไม่มีอสูรออกหากินที่นี่",
+    short: () => "ไม่มีอสูร",
+  },
+  unknown_monster: {
+    sentence: () => "เจ้าไม่รู้จักคู่ต่อสู้ผู้นั้น",
+    short: () => "ไม่รู้จัก",
+  },
+  cannot_challenge: {
+    sentence: (r, c) => `ยามนี้ท้าสู้${monsterName(c, r.monster)}ที่นี่ไม่ได้`,
+    short: () => "ท้าไม่ได้",
+  },
+  respawning: {
+    sentence: (r, c) => `${monsterName(c, r.monster)}ยังไม่กลับมา อีก ${r.days} วัน`,
+    short: (r) => `อีก ${r.days} วัน`,
+  },
+  cannot_streak: {
+    sentence: (r, c) => `ยามนี้ล่า${monsterName(c, r.monster)}ต่อเนื่องที่นี่ไม่ได้`,
+    short: () => "ล่าต่อเนื่องไม่ได้",
+  },
+  streak_locked: {
+    sentence: (r, c) => `ต้องชนะ${monsterName(c, r.monster)}ให้ครบ ${r.need} ครั้งก่อน เจ้าชนะแล้ว ${r.wins}`,
+    short: (r) => `ชนะ ${r.wins} จาก ${r.need}`,
+  },
+  unknown_skill: {
+    sentence: () => "เจ้าไม่รู้จักวิชานั้น",
+    short: () => "ไม่รู้จักวิชา",
+  },
+  skill_not_learned: {
+    sentence: (r, c) => `เจ้ายังไม่ได้เรียน${skillName(c, r.skill)}`,
+    short: () => "ยังไม่ได้เรียน",
+  },
+  skill_already_learned: {
+    sentence: (r, c) => `เจ้าเรียน${skillName(c, r.skill)}แล้ว`,
+    short: () => "เรียนแล้ว",
+  },
+  skill_not_set: {
+    sentence: () => "วิชานี้ไม่ได้ตั้งไว้ในช่องวิชา",
+    short: () => "ไม่ได้ตั้งไว้",
+  },
+  not_enough_qi: {
+    sentence: (r) => `ปราณไม่พอ ต้องใช้ ${r.need} เจ้ามี ${r.have}`,
+    short: (r) => `ต้องใช้ปราณ ${r.need}`,
+  },
+  not_belt_item: {
+    sentence: (r, c) => `${itemName(c, r.item)}ใส่เข็มขัดไม่ได้`,
+    short: () => "ใส่เข็มขัดไม่ได้",
+  },
+  not_in_belt: {
+    sentence: () => "ยานี้ไม่ได้อยู่ในเข็มขัด",
+    short: () => "ไม่อยู่ในเข็มขัด",
+  },
+  item_stolen: {
+    sentence: (r, c) => `${itemName(c, r.item)}ถูกฉกไปแล้ว`,
+    short: () => "ถูกฉกไป",
+  },
+  bound: {
+    sentence: () => "เจ้าถูกพันธนาการ หลบไม่ได้",
+    short: () => "ถูกพันธนาการ",
+  },
+  cannot_run: {
+    sentence: (r, c) => `หนีจาก${monsterName(c, r.monster)}ไม่ได้`,
+    short: () => "หนีไม่ได้",
+  },
+  news_unavailable: {
+    sentence: () => "หอสุรายังไม่มีข่าวของคู่ต่อสู้ผู้นี้",
+    short: () => "ไม่มีข่าว",
+  },
+  already_known: {
+    sentence: (r, c) => `เจ้ารู้เรื่อง${monsterName(c, r.monster)}ดีกว่านี้แล้ว`,
+    short: () => "รู้แล้ว",
+  },
+  knowledge_needed: {
+    sentence: () => "ต้องรู้ข่าวขั้นก่อนหน้าก่อน",
+    short: () => "ต้องรู้ข่าวก่อน",
+  },
+  not_met: {
+    sentence: () => "เจ้ายังไม่เคยสู้กับผู้นี้",
+    short: () => "ยังไม่เคยพบ",
+  },
 };
 
 type AnySpec = ReasonSpec<Reason>;
@@ -224,6 +352,87 @@ export const EVENT_TEXT: { [K in StepEventType]: (e: Extract<StepEvent, { type: 
       ? `เจ้าสวม${itemName(c, e.item)}ที่ช่อง${EQUIP_SLOT_NAME[e.slot]}`
       : `เจ้าสวม${itemName(c, e.item)}แทน${itemName(c, e.replaced)}`,
   unequipped: (e, c) => `เจ้าถอด${itemName(c, e.item)}ออกจากช่อง${EQUIP_SLOT_NAME[e.slot]}`,
+  fight_started: (e, c) => `${monsterName(c, e.foe)}ขวางทางเจ้า`,
+  foe_entered: (e, c) => `${monsterName(c, e.foe)}อีกตัวพุ่งเข้ามา`,
+  fight_round: (e) => `ตาที่ ${e.round}`,
+  fight_turn: (e, c) => {
+    const w = who(e.side);
+    switch (e.kind) {
+      case "attack":
+        return `${w}โจมตี`;
+      case "skill":
+        return `${w}ใช้${moveName(c, e.move)}`;
+      case "guard":
+        return "เจ้าตั้งรับ";
+      case "dodge":
+        return "เจ้าเตรียมหลบ";
+      case "item":
+        return `เจ้าใช้${e.item === null ? "ยา" : itemName(c, e.item)}`;
+      case "run":
+        return "เจ้าพยายามหนี";
+      case "charge":
+        return `${w}รวมพลัง${moveName(c, e.move)}`;
+      case "gathering":
+        return `${w}ยังรวมพลังอยู่`;
+      case "release":
+        return `${w}ปล่อย${moveName(c, e.move)}`;
+      case "stunned":
+        return `${w}มึนงง เสียตานี้`;
+      case "taunt":
+        return "คู่ต่อสู้หัวเราะเยาะ เสียตานี้";
+      case "wasted":
+        return "คู่ต่อสู้เสียตาไปเปล่า ๆ";
+      case "escape":
+        return "คู่ต่อสู้หนีไป";
+    }
+  },
+  fight_hit: (e) =>
+    `${who(e.target)}เสียเลือด ${e.damage}${e.crit ? " คริติคอล" : ""}${e.advantage === "strong" ? " ได้เปรียบธาตุ" : e.advantage === "weak" ? " เสียเปรียบธาตุ" : ""}`,
+  fight_miss: (e) => (e.cause === "dodged" ? `${who(e.target)}หลบได้` : `${who(e.by)}ตาพร่า พลาดเป้า`),
+  fight_status: (e) => {
+    const name = STATUS_NAME[e.status];
+    switch (e.change) {
+      case "added":
+        return `${who(e.target)}ติด${name}`;
+      case "removed":
+        return `${name}บน${who(e.target)}หายไป`;
+      case "resisted":
+        return `เจ้าต้านทาน${name}ได้`;
+      case "immune":
+        return `ของสวมใส่กัน${name}ให้เจ้า`;
+    }
+  },
+  fight_mod: (e) => `${MOD_STAT_NAME[e.stat]}ของ${who(e.target)}${e.value >= 0 ? "เพิ่มขึ้น" : "ลดลง"} ${e.turns} ตา`,
+  fight_tick: (e) => `${who(e.target)}เสียเลือด ${e.damage} จาก${STATUS_NAME[e.status]}`,
+  fight_heal: (e) => `${who(e.target)}ฟื้นเลือด ${e.amount}`,
+  fight_qi: (e) => (e.delta >= 0 ? `ปราณของเจ้าเพิ่ม ${e.delta}` : `ปราณของเจ้าลด ${-e.delta}`),
+  fight_interrupt: (e, c) =>
+    e.success ? `เจ้าขัดจังหวะ${moveName(c, e.move)}สำเร็จ` : `แรงไม่พอจะขัดจังหวะ${moveName(c, e.move)}`,
+  fight_phase: (e, c) => `${monsterName(c, e.foe)}คลั่ง พลังเปลี่ยนไป`,
+  fight_stolen: (e, c) => `คู่ต่อสู้ฉก${itemName(c, e.item)}ไป ${e.qty} ชิ้น`,
+  fight_run: (e) => (e.success ? "เจ้าหนีพ้น" : "เจ้าหนีไม่พ้น"),
+  foe_defeated: (e, c) => (e.escaped ? `${monsterName(c, e.foe)}ยอมแพ้และหนีไป` : `เจ้าปราบ${monsterName(c, e.foe)}ได้`),
+  fight_ended: (e) => {
+    switch (e.outcome) {
+      case "won":
+        return "เจ้าชนะศึกนี้";
+      case "lost":
+        return "เจ้าพ่ายแพ้และหมดสติ";
+      case "fled":
+        return "เจ้าถอยออกจากศึก";
+      case "foe_fled":
+        return "คู่ต่อสู้หนีไปได้ ศึกจบลง";
+    }
+  },
+  loot_lost: (e, c) => `สัมภาระเต็ม เจ้าต้องทิ้ง${itemName(c, e.item)}ไว้`,
+  knowledge: (e, c) =>
+    e.level === 0 ? `เจ้าพบ${monsterName(c, e.monster)}เป็นครั้งแรก` : `เจ้ารู้จัก${monsterName(c, e.monster)}มากขึ้น ขั้น ${e.level}`,
+  carried_home: (e) => `มีคนหามเจ้ากลับเรือนพัก อีแปะหายไป ${e.coinsLost}`,
+  streak_summary: (e, c) =>
+    `ล่า${monsterName(c, e.monster)}ต่อเนื่อง ชนะ ${e.won} จาก ${e.fought} ครั้ง เสียเลือด ${e.hpLost}`,
+  skill_learned: (e, c) => `เจ้าเรียนรู้${skillName(c, e.skill)}`,
+  loadout_set: (e, c) => (e.skill === null ? `ช่องวิชาที่ ${e.slot + 1} ว่างลง` : `เจ้าตั้ง${skillName(c, e.skill)}ไว้ในช่องที่ ${e.slot + 1}`),
+  belt_set: (e, c) => (e.item === null ? `ช่องเข็มขัดที่ ${e.slot + 1} ว่างลง` : `เจ้าเหน็บ${itemName(c, e.item)}ไว้ที่เข็มขัด`),
 };
 
 /** The first line of the story of an action, before what happened. null: the events say it all. */
@@ -237,6 +446,14 @@ export const ACTION_LEAD: { [K in ActionType]: string | null } = {
   upgrade_home: "เจ้าลงมือซ่อมแซมเรือนพัก",
   equip: null,
   unequip: null,
+  hunt: "เจ้าออกล่าในป่าหมอก",
+  challenge: "เจ้าท้าสู้จ่าฝูง",
+  hunt_streak: "เจ้าออกล่าต่อเนื่อง",
+  fight: null,
+  set_skill: null,
+  set_belt: null,
+  buy_news: "เจ้าซื้อข่าวอสูรจากหอสุรา",
+  use_hunter_notes: "เจ้าเปิดอ่านบันทึกนักล่า",
 };
 
 /** The same for the tester's group, which only a page opened with ?dev=1 can do. */
@@ -245,6 +462,7 @@ export const TESTER_LEAD: { [K in TesterActionType]: string } = {
   tester_set_realm: "ผู้ทดสอบปรับขั้นพลังของเจ้า",
   tester_give_item: "ผู้ทดสอบมอบของให้เจ้า",
   tester_next_day: "ผู้ทดสอบข้ามไปยังวันถัดไป",
+  tester_learn_skill: "ผู้ทดสอบสอนวิชาให้เจ้า",
 };
 
 /** The lines that tell the player what an action did. */

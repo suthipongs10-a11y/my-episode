@@ -12,16 +12,41 @@
 // and add MIGRATIONS[old] that turns a version-`old` state into a
 // version-`old + 1` one. Chains run one step at a time, so every old save
 // still loads.
+import { BELT_SIZE, LOADOUT_SIZE, START_SKILLS } from "./rules";
 import { type GameState, gameStateSchema } from "./state";
 
 export const SAVE_GAME_ID = "wuxia-pwa";
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 /** Turns the `state` of a version-N save into the `state` of a version N+1 save. */
 export type Migration = (state: unknown) => unknown;
 
-/** MIGRATIONS[n] upgrades version n to n + 1. Empty while there is only version 1. */
-export const MIGRATIONS: Readonly<Record<number, Migration>> = {};
+const isObject = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+
+/**
+ * 1 -> 2 (P2-01, combat): a phase 1 game knows only the starting skills, has
+ * them set, an empty belt, no fights, no bought knowledge and no fight in
+ * progress. Everything else is unchanged; a state that is not an object is
+ * passed on for the shape check to report.
+ */
+export function migrateV1toV2(state: unknown): unknown {
+  if (!isObject(state)) return state;
+  return {
+    ...state,
+    skills: [...START_SKILLS],
+    loadout: Array.from({ length: LOADOUT_SIZE }, (_, i) => START_SKILLS[i] ?? null),
+    belt: Array.from({ length: BELT_SIZE }, () => null),
+    fights: {},
+    knowledge: {},
+    defeatedOn: {},
+    outing: {},
+    fight: null,
+  };
+}
+
+/** MIGRATIONS[n] upgrades version n to n + 1. */
+export const MIGRATIONS: Readonly<Record<number, Migration>> = { 1: migrateV1toV2 };
 
 /** The version a loader writes and reads up to, and how it upgrades older saves. */
 export interface SaveFormat {

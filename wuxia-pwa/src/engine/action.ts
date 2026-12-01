@@ -21,6 +21,27 @@ const TESTER_MAX_AMOUNT = 1_000_000;
 
 const qty = z.int().positive();
 
+/** A loadout or belt slot index, 0 to 3. */
+const slotIndex = z.int().min(0).max(3);
+
+/** One command of the player in a fight; the `fight` action carries it. */
+export const fightCommandSchema = z.discriminatedUnion("kind", [
+  /** The plain blow, x 1.0, the worn weapon's element. No casting qi. */
+  z.strictObject({ kind: z.literal("attack") }),
+  /** A skill set in the loadout. */
+  z.strictObject({ kind: z.literal("skill"), skill: idSchema }),
+  /** Take 60% less damage this round. */
+  z.strictObject({ kind: z.literal("guard") }),
+  /** Try to avoid every move aimed at the player this round. */
+  z.strictObject({ kind: z.literal("dodge") }),
+  /** Take one pill that is on the belt. */
+  z.strictObject({ kind: z.literal("item"), item: idSchema }),
+  /** Try to leave the fight. */
+  z.strictObject({ kind: z.literal("run") }),
+]);
+export type FightCommand = z.infer<typeof fightCommandSchema>;
+export type FightCommandKind = FightCommand["kind"];
+
 export const actionSchema = z.discriminatedUnion("type", [
   /** Walk to another place of the village. Free. */
   z.object({ type: z.literal("travel"), to: idSchema }),
@@ -41,6 +62,24 @@ export const actionSchema = z.discriminatedUnion("type", [
   /** Take off what is worn in a slot. Anywhere, free. */
   z.object({ type: z.literal("unequip"), slot: equipSlotSchema }),
 
+  // P2-01: hunting, fighting, the loadout and the bestiary.
+  /** Hunt a random normal monster of an open forest depth, at the forest. One slot; starts a fight. */
+  z.object({ type: z.literal("hunt"), depth: z.int().positive() }),
+  /** Challenge an elite of an open forest depth that is not waiting to respawn, at the forest. One slot. */
+  z.object({ type: z.literal("challenge"), monster: idSchema }),
+  /** Fight a normal monster beaten 3 times, 3 to 5 times in a row, played out at once. At the forest. One slot. */
+  z.object({ type: z.literal("hunt_streak"), monster: idSchema }),
+  /** One command in the current fight. Free; the only action allowed while a fight is on. */
+  z.object({ type: z.literal("fight"), command: fightCommandSchema }),
+  /** Put a learned skill in an active slot (moving it from another slot), or empty the slot. Anywhere, free. */
+  z.object({ type: z.literal("set_skill"), slot: slotIndex, skill: idSchema.nullable() }),
+  /** Put a pill on a belt slot (moving it from another slot), or empty the slot. Anywhere, free. */
+  z.object({ type: z.literal("set_belt"), slot: slotIndex, item: idSchema.nullable() }),
+  /** Buy news of an opponent at the inn: knowledge level 1, or 2 (deep news). Free. */
+  z.object({ type: z.literal("buy_news"), monster: idSchema, level: z.int().min(1).max(2) }),
+  /** Read a hunter's notes: knowledge level 3 of an opponent already met. Uses one. Anywhere, free. */
+  z.object({ type: z.literal("use_hunter_notes"), monster: idSchema }),
+
   // The tester's own group (handlers/tester.ts). Every one marks the game as
   // one that used it, for good. The screens offer them only behind ?dev=1.
   /** Adds coins. Anywhere, free. */
@@ -51,6 +90,8 @@ export const actionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("tester_give_item"), item: idSchema, qty }),
   /** Moves on to the next day at dawn, exactly as sleeping does, but anywhere. */
   z.object({ type: z.literal("tester_next_day") }),
+  /** Teaches a player skill. Anywhere, free. */
+  z.object({ type: z.literal("tester_learn_skill"), skill: idSchema }),
 ]);
 
 export type Action = z.infer<typeof actionSchema>;

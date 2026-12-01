@@ -14,16 +14,21 @@ import { z } from "zod";
 import type { GameData } from "../schema";
 import { idSchema } from "../schema";
 import { actionSchema } from "./action";
+import { fightStateSchema } from "./combat/fightState";
 import { combatStats } from "./derived";
 import { normalizeSeed } from "./rng";
 import {
+  BELT_SIZE,
   DAY_SLOTS,
   FIRST_DAY,
+  KNOWLEDGE,
+  LOADOUT_SIZE,
   START_ARMOR,
   START_COINS,
   START_HOME_LEVEL,
   START_LOCATION,
   START_REALM,
+  START_SKILLS,
   START_STAT,
   VIRTUE_MAX,
   VIRTUE_MIN,
@@ -52,6 +57,10 @@ export const equipmentSchema = z.strictObject({
   accessory: idSchema.nullable(),
 });
 export type Equipment = z.infer<typeof equipmentSchema>;
+
+/** The active skill slots, and the belt: LOADOUT_SIZE / BELT_SIZE entries, each an id or null. */
+export const loadoutSchema = z.array(idSchema.nullable()).length(LOADOUT_SIZE);
+export const beltSchema = z.array(idSchema.nullable()).length(BELT_SIZE);
 
 /** What a new game was started with. Replaying the log from this gives the same game. */
 export const originSchema = z.strictObject({
@@ -104,6 +113,24 @@ export const gameStateSchema = z
     /** Per-day counters (e.g. "work"), cleared when a new day starts. */
     daily: itemCounts,
 
+    // Phase 2 (save version 2)
+    /** Player skills learned, in the order learned. */
+    skills: z.array(idSchema),
+    /** The skills usable in a fight. Each a learned skill, none twice. */
+    loadout: loadoutSchema,
+    /** Pills reachable in a fight. Each a pill id, none twice; the quantity is the bag's. */
+    belt: beltSchema,
+    /** Finished fights against each opponent id, won or lost. Knowledge of elites counts these. */
+    fights: itemCounts,
+    /** Knowledge level bought or read (news, hunter's notes) per opponent; what wins give is counted on top. */
+    knowledge: z.record(idSchema, z.int().min(1).max(KNOWLEDGE.max)),
+    /** The day an elite or stronger was last beaten; it can be challenged again COMBAT.respawnDays later. */
+    defeatedOn: z.record(idSchema, z.int().min(FIRST_DAY)),
+    /** Items gained in fights since arriving at the forest. Lost on a defeat. */
+    outing: itemCounts,
+    /** The fight in progress, or null. While it is not null, only `fight` actions can be done. */
+    fight: fightStateSchema.nullable(),
+
     /** Every action that succeeded, in order. */
     log: z.array(actionSchema),
   })
@@ -114,6 +141,15 @@ export const gameStateSchema = z
       }
     }
     const sorted = [...new Set(s.flags)].sort();
+    s.loadout.forEach((id, i) => {
+      if (id !== null && !s.skills.includes(id)) {
+        ctx.addIssue({ code: "custom", path: ["loadout", i], message: `skill "${id}" is set but not learned` });
+      }
+    });
+    for (const [key, list] of [["loadout", s.loadout], ["belt", s.belt]] as const) {
+      const set = list.filter((x) => x !== null);
+      if (new Set(set).size !== set.length) ctx.addIssue({ code: "custom", path: [key], message: `${key} repeats an id` });
+    }
     if (sorted.length !== s.flags.length || sorted.some((f, i) => f !== s.flags[i])) {
       ctx.addIssue({ code: "custom", path: ["flags"], message: "flags must be sorted and unique" });
     }
@@ -151,6 +187,14 @@ export function newGame(data: GameData, setup: NewGameSetup): GameState {
     flags: [],
     defeats: {},
     daily: {},
+    skills: [...START_SKILLS],
+    loadout: Array.from({ length: LOADOUT_SIZE }, (_, i) => START_SKILLS[i] ?? null),
+    belt: Array.from({ length: BELT_SIZE }, () => null),
+    fights: {},
+    knowledge: {},
+    defeatedOn: {},
+    outing: {},
+    fight: null,
     log: [],
   };
   const max = combatStats(state, data);

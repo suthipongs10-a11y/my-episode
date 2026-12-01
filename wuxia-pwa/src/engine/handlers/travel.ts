@@ -19,6 +19,8 @@ export const travel: ActionHandler<ActionOf<"travel">> = {
   apply(draft, _data, { to }, ctx) {
     const from = draft.location;
     draft.location = to;
+    // Loot is only at risk on the outing it was found in: leaving the place banks it.
+    draft.outing = {};
     ctx.emit({ type: "traveled", from, to });
   },
 };

@@ -1,0 +1,456 @@
+// Read-only answers for the hunting, fight, bestiary and news screens, so a
+// screen draws them without any rule of its own. Every "can I?" is canDo() of
+// the very action the button would send. What the player does not know about
+// an opponent is never in these answers (knowledge.ts, monsterCard()).
+import type { CombatStatus, GameData, Item, LocationDepth, ModStat, PlayerSkill, Tier } from "../../schema";
+import type { FightCommand } from "../action";
+import { findItem, findLocation } from "../derived";
+import type { Verdict } from "../results";
+import { BELT_SIZE, FOREST, KNOWLEDGE, LOADOUT_SIZE } from "../rules";
+import type { GameState } from "../state";
+import { canDo } from "../step";
+import type { FightKind } from "./fightState";
+import { decideFoe, playerActsFirst, runChanceNow } from "./fight";
+import { capDodge, dodgeCommandChance, hpPercent } from "./formulas";
+import { inOpenForest, newsPrice, respawnDays } from "./hunting";
+import {
+  findMonster,
+  knowledgeLevel,
+  monsterCard,
+  type MonsterCard,
+  nextLevel,
+  type NextLevel,
+  winsAgainst,
+} from "./knowledge";
+import { carried, findMonsterSkill, findPlayerSkill, foeNumbers, modSum, playerNumbers } from "./numbers";
+
+export interface StatusView {
+  status: CombatStatus;
+  turns: number;
+}
+export interface ModView {
+  stat: ModStat;
+  value: number;
+  turns: number;
+}
+
+const statusViews = (list: { status: CombatStatus; turns: number }[]): StatusView[] =>
+  list.map((s) => ({ status: s.status, turns: s.turns }));
+const modViews = (list: { stat: ModStat; value: number; turns: number }[]): ModView[] =>
+  list.map((m) => ({ stat: m.stat, value: m.value, turns: m.turns }));
+
+// ---------------------------------------------------------------------------
+// The fight screen
+
+/** A move the foe is gathering. Always visible: the player sees the windup. */
+export interface ChargeView {
+  /** Ultimate or skill id. */
+  move: string;
+  name: string;
+  ultimate: boolean;
+  /** It lands on the foe's next action. */
+  landsNext: boolean;
+  /** An interrupt skill can stop it. */
+  interruptible: boolean;
+  /** Damage an interrupt must deal to stop it; 0 when any hit does; null when it cannot be stopped. */
+  need: number | null;
+}
+
+/** The foe's next action, as far as the player can see it. */
+export type IntentView =
+  | { kind: "attack" }
+  | { kind: "skill"; skill: string; name: string }
+  | { kind: "charge"; move: string; name: string; ultimate: boolean }
+  | { kind: "release"; move: string; name: string; ultimate: boolean }
+  | { kind: "gathering"; move: string; name: string; ultimate: boolean }
+  | { kind: "stunned" }
+  | { kind: "escape" }
+  | { kind: "taunt" };
+
+export interface SkillCard {
+  slot: number;
+  /** null for an empty slot. */
+  skill: PlayerSkill | null;
+  /** canDo() of using it now. */
+  verdict: Verdict;
+  /** It is an interrupt skill and the foe is gathering a move it can stop. */
+  interrupts: boolean;
+}
+
+export interface BeltCard {
+  slot: number;
+  item: Item | null;
+  /** Carried in the bag. */
+  qty: number;
+  /** The foe holds it until it is beaten. */
+  stolen: boolean;
+  verdict: Verdict;
+}
+
+export interface FightView {
+  kind: FightKind;
+  night: boolean;
+  round: number;
+  depth: number | null;
+  player: {
+    hp: number;
+    maxHp: number;
+    castingQi: number;
+    maxCastingQi: number;
+    atk: number;
+    def: number;
+    spd: number;
+    statuses: StatusView[];
+    mods: ModView[];
+  };
+  foe: {
+    /** Filtered by knowledge. */
+    card: MonsterCard;
+    level: number;
+    /** Exact hp only from knowledge level 1; hpPercent always. */
+    hp: number | null;
+    maxHp: number | null;
+    hpPercent: number;
+    phase: number;
+    statuses: StatusView[];
+    mods: ModView[];
+    charging: ChargeView | null;
+    /** Only with gear that shows intent; null otherwise. */
+    intent: IntentView | null;
+  };
+  /** The player moves before the foe this round. */
+  actsFirst: boolean;
+  commands: {
+    attack: Verdict;
+    guard: Verdict;
+    dodge: Verdict & { chance: number };
+    run: Verdict & { chance: number };
+  };
+  skills: SkillCard[];
+  belt: BeltCard[];
+}
+
+function moveName(data: GameData, monsterId: string, move: string): string {
+  const u = findMonster(data, monsterId)?.ultimates.find((x) => x.id === move);
+  return u?.name ?? data.skills.find((s) => s.id === move)?.name ?? "";
+}
+
+function chargeView(state: GameState, data: GameData): ChargeView | null {
+  const f = state.fight;
+  const charge = f?.foe.charge;
+  const m = f ? findMonster(data, f.foe.id) : undefined;
+  if (!f || !charge || !m) return null;
+  let mode: "none" | "any" | "threshold" = "none";
+  if (charge.kind === "ultimate") mode = m.ultimates.find((u) => u.id === charge.move)?.interruptible ? "threshold" : "none";
+  else mode = findMonsterSkill(data, charge.move)?.windup?.interrupt ?? "none";
+  const threshold = playerNumbers(state, data).gear.interruptThreshold;
+  return {
+    move: charge.move,
+    name: moveName(data, m.id, charge.move),
+    ultimate: charge.kind === "ultimate",
+    landsNext: charge.wait <= 1,
+    interruptible: mode !== "none",
+    need: mode === "none" ? null : mode === "any" ? 0 : Math.ceil(threshold * m.stats.hp),
+  };
+}
+
+function intentView(state: GameState, data: GameData): IntentView | null {
+  const f = state.fight;
+  const m = f ? findMonster(data, f.foe.id) : undefined;
+  if (!f || !m || !playerNumbers(state, data).gear.seeIntent) return null;
+  const d = decideFoe(state, data, f.foe.turn + 1);
+  const named = (move: string) => ({ move, name: moveName(data, m.id, move) });
+  switch (d.kind) {
+    case "attack":
+    case "stunned":
+    case "escape":
+    case "taunt":
+      return { kind: d.kind };
+    case "release":
+    case "gathering":
+      return f.foe.charge ? { kind: d.kind, ...named(f.foe.charge.move), ultimate: f.foe.charge.kind === "ultimate" } : null;
+    case "ultimate": {
+      const u = m.ultimates[d.index];
+      return u ? { kind: "charge", ...named(u.id), ultimate: true } : null;
+    }
+    case "skill": {
+      const s = findMonsterSkill(data, d.skill);
+      if (s?.windup) return { kind: "charge", ...named(s.id), ultimate: false };
+      return { kind: "skill", skill: d.skill, name: s?.name ?? "" };
+    }
+  }
+}
+
+const verdictOf = (state: GameState, data: GameData, command: FightCommand): Verdict =>
+  canDo(state, data, { type: "fight", command });
+
+/** Everything the fight screen draws. null when there is no fight. */
+export function fightView(state: GameState, data: GameData): FightView | null {
+  const f = state.fight;
+  const fn = f ? foeNumbers(f, data) : undefined;
+  if (!f || !fn) return null;
+  const p = playerNumbers(state, data);
+  const level = knowledgeLevel(state, data, f.foe.id) ?? 0;
+  const charging = chargeView(state, data);
+  const dodge = capDodge(dodgeCommandChance(p.stats.wit) + p.gear.dodge + modSum(f.player, "dodge"));
+  return {
+    kind: f.kind,
+    night: f.night,
+    round: f.round,
+    depth: f.depth,
+    player: {
+      hp: state.hp,
+      maxHp: p.maxHp,
+      castingQi: state.castingQi,
+      maxCastingQi: p.maxCastingQi,
+      atk: Math.round(p.atk),
+      def: Math.round(p.def),
+      spd: Math.round(p.spd),
+      statuses: statusViews(f.player.statuses),
+      mods: modViews(f.player.mods),
+    },
+    foe: {
+      card: monsterCard(data, fn.monster, level),
+      level,
+      hp: level >= KNOWLEDGE.reveal.basics ? f.foe.hp : null,
+      maxHp: level >= KNOWLEDGE.reveal.basics ? fn.maxHp : null,
+      hpPercent: hpPercent(f.foe.hp, fn.maxHp),
+      phase: f.foe.phase,
+      statuses: statusViews(f.foe.statuses),
+      mods: modViews(f.foe.mods),
+      charging,
+      intent: intentView(state, data),
+    },
+    actsFirst: playerActsFirst(state, data),
+    commands: {
+      attack: verdictOf(state, data, { kind: "attack" }),
+      guard: verdictOf(state, data, { kind: "guard" }),
+      dodge: { ...verdictOf(state, data, { kind: "dodge" }), chance: dodge },
+      run: { ...verdictOf(state, data, { kind: "run" }), chance: runChanceNow(state, data) },
+    },
+    skills: Array.from({ length: LOADOUT_SIZE }, (_, slot): SkillCard => {
+      const id = state.loadout[slot] ?? null;
+      const skill = id === null ? null : (findPlayerSkill(data, id) ?? null);
+      return {
+        slot,
+        skill,
+        verdict: skill
+          ? verdictOf(state, data, { kind: "skill", skill: skill.id })
+          : { ok: false, reason: { code: "skill_not_set", skill: "" } },
+        interrupts: skill !== null && skill.interrupt && charging !== null && charging.interruptible,
+      };
+    }),
+    belt: beltCards(state, data),
+  };
+}
+
+function beltCards(state: GameState, data: GameData): BeltCard[] {
+  return Array.from({ length: BELT_SIZE }, (_, slot): BeltCard => {
+    const id = state.belt[slot] ?? null;
+    const item = id === null ? null : (findItem(data, id) ?? null);
+    return {
+      slot,
+      item,
+      qty: id === null ? 0 : carried(state, id),
+      stolen: id !== null && (state.fight?.stolen.some((s) => s.item === id) ?? false),
+      verdict:
+        id === null
+          ? { ok: false, reason: { code: "not_in_belt", item: "" } }
+          : state.fight
+            ? verdictOf(state, data, { kind: "item", item: id })
+            : { ok: false, reason: { code: "not_in_fight" } },
+    };
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Loadout screen (outside a fight)
+
+export interface LoadoutView {
+  /** The four active slots. */
+  slots: (PlayerSkill | null)[];
+  /** Every learned skill, with the slot it is in (or null). */
+  learned: { skill: PlayerSkill; slot: number | null }[];
+  /** The belt's four slots (verdict: not_in_fight outside a fight). */
+  belt: BeltCard[];
+  /** Pills in the bag that may go on the belt. */
+  beltable: { item: Item; qty: number; slot: number | null }[];
+}
+
+export function loadoutView(state: GameState, data: GameData): LoadoutView {
+  const slotOf = (list: (string | null)[], id: string) => {
+    const i = list.indexOf(id);
+    return i < 0 ? null : i;
+  };
+  return {
+    slots: state.loadout.map((id) => (id === null ? null : (findPlayerSkill(data, id) ?? null))),
+    learned: state.skills.flatMap((id) => {
+      const skill = findPlayerSkill(data, id);
+      return skill ? [{ skill, slot: slotOf(state.loadout, id) }] : [];
+    }),
+    belt: beltCards(state, data),
+    beltable: Object.entries(state.bag).flatMap(([id, qty]) => {
+      const item = findItem(data, id);
+      if (!item || canDo(state, data, { type: "set_belt", slot: 0, item: id }).ok === false) return [];
+      return [{ item, qty, slot: slotOf(state.belt, id) }];
+    }),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// The hunting screen
+
+export interface ChallengeEntry {
+  /** Level-filtered (an elite not yet met shows only picture, name and tier). */
+  monster: MonsterCard;
+  verdict: Verdict;
+  /** Days until it can be challenged again; 0 when it can be now. */
+  respawnDays: number;
+}
+
+export interface DepthEntry {
+  depth: number;
+  name: string;
+  art: string;
+  /** The player may enter it. */
+  open: boolean;
+  /** canDo() of hunting here now (depth_locked carries the unmet condition). */
+  hunt: Verdict;
+  /** The elites of this depth. */
+  elites: ChallengeEntry[];
+}
+
+export interface StreakEntry {
+  monster: MonsterCard;
+  wins: number;
+  verdict: Verdict;
+}
+
+export interface HuntView {
+  depths: DepthEntry[];
+  /** Normal monsters beaten often enough for a streak, with whether one can be run now. */
+  streaks: StreakEntry[];
+}
+
+const cardOf = (state: GameState, data: GameData, id: string): MonsterCard | null => {
+  const m = findMonster(data, id);
+  return m ? monsterCard(data, m, knowledgeLevel(state, data, id) ?? 0) : null;
+};
+
+export function huntView(state: GameState, data: GameData): HuntView {
+  const depths: LocationDepth[] = findLocation(data, FOREST)?.depths ?? [];
+  return {
+    depths: depths.map((d) => {
+      const hunt = canDo(state, data, { type: "hunt", depth: d.depth });
+      const open = !(hunt.ok === false && (hunt.reason.code === "depth_locked" || hunt.reason.code === "unknown_depth"));
+      const elites = data.monsters.filter(
+        (m) =>
+          m.tier !== "normal" &&
+          m.spawn === "wild" &&
+          m.habitats.some((h) => h.location === FOREST && (h.depth === undefined || h.depth === d.depth)),
+      );
+      return {
+        depth: d.depth,
+        name: d.name,
+        art: d.art,
+        open,
+        hunt,
+        elites: open
+          ? elites.flatMap((m) => {
+              const card = cardOf(state, data, m.id);
+              return card
+                ? [{ monster: card, verdict: canDo(state, data, { type: "challenge", monster: m.id }), respawnDays: respawnDays(state, m.id) }]
+                : [];
+            })
+          : [],
+      };
+    }),
+    streaks: data.monsters
+      .filter((m) => m.tier === "normal" && m.spawn === "wild" && winsAgainst(state, m.id) > 0)
+      .flatMap((m) => {
+        const card = cardOf(state, data, m.id);
+        const verdict = canDo(state, data, { type: "hunt_streak", monster: m.id });
+        if (!card || (verdict.ok === false && verdict.reason.code === "streak_locked")) return [];
+        return [{ monster: card, wins: winsAgainst(state, m.id), verdict }];
+      }),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// The bestiary
+
+export interface BestiaryEntry {
+  card: MonsterCard;
+  wins: number;
+  /** Fights finished, won or lost. */
+  fights: number;
+  /** What the next level needs by wins or fights; null at level 3. */
+  next: NextLevel | null;
+  /** News of the next level at the inn, when the inn sells it (levels 1 and 2 only). */
+  news: { level: number; price: number; verdict: Verdict } | null;
+  /** Hunter's notes would reveal level 3 (only for an opponent already fought). */
+  hunterNotes: Verdict;
+}
+
+/** Every opponent met or heard of, in data order. */
+export function bestiaryView(state: GameState, data: GameData): BestiaryEntry[] {
+  return data.monsters.flatMap((m) => {
+    const level = knowledgeLevel(state, data, m.id);
+    if (level === null) return [];
+    const nextNews = level + 1;
+    return [
+      {
+        card: monsterCard(data, m, level),
+        wins: winsAgainst(state, m.id),
+        fights: Object.hasOwn(state.fights, m.id) ? (state.fights[m.id] ?? 0) : 0,
+        next: nextLevel(state, m, level),
+        news:
+          nextNews <= KNOWLEDGE.newsMaxLevel && inOpenForest(state, data, m)
+            ? {
+                level: nextNews,
+                price: newsPrice(m, nextNews),
+                verdict: canDo(state, data, { type: "buy_news", monster: m.id, level: nextNews }),
+              }
+            : null,
+        hunterNotes: canDo(state, data, { type: "use_hunter_notes", monster: m.id }),
+      },
+    ];
+  });
+}
+
+// ---------------------------------------------------------------------------
+// News at the inn
+
+export interface NewsOffer {
+  /** As known now: the card shows what buying adds only after buying. */
+  monster: MonsterCard;
+  tier: Tier;
+  /** The level this news gives. */
+  level: number;
+  price: number;
+  verdict: Verdict;
+}
+
+/**
+ * The news the inn has: for every opponent of a forest depth the player can
+ * enter, the next level it sells (1, then 2). An opponent never met shows
+ * only its tier and that news exists (`monster` has name and picture: the
+ * inn names what it sells).
+ */
+export function newsView(state: GameState, data: GameData): NewsOffer[] {
+  return data.monsters.flatMap((m) => {
+    if (!inOpenForest(state, data, m)) return [];
+    const have = knowledgeLevel(state, data, m.id) ?? 0;
+    const level = have + 1;
+    if (level > KNOWLEDGE.newsMaxLevel) return [];
+    return [
+      {
+        monster: monsterCard(data, m, have),
+        tier: m.tier,
+        level,
+        price: newsPrice(m, level),
+        verdict: canDo(state, data, { type: "buy_news", monster: m.id, level }),
+      },
+    ];
+  });
+}

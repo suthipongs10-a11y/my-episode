@@ -6,6 +6,7 @@
 // Anywhere, free, even after the night slot. Nothing here is reachable from the
 // game's own screens; the UI offers them only behind ?dev=1.
 import type { ActionOf } from "../action";
+import { findPlayerSkill } from "../combat/numbers";
 import { bagCapacity, bagUsed, combatStats, countItem, findItem, findRealm } from "../derived";
 import type { ActionHandler } from "../handler";
 import { changeCoins, changeItem } from "../mutate";
@@ -74,5 +75,21 @@ export const testerNextDay: ActionHandler<ActionOf<"tester_next_day">> = {
   apply(draft, data, _action, ctx) {
     markTester(draft);
     sleep.apply(draft, data, { type: "sleep" }, ctx);
+  },
+};
+
+/** Teaches a player skill (events teach them from phase 3). It still has to be set in a slot to be used. */
+export const testerLearnSkill: ActionHandler<ActionOf<"tester_learn_skill">> = {
+  at: null,
+  slots: 0,
+  check(state, data, { skill }) {
+    if (!findPlayerSkill(data, skill)) return { code: "unknown_skill", skill };
+    if (state.skills.includes(skill)) return { code: "skill_already_learned", skill };
+    return null;
+  },
+  apply(draft, _data, { skill }, ctx) {
+    markTester(draft);
+    draft.skills = [...draft.skills, skill];
+    ctx.emit({ type: "skill_learned", skill });
   },
 };

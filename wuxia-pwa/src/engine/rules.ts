@@ -2,7 +2,7 @@
 // in later phases edits this file and nothing else. Content (monsters, items,
 // prices, house levels) stays in src/data/*.json; what lives here are the
 // rules the data does not carry.
-import type { Slot } from "../schema";
+import type { Element, Slot, Tier } from "../schema";
 
 // ---------------------------------------------------------------------------
 // Time
@@ -53,11 +53,131 @@ export const VIRTUE_MAX = 100;
 
 /** Size of the casting qi bar per point of the core stat qi, before equipment. */
 export const CASTING_QI_PER_QI_STAT = 10;
-/**
- * Speed before equipment. Neither the GDD extract in P1-01 nor realms.json
- * gives one; 0 is a placeholder until the combat formulas of phase 2.
- */
-export const BASE_SPD = 0;
+/** Speed = BASE_SPD + wit, then equipment (P2-01; was the placeholder 0 in phase 1). */
+export const BASE_SPD = 8;
+/** The core stat value at which every stat formula gives exactly the realm table's numbers. */
+export const STAT_PIVOT = 5;
+/** Each point of body above (or below) STAT_PIVOT: +2% max hp, attack and defence of the realm. */
+export const BODY_STEP = 0.02;
+/** Each point of the core stat qi above STAT_PIVOT: +2% to a skill's multiplier (not the attack command). */
+export const SKILL_QI_STEP = 0.02;
+
+// ---------------------------------------------------------------------------
+// Combat (P2-01). Every number a fight uses is here or in the data files. The
+// tuning work orders change these, never the logic in src/engine/combat/.
+
+export const COMBAT = {
+  /** Multiplier of the attack command. */
+  attackMult: 1,
+  /** Damage = max(minDamage, atk x mult - def x defFactor) x element x variance (x crit). */
+  defFactor: 0.5,
+  minDamage: 1,
+  varianceMin: 0.9,
+  varianceMax: 1.1,
+  critBase: 0.05,
+  critPerMind: 0.005,
+  critMult: 1.5,
+  /** Attacking with the element that beats the target's, and with the one it loses to. */
+  elementStrong: 1.3,
+  elementWeak: 0.75,
+  /** Guarding takes this fraction off the damage taken that round. */
+  guardReduction: 0.6,
+  /** Dodge command: base + wit x perWit, plus gear and effects; every dodge chance is capped. */
+  dodgeBase: 0.3,
+  dodgePerWit: 0.02,
+  dodgeCap: 0.8,
+  /** Running away: base + (own speed - opponent speed) x perSpd. */
+  runBase: 0.5,
+  runPerSpd: 0.01,
+  /** Tiers that cannot be run from. */
+  noRunTiers: ["boss"] as readonly Tier[],
+  /** The player's chance to shrug off a status: mind x resistPerMind. */
+  resistPerMind: 0.02,
+  /** Slots counted as evening and night: opponents hit harder and drop more. */
+  nightSlots: ["evening", "night"] as readonly Slot[],
+  nightAtk: 1.15,
+  nightDrop: 1.25,
+  /** Drop chance x (1 + (luck - STAT_PIVOT) x dropPerLuck), capped at 1. */
+  dropPerLuck: 0.02,
+  /** Damage an interrupt must deal, as a fraction of the opponent's max hp. */
+  interruptThreshold: 0.08,
+  /** Turns an interrupted opponent is stunned. */
+  interruptStun: 1,
+  /** Burn: fraction of the victim's max hp lost each turn. */
+  burnFraction: 0.03,
+  /** Speed multiplier while slowed. */
+  slowFactor: 0.7,
+  /** Extra chance to miss while blinded. */
+  blindMiss: 0.25,
+  /** A monster's poison with no number of its own: max(poisonMin, round(atk x poisonAtk)) a turn. */
+  poisonMin: 5,
+  poisonAtk: 0.4,
+  /** A status effect without `turns` lasts this long. */
+  defaultStatusTurns: 1,
+  /** A monster skill that does not attack waits this many of its own turns before it is used again. */
+  nonDamageCooldown: 3,
+  /** Losing: carried home with this hp, and this fraction of coins gone (rounded down). */
+  lossHp: 1,
+  lossCoinFraction: 0.1,
+  /** An elite or stronger can be challenged again this many days after it was beaten. */
+  respawnDays: 3,
+  /** hpPercent in views and events is out of this. */
+  percent: 100,
+} as const;
+
+/** Which element each element beats. "none" beats nothing and loses to nothing. */
+export const ELEMENT_BEATS: Readonly<Record<Element, Element | null>> = {
+  metal: "wood",
+  wood: "earth",
+  earth: "water",
+  water: "fire",
+  fire: "metal",
+  none: null,
+};
+
+// ---------------------------------------------------------------------------
+// Skills, belt, hunting, knowledge
+
+/** Active skill slots and belt slots. */
+export const LOADOUT_SIZE = 4;
+export const BELT_SIZE = 4;
+/** Skills a new game knows; the first ones are also set in the loadout. */
+export const START_SKILLS: readonly string[] = ["s_basic_strike"];
+/** Pill effects that may go on the belt. */
+export const BELT_EFFECTS = ["healHp", "restoreQi", "cure"] as const;
+
+export const FOREST = "forest";
+export const INN = "inn";
+/** The item that reveals knowledge level 3 of one opponent already met. */
+export const HUNTER_NOTES = "it_hunter_notes";
+
+export const STREAK = {
+  /** Wins against a normal monster before it can be hunted in a streak. */
+  minWins: 3,
+  fightsMin: 3,
+  fightsMax: 5,
+  /** A streak fight that lasts this many rounds ends as if the player ran. */
+  roundLimit: 200,
+  /** The fixed chooser drinks a healing pill below this fraction of max hp. */
+  healBelow: 0.35,
+} as const;
+
+export const KNOWLEDGE = {
+  max: 3,
+  /** Normal monsters: wins needed for levels 1, 2, 3. */
+  winsFor: [1, 3, 10],
+  /** Elite and stronger: fights (won or lost) needed for levels 1, 2, 3. */
+  fightsFor: [1, 2, 4],
+  /** Price of news at the inn for levels 1 and 2: normal monsters, and elite or stronger. */
+  newsPrice: { normal: [10, 30], strong: [30, 80] },
+  /** The highest level the inn sells. */
+  newsMaxLevel: 2,
+  /** The level that reveals each part of an opponent (level 0 is picture, name and tier). */
+  reveal: { basics: 1, moves: 2, secrets: 3 },
+} as const;
+
+/** The phase a monster with `phase2` enters below its line (it starts in phase 1). */
+export const SECOND_PHASE = 2;
 
 // ---------------------------------------------------------------------------
 // The tester

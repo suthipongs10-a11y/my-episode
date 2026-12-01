@@ -42,6 +42,25 @@ export const pillEffectSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("foundation") }),
 ]);
 
+/**
+ * Combat effects of a piece of equipment beyond its stat bonus. The worn
+ * weapon's `element` is the element of the attack command.
+ */
+export const gearSpecialSchema = z
+  .strictObject({
+    /** Statuses the wearer never gets. */
+    immune: z.array(combatStatusSchema).min(1).optional(),
+    /** Points added to the wearer's dodge chance (0.1 = +10), always, not only when dodging. */
+    dodge: chanceSchema.optional(),
+    /** The wearer sees the opponent's next move, not only an ultimate being gathered. */
+    seeIntent: z.literal(true).optional(),
+    /** Damage, as a fraction of the opponent's max hp, an interrupt needs (instead of the rule's 8%). */
+    interruptThreshold: chanceSchema.optional(),
+    /** Casting qi regained at the end of every round of a fight. */
+    qiPerTurn: positiveInt.optional(),
+  })
+  .refine((s) => Object.keys(s).length > 0, { message: "special must name at least one effect" });
+
 const base = {
   id: idSchema,
   name: thaiText,
@@ -59,6 +78,7 @@ function equipment<K extends "weapon" | "armor" | "accessory">(kind: K) {
     source: thaiText.optional(),
     /** Cost in sect contribution points. */
     contribution: positiveInt.optional(),
+    special: gearSpecialSchema.optional(),
     desc: descText,
   });
 }
@@ -87,3 +107,4 @@ export type PillItem = z.infer<typeof pillSchema>;
 export type MaterialItem = z.infer<typeof materialSchema>;
 export type MiscItem = z.infer<typeof miscItemSchema>;
 export type Item = z.infer<typeof itemSchema>;
+export type GearSpecial = z.infer<typeof gearSpecialSchema>;

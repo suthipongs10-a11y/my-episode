@@ -8,7 +8,16 @@ export type { GameState, NewGameSetup, Protagonist, Origin, CoreStats, Equipment
 
 // Actions
 export { EQUIP_SLOTS } from "./action";
-export type { Action, ActionType, AnyActionType, TesterActionType, ActionOf, EquipSlot } from "./action";
+export type {
+  Action,
+  ActionType,
+  AnyActionType,
+  TesterActionType,
+  ActionOf,
+  EquipSlot,
+  FightCommand,
+  FightCommandKind,
+} from "./action";
 export { step, canDo, replay } from "./step";
 export type { ReplayResult } from "./step";
 export type {
@@ -19,6 +28,12 @@ export type {
   StepEventType,
   StepResult,
   TimeSlot,
+  Side,
+  TurnKind,
+  Advantage,
+  StatusChange,
+  FightOutcome,
+  FightKindName,
 } from "./results";
 
 // What screens draw from
@@ -49,6 +64,47 @@ export type { LoadResult, LoadError, LoadErrorCode, SaveFormat, Migration } from
 export { createRng } from "./rng";
 export type { Rng } from "./rng";
 
+// Combat (P2-01): screens
+export { fightView, huntView, bestiaryView, newsView, loadoutView } from "./combat/views";
+export type {
+  FightView,
+  HuntView,
+  DepthEntry,
+  ChallengeEntry,
+  StreakEntry,
+  BestiaryEntry,
+  NewsOffer,
+  LoadoutView,
+  SkillCard,
+  BeltCard,
+  ChargeView,
+  IntentView,
+  StatusView,
+  ModView,
+} from "./combat/views";
+export { knowledgeLevel, monsterCard } from "./combat/knowledge";
+export type { MonsterCard, NextLevel, MonsterSkillInfo, UltimateInfo, DropInfo } from "./combat/knowledge";
+export type { FightState, FightKind } from "./combat/fightState";
+
+// Combat: scripts (the simulator, events of later phases, tests)
+export { beginFight, runFight, autoCommand } from "./combat/auto";
+export type { BeginResult, RunResult, CommandChooser } from "./combat/auto";
+export type { FightSetup } from "./combat/fight";
+export {
+  baseDamage,
+  hitDamage,
+  elementMult,
+  elementAdvantage,
+  critChance,
+  skillMult,
+  dodgeCommandChance,
+  capDodge,
+  runChance,
+  resistChance,
+  dropChance,
+  monsterPoison,
+} from "./combat/formulas";
+
 // Rules
-export { DAY_SLOTS, TESTER_FLAG } from "./rules";
+export { DAY_SLOTS, TESTER_FLAG, COMBAT, STREAK, KNOWLEDGE, LOADOUT_SIZE, BELT_SIZE } from "./rules";
 export { usedTester } from "./handlers/tester";

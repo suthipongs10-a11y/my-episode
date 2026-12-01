@@ -276,7 +276,7 @@ describe("each action", () => {
     const r = step(s, data, { type: "equip", item: "a_leather_armor" });
     expect(r.ok && r.events).toEqual([{ type: "equipped", slot: "armor", item: "a_leather_armor", replaced: "a_cloth_robe" }]);
     const worn = run(s, { type: "equip", item: "a_leather_armor" }, { type: "travel", to: "home" });
-    expect(combatStats(worn, data)).toEqual({ maxHp: 100, maxCastingQi: 50, atk: 10, def: 10, spd: 0 });
+    expect(combatStats(worn, data)).toEqual({ maxHp: 100, maxCastingQi: 50, atk: 10, def: 10, spd: 13 });
     expect(worn.bag).toEqual({ a_cloth_robe: 1, a_leather_armor: 1 });
     const bare = run(worn, { type: "unequip", slot: "armor" });
     expect(combatStats(bare, data).def).toBe(5);

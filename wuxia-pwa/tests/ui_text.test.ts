@@ -56,6 +56,31 @@ const REASONS: { [K in ReasonCode]: Extract<Reason, { code: K }> } = {
   already_equipped: { code: "already_equipped", item: "a_cloth_robe", slot: "armor" },
   slot_empty: { code: "slot_empty", slot: "weapon" },
   not_open_yet: { code: "not_open_yet", phase: 2 },
+  // P2-01
+  in_fight: { code: "in_fight" },
+  not_in_fight: { code: "not_in_fight" },
+  unknown_depth: { code: "unknown_depth", location: "forest", depth: 9 },
+  depth_locked: { code: "depth_locked", location: "forest", depth: 2, unmet: { defeat: { location: "forest", depth: 1, tier: "normal", distinct: 4 } } },
+  nothing_to_hunt: { code: "nothing_to_hunt", depth: 1 },
+  unknown_monster: { code: "unknown_monster", monster: "m99_nothing" },
+  cannot_challenge: { code: "cannot_challenge", monster: "e01_alpha_silverwolf" },
+  respawning: { code: "respawning", monster: "e01_alpha_silverwolf", days: 2 },
+  cannot_streak: { code: "cannot_streak", monster: "m04_crow_shadow" },
+  streak_locked: { code: "streak_locked", monster: "m01_rat_ironfang", wins: 1, need: 3 },
+  unknown_skill: { code: "unknown_skill", skill: "s_nothing" },
+  skill_not_learned: { code: "skill_not_learned", skill: "s_iron_palm" },
+  skill_already_learned: { code: "skill_already_learned", skill: "s_basic_strike" },
+  skill_not_set: { code: "skill_not_set", skill: "s_iron_palm" },
+  not_enough_qi: { code: "not_enough_qi", need: 12, have: 4 },
+  not_belt_item: { code: "not_belt_item", item: "pill_boost" },
+  not_in_belt: { code: "not_in_belt", item: "pill_heal" },
+  item_stolen: { code: "item_stolen", item: "pill_heal" },
+  bound: { code: "bound" },
+  cannot_run: { code: "cannot_run", monster: "b01_guardian_stone" },
+  news_unavailable: { code: "news_unavailable", monster: "e03_elder_flametiger" },
+  already_known: { code: "already_known", monster: "m01_rat_ironfang", level: 2 },
+  knowledge_needed: { code: "knowledge_needed", monster: "m01_rat_ironfang", need: 1 },
+  not_met: { code: "not_met", monster: "m01_rat_ironfang" },
 };
 
 const EVENTS: { [K in StepEventType]: Extract<StepEvent, { type: K }> } = {
@@ -69,6 +94,34 @@ const EVENTS: { [K in StepEventType]: Extract<StepEvent, { type: K }> } = {
   home_upgraded: { type: "home_upgraded", level: 2 },
   equipped: { type: "equipped", slot: "weapon", item: "w_wood_sword", replaced: null },
   unequipped: { type: "unequipped", slot: "weapon", item: "w_wood_sword" },
+  // P2-01
+  fight_started: { type: "fight_started", foe: "m01_rat_ironfang", kind: "hunt", night: false },
+  foe_entered: { type: "foe_entered", foe: "m05_wolf_silverfur" },
+  fight_round: { type: "fight_round", round: 3 },
+  fight_turn: { type: "fight_turn", side: "foe", kind: "charge", move: "howl_pack", item: null, ultimate: true },
+  fight_hit: {
+    type: "fight_hit", by: "player", target: "foe", move: "s_iron_palm", damage: 21, crit: true,
+    element: "metal", advantage: "strong", guarded: false, hp: null, hpPercent: 40,
+  },
+  fight_miss: { type: "fight_miss", by: "player", target: "foe", move: null, cause: "dodged" },
+  fight_status: { type: "fight_status", target: "player", status: "poison", turns: 3, change: "added" },
+  fight_mod: { type: "fight_mod", target: "foe", stat: "def", value: -0.3, turns: 2 },
+  fight_tick: { type: "fight_tick", target: "player", status: "burn", damage: 3, hp: 80, hpPercent: 80 },
+  fight_heal: { type: "fight_heal", target: "player", amount: 50, hp: 90, hpPercent: 90 },
+  fight_qi: { type: "fight_qi", delta: -8, castingQi: 42 },
+  fight_interrupt: { type: "fight_interrupt", move: "howl_pack", success: true, damage: 40, need: 34 },
+  fight_phase: { type: "fight_phase", foe: "b01_guardian_stone", phase: 2 },
+  fight_stolen: { type: "fight_stolen", item: "pill_heal", qty: 2 },
+  fight_run: { type: "fight_run", success: false, chance: 0.5 },
+  foe_defeated: { type: "foe_defeated", foe: "m01_rat_ironfang", escaped: false },
+  fight_ended: { type: "fight_ended", outcome: "won", foe: "m01_rat_ironfang" },
+  loot_lost: { type: "loot_lost", item: "mat_iron_fang", qty: 1 },
+  knowledge: { type: "knowledge", monster: "m01_rat_ironfang", level: 1 },
+  carried_home: { type: "carried_home", coinsLost: 4 },
+  streak_summary: { type: "streak_summary", monster: "m01_rat_ironfang", planned: 4, fought: 4, won: 4, hpLost: 12, lost: false },
+  skill_learned: { type: "skill_learned", skill: "s_iron_palm" },
+  loadout_set: { type: "loadout_set", slot: 1, skill: "s_iron_palm" },
+  belt_set: { type: "belt_set", slot: 0, item: "pill_heal" },
 };
 
 /** Every line a player could be shown must be Thai and must not leak a code. */
@@ -121,7 +174,11 @@ describe("events and actions", () => {
   it("every action type has an opening line that is Thai or deliberately none", () => {
     const types = Object.keys(ACTION_LEAD) as ActionType[];
     expect(types.sort()).toEqual(
-      ["buy", "equip", "meditate", "sell", "sleep", "travel", "unequip", "upgrade_home", "work"].sort(),
+      [
+        "buy", "equip", "meditate", "sell", "sleep", "travel", "unequip", "upgrade_home", "work",
+        // P2-01
+        "hunt", "challenge", "hunt_streak", "fight", "set_skill", "set_belt", "buy_news", "use_hunter_notes",
+      ].sort(),
     );
     for (const t of types) if (ACTION_LEAD[t] !== null) expectPlayerText(ACTION_LEAD[t]);
   });

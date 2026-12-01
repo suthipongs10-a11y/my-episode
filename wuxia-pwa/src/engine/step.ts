@@ -25,6 +25,8 @@ function checkAction(state: GameState, data: GameData, raw: unknown): Checked {
     return { ok: false, reason: { code: "invalid_action", detail: `${where}${issue?.message ?? "invalid"}` } };
   }
   const action = parsed.data;
+  // A fight holds the whole game until it ends: nothing else, not even the tester's actions.
+  if (state.fight !== null && action.type !== "fight") return { ok: false, reason: { code: "in_fight" } };
   const handler = HANDLERS[action.type] as ActionHandler<Action>;
   if (handler.at !== null && state.location !== handler.at) {
     return { ok: false, reason: { code: "wrong_location", need: handler.at } };
