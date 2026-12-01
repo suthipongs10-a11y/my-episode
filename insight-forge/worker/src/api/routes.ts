@@ -1,0 +1,137 @@
+import { budgetSummary, getSettings, updateSettings, type Settings } from "../core/budget";
+import type { Caller } from "../core/caller";
+import { ForgeError, invalid, notFound } from "../core/errors";
+import { pricingAgeDays, type Pricing } from "../core/estimator";
+import { approve, cancel, countByStatus, getJob, listJobs, reject, STATUSES, type JobRow, type JobStatus } from "../core/jobs";
+import { usdToMicro } from "../core/money";
+import type { JobOrder, JobResult, Registry } from "../core/registry";
+
+/**
+ * Owner API for the PWA. Every handler receives a Caller that api/auth.ts has
+ * already verified as the owner; approve() is called with that caller and
+ * nothing else in the Worker can produce one.
+ */
+
+export interface ApiDeps {
+  db: D1Database;
+  registry: Registry;
+  pricing: Pricing;
+  now: () => number;
+  /** Starts an approved job without holding up the response. */
+  startInBackground(jobId: string): void;
+}
+
+function jobView(job: JobRow, registry: Registry) {
+  const type = registry.get(job.type);
+  const order = JSON.parse(job.order_json) as JobOrder;
+  return {
+    id: job.id,
+    type: job.type,
+    title: job.title,
+    status: job.status,
+    requested_by: job.requested_by,
+    repo: job.repo,
+    ref: job.ref,
+    params: order.params,
+    estimate: JSON.parse(job.estimate_json) as unknown,
+    est_min_micro: job.est_min_micro,
+    est_max_micro: job.est_max_micro,
+    requested_cap_micro: job.requested_cap_micro,
+    cap_micro: job.cap_micro,
+    spent_micro: job.spent_micro,
+    progress: job.progress_json ? (JSON.parse(job.progress_json) as unknown) : null,
+    result: job.result_json ? (JSON.parse(job.result_json) as JobResult) : null,
+    error: job.error,
+    writes_to: type?.allowedPaths ?? [],
+    branch: `forge/${job.id}`,
+    proposed_at: job.proposed_at,
+    approved_at: job.approved_at,
+    started_at: job.started_at,
+    finished_at: job.finished_at,
+  };
+}
+
+async function readJson(request: Request): Promise<Record<string, unknown>> {
+  const text = await request.text();
+  if (text === "") return {};
+  try {
+    const v: unknown = JSON.parse(text);
+    if (typeof v === "object" && v !== null && !Array.isArray(v)) return v as Record<string, unknown>;
+  } catch {
+    // fall through
+  }
+  throw invalid("body must be a JSON object");
+}
+
+export async function handleApi(request: Request, path: string, owner: Caller, deps: ApiDeps): Promise<Response> {
+  const { db, registry } = deps;
+  const method = request.method;
+  const now = deps.now();
+  const url = new URL(request.url);
+
+  if (method !== "GET") {
+    // A custom header forces a CORS preflight, which this API never grants:
+    // another site cannot drive the owner's session.
+    if (request.headers.get("x-forge-request") !== "1") throw new ForgeError("forbidden", "missing X-Forge-Request header", 403);
+  }
+
+  if (method === "GET" && path === "/summary") {
+    const [budget, counts, running] = await Promise.all([budgetSummary(db, now), countByStatus(db), listJobs(db, "running", 20)]);
+    return Response.json({
+      owner: owner.kind === "owner" ? owner.email : null,
+      budget,
+      counts,
+      running: running.map((j) => jobView(j, registry)),
+      pricing: { updated_at: deps.pricing.updated_at, age_days: pricingAgeDays(deps.pricing, now) },
+    });
+  }
+
+  if (method === "GET" && path === "/jobs") {
+    const status = url.searchParams.get("status");
+    if (status !== null && !STATUSES.includes(status as JobStatus)) throw invalid("unknown status");
+    const jobs = await listJobs(db, (status ?? undefined) as JobStatus | undefined, 50);
+    return Response.json({ jobs: jobs.map((j) => jobView(j, registry)) });
+  }
+
+  const jobMatch = /^\/jobs\/([^/]+)(?:\/(approve|reject|cancel))?$/.exec(path);
+  if (jobMatch) {
+    const id = jobMatch[1] as string;
+    const action = jobMatch[2];
+    if (method === "GET" && !action) return Response.json({ job: jobView(await getJob(db, id), registry) });
+    if (method === "POST" && action === "approve") {
+      const body = await readJson(request);
+      let cap: number | undefined;
+      if (body.cap_usd !== undefined) {
+        const micro = usdToMicro(body.cap_usd);
+        if (micro === null) throw invalid("cap_usd must be a non-negative number");
+        cap = micro;
+      }
+      const job = await approve(db, id, owner, now, cap);
+      deps.startInBackground(job.id);
+      return Response.json({ job: jobView(job, registry) });
+    }
+    if (method === "POST" && action === "reject") return Response.json({ job: jobView(await reject(db, id, owner, now), registry) });
+    if (method === "POST" && action === "cancel") return Response.json({ job: jobView(await cancel(db, id, owner, now), registry) });
+  }
+
+  if (path === "/settings") {
+    if (method === "GET") {
+      return Response.json({ settings: await getSettings(db), pricing: deps.pricing, pricing_age_days: pricingAgeDays(deps.pricing, now) });
+    }
+    if (method === "PUT") {
+      const body = await readJson(request);
+      const patch: Partial<Settings> = {};
+      if (body.monthly_budget_usd !== undefined) {
+        const micro = usdToMicro(body.monthly_budget_usd);
+        if (micro === null) throw invalid("monthly_budget_usd must be a non-negative number");
+        patch.monthly_budget_micro = micro;
+      }
+      if (body.allowed_repos !== undefined) patch.allowed_repos = body.allowed_repos as string[];
+      if (body.kill_switch !== undefined) patch.kill_switch = body.kill_switch as boolean;
+      if (body.cap_multiplier !== undefined) patch.cap_multiplier = body.cap_multiplier as number;
+      return Response.json({ settings: await updateSettings(db, patch, owner, now) });
+    }
+  }
+
+  throw notFound(`route ${method} /api${path}`);
+}

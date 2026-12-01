@@ -1,0 +1,140 @@
+import { env } from "cloudflare:test";
+import { describe, expect, it } from "vitest";
+import { ForgeError } from "../src/core/errors";
+import {
+  approve, cancel, canTransition, expireStale, finish, getJob, markRunning, MAX_PROPOSED,
+  PROPOSAL_TTL_MS, reject, STATUSES, TRANSITIONS, type JobStatus,
+} from "../src/core/jobs";
+import { MCP, OWNER, proposed, running, SYSTEM, T0 } from "./helpers";
+
+const db = env.DB;
+
+/** Puts a fresh job directly into any status, to test transitions out of it. */
+async function jobIn(status: JobStatus) {
+  const job = await proposed();
+  await db.prepare("UPDATE jobs SET status = ? WHERE id = ?").bind(status, job.id).run();
+  return job.id;
+}
+
+/** Every public operation that moves a job to `to`. */
+async function attempt(id: string, to: JobStatus): Promise<void> {
+  switch (to) {
+    case "approved": await approve(db, id, OWNER, T0); return;
+    case "rejected": await reject(db, id, OWNER, T0); return;
+    case "expired": {
+      const before = (await getJob(db, id)).status;
+      await expireStale(db, T0 + PROPOSAL_TTL_MS);
+      if ((await getJob(db, id)).status !== "expired" || before === "expired") throw new ForgeError("conflict", "not expired");
+      return;
+    }
+    case "running": await markRunning(db, id, T0); return;
+    case "succeeded": await finish(db, id, { status: "succeeded", result: { summary: "x" } }, T0); return;
+    case "failed": await finish(db, id, { status: "failed", error: "x" }, T0); return;
+    case "budget_stopped": await finish(db, id, { status: "budget_stopped", error: "x" }, T0); return;
+    case "cancelled": await cancel(db, id, OWNER, T0); return;
+    case "proposed": throw new ForgeError("conflict", "nothing returns a job to proposed");
+  }
+}
+
+describe("state machine", () => {
+  it("matches the diagram in SPEC section 3", () => {
+    expect(TRANSITIONS.proposed).toEqual(["approved", "rejected", "expired"]);
+    expect(TRANSITIONS.approved).toEqual(["running"]);
+    expect(TRANSITIONS.running).toEqual(["succeeded", "failed", "budget_stopped", "cancelled"]);
+    for (const s of ["succeeded", "failed", "budget_stopped", "cancelled", "rejected", "expired"] as const) {
+      expect(TRANSITIONS[s]).toEqual([]);
+    }
+  });
+
+  for (const from of STATUSES) {
+    for (const to of STATUSES) {
+      const allowed = canTransition(from, to);
+      it(`${from} -> ${to} is ${allowed ? "allowed" : "refused"}`, async () => {
+        const id = await jobIn(from);
+        if (allowed) {
+          await attempt(id, to);
+          expect((await getJob(db, id)).status).toBe(to);
+        } else {
+          await expect(attempt(id, to)).rejects.toBeInstanceOf(ForgeError);
+          expect((await getJob(db, id)).status).toBe(from);
+        }
+      });
+    }
+  }
+});
+
+describe("approval", () => {
+  it("refuses every caller that is not the owner", async () => {
+    const job = await proposed();
+    for (const caller of [MCP, SYSTEM]) {
+      await expect(approve(db, job.id, caller, T0)).rejects.toMatchObject({ code: "forbidden" });
+      await expect(approve(db, job.id, caller, T0, 5)).rejects.toMatchObject({ code: "forbidden" });
+    }
+    expect((await getJob(db, job.id)).status).toBe("proposed");
+  });
+
+  it("refuses a forged owner-shaped caller that is not exactly the owner kind", async () => {
+    const job = await proposed();
+    const forged = { kind: "mcp", client: "claude", email: "owner@test" } as never;
+    await expect(approve(db, job.id, forged, T0)).rejects.toMatchObject({ code: "forbidden" });
+  });
+
+  it("lets the owner change the ceiling, and audits it", async () => {
+    const job = await proposed(1_000_000);
+    const approved = await approve(db, job.id, OWNER, T0, 250_000);
+    expect(approved).toMatchObject({ status: "approved", cap_micro: 250_000, approved_at: T0 });
+    const audit = await db.prepare("SELECT actor, action FROM audit_log WHERE job_id = ? ORDER BY id").bind(job.id).all();
+    expect(audit.results).toEqual([
+      { actor: "mcp:claude", action: "propose" },
+      { actor: "owner:owner@test", action: "approve" },
+    ]);
+  });
+
+  it("refuses ceilings that are negative, fractional or not finite", async () => {
+    const job = await proposed();
+    for (const bad of [-1, 0.5, Number.NaN, Number.POSITIVE_INFINITY, 1e30]) {
+      await expect(approve(db, job.id, OWNER, T0, bad)).rejects.toMatchObject({ code: "invalid" });
+    }
+  });
+
+  it("only one of two racing approvals wins", async () => {
+    const job = await proposed();
+    const results = await Promise.allSettled([approve(db, job.id, OWNER, T0), approve(db, job.id, OWNER, T0)]);
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+  });
+
+  it("only the owner can reject", async () => {
+    const job = await proposed();
+    await expect(reject(db, job.id, MCP, T0)).rejects.toMatchObject({ code: "forbidden" });
+  });
+});
+
+describe("limits", () => {
+  it("closes proposals after 72 hours and not before", async () => {
+    const job = await proposed();
+    expect(await expireStale(db, T0 + PROPOSAL_TTL_MS - 1)).toBe(0);
+    expect(await expireStale(db, T0 + PROPOSAL_TTL_MS)).toBe(1);
+    expect((await getJob(db, job.id)).status).toBe("expired");
+  });
+
+  it("does not expire jobs that left proposed", async () => {
+    const job = await running();
+    expect(await expireStale(db, T0 + 10 * PROPOSAL_TTL_MS)).toBe(0);
+    expect((await getJob(db, job.id)).status).toBe("running");
+  });
+
+  it(`holds at most ${MAX_PROPOSED} proposed jobs`, async () => {
+    for (let i = 0; i < MAX_PROPOSED; i++) await proposed();
+    await expect(proposed()).rejects.toMatchObject({ code: "conflict" });
+    const first = await db.prepare("SELECT id FROM jobs LIMIT 1").first<{ id: string }>();
+    await reject(db, (first as { id: string }).id, OWNER, T0);
+    await expect(proposed()).resolves.toMatchObject({ status: "proposed" });
+  });
+
+  it("an MCP caller can cancel a running job but not a proposed one", async () => {
+    const waiting = await proposed();
+    await expect(cancel(db, waiting.id, MCP, T0)).rejects.toMatchObject({ code: "conflict" });
+    const job = await running();
+    expect((await cancel(db, job.id, MCP, T0)).status).toBe("cancelled");
+  });
+});

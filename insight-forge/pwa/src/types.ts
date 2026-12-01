@@ -1,0 +1,82 @@
+export type JobStatus =
+  | "proposed" | "approved" | "running" | "succeeded" | "failed"
+  | "budget_stopped" | "cancelled" | "rejected" | "expired";
+
+export interface Estimate {
+  requests: number;
+  input_tokens: number;
+  output_tokens: number;
+  models: string[];
+  min_micro: number;
+  max_micro: number;
+}
+
+export interface Finding {
+  severity?: string;
+  type?: string;
+  title?: string;
+  evidence?: string;
+}
+
+export interface Job {
+  id: string;
+  type: string;
+  title: string;
+  status: JobStatus;
+  requested_by: string;
+  repo: string;
+  ref: string;
+  params: Record<string, unknown>;
+  estimate: Estimate;
+  est_min_micro: number;
+  est_max_micro: number;
+  requested_cap_micro: number;
+  cap_micro: number;
+  spent_micro: number;
+  progress: { done: number; total: number; note?: string } | null;
+  result: { summary: string; branch?: string; pr_url?: string | null; files?: string[]; findings?: Finding[] } | null;
+  error: string | null;
+  writes_to: string[];
+  branch: string;
+  proposed_at: number;
+  approved_at: number | null;
+  started_at: number | null;
+  finished_at: number | null;
+}
+
+export interface Budget {
+  month_start: number;
+  budget_micro: number;
+  spent_micro: number;
+  remaining_micro: number;
+  kill_switch: boolean;
+}
+
+export interface Summary {
+  owner: string | null;
+  budget: Budget;
+  counts: Record<JobStatus, number>;
+  running: Job[];
+  pricing: { updated_at: string; age_days: number | null };
+}
+
+export interface Settings {
+  monthly_budget_micro: number;
+  allowed_repos: string[];
+  kill_switch: boolean;
+  cap_multiplier: number;
+}
+
+export interface ModelPrice {
+  api_id: string;
+  input_per_mtok: number | null;
+  output_per_mtok: number | null;
+  cache_write_per_mtok: number | null;
+  cache_read_per_mtok: number | null;
+}
+
+export interface SettingsResponse {
+  settings: Settings;
+  pricing: { updated_at: string; batch_discount_multiplier: number | null; models: Record<string, ModelPrice> };
+  pricing_age_days: number | null;
+}

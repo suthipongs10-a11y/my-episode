@@ -1,0 +1,140 @@
+import { ForgeError } from "./errors";
+import { ceilMicro } from "./money";
+
+export interface ModelPrice {
+  api_id: string;
+  input_per_mtok: number | null;
+  output_per_mtok: number | null;
+  cache_write_per_mtok: number | null;
+  cache_read_per_mtok: number | null;
+}
+
+/** Shape of config/pricing.json. Null means "the owner has not filled this in yet". */
+export interface Pricing {
+  updated_at: string;
+  currency: string;
+  batch_discount_multiplier: number | null;
+  models: Record<string, ModelPrice>;
+}
+
+export interface Usage {
+  input_tokens: number;
+  output_tokens: number;
+  cache_write_tokens: number;
+  cache_read_tokens: number;
+}
+
+interface Rates {
+  key: string;
+  apiId: string;
+  /** micro-USD per million tokens, integers. */
+  input: number;
+  output: number;
+  cacheWrite: number;
+  cacheRead: number;
+}
+
+const pricingMissing = (what: string) =>
+  new ForgeError("pricing_missing", `pricing is not filled in for ${what}; the owner must update config/pricing.json`, 409);
+
+const isPrice = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n) && n >= 0;
+const isCount = (n: unknown): n is number => typeof n === "number" && Number.isSafeInteger(n) && n >= 0;
+
+/** Accepts a short key ("haiku") or an API model id. Unknown or unpriced models throw. */
+export function resolveModel(pricing: Pricing, model: string): Rates {
+  const entry =
+    Object.entries(pricing.models).find(([key]) => key === model) ??
+    Object.entries(pricing.models).find(([, p]) => p.api_id === model);
+  if (!entry) throw new ForgeError("unknown_model", `model "${model}" is not in the pricing table`, 400);
+  const [key, p] = entry;
+  if (!isPrice(p.input_per_mtok) || !isPrice(p.output_per_mtok) || !isPrice(p.cache_write_per_mtok) || !isPrice(p.cache_read_per_mtok)) {
+    throw pricingMissing(`model "${key}"`);
+  }
+  const toMicro = (usd: number) => Math.round(usd * 1_000_000);
+  return {
+    key,
+    apiId: p.api_id,
+    input: toMicro(p.input_per_mtok),
+    output: toMicro(p.output_per_mtok),
+    cacheWrite: toMicro(p.cache_write_per_mtok),
+    cacheRead: toMicro(p.cache_read_per_mtok),
+  };
+}
+
+function batchMultiplier(pricing: Pricing, batch: boolean): number {
+  if (!batch) return 1;
+  const m = pricing.batch_discount_multiplier;
+  if (typeof m !== "number" || !Number.isFinite(m) || m <= 0 || m > 1) throw pricingMissing("the batch discount");
+  return m;
+}
+
+/** Cost of one request from its actual usage, in micro-USD, rounded up. */
+export function costMicro(pricing: Pricing, model: string, usage: Usage, batch = false): number {
+  const r = resolveModel(pricing, model);
+  for (const v of Object.values(usage)) if (!isCount(v)) throw new ForgeError("invalid", "token counts must be non-negative integers");
+  const numerator =
+    usage.input_tokens * r.input +
+    usage.output_tokens * r.output +
+    usage.cache_write_tokens * r.cacheWrite +
+    usage.cache_read_tokens * r.cacheRead;
+  return ceilMicro((numerator * batchMultiplier(pricing, batch)) / 1_000_000);
+}
+
+/**
+ * The most a request can cost: every input token billed at the dearest input
+ * rate (plain or cache write) and the full max_tokens generated.
+ */
+export function maxRequestCostMicro(pricing: Pricing, model: string, inputTokenBound: number, maxTokens: number, batch = false): number {
+  const r = resolveModel(pricing, model);
+  if (!isCount(inputTokenBound) || !isCount(maxTokens)) throw new ForgeError("invalid", "token bounds must be non-negative integers");
+  const numerator = inputTokenBound * Math.max(r.input, r.cacheWrite, r.cacheRead) + maxTokens * r.output;
+  return ceilMicro((numerator * batchMultiplier(pricing, batch)) / 1_000_000);
+}
+
+export interface PlannedCall {
+  model: string;
+  requests: number;
+  /** Per request. `cached_input_tokens` is the shared prefix expected to be read from cache. */
+  input_tokens: number;
+  cached_input_tokens?: number;
+  min_output_tokens: number;
+  max_output_tokens: number;
+  batch?: boolean;
+}
+
+/**
+ * Price range for a planned set of calls. Minimum assumes the cache works after
+ * the first request and outputs are short; maximum assumes no cache hits at all
+ * and every output runs to its limit.
+ */
+export function estimateRange(pricing: Pricing, calls: PlannedCall[]): { min_micro: number; max_micro: number; requests: number; input_tokens: number; output_tokens: number; models: string[] } {
+  let min = 0;
+  let max = 0;
+  let requests = 0;
+  let input = 0;
+  let output = 0;
+  const models = new Set<string>();
+  for (const c of calls) {
+    const r = resolveModel(pricing, c.model);
+    const mult = batchMultiplier(pricing, c.batch === true);
+    const cached = Math.min(c.cached_input_tokens ?? 0, c.input_tokens);
+    const fresh = c.input_tokens - cached;
+    models.add(r.key);
+    requests += c.requests;
+    input += c.requests * c.input_tokens;
+    output += c.requests * c.max_output_tokens;
+    if (c.requests === 0) continue;
+    const best =
+      cached * r.cacheWrite + (c.requests - 1) * cached * r.cacheRead + c.requests * fresh * r.input + c.requests * c.min_output_tokens * r.output;
+    const worst = c.requests * (c.input_tokens * Math.max(r.input, r.cacheWrite) + c.max_output_tokens * r.output);
+    min += ceilMicro((Math.min(best, worst) * mult) / 1_000_000);
+    max += ceilMicro((worst * mult) / 1_000_000);
+  }
+  return { min_micro: min, max_micro: max, requests, input_tokens: input, output_tokens: output, models: [...models] };
+}
+
+/** Days since the table was last updated, or null when the date is missing. */
+export function pricingAgeDays(pricing: Pricing, now: number): number | null {
+  const t = Date.parse(pricing.updated_at);
+  return Number.isNaN(t) ? null : Math.floor((now - t) / 86_400_000);
+}

@@ -1,0 +1,36 @@
+{
+  "type": "content.events",
+  "title": "ร่างเหตุการณ์แม่แบบ T04 ของหายากมีคนหมายตา จำนวน 4 ชิ้น",
+  "repo": "OWNER/wuxia-game",
+  "ref": "main",
+  "requested_by": "claude-code",
+  "max_cost_usd": 3.0,
+  "params": {
+    "template": "T04",
+    "count": 4,
+    "exemplar_path": "src/data/events/t04_spirit_grass_cliff.json",
+    "schema_path": "schemas/event.schema.json",
+    "context_paths": [
+      "docs/forge_context/world.md",
+      "docs/forge_context/style.md",
+      "docs/forge_context/event_rules.md"
+    ],
+    "reference_data_paths": [
+      "src/data/items.json",
+      "src/data/monsters.json",
+      "src/data/locations.json",
+      "src/data/npcs.json"
+    ],
+    "constraints": [
+      "เกิดในป่าหมอกชั้นกลางหรือชั้นลึก",
+      "อย่างน้อย 1 ชิ้นเกิดตอนกลางคืน",
+      "อย่างน้อย 1 ชิ้นมีทางเลือกที่ใช้ข้อมูลจากตำราอสูร"
+    ],
+    "avoid_titles_from": "src/data/events/",
+    "output_dir": "src/data/events/",
+    "pipeline": {
+      "draft_model": "haiku",
+      "polish_model": "sonnet"
+    }
+  }
+}

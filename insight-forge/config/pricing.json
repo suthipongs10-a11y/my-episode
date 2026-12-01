@@ -1,0 +1,36 @@
+{
+  "_comment": "ราคาต่อล้านโทเคน (USD) เจ้าของกรอกเองจากหน้าราคาของ Claude แล้วใส่วันที่ใน updated_at (YYYY-MM-DD). ช่องที่ยังเป็น null = ยังไม่กรอก ระบบจะปฏิเสธการเรียกโมเดลนั้น. batch_discount_multiplier คือตัวคูณราคาของ Batch API (เช่น ลด 50% ให้ใส่ 0.5).",
+  "updated_at": "",
+  "currency": "USD",
+  "batch_discount_multiplier": null,
+  "models": {
+    "fable": {
+      "api_id": "claude-fable-5-2",
+      "input_per_mtok": null,
+      "output_per_mtok": null,
+      "cache_write_per_mtok": null,
+      "cache_read_per_mtok": null
+    },
+    "opus": {
+      "api_id": "claude-opus-5-5",
+      "input_per_mtok": null,
+      "output_per_mtok": null,
+      "cache_write_per_mtok": null,
+      "cache_read_per_mtok": null
+    },
+    "sonnet": {
+      "api_id": "claude-sonnet-5-5",
+      "input_per_mtok": null,
+      "output_per_mtok": null,
+      "cache_write_per_mtok": null,
+      "cache_read_per_mtok": null
+    },
+    "haiku": {
+      "api_id": "claude-haiku-5-5",
+      "input_per_mtok": null,
+      "output_per_mtok": null,
+      "cache_write_per_mtok": null,
+      "cache_read_per_mtok": null
+    }
+  }
+}

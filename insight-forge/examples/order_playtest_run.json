@@ -1,0 +1,21 @@
+{
+  "type": "playtest.run",
+  "title": "ทดลองเล่นบทที่ 1 หลังจบเฟส 3: 30 รอบสุ่ม และ 7 รอบผู้เล่นจำลอง",
+  "repo": "OWNER/wuxia-game",
+  "ref": "main",
+  "requested_by": "claude-app",
+  "max_cost_usd": 5.0,
+  "params": {
+    "runs": [
+      { "persona": "random", "count": 30 },
+      { "persona": "novice", "count": 3 },
+      { "persona": "optimizer", "count": 2 },
+      { "persona": "story_reader", "count": 2 }
+    ],
+    "max_days": 60,
+    "origin": "o_farmer",
+    "seed_base": 1000,
+    "model": "haiku",
+    "summary_model": "sonnet"
+  }
+}

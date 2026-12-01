@@ -1,0 +1,44 @@
+import { api } from "./api";
+import { useHashRoute, usePolling } from "./hooks";
+import { Home } from "./pages/Home";
+import { Jobs } from "./pages/Jobs";
+import { Pending } from "./pages/Pending";
+import { Results } from "./pages/Results";
+import { Settings } from "./pages/Settings";
+
+const TABS = [
+  { key: "", label: "หน้าแรก", icon: "M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" },
+  { key: "pending", label: "รออนุมัติ", icon: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm1 4v5l4 2-1 2-5-3V7z" },
+  { key: "jobs", label: "งาน", icon: "M4 5h16v3H4zm0 5.5h16v3H4zM4 16h16v3H4z" },
+  { key: "results", label: "ผลลัพธ์", icon: "M6 3h9l4 4v14H6zm2 9v2h8v-2zm0 4v2h6v-2z" },
+  { key: "settings", label: "ตั้งค่า", icon: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm9 5v-2l-2.3-.5-.7-1.6 1.3-2-1.4-1.4-2 1.3-1.6-.7L14 3h-4l-.5 2.3-1.6.7-2-1.3-1.4 1.4 1.3 2-.7 1.6L3 11v2l2.3.5.7 1.6-1.3 2 1.4 1.4 2-1.3 1.6.7.3 2.1h4l.5-2.3 1.6-.7 2 1.3 1.4-1.4-1.3-2 .7-1.6z" },
+] as const;
+
+export function App() {
+  const [page = "", id] = useHashRoute();
+  const { data } = usePolling(api.summary, 15_000);
+  const pending = data?.counts.proposed ?? 0;
+
+  return (
+    <div className="app">
+      <main className="page" key={page}>
+        {page === "pending" ? <Pending focusId={id} />
+          : page === "jobs" ? <Jobs />
+          : page === "results" ? <Results focusId={id} />
+          : page === "settings" ? <Settings />
+          : <Home />}
+      </main>
+      <nav className="tabs" aria-label="เมนูหลัก">
+        {TABS.map((t) => (
+          <a key={t.key} href={`#/${t.key}`} className={`tab ${page === t.key ? "tab-on" : ""}`} aria-current={page === t.key ? "page" : undefined}>
+            <span className="tab-icon">
+              <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d={t.icon} fill="currentColor" fillRule="evenodd" /></svg>
+              {t.key === "pending" && pending > 0 && <span className="badge" aria-label={`${pending} งานรออนุมัติ`}>{pending}</span>}
+            </span>
+            <span>{t.label}</span>
+          </a>
+        ))}
+      </nav>
+    </div>
+  );
+}

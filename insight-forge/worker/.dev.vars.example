@@ -1,0 +1,9 @@
+# Copy to .dev.vars for local development. Never commit .dev.vars.
+ENVIRONMENT=development
+PWA_ORIGIN=http://localhost:5173
+MCP_AUTH_TOKEN=dev-only-mcp-token-not-for-production
+JOB_TOKEN_SIGNING_KEY=dev-only-signing-key-not-for-production
+GITHUB_CALLBACK_SECRET=dev-only-callback-secret-not-for-production
+# Leave these out locally: the echo job type needs neither.
+# ANTHROPIC_API_KEY=
+# GITHUB_TOKEN=

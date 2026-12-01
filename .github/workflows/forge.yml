@@ -1,0 +1,30 @@
+name: Insight Forge
+
+on:
+  push:
+    paths: ["insight-forge/**", ".github/workflows/forge.yml"]
+  pull_request:
+    paths: ["insight-forge/**", ".github/workflows/forge.yml"]
+
+concurrency:
+  group: forge-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: npm run check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: insight-forge
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: insight-forge/package-lock.json
+      - run: npm ci
+      # Tests use in-process fakes for the Claude API and GitHub. No secrets.
+      - run: npm run check

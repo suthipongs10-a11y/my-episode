@@ -1,0 +1,40 @@
+#!/usr/bin/env node
+// Static checks for the rules in CLAUDE.md that a type checker cannot see.
+// Run by `npm run check`.
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join, relative } from "node:path";
+
+const root = join(import.meta.dirname, "..");
+const src = join(root, "worker", "src");
+const walk = (dir) => readdirSync(dir).flatMap((f) => (statSync(join(dir, f)).isDirectory() ? walk(join(dir, f)) : [join(dir, f)]));
+const files = walk(src).map((path) => ({ rel: relative(src, path), text: readFileSync(path, "utf8") }));
+const failures = [];
+const fail = (rule, file, why) => failures.push(`rule ${rule}: ${file}: ${why}`);
+
+for (const { rel, text } of files) {
+  const dir = rel.split("/")[0];
+  // Rule 1: approve() is reachable only from the owner API.
+  if (/\bapprove\s*\(/.test(text) && rel !== "core/jobs.ts" && dir !== "api") fail(1, rel, "calls approve() outside api/");
+  if (/kind:\s*"owner"/.test(text) && rel !== "api/auth.ts" && rel !== "core/caller.ts") fail(1, rel, "builds an owner caller outside api/auth.ts");
+  // Rule 2: only claude/ talks to the Claude API.
+  if (/@anthropic-ai\/sdk|api\.anthropic\.com/.test(text) && dir !== "claude") fail(2, rel, "reaches the Claude API outside claude/");
+  // Rule 3: the API key is read in exactly one place and never logged.
+  if (/ANTHROPIC_API_KEY/.test(text) && !["env.ts", "context.ts", "claude/client.ts"].includes(rel)) fail(3, rel, "touches ANTHROPIC_API_KEY");
+  if (/console\.\w+\([^)]*(apiKey|API_KEY|TOKEN|token\b|secret)/i.test(text)) fail(3, rel, "may log a secret");
+  // Rule 5: shared modules contain no job-type-specific branches.
+  if (["core", "mcp", "claude", "github", "api"].includes(dir) && /["'`](echo|content\.events|playtest\.run)["'`]|jobtypes\//.test(text)) {
+    fail(5, rel, "names a specific job type");
+  }
+}
+
+const pwa = walk(join(root, "pwa", "src")).concat(walk(join(root, "pwa", "public")));
+for (const path of pwa) {
+  if (/\.(png)$/.test(path)) continue;
+  if (/ANTHROPIC_API_KEY|sk-ant-|GITHUB_TOKEN/.test(readFileSync(path, "utf8"))) fail(3, relative(root, path), "PWA references a secret");
+}
+
+if (failures.length > 0) {
+  console.error(failures.join("\n"));
+  process.exit(1);
+}
+console.log(`rules ok (${files.length} worker files, ${pwa.length} pwa files)`);
