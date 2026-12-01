@@ -174,7 +174,7 @@ EOF
 | `drops[].item`, `product` และวัตถุดิบของสูตรยา รวมใน `anyOf` | `items.json` |
 | `product` ของสูตรยา | ของที่ `kind` เป็น `pill` |
 | `location` ใน `habitats`, ของตัวละคร และของ `when` | `locations.json` |
-| `depth` ที่คู่กับ `location` | `depths` ของสถานที่นั้น |
+| `depth` ที่คู่กับ `location` ฟิลด์นี้ไม่บังคับ ไม่มีหมายถึงทุกชั้น | `depths` ของสถานที่นั้น |
 | `hasItem` ในเงื่อนไขทุกที่ | `items.json` |
 | ผลของเหตุการณ์: `give` `take` → ของ, `fight` `knowledge` → คู่ต่อสู้, `relation` → ตัวละคร, `goto` → เหตุการณ์, `unlock` → ตามชนิด | ไฟล์ของชนิดนั้น |
 | รหัสในแต่ละไฟล์ | ไม่ซ้ำกัน รหัสของสูตรยาตรงกับของที่ผลิตโดยตั้งใจ |
