@@ -22,6 +22,7 @@ import {
   type PanelId,
   type Protagonist,
   type Reason,
+  replay,
   serializeGame,
   step,
   type StepEvent,
@@ -216,6 +217,26 @@ const FRESH_FIGHT = {
   tellingOutcome: false,
 } as const;
 
+/**
+ * What the last choice of an event told, for a game opened again right after it
+ * (P3-09). The save keeps the state, not the words, so the engine is asked
+ * again: the log without its last entry replays to the moment before the
+ * choice, and doing that choice again gives the same events. [] when the last
+ * thing the player did was not a choice, or anything fails.
+ */
+function recallOutcome(game: GameState, data: typeof gameData): string[] {
+  const last = game.log[game.log.length - 1] as Action | undefined;
+  if (!last || last.type !== "choose") return [];
+  try {
+    const before = replay(data, game.origin, game.log.slice(0, -1));
+    if (!before.ok) return [];
+    const r = step(before.state, data, last);
+    return r.ok ? narrate(last, r.events, { data }) : [];
+  } catch {
+    return [];
+  }
+}
+
 export function createGameStore(deps: GameStoreDeps) {
   const ctx = { data: deps.data };
   let chain: Promise<void> = Promise.resolve();
@@ -303,7 +324,7 @@ export function createGameStore(deps: GameStoreDeps) {
           panel: null,
           daySheet: null,
           ...FRESH_FIGHT,
-          narration: { tone: "info", lines: [RESUME_LINE] },
+          narration: { tone: "info", lines: [RESUME_LINE, ...recallOutcome(slot.state, deps.data)] },
         });
       },
 

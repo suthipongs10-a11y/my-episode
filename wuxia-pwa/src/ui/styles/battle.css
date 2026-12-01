@@ -2474,3 +2474,66 @@
   align-self: flex-start;
   margin-top: 8px;
 }
+
+/* ---- P3-09: the multiplier a card really hits with, and the statuses from outside ---- */
+
+.card-mult.is-down { color: #b8431f; }
+.card-mult.is-up { color: #1f6b46; }
+.card-mult-arrow { margin-left: 2px; font-size: 10px; }
+.card-mult.is-down { text-decoration: underline dotted; text-underline-offset: 3px; }
+.dock-was { font-size: 12px; opacity: 0.85; }
+
+.prow-pet { position: relative; display: flex; align-items: center; justify-content: center; }
+
+.b-outside {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.b-outside-chip {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 56px;
+  min-height: 44px;
+  margin: -9px 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-gold-light);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.b-outside-chip > span,
+.b-outside-chip > .b-chip-icon {
+  pointer-events: none;
+}
+
+.b-outside-chip::before {
+  content: "";
+  position: absolute;
+  width: 52px;
+  height: 26px;
+  border: 1px solid rgba(184, 137, 58, 0.75);
+  border-radius: 13px;
+  background: rgba(14, 10, 7, 0.78);
+  z-index: -1;
+}
+
+.b-outside-chip { position: relative; z-index: 0; }
+
+.b-outside-chip .art.b-chip-icon {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+}
+
+.b-outside-chip:focus-visible { outline: 2px solid var(--color-gold-light); }

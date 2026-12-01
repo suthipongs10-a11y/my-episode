@@ -275,6 +275,7 @@ export function BattleScreen() {
             flags={flags}
             cues={pb.cues}
             reduced={reduced}
+            outside={base.outside}
           />
           <Dock content={dock} oneTap={oneTap} onOneTap={setOneTap} onConfirm={confirm} canUse={selectedCard?.verdict.ok === true} />
         </div>

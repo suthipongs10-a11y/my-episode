@@ -69,17 +69,18 @@ function People({ view }: { view: ReturnType<typeof playerView> }) {
               <div className="people-text">
                 <strong>{r.npc.name}</strong>
                 <span className="people-level">{name}</span>
-                {r.next && !cold ? (
+                {r.next ? (
                   <Meter
                     label={r.npc.name}
-                    tone="cultivation"
-                    value={Math.max(0, Math.min(r.value, r.next.at))}
-                    max={r.next.at}
-                    text={PT.toNext(relationLevelName(r.next.level), r.value, r.next.at)}
+                    tone={cold ? "cold" : "cultivation"}
+                    // The bar runs from where the current level starts to where the next one does.
+                    value={r.value - r.from}
+                    max={r.next.at - r.from}
+                    text={cold ? PT.coldBar(name, r.next.at - r.value) : PT.toNext(relationLevelName(r.next.level), r.next.at - r.value)}
                   />
-                ) : null}
-                {r.next && cold ? <small>{PT.cold(name, r.next.at - r.value)}</small> : null}
-                {!r.next ? <small>{PT.top}</small> : null}
+                ) : (
+                  <Meter label={r.npc.name} tone="cultivation" value={1} max={1} text={PT.topBar} />
+                )}
               </div>
             </li>
           );

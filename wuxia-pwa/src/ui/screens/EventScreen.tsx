@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { eventView, type EventChoiceView, type EventView, playerView } from "../../engine";
+import { eventView, type EventChoiceView, type EventView, playerView, slotsLeft } from "../../engine";
 import { useReducedMotion } from "../battle/prefs";
 import { Art } from "../components/Art";
 import { Panel } from "../components/Panel";
-import { ChoiceButton } from "../events/ChoiceButton";
+import { ChoiceButton, type Purse } from "../events/ChoiceButton";
 import { buildTale, type Tale } from "../events/tale";
 import { useReveal } from "../events/useReveal";
 import { sceneArtFor } from "../layout/sceneArt";
@@ -121,15 +121,27 @@ export function EventScreen() {
   const plan = useMemo(() => (tale ? stepsOf(tale) : { names: [] as string[], delays: [] as number[] }), [tale]);
   const reveal = useReveal(step ? step.seq : 0, plan.delays, reduced);
 
+  // What a price is taken from, as it was before the choice (the numbers after it are told by the outcome).
+  const purse = useMemo<Purse | null>(() => {
+    const g = step ? step.before : game;
+    if (!g) return null;
+    const p = playerView(g, data);
+    return { hp: p.hp, maxHp: p.combat.maxHp, slotsLeft: slotsLeft(g) };
+  }, [game, step]);
+  // The soft entrance of the special ways: any tap settles it at once.
+  const [settled, setSettled] = useState(false);
   useEffect(() => {
     setNotice(null);
+    setSettled(false);
+    const t = setTimeout(() => setSettled(true), 1100);
+    return () => clearTimeout(t);
   }, [view?.id]);
   const telling = step !== null && !reveal.done;
   useEffect(() => {
     gameActions().setTelling(telling);
     return () => gameActions().setTelling(false);
   }, [telling]);
-  if (!view) return null;
+  if (!view || !purse) return null;
 
   const press = (c: EventChoiceView) => {
     if (!c.verdict.ok) {
@@ -144,7 +156,7 @@ export function EventScreen() {
   const playing = step !== null && tale !== null && !reveal.done;
   const stage = reveal.stage;
   return (
-    <div className="event-screen" data-playing={playing} onClick={playing ? reveal.skip : undefined}>
+    <div className="event-screen" data-playing={playing} onClick={playing ? reveal.skip : undefined} onPointerDownCapture={() => setSettled(true)}>
       <div className="ev-scroll" ref={scroll}>
         <EventArt view={view} fallback={scene} />
         <div className="ev-body">
@@ -158,7 +170,7 @@ export function EventScreen() {
           )}
         </div>
       </div>
-      <div className="ev-dock" role="group" aria-label={T.choices}>
+      <div className={`ev-dock${settled ? " is-settled" : ""}`} role="group" aria-label={T.choices}>
         {notice ? (
           <p className="ev-notice" role="status">
             {notice}
@@ -173,16 +185,16 @@ export function EventScreen() {
             <>
               {view.choices.map((c) =>
                 c.index === step.choice ? (
-                  <ChoiceButton key={c.index} choice={{ ...c, verdict: { ok: true } }} state="chosen" onPress={() => undefined} />
+                  <ChoiceButton key={c.index} eventId={view.id} purse={purse} choice={{ ...c, verdict: { ok: true } }} state="chosen" onPress={() => undefined} />
                 ) : stage === 0 ? (
-                  <ChoiceButton key={c.index} choice={c} state="fading" onPress={() => undefined} />
+                  <ChoiceButton key={c.index} eventId={view.id} purse={purse} choice={c} state="fading" onPress={() => undefined} />
                 ) : null,
               )}
               <p className="ev-hint">{T.tapSkip}</p>
             </>
           )
         ) : (
-          view.choices.map((c) => <ChoiceButton key={c.index} choice={c} onPress={press} />)
+          view.choices.map((c) => <ChoiceButton key={c.index} eventId={view.id} purse={purse} choice={c} onPress={press} />)
         )}
       </div>
     </div>

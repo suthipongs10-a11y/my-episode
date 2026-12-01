@@ -2,15 +2,17 @@
 // engine answered (the FightView) or, while a command is playing, from the
 // `Shown` that follows the events; none of them works anything out.
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
-import type { FightView, ModView, SkillCard, StatusView } from "../../engine";
+import type { FightView, ModView, OutsideStatusesView, OutsideStatusView, SkillCard, StatusView } from "../../engine";
 import { Art } from "../components/Art";
-import { SkillCardView } from "../components/SkillCardView";
+import { Sheet } from "../components/Sheet";
+import { effectText, multView, SkillCardView } from "../components/SkillCardView";
 import {
   BATTLE_TEXT as T,
   ELEMENT_NAME,
   emphasis,
   MOD_STAT_NAME,
   STATUS_NAME,
+  STATUS_UI,
   TIER_TAG,
 } from "../text/thai";
 import { Bar } from "./Bars";
@@ -252,6 +254,59 @@ interface PlayerRowProps {
   flags: Flags;
   cues: readonly ActiveCue[];
   reduced?: boolean;
+  /** Statuses from outside the fight that are still on the player (P3-08); null for none. */
+  outside?: OutsideStatusesView | null;
+}
+
+/**
+ * The statuses of the days outside the fight, as icons with the days left.
+ * A tap says what each is and what it does to the player's skills. The numbers
+ * are the engine's (`skillPower`); only the percent is written here.
+ */
+export function OutsideChips({ outside }: { outside: OutsideStatusesView | null | undefined }) {
+  const [open, setOpen] = useState<string | null>(null);
+  if (!outside || outside.statuses.length === 0) return null;
+  const picked = outside.statuses.find((s) => s.id === open) ?? null;
+  const effect = (s: OutsideStatusView) => {
+    const name = s.status?.name ?? "";
+    if (s.skillPower === 1) return STATUS_UI.fightNoSkill(name);
+    const percent = Math.round(s.skillPower * 100);
+    return s.skillPower < 1 ? STATUS_UI.fightWeak(name, percent) : STATUS_UI.fightStrong(name, percent);
+  };
+  return (
+    <>
+      <div className="b-outside" role="group" aria-label={STATUS_UI.title}>
+        {outside.statuses.map((s) => (
+          <button
+            key={s.id}
+            type="button"
+            className="b-outside-chip"
+            data-status={s.id}
+            aria-label={`${s.status?.name ?? ""} ${STATUS_UI.daysLeft(s.daysLeft)}`}
+            onClick={() => setOpen(s.id)}
+          >
+            {s.status ? <Art path={s.status.icon} alt="" className="b-chip-icon" /> : null}
+            <span>{STATUS_UI.daysShort(s.daysLeft)}</span>
+          </button>
+        ))}
+      </div>
+      {picked ? (
+        <Sheet label={picked.status?.name ?? ""} onClose={() => setOpen(null)}>
+          <h3 className="sheet-title">{picked.status?.name ?? ""}</h3>
+          <p className="sheet-body">{picked.status?.desc ?? ""}</p>
+          <p className="sheet-body" data-part="outside-effect">
+            {effect(picked)}
+          </p>
+          <p className="sheet-body">{STATUS_UI.daysLeft(picked.daysLeft)}</p>
+          <div className="sheet-buttons">
+            <button type="button" className="btn btn-primary" onClick={() => setOpen(null)}>
+              {STATUS_UI.closeSheet}
+            </button>
+          </div>
+        </Sheet>
+      ) : null}
+    </>
+  );
 }
 
 /** The protagonist's picture is knocked back when a blow lands; harder for an ultimate. A layout effect, so a frozen impact can hold it. */
@@ -272,7 +327,7 @@ function useKnockback(ref: React.RefObject<HTMLDivElement | null>, hurt: { id: n
   }, [hurt?.id]);
 }
 
-export function PlayerRow({ portrait, alt, shown, maxHp, maxQi, flags, cues, reduced }: PlayerRowProps) {
+export function PlayerRow({ portrait, alt, shown, maxHp, maxQi, flags, cues, reduced, outside }: PlayerRowProps) {
   const p = shown.player;
   const hpPercent = maxHp > 0 ? (p.hp / maxHp) * 100 : 0;
   const qiPercent = maxQi > 0 ? (p.castingQi / maxQi) * 100 : 0;
@@ -292,8 +347,10 @@ export function PlayerRow({ portrait, alt, shown, maxHp, maxQi, flags, cues, red
         <Bar tone="qi" percent={qiPercent} text={T.qiMeter(p.castingQi, maxQi)} label={T.qiLabel} />
         <StatusChips statuses={p.statuses} mods={p.mods} className="b-chips-player" calm={reduced} />
       </div>
-      {/* The companion beast stands here in phase 4; the room is kept so the row will not have to change. */}
-      <div className="prow-pet" aria-hidden="true" />
+      {/* The statuses from outside the fight stand here; the companion beast of phase 4 will share the room. */}
+      <div className="prow-pet">
+        <OutsideChips outside={outside} />
+      </div>
       {flags.guardUp ? <Art path="ui/fx_guard.webp" alt="" className="fx fx-guard fx-stay" /> : null}
       <CueLayer target="player" cues={cues} />
     </div>
@@ -324,6 +381,7 @@ export function CardTray({ view, selected, casting, busy, onPress }: CardTrayPro
           <div className={`card-slot${glow ? " is-raised" : ""}`} key={card.slot}>
             <SkillCardView
               skill={card.skill}
+              mult={card.mult}
               dim={card.skill !== null && !usable}
               selected={selected === card.slot}
               glow={glow}
@@ -356,6 +414,23 @@ interface DockProps {
   onConfirm: () => void;
   /** The card shown can be used now. */
   canUse: boolean;
+}
+
+/** The card's note in the dock: the multiplier it really hits with, and what it was before when that differs. */
+function DockDesc({ skill, mult }: { skill: NonNullable<SkillCard["skill"]>; mult: number | null }) {
+  const m = multView(skill, mult);
+  if (!m) return <p className="dock-desc">{skill.desc}</p>;
+  const note = effectText(skill);
+  return (
+    <p className="dock-desc">
+      <em className={`card-mult${m.dir ? ` is-${m.dir}` : ""}`} data-part="dock-mult">
+        {m.text}
+        {m.dir ? <span className="card-mult-arrow" aria-hidden="true">{m.dir === "down" ? " ▼" : " ▲"}</span> : null}
+      </em>
+      {m.dir ? <small className="dock-was"> ({T.multWas(m.base)})</small> : null}
+      {note ? ` ${note}` : ""}
+    </p>
+  );
 }
 
 /** Drawn over the log and the player's row: the picked card in full, with the button that uses it. */
@@ -392,7 +467,7 @@ export function Dock({ content, oneTap, onOneTap, onConfirm, canUse }: DockProps
           )}
         </div>
       </div>
-      <p className="dock-desc">{skill.desc}</p>
+      <DockDesc skill={skill} mult={content.card.mult} />
       <div className="dock-row">
         <button type="button" className="btn btn-primary" aria-disabled={!canUse} onClick={onConfirm}>
           {T.confirm}

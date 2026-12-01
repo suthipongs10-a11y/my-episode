@@ -8,6 +8,7 @@ import { ScreenHeader } from "../components/ScreenHeader";
 import { useReveal } from "../events/useReveal";
 import { data } from "../store/instance";
 import type { BreakthroughStep } from "../store/gameStore";
+import { slotNote } from "../store/slots";
 import { gameActions, useGame } from "../store/useGame";
 import {
   BREAKTHROUGH_UI as T,
@@ -30,6 +31,7 @@ function Planning({ view }: { view: BreakthroughView }) {
   const [pill, setPill] = useState<string | null>(null);
   const [stat, setStat] = useState<keyof CoreStats | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const game = useGame((st) => st.game);
   const next = view.next;
   if (!next) {
     return (
@@ -44,6 +46,8 @@ function Planning({ view }: { view: BreakthroughView }) {
   const status = statusOf(view.failure.status);
   const qiOk = view.qi.need !== null && view.qi.have >= view.qi.need;
   const needStat = minor && stat === null;
+  // The time the attempt takes is the engine's answer for the very action the button sends.
+  const goNote = game ? slotNote(game, data, { type: "breakthrough", pill: option ? option.item : null, stat: minor ? stat : null }) : null;
 
   const attempt = () => {
     // The engine decides whether the attempt can be made; a missing stat is asked for once nothing else stands in the way.
@@ -65,6 +69,7 @@ function Planning({ view }: { view: BreakthroughView }) {
   return (
     <>
       <div className="bt-body">
+        {/* What is read, not decided: where the step leads, how far the qi has gathered, what it asks. */}
         <Panel className="bt-card bt-realms" label={T.now}>
           <div className="bt-compare">
             <div>
@@ -79,26 +84,6 @@ function Planning({ view }: { view: BreakthroughView }) {
               <h3 data-part="next-realm">{next.name}</h3>
             </div>
           </div>
-          <table className="bt-power" aria-label={T.powerTitle}>
-            <tbody>
-              {(["maxHp", "atk", "def"] as const).map((k) => (
-                <tr key={k}>
-                  <th scope="row">{T.power[k]}</th>
-                  <td data-power={`${k}-before`}>{view.power.before[k]}</td>
-                  <td aria-hidden="true">›</td>
-                  <td data-power={`${k}-after`}>
-                    <strong>{view.power.after ? view.power.after[k] : "-"}</strong>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="bt-gain">{view.statGain?.kind === "all" ? T.gainAll : T.gainOne}</p>
-          {view.foundation ? <p className="bt-gain">{T.foundation(qualityNameOf(view.foundation.quality))}</p> : null}
-        </Panel>
-
-        <Panel className="bt-card" label={T.qiTitle}>
-          <h3>{T.qiTitle}</h3>
           <Meter
             label={T.qiTitle}
             tone="cultivation"
@@ -106,33 +91,57 @@ function Planning({ view }: { view: BreakthroughView }) {
             max={view.qi.need ?? view.qi.have}
             text={T.qiText(view.qi.have, view.qi.need ?? view.qi.have)}
           />
-          <p className="bt-note" data-part="qi-note">
-            {qiOk ? T.qiOk : T.qiMissing((view.qi.need ?? 0) - view.qi.have)}
-          </p>
-        </Panel>
-
-        <Panel className="bt-card" label={T.reqTitle}>
-          <h3>{T.reqTitle}</h3>
-          {view.requirements.length === 0 ? <p className="bt-note">{T.reqNone}</p> : null}
-          <ul className="bt-reqs">
-            {view.requirements.map((r, i) => {
-              const line = requirementLine(r, { data });
-              return (
-                <li key={i} className={r.met ? "is-met" : "is-unmet"} data-met={r.met}>
-                  <span className="bt-req-mark">{r.met ? T.met : T.unmet}</span>
-                  <span className="bt-req-text">{line.text}</span>
-                  {line.progress ? <span className="bt-req-progress">{line.progress}</span> : null}
-                </li>
-              );
-            })}
-          </ul>
-          {view.usedOnSuccess.map((u) => (
-            <p key={u.item} className="bt-note">
-              {T.usedUp(itemNameOf(data, u.item))}
+          {qiOk ? null : (
+            <p className="bt-note" data-part="qi-note">
+              {T.qiMissing((view.qi.need ?? 0) - view.qi.have)}
             </p>
-          ))}
+          )}
+          <details className="bt-more" data-part="power-more">
+            <summary>{T.powerTitle}</summary>
+            <table className="bt-power" aria-label={T.powerTitle}>
+              <tbody>
+                {(["maxHp", "atk", "def"] as const).map((k) => (
+                  <tr key={k}>
+                    <th scope="row">{T.power[k]}</th>
+                    <td data-power={`${k}-before`}>{view.power.before[k]}</td>
+                    <td aria-hidden="true">›</td>
+                    <td data-power={`${k}-after`}>
+                      <strong>{view.power.after ? view.power.after[k] : "-"}</strong>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="bt-gain">{view.statGain?.kind === "all" ? T.gainAll : T.gainOne}</p>
+            {view.foundation ? <p className="bt-gain">{T.foundation(qualityNameOf(view.foundation.quality))}</p> : null}
+          </details>
+          {/* Conditions that are met fold away; one that is missing stays open, since it is what stops the attempt. */}
+          <details className="bt-more" open={view.requirements.some((r) => !r.met)} data-part="reqs">
+            <summary>
+              {T.reqTitle}
+              <span className="bt-sum">{view.requirements.length === 0 ? T.reqNone : view.requirements.every((r) => r.met) ? T.reqAllMet : T.reqSomeMissing}</span>
+            </summary>
+            <ul className="bt-reqs">
+              {view.requirements.map((r, i) => {
+                const line = requirementLine(r, { data });
+                return (
+                  <li key={i} className={r.met ? "is-met" : "is-unmet"} data-met={r.met}>
+                    <span className="bt-req-mark">{r.met ? T.met : T.unmet}</span>
+                    <span className="bt-req-text">{line.text}</span>
+                    {line.progress ? <span className="bt-req-progress">{line.progress}</span> : null}
+                  </li>
+                );
+              })}
+            </ul>
+            {view.usedOnSuccess.map((u) => (
+              <p key={u.item} className="bt-note">
+                {T.usedUp(itemNameOf(data, u.item))}
+              </p>
+            ))}
+          </details>
         </Panel>
 
+        {/* What is decided sits together, above the button: the chance, the pill, the stat. */}
         <Panel className="bt-card bt-chance-card" label={T.chanceTitle}>
           <div className="bt-chance-head">
             <h3>{T.chanceTitle}</h3>
@@ -140,26 +149,27 @@ function Planning({ view }: { view: BreakthroughView }) {
               {chance}%
             </strong>
           </div>
-          <ul className="bt-parts">
-            {view.chance.parts.map((p) => (
-              <li key={p.source} data-source={p.source}>
-                <span>{T.part[p.source]}</span>
-                <strong>{`+${p.percent}%`}</strong>
-              </li>
-            ))}
-            {option ? (
-              <li data-source="pill">
-                <span>{T.part.pill}</span>
-                <strong>{`+${option.percent}%`}</strong>
-              </li>
-            ) : null}
-          </ul>
-          <p className="bt-note">{T.capped(view.chance.cap)}</p>
-          {view.fails > 0 ? <p className="bt-note">{T.failsSoFar(view.fails)}</p> : null}
-        </Panel>
-
-        <Panel className="bt-card" label={T.pillTitle}>
-          <h3>{T.pillTitle}</h3>
+          <p className="bt-note">
+            {T.capped(view.chance.cap)}
+            {view.fails > 0 ? ` · ${T.failsSoFar(view.fails)}` : ""}
+          </p>
+          <details className="bt-more" data-part="parts-more">
+            <summary>{T.partsTitle}</summary>
+            <ul className="bt-parts">
+              {view.chance.parts.map((p) => (
+                <li key={p.source} data-source={p.source}>
+                  <span>{T.part[p.source]}</span>
+                  <strong>{`+${p.percent}%`}</strong>
+                </li>
+              ))}
+              {option ? (
+                <li data-source="pill">
+                  <span>{T.part.pill}</span>
+                  <strong>{`+${option.percent}%`}</strong>
+                </li>
+              ) : null}
+            </ul>
+          </details>
           {view.chance.pills.map((p) => {
             const name = itemNameOf(data, p.item);
             const have = p.have > 0;
@@ -178,46 +188,44 @@ function Planning({ view }: { view: BreakthroughView }) {
                   <span className="bt-switch-text">{T.pillSwitch(name)}</span>
                 </button>
                 <p className="bt-note" data-part="pill-note">
-                  {have ? `${T.pillHave(p.have)} · ${T.pillChance(p.chance)}` : T.pillNone(name)}
+                  {have ? `${T.pillHave(p.have)} · ${T.pillChance(p.chance)}${on ? ` · ${T.pillUsed}` : ""}` : T.pillNone(name)}
                 </p>
               </div>
             );
           })}
-          {option ? <p className="bt-note">{T.pillUsed}</p> : null}
-        </Panel>
-
-        {minor ? (
-          <Panel className="bt-card" label={T.statTitle}>
-            <h3>{T.statTitle}</h3>
-            <div className="bt-stats" role="radiogroup" aria-label={T.statTitle}>
-              {STATS.map((k) => (
-                <button
-                  key={k}
-                  type="button"
-                  role="radio"
-                  aria-checked={stat === k}
-                  className={`bt-stat${stat === k ? " is-on" : ""}`}
-                  data-stat={k}
-                  onClick={() => setStat(k)}
-                >
-                  <Art path={`icon/stat_${k}.webp`} alt="" className="icon icon-28" />
-                  <span className="bt-stat-name">{CORE_STAT_NAME[k]}</span>
-                  <small>{STAT_GIVES[k]}</small>
-                </button>
-              ))}
+          {minor ? (
+            <div className="bt-statpick">
+              <strong className="bt-statpick-title">{T.statTitle}</strong>
+              <div className="bt-stats" role="radiogroup" aria-label={T.statTitle}>
+                {STATS.map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    role="radio"
+                    aria-checked={stat === k}
+                    className={`bt-stat${stat === k ? " is-on" : ""}`}
+                    data-stat={k}
+                    onClick={() => setStat(k)}
+                  >
+                    <Art path={`icon/stat_${k}.webp`} alt="" className="icon icon-28" />
+                    <span className="bt-stat-name">{CORE_STAT_NAME[k]}</span>
+                  </button>
+                ))}
+              </div>
+              <p className="bt-note" data-part="stat-gives">
+                {stat ? STAT_GIVES[stat] : T.statPickHint}
+              </p>
             </div>
-          </Panel>
-        ) : null}
+          ) : null}
+        </Panel>
       </div>
 
       <div className="bt-dock">
         <div className="bt-fail" data-part="fail-price">
-          <strong>{T.failTitle}</strong>
           <p>
-            {T.failQi(view.failure.qiLost)}
-            {status ? ` · ${T.failStatus(status.name, view.failure.days, status.desc)}` : ""}
+            <strong>{T.failTitle}</strong> {T.failQi(view.failure.qiLost)}
+            {status ? ` · ${T.failStatus(status.name, view.failure.days, status.desc)}` : ""}. {T.failBonus(view.failure.nextBonus)}
           </p>
-          <p>{T.failBonus(view.failure.nextBonus)}</p>
         </div>
         {notice ? (
           <p className="ev-notice" role="status">
@@ -226,7 +234,7 @@ function Planning({ view }: { view: BreakthroughView }) {
         ) : null}
         <button type="button" className={`btn btn-primary bt-go${blocked ? " is-blocked" : ""}`} aria-disabled={blocked} onClick={attempt}>
           <span>{T.go}</span>
-          <small>{why ?? T.goNote}</small>
+          <small>{why ?? goNote}</small>
         </button>
       </div>
     </>

@@ -8,6 +8,7 @@ import { Panel } from "../components/Panel";
 import { ScreenHeader } from "../components/ScreenHeader";
 import { ConfirmSheet } from "../components/Sheet";
 import { data } from "../store/instance";
+import { slotNote } from "../store/slots";
 import { gameActions, useGame } from "../store/useGame";
 import { BESTIARY_TEXT, depthLockText, HUNT_TEXT as T, reasonSentence, reasonShort } from "../text/thai";
 
@@ -21,6 +22,11 @@ function lockOf(depth: DepthEntry): { text: string; have: number; need: number }
     have: kills?.have ?? 0,
     need: kills?.need ?? 0,
   };
+}
+
+/** The time an action takes, as small print on its button; nothing for a free one. */
+function SlotSmall({ note }: { note: string | null }) {
+  return note ? <small>{note}</small> : null;
 }
 
 /** huntView().streaks lists every wild normal monster beaten once; those not yet won often enough come back as streak_locked. */
@@ -110,7 +116,7 @@ export function HuntScreen() {
                     onClick={() => (ok ? start({ type: "hunt", depth: d.depth }) : !d.hunt.ok && refuse(d.hunt.reason))}
                   >
                     <span>{T.hunt}</span>
-                    <small>{ok ? T.huntNote : !d.hunt.ok ? reasonShort(d.hunt.reason, { data }) : ""}</small>
+                    <small>{ok ? slotNote(game, data, { type: "hunt", depth: d.depth }) : !d.hunt.ok ? reasonShort(d.hunt.reason, { data }) : ""}</small>
                   </button>
                 )}
                 {d.open && d.elites.length > 0 ? (
@@ -137,7 +143,7 @@ export function HuntScreen() {
                             }
                           >
                             <span>{T.challenge}</span>
-                            {e.verdict.ok ? null : <small>{reasonShort(e.verdict.reason, { data })}</small>}
+                            {e.verdict.ok ? <SlotSmall note={slotNote(game, data, { type: "challenge", monster: e.monster.id })} /> : <small>{reasonShort(e.verdict.reason, { data })}</small>}
                           </button>
                         </li>
                       ))}
@@ -176,7 +182,7 @@ export function HuntScreen() {
                 onClick={() => (s.verdict.ok ? start({ type: "hunt_streak", monster: s.monster.id }) : refuse(s.verdict.reason))}
               >
                 <span>{T.streakGo}</span>
-                {s.verdict.ok ? null : <small>{reasonShort(s.verdict.reason, { data })}</small>}
+                {s.verdict.ok ? <SlotSmall note={slotNote(game, data, { type: "hunt_streak", monster: s.monster.id })} /> : <small>{reasonShort(s.verdict.reason, { data })}</small>}
               </button>
             </li>
           ))}

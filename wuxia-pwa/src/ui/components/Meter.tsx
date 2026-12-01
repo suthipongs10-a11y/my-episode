@@ -2,7 +2,7 @@ interface MeterProps {
   label: string;
   value: number;
   max: number;
-  tone: "hp" | "qi" | "cultivation";
+  tone: "hp" | "qi" | "cultivation" | "cold";
   /** Text inside the bar. Defaults to "label value/max". */
   text?: string;
 }
@@ -18,6 +18,7 @@ export function Meter({ label, value, max, tone, text }: MeterProps) {
       aria-valuenow={value}
       aria-valuemin={0}
       aria-valuemax={max}
+      data-ratio={ratio}
     >
       <div className="meter-fill" style={{ width: `${ratio * 100}%` }} />
       <span className="meter-text">{text ?? `${label} ${value}/${max}`}</span>

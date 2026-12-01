@@ -149,11 +149,29 @@ const lackText = (l: CostLack, c: TextCtx): string => {
       return `ปราณในกาย ต้องใช้ ${l.need} มี ${l.have}`;
     // 1 hp must be left: need is the cost plus 1.
     case "hp":
-      return `เลือด ต้องมีอย่างน้อย ${l.need} มี ${l.have}`;
+      return `เลือดของเจ้าเหลือน้อยเกินจะจ่าย ต้องมีอย่างน้อย ${l.need} เจ้ามี ${l.have}`;
     case "time":
-      return `เวลา ต้องใช้ ${l.need} ยาม วันนี้เหลือ ${l.have} ยาม`;
+      return `วันนี้เหลือเวลาไม่พอ ต้องใช้ ${l.need} ยาม ${l.have > 0 ? `เหลือเพียง ${l.have} ยาม` : "ไม่เหลือยามแล้ว"}`;
   }
 };
+
+/** What is missing for one part of a cost, as one phrase small enough for a choice button (P3-09). */
+export function lackShort(l: CostLack, c: TextCtx): string {
+  switch (l.kind) {
+    case "item":
+      return `${itemName(c, l.item)}ไม่พอ`;
+    case "coins":
+      return "อีแปะไม่พอ";
+    case "qi":
+      return "ปราณสะสมไม่พอ";
+    case "qiCost":
+      return "ปราณในกายไม่พอ";
+    case "hp":
+      return "เลือดของเจ้าน้อยเกินจะจ่าย";
+    case "time":
+      return l.have > 0 ? "วันนี้เหลือเวลาไม่พอ" : "วันนี้ไม่เหลือเวลาแล้ว";
+  }
+}
 const SEEK_NONE: Record<SeekAction, string> = {
   talk: "ชาวบ้านทักทายกันตามปกติ วันนี้ไม่มีเรื่องใดให้เจ้าได้ฟังเป็นพิเศษ แต่การนั่งสงบใจกลางลานก็ทำให้ลมปราณไหลเรียบขึ้นเล็กน้อย",
   rumors: "ข่าวลือในหอสุราวันนี้ล้วนเป็นเรื่องที่เจ้ารู้อยู่แล้ว ทว่าระหว่างฟัง เจ้าก็ได้ตั้งสมาธิรวบลมปราณไปบ้าง",
@@ -1050,6 +1068,9 @@ export const BATTLE_TEXT = {
   cost: (n: number) => `ปราณ ${n}`,
   noCost: "ไม่ใช้ปราณ",
   cardAria: (name: string, cost: number) => `${name} ใช้ปราณ ${cost}`,
+  // P3-09: the card shows the multiplier it really hits with.
+  multChangedAria: (down: boolean, now: string, base: string) => ` แรง ${now} ${down ? "ถูกลดจาก" : "เพิ่มจาก"} ${base}`,
+  multWas: (base: string) => `ปกติ ${base}`,
   dockIdle: "แตะการ์ดเพื่อดูคำอธิบาย แตะซ้ำเพื่อใช้",
   dockGather: "เลือกทางรับมือ แตะการ์ดขัดจังหวะ ตั้งรับ หรือหลบ",
   dockBusy: "กำลังต่อสู้ แตะที่ใดก็ได้เพื่อข้ามไปให้จบตา",
@@ -1136,7 +1157,6 @@ export const REPORT_TEXT = {
   },
   leaveForestNote: "เก็บของให้ปลอดภัย",
   huntAgain: "ล่าต่อ",
-  huntAgainNote: "ใช้ 1 ยาม",
   backToHunt: "กลับหน้าออกล่า",
   leaveForest: "ออกจากป่า",
   back: "กลับ",
@@ -1178,12 +1198,11 @@ export const HUNT_TEXT = {
   streakLocked: (wins: number, need: number) => `ชนะแล้ว ${wins} จาก ${need} ครั้ง`,
   depths: "ชั้นของป่า",
   hunt: "ออกล่า",
-  huntNote: "ใช้ 1 ยาม",
   locked: "ยังล็อก",
   elites: "จ่าฝูงประจำชั้น",
   challenge: "ท้าสู้",
   streaks: "ล่าต่อเนื่อง",
-  streakIntro: (min: number, max: number) => `อสูรที่เจ้าชนะครบแล้ว สู้ ${min} ถึง ${max} รอบติดกันในยามเดียว ผลสรุปให้ทันที`,
+  streakIntro: (min: number, max: number) => `อสูรที่เจ้าชนะครบแล้ว สู้ ${min} ถึง ${max} รอบติดกันผลสรุปให้ทันที`,
   streakGo: "ล่าต่อเนื่อง",
   streakWins: (n: number) => `ชนะแล้ว ${n} ครั้ง`,
   streakNone: "ยังไม่มีอสูรที่ชนะครบเกณฑ์ ชนะอสูรตัวเดิมให้ครบก่อน",
@@ -1433,13 +1452,51 @@ export const EVENT_UI = {
   hp: "เลือด",
   time: "เวลา",
   slots: (n: number) => `${n} ยาม`,
+  // P3-09: a way that opens because of what the player did or is.
+  special: "ทางของเจ้า",
+  hpOwn: (have: number, max: number) => `เลือดที่มี ${have}/${max}`,
+  timeLeft: (n: number) => `วันนี้เหลือ ${n} ยาม`,
 } as const;
+
+/**
+ * Why a special choice is open, in one line (P3-09). The engine says only that
+ * it is open (`special`); the data says which part of the condition holds, and
+ * the line names what the player has done or is, never the condition itself,
+ * and never that other ways exist.
+ */
+export function specialLine(req: Condition | undefined, c: TextCtx): string {
+  if (!req) return "ทางนี้เปิดให้เจ้า เพราะสิ่งที่เจ้าเคยผ่านมา";
+  const keys = (Object.keys(req) as (keyof Condition)[]).filter((k) => req[k] !== undefined);
+  if (keys.length === 1) {
+    switch (keys[0]) {
+      case "relationMin": {
+        const npc = Object.keys(req.relationMin ?? {})[0];
+        return npc ? `ทางนี้เปิดให้เจ้า เพราะ${npcName(c, npc)}ไว้ใจเจ้า` : "ทางนี้เปิดให้เจ้า เพราะน้ำใจที่เจ้าเคยมีต่อผู้คน";
+      }
+      case "hasItem":
+        return `ทางนี้เปิดให้เจ้า เพราะเจ้ามี${itemName(c, req.hasItem ?? "")}ติดตัว`;
+      case "statMin": {
+        const stat = Object.keys(req.statMin ?? {})[0] as keyof CoreStats | undefined;
+        return stat ? `ทางนี้เปิดให้เจ้า เพราะ${CORE_STAT_NAME[stat]}ของเจ้าฝึกมาถึงขั้นแล้ว` : "ทางนี้เปิดให้เจ้า เพราะฝีมือที่เจ้าฝึกมา";
+      }
+      case "realmMin":
+      case "realmMax":
+        return "ทางนี้เปิดให้เจ้า เพราะขั้นพลังที่เจ้าอยู่ในเวลานี้";
+      case "dayMin":
+        return "ทางนี้เปิดให้เจ้า เพราะวันเวลาที่ผ่านมา";
+      case "defeat":
+        return "ทางนี้เปิดให้เจ้า เพราะศึกที่เจ้าผ่านมาแล้ว";
+      default:
+        return "ทางนี้เปิดให้เจ้า เพราะสิ่งที่เจ้าเคยผ่านมา";
+    }
+  }
+  return "ทางนี้เปิดให้เจ้า เพราะสิ่งที่เจ้าเคยทำและเป็นมา";
+}
 
 export const SEEK_TEXT = {
   exploreTitle: "สำรวจป่าหมอก",
-  exploreIntro: "เจ้าจะเดินสำรวจป่าชั้นใด ใช้เวลา 1 ยาม อาจพบเรื่องไม่คาดฝัน หรือไม่พบสิ่งใดเลย",
+  exploreIntro: "เจ้าจะเดินสำรวจป่าชั้นใด อาจพบเรื่องไม่คาดฝัน หรือไม่พบสิ่งใดเลย",
   go: "สำรวจชั้นนี้",
-  usesSlot: "ใช้ 1 ยาม",
   locked: "ยังเข้าไม่ถึง",
 } as const;
 
@@ -1449,8 +1506,10 @@ export const SLOT_USE_TEXT = (slots: number) => `ใช้ ${slots} ยาม`;
 export const PEOPLE_TEXT = {
   title: "ผู้คนที่เจ้ารู้จัก",
   none: "เจ้ายังไม่ได้ผูกสัมพันธ์กับผู้ใดเป็นพิเศษ",
-  toNext: (name: string, have: number, need: number) => `สู่ระดับ${name} ${have}/${need}`,
+  toNext: (name: string, short: number) => `สู่ระดับ${name} อีก ${short}`,
   top: "สนิทที่สุดแล้ว",
+  topBar: "ความสัมพันธ์เต็มแล้ว",
+  coldBar: (name: string, short: number) => `${name} ต้องเพิ่มอีก ${short} จึงจะพ้น`,
   cold: (name: string, short: number) => `ต้องเพิ่มอีก ${short} จึงจะพ้นจาก${name}`,
   level: (name: string) => `ระดับ: ${name}`,
 } as const;
@@ -1462,6 +1521,8 @@ export const STATUS_UI = {
   daysShort: (days: number) => `${days} วัน`,
   closeSheet: "รับทราบ",
   fightWeak: (name: string, percent: number) => `${name}: วิชาของเจ้าเหลือแรงเพียง ${percent} ส่วนร้อย`,
+  fightStrong: (name: string, percent: number) => `${name}: วิชาของเจ้าแรงขึ้นเป็น ${percent} ส่วนร้อย`,
+  fightNoSkill: (name: string) => `${name}: ไม่กระทบวิชาของเจ้า`,
 } as const;
 
 export const BREAKTHROUGH_UI = {
@@ -1480,7 +1541,11 @@ export const BREAKTHROUGH_UI = {
   qiMissing: (n: number) => `ปราณยังขาดอีก ${n}`,
   qiOk: "ปราณสะสมถึงเกณฑ์แล้ว",
   reqTitle: "เงื่อนไขของขั้นนี้",
-  reqNone: "ขั้นนี้ไม่มีเงื่อนไขอื่นนอกจากปราณ",
+  reqNone: "ไม่มีเงื่อนไขอื่นนอกจากปราณ",
+  reqAllMet: "ครบแล้ว",
+  reqSomeMissing: "ยังขาด",
+  partsTitle: "โอกาสนี้มาจากอะไรบ้าง",
+  statPickHint: "แตะเลือกค่าหลักที่จะเสริม",
   met: "ผ่านแล้ว",
   unmet: "ยังขาด",
   usedUp: (name: string) => `${name}จะถูกใช้หมดเมื่อสำเร็จ`,
@@ -1500,7 +1565,6 @@ export const BREAKTHROUGH_UI = {
   failBonus: (n: number) => `แต่ทุกครั้งที่ล้ม ครั้งถัดไปโอกาสเพิ่มอีก ${n}%`,
   failsSoFar: (n: number) => `ล้มมาแล้ว ${n} ครั้ง`,
   go: "ทะลวงขั้น",
-  goNote: "ใช้ 1 ยาม",
   gather: "รวบรวมลมปราณ",
   gatherLine: "เจ้าหลับตา ดึงลมปราณทั้งกายมารวมกันที่ตันเถียน",
   successTitle: "ทะลวงสำเร็จ",

@@ -3,12 +3,13 @@ import { exploreView, huntView } from "../../engine";
 import { Art } from "../components/Art";
 import { ScreenHeader } from "../components/ScreenHeader";
 import { data } from "../store/instance";
+import { slotNote } from "../store/slots";
 import { gameActions, useGame } from "../store/useGame";
 import { reasonSentence, reasonShort, SEEK_TEXT as T } from "../text/thai";
 import "../styles/events.css";
 
 // The explore button's depth list: one card per forest depth with the engine's
-// verdict on it. Exploring uses one time slot; what was found is told on the
+// verdict on it. What exploring costs in time is on the button; what was found is told on the
 // main screen, or, when a story begins, by the event screen itself.
 export function ExploreScreen() {
   const game = useGame((s) => s.game);
@@ -46,7 +47,7 @@ export function ExploreScreen() {
                   }}
                 >
                   <span>{T.go}</span>
-                  <small>{d.verdict.ok ? T.usesSlot : reasonShort(d.verdict.reason, { data })}</small>
+                  <small>{d.verdict.ok ? slotNote(game, data, { type: "explore", depth: d.depth }) : reasonShort(d.verdict.reason, { data })}</small>
                 </button>
               </div>
             </li>

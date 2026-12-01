@@ -138,6 +138,7 @@ i.icon {
 .meter-hp { --meter-a: #d2493f; --meter-b: #8f1d17; }
 .meter-qi { --meter-a: #3fa0a8; --meter-b: #1f5f66; }
 .meter-cultivation { --meter-a: #d9a83a; --meter-b: #8a6414; }
+.meter-cold { --meter-a: #7b8fa3; --meter-b: #3c4c5c; }
 
 .meter-text {
   position: relative;

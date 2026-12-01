@@ -35,6 +35,8 @@ export interface Tale {
   nextEvent: boolean;
 }
 
+export const HP_ICON = "icon/st_regen.webp";
+export const TIME_ICON = "icon/ui_sleep.webp";
 const sign = (n: number) => (n > 0 ? `+${n}` : `${n}`);
 const tone = (n: number): Tone => (n >= 0 ? "gain" : "loss");
 
@@ -48,11 +50,11 @@ export function costLine(p: CostPart, data: typeof gameData): { icon: string; la
       return { icon: "icon/stat_qi.webp", label: T.qiCost };
     case "item":
       return { icon: data.items.find((i) => i.id === p.item)?.art ?? "", label: itemNameOf(data, p.item) };
-    // P3-08. Icons and the look come in P3-06.
+    // P3-08. No picture of blood or an hourglass exists yet: the bandage and the burning candle stand in for them.
     case "hp":
-      return { icon: "", label: T.hp };
+      return { icon: HP_ICON, label: T.hp };
     case "time":
-      return { icon: "", label: T.time };
+      return { icon: TIME_ICON, label: T.time };
   }
 }
 
@@ -101,10 +103,10 @@ export function buildTale(step: EventStep, data: typeof gameData): Tale {
         if (e.delta !== 0) add({ kind: `stat:${e.stat}`, tone: tone(e.delta), icon: `icon/stat_${e.stat}.webp`, label: CORE_STAT_NAME[e.stat], amount: sign(e.delta), data: String(e.delta) });
         break;
       case "hp":
-        add({ kind: "hp", tone: tone(e.delta), icon: null, label: T.hp, amount: sign(e.delta), data: String(e.delta) });
+        add({ kind: "hp", tone: tone(e.delta), icon: HP_ICON, label: T.hp, amount: sign(e.delta), data: String(e.delta) });
         break;
       case "time_spent":
-        add({ kind: "time", tone: "note", icon: null, label: T.time, amount: T.slots(e.slots), data: String(e.slots) });
+        add({ kind: "time", tone: "loss", icon: TIME_ICON, label: T.time, amount: T.slots(e.slots), data: String(e.slots) });
         break;
       case "virtue":
         if (e.delta !== 0) add({ kind: "virtue", tone: tone(e.delta), icon: "icon/res_virtue.webp", label: "คุณธรรม", amount: sign(e.delta), data: String(e.delta) });

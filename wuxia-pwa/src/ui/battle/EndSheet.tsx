@@ -3,6 +3,7 @@ import { canDo, huntView, playerView } from "../../engine";
 import { Art } from "../components/Art";
 import { ConfirmSheet, Sheet } from "../components/Sheet";
 import { data } from "../store/instance";
+import { slotNote } from "../store/slots";
 import { gameActions, useGame } from "../store/useGame";
 import type { FightReport, ItemTotal } from "../store/fightReport";
 import {
@@ -238,7 +239,7 @@ export function EndSheet() {
               onClick={() => (again.ok ? (low ? setAsking(true) : huntAgain()) : store.refuse(again.reason))}
             >
               <span>{T.huntAgain}</span>
-              <small>{again.ok ? T.huntAgainNote : reasonShort(again.reason, { data })}</small>
+              <small>{again.ok ? (depth === null ? null : slotNote(game, data, { type: "hunt", depth })) : reasonShort(again.reason, { data })}</small>
             </button>
           ) : null}
           {inForest ? (
