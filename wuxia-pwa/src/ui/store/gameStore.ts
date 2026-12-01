@@ -39,6 +39,7 @@ export type ScreenId =
   | "upgrade"
   | "tester"
   | "loadout"
+  | "bestiary"
   /** Drawn whenever a fight is on (App.tsx), whatever screen the store names. */
   | "battle";
 
@@ -81,6 +82,13 @@ export interface EndedFight {
   stage: FightView | null;
 }
 
+/** A short notice that knowledge of an opponent went up outside a fight (news bought, hunter's notes read). */
+export interface KnowledgeToast {
+  /** Changes with every notice, so the screen restarts its timer. */
+  seq: number;
+  items: { monster: string; level: number }[];
+}
+
 /** Actions that begin a fight the player plays. */
 const FIGHT_STARTERS: readonly string[] = ["hunt", "challenge", "tester_start_fight"];
 
@@ -106,6 +114,11 @@ export interface GameStoreState {
   lastStep: StepRecord | null;
   /** A fight that has ended and whose sheet is up. */
   ended: EndedFight | null;
+  /** The opponent whose bestiary page is open; null shows the list. */
+  bestiaryMonster: string | null;
+  /** Where "back" goes from an open page: to the list it was opened from, or to the screen before the bestiary. */
+  bestiaryBack: "list" | "previous";
+  toast: KnowledgeToast | null;
 
   /** Reads the save slot. Safe to call twice. */
   boot(): Promise<void>;
@@ -121,6 +134,11 @@ export interface GameStoreState {
   /** Tells the player why something cannot be done, without asking the engine to do it. */
   refuse(reason: Reason): void;
   go(screen: ScreenId): void;
+  /** Opens the bestiary page of one opponent, from the list or from any other screen. */
+  openMonster(id: string): void;
+  /** Leaves an open bestiary page: back to the list, or to the screen it was opened from. */
+  closeMonster(): void;
+  dismissToast(): void;
   dismissDaySheet(): void;
   /** The battle screen has finished (or skipped) playing the last command. */
   finishStep(seq: number): void;
@@ -143,7 +161,15 @@ export interface GameStoreDeps {
 }
 
 /** What a new game, a loaded one and an erased one all start with: no fight told so far. */
-const FRESH_FIGHT = { fightNo: 0, fightEvents: [] as StepEvent[], lastStep: null, ended: null } as const;
+const FRESH_FIGHT = {
+  fightNo: 0,
+  fightEvents: [] as StepEvent[],
+  lastStep: null,
+  ended: null,
+  bestiaryMonster: null,
+  bestiaryBack: "list" as const,
+  toast: null,
+} as const;
 
 export function createGameStore(deps: GameStoreDeps) {
   const ctx = { data: deps.data };
@@ -193,6 +219,9 @@ export function createGameStore(deps: GameStoreDeps) {
       fightEvents: [],
       lastStep: null,
       ended: null,
+      bestiaryMonster: null,
+      bestiaryBack: "list",
+      toast: null,
 
       boot() {
         booting ??= readSlot().then((slot) => set({ slot }));
@@ -270,6 +299,10 @@ export function createGameStore(deps: GameStoreDeps) {
           patch.narration = { tone: "ok", lines: narrate(action, result.events, ctx) };
         } else {
           patch.narration = { tone: "ok", lines: narrate(action, result.events, ctx) };
+          if (action.type === "buy_news" || action.type === "use_hunter_notes") {
+            const items = result.events.flatMap((e) => (e.type === "knowledge" ? [{ monster: e.monster, level: e.level }] : []));
+            if (items.length > 0) patch.toast = { seq: (get().toast?.seq ?? 0) + 1, items };
+          }
         }
         set(patch);
         void persist(next);
@@ -283,7 +316,33 @@ export function createGameStore(deps: GameStoreDeps) {
       go(screen) {
         if (screen === "tester" && !get().dev) return;
         const current = get().screen;
-        set({ screen, previous: current === screen ? get().previous : current });
+        set({
+          screen,
+          previous: current === screen ? get().previous : current,
+          // Going to the bestiary by its menu button always shows the list.
+          ...(screen === "bestiary" ? { bestiaryMonster: null, bestiaryBack: "list" as const } : {}),
+        });
+      },
+
+      openMonster(id) {
+        const current = get().screen;
+        const fromList = current === "bestiary";
+        set({
+          screen: "bestiary",
+          previous: fromList ? get().previous : current,
+          bestiaryMonster: id,
+          bestiaryBack: fromList ? "list" : "previous",
+        });
+      },
+
+      closeMonster() {
+        const { bestiaryBack, previous } = get();
+        if (bestiaryBack === "list") set({ bestiaryMonster: null });
+        else set({ bestiaryMonster: null, bestiaryBack: "list", screen: previous === "bestiary" ? "play" : previous });
+      },
+
+      dismissToast() {
+        set({ toast: null });
       },
 
       dismissDaySheet() {

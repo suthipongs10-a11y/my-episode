@@ -16,7 +16,7 @@ export type PlaceActionSpec =
   | { kind: "closed"; phase: number };
 
 /** Screens a panel action opens. */
-export type PanelId = "storage" | "trade" | "hunt";
+export type PanelId = "storage" | "trade" | "hunt" | "news";
 
 export const PLACE_ACTIONS: { readonly [K in LocationActionId]: PlaceActionSpec } = {
   // village_square
@@ -29,7 +29,7 @@ export const PLACE_ACTIONS: { readonly [K in LocationActionId]: PlaceActionSpec 
   storage: { kind: "panel", panel: "storage" },
   upgrade_home: { kind: "act", action: { type: "upgrade_home" } },
   // inn
-  buy_news: { kind: "closed", phase: 2 },
+  buy_news: { kind: "panel", panel: "news" },
   quests: { kind: "closed", phase: 3 },
   rumors: { kind: "closed", phase: 3 },
   // market

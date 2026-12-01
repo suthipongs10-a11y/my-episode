@@ -1,6 +1,6 @@
 import { type ScreenId } from "../store/gameStore";
 import { gameActions, useGame } from "../store/useGame";
-import { TESTER_TEXT } from "../text/thai";
+import { BESTIARY_TEXT, TESTER_TEXT } from "../text/thai";
 import { Art } from "./Art";
 
 interface NavItem {
@@ -15,6 +15,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { screen: "map", label: "แผนที่", icon: "icon/nav_map.webp" },
   { screen: "character", label: "ตัวละคร", icon: "icon/nav_character.webp" },
   { screen: "bag", label: "สัมภาระ", icon: "icon/nav_bag.webp" },
+  { screen: "bestiary", label: BESTIARY_TEXT.navLabel, icon: "icon/nav_bestiary.webp" },
 ];
 
 // Touching the screen you are already on goes back to the game.

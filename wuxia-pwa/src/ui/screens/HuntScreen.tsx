@@ -20,7 +20,7 @@ import { ScreenHeader } from "../components/ScreenHeader";
 import { ConfirmSheet } from "../components/Sheet";
 import { data } from "../store/instance";
 import { gameActions, useGame } from "../store/useGame";
-import { depthLockText, HUNT_TEXT as T, reasonSentence, reasonShort } from "../text/thai";
+import { BESTIARY_TEXT, depthLockText, HUNT_TEXT as T, reasonSentence, reasonShort } from "../text/thai";
 
 type Cond = Parameters<typeof evaluateCondition>[0];
 type Defeat = NonNullable<Cond["defeat"]>;
@@ -147,8 +147,15 @@ export function HuntScreen() {
                     <ul>
                       {d.elites.map((e) => (
                         <li key={e.monster.id} className="elite-row">
-                          <Art path={e.monster.art} alt="" className="elite-art" />
-                          <span className="elite-name">{e.monster.name}</span>
+                          <button
+                            type="button"
+                            className="elite-open"
+                            aria-label={BESTIARY_TEXT.open(e.monster.name)}
+                            onClick={() => store.openMonster(e.monster.id)}
+                          >
+                            <Art path={e.monster.art} alt="" className="elite-art" />
+                            <span className="elite-name">{e.monster.name}</span>
+                          </button>
                           <button
                             type="button"
                             className={`btn btn-small${e.verdict.ok ? " btn-primary" : " is-blocked"}`}
@@ -178,11 +185,18 @@ export function HuntScreen() {
         <ul>
           {view.streaks.map((s) => (
             <li key={s.monster.id} className="elite-row">
-              <Art path={s.monster.art} alt="" className="elite-art" />
-              <span className="elite-name">
-                {s.monster.name}
-                <small>{T.streakWins(s.wins)}</small>
-              </span>
+              <button
+                type="button"
+                className="elite-open"
+                aria-label={BESTIARY_TEXT.open(s.monster.name)}
+                onClick={() => store.openMonster(s.monster.id)}
+              >
+                <Art path={s.monster.art} alt="" className="elite-art" />
+                <span className="elite-name">
+                  {s.monster.name}
+                  <small>{T.streakWins(s.wins)}</small>
+                </span>
+              </button>
               <button
                 type="button"
                 className={`btn btn-small${s.verdict.ok ? " btn-primary" : " is-blocked"}`}
@@ -196,11 +210,18 @@ export function HuntScreen() {
           ))}
           {building.map((b) => (
             <li key={b.card.id} className="elite-row is-building">
-              <Art path={b.card.art} alt="" className="elite-art" />
-              <span className="elite-name">
-                {b.card.name}
-                <small>{T.streakWins(b.wins)}</small>
-              </span>
+              <button
+                type="button"
+                className="elite-open"
+                aria-label={BESTIARY_TEXT.open(b.card.name)}
+                onClick={() => store.openMonster(b.card.id)}
+              >
+                <Art path={b.card.art} alt="" className="elite-art" />
+                <span className="elite-name">
+                  {b.card.name}
+                  <small>{T.streakWins(b.wins)}</small>
+                </span>
+              </button>
               <span className="streak-need">{b.verdict.ok ? "" : reasonShort(b.verdict.reason, { data })}</span>
             </li>
           ))}

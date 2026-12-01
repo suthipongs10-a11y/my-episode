@@ -63,7 +63,21 @@ function Extras({ report }: { report: FightReport }) {
           <h4>{R.knowledgeTitle}</h4>
           <ul>
             {report.knowledge.map((k) => (
-              <li key={`${k.monster}-${k.level}`}>{R.knowledge(monsterNameOf(data, k.monster), k.level)}</li>
+              <li key={`${k.monster}-${k.level}`}>
+                <button
+                  type="button"
+                  className="end-know-link"
+                  aria-label={`${R.knowledge(monsterNameOf(data, k.monster), k.level)} ${R.knowledgeOpen}`}
+                  onClick={() => {
+                    // Close the sheet first: that sends the player to the hunting screen or home, which is where "back" returns to.
+                    gameActions().closeEnded();
+                    gameActions().openMonster(k.monster);
+                  }}
+                >
+                  <span>{R.knowledge(monsterNameOf(data, k.monster), k.level)}</span>
+                  <small>{R.knowledgeOpen}</small>
+                </button>
+              </li>
             ))}
           </ul>
         </section>

@@ -9,7 +9,7 @@ import { TESTER_FIGHT_TEXT as TF, TESTER_TEXT as T } from "../text/thai";
 
 const COIN_STEPS = [100, 500, 1000, 5000] as const;
 /** Items worth a shortcut when checking the phase. Codes are shown on purpose: this panel is for testers. */
-const QUICK_ITEMS = ["it_tomb_token", "w_iron_sword", "a_leather_armor", "acc_jade_pendant"] as const;
+const QUICK_ITEMS = ["it_hunter_notes", "it_tomb_token", "w_iron_sword", "a_leather_armor", "acc_jade_pendant"] as const;
 
 // Opens only on a page whose address has ?dev=1 (the store refuses the screen
 // and the actions otherwise). Everything goes through the engine's tester

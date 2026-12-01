@@ -13,7 +13,7 @@
 //
 // Voice: wuxia novel, the player is "เจ้", short enough for one line at 360px.
 import type { ActionType, EquipSlot, TesterActionType, LoadErrorCode, Reason, ReasonCode, StepEvent, StepEventType } from "../../engine";
-import type { Action, CoreStats, PlayerView, TimeSlot } from "../../engine";
+import type { Action, CoreStats, MonsterCard, PlayerView, TimeSlot } from "../../engine";
 import type { gameData } from "../../data";
 import type { ElementName } from "../battle/fx";
 import type { ReportKind } from "../store/fightReport";
@@ -823,9 +823,13 @@ export function depthLockText(unmet: Condition, progress: number | null, c: Text
   return parts.join(" และ");
 }
 
+/** The four steps of knowing an opponent, level 0 to 3. One set of words for the whole game. */
+export const KNOWLEDGE_NAME = ["เคยเห็น", "รู้จัก", "รู้ทาง", "รู้แจ้ง"] as const;
+export const knowledgeName = (level: number): string => KNOWLEDGE_NAME[Math.max(0, Math.min(3, level))] ?? KNOWLEDGE_NAME[0];
+
 export const BATTLE_TEXT = {
   round: (n: number) => `ตาที่ ${n}`,
-  knowledge: (n: number) => `ความรู้ ระดับ ${n}`,
+  knowledge: (n: number) => `ความรู้: ${knowledgeName(n)}`,
   arena: "สนามประลอง",
   unknown: "???",
   unknownHp: "??? / ???",
@@ -900,7 +904,8 @@ export const REPORT_TEXT = {
   qi: (n: number) => `ปราณสะสม +${n}`,
   gain: "ที่ได้จากศึกนี้",
   knowledgeTitle: "ความรู้ที่เปิดเพิ่ม",
-  knowledge: (name: string, level: number) => `${name} ระดับ ${level}: ${REVEAL_BY_LEVEL[level] ?? ""}`.trim(),
+  knowledge: (name: string, level: number) => `${name} ${knowledgeName(level)}: ${REVEAL_BY_LEVEL[level] ?? ""}`.trim(),
+  knowledgeOpen: "แตะเพื่อเปิดตำรา",
   lootLost: "สัมภาระเต็ม ต้องทิ้งไว้",
   qty: (n: number) => `× ${n}`,
   safeLine: "ของที่ได้ปลอดภัยเมื่อเจ้าเดินออกจากป่า ถ้าแพ้ก่อนนั้นจะเสียของรอบนี้ไป",
@@ -994,3 +999,101 @@ export const TESTER_FIGHT_TEXT = {
   fightPick: "เลือกคู่ต่อสู้",
   fight: "เริ่มสู้",
 } as const;
+
+// ---------------------------------------------------------------------------
+// P2-04: the bestiary and the news at the inn
+
+type Ultimate = NonNullable<MonsterCard["ultimates"]>[number];
+
+/** What each level shows, as the thing learned ("know ..."). */
+const REVEAL_NOUN = ["", "ธาตุ เลือด และจุดเด่นของมัน", "สกิลและท่าไม้ตายของมัน", "จุดอ่อนพิเศษและของที่มันทิ้งไว้"] as const;
+
+/** What a piece of news says it is about, in the words a seller of news would use. */
+const NEWS_KIND = ["", "ข่าวธรรมดา", "ข่าวลึก"] as const;
+const NEWS_GIVES = ["", "ธาตุ เลือด และจุดเด่น", "สกิลทั้งหมดและท่าไม้ตาย"] as const;
+
+const pct = (v: number): string => `${Math.round(v * 100)}`;
+const mult = (v: number): string => `${Math.round(v * 100) / 100}`;
+
+export const BESTIARY_TEXT = {
+  navLabel: "ตำรา",
+  title: "ตำราอสูร",
+  back: "กลับ",
+  open: (name: string) => `เปิดหน้าของ${name}ในตำรา`,
+  // the list
+  summary: (met: number, mastered: number) => `พบแล้ว ${met} ชนิด รู้แจ้ง ${mastered} ชนิด`,
+  normalTier: "อสูรธรรมดา",
+  filterLabel: "คัดตามชั้น",
+  filters: { all: "ทั้งหมด", normal: "ธรรมดา", strong: "จ่าฝูงขึ้นไป" },
+  filterEmpty: "ในหมวดนี้เจ้ายังไม่เคยพบตัวใด",
+  emptyTitle: "ตำรายังว่างเปล่า",
+  emptyBody: "เจ้ายังไม่เคยเผชิญหน้าอสูรตัวใด ออกไปป่าหมอกสักครั้ง หรือซื้อข่าวจากหอสุรา แล้วตำรานี้จะเริ่มมีหน้าแรก",
+  barLabel: (level: number) => `ความรู้ ${knowledgeName(level)} ${level} จาก 3 ขั้น`,
+  // one page
+  pageLabel: "หน้าของอสูร",
+  record: (wins: number, fights: number) => `ชนะ ${wins} ครั้ง · สู้ ${fights} ครั้ง`,
+  element: (name: string) => `ธาตุ${name}`,
+  levelNow: (level: number) => `ความรู้ขั้น ${level}: ${knowledgeName(level)}`,
+  unmetLine: "เจ้ายังไม่เคยสู้กับมัน สู้ครั้งแรกแล้วตำราจะเริ่มจดเรื่องของมัน",
+  nextWins: (left: number, level: number) => `ชนะอีก ${left} ครั้งจะรู้${REVEAL_NOUN[level] ?? ""}`,
+  nextFights: (left: number, level: number) => `สู้อีก ${left} ครั้ง ชนะหรือแพ้ก็นับ จะรู้${REVEAL_NOUN[level] ?? ""}`,
+  complete: "เจ้ารู้จักมันถึงแก่นแล้ว ไม่มีสิ่งใดในหน้านี้ที่ยังปิดอยู่",
+  basics: "พื้นฐาน",
+  moves: "กระบวนท่า",
+  secrets: "ความลับ",
+  drops: "ของที่ตก",
+  sealedWhat: {
+    basics: "ธาตุ เลือด และจุดเด่น",
+    moves: "สกิลและท่าไม้ตาย",
+    secrets: "จุดอ่อนพิเศษ",
+    drops: "ของที่ตกพร้อมโอกาส",
+  },
+  sealed: (what: string, level: number) => `${what} — ความรู้ระดับ ${level} (${knowledgeName(level)})`,
+  unknown: "???",
+  hp: (n: number) => `เลือด ${n}`,
+  traits: "จุดเด่น",
+  skills: "สกิล",
+  noSkills: "มันไม่มีสกิลพิเศษ",
+  ultimates: "ท่าไม้ตาย",
+  noUltimates: "มันไม่มีท่าไม้ตาย",
+  hits: (n: number) => `ตี ${n} ครั้ง`,
+  multEach: (v: number) => `ครั้งละ ${mult(v)} เท่าของแรงโจมตี`,
+  multNone: "ท่านี้ไม่ได้ทำร้ายตรง ๆ แต่มีผลอย่างอื่น",
+  trigger: (t: Ultimate["trigger"]): string => {
+    if (t.type === "hpBelow") {
+      const line = t.value === 0.5 ? "เมื่อเลือดต่ำกว่าครึ่ง" : `เมื่อเลือดต่ำกว่าร้อยละ ${pct(t.value)}`;
+      return t.once ? `${line} ใช้ครั้งเดียวต่อศึก` : line;
+    }
+    return t.every === undefined ? `ในตาที่ ${t.first} ครั้งเดียว` : `ทุก ${t.every} ตา เริ่มตาที่ ${t.first}`;
+  },
+  weakness: "จุดอ่อนพิเศษ",
+  dropsNote: (qty: number, chance: number) => `× ${qty} · โอกาส ${pct(chance)}%`,
+  dropsNone: "มันไม่ทิ้งของใดไว้",
+  coins: (min: number, max: number) => (min === max ? `อีแปะ ${min}` : `อีแปะ ${min} ถึง ${max}`),
+  // shortcuts
+  shortcutTitle: "ทางเพิ่มความรู้",
+  buyNews: (price: number) => `ซื้อข่าว ${price} อีแปะ`,
+  buyNewsGives: (level: number) => `${NEWS_KIND[level] ?? ""}: ${NEWS_GIVES[level] ?? ""}`,
+  useNotes: "ใช้บันทึกนักล่า",
+  useNotesGives: "เปิดความรู้ครบทุกส่วนในทีเดียว",
+  noNotes: "ไม่มีบันทึกนักล่าในสัมภาระ",
+  notMet: "ต้องเคยสู้กับมันก่อน",
+  atInnOnly: "ซื้อข่าวได้ที่หอสุราเท่านั้น",
+};
+
+export const NEWS_TEXT = {
+  title: "ข่าวจากเถ้าแก่",
+  back: "กลับ",
+  purse: "อีแปะของเจ้า",
+  greeting: "เถ้าแก่กระซิบ \"ข่าวของข้าแพงกว่าสุรา แต่ช่วยชีวิตคนได้มากกว่า\"",
+  groups: { normal: "อสูรทั่วไป", strong: "จ่าฝูงและเหนือกว่า" },
+  kind: (level: number) => NEWS_KIND[level] ?? "",
+  gives: (level: number) => `เจ้าจะได้รู้: ${NEWS_GIVES[level] ?? ""}`,
+  buy: (price: number) => `ซื้อ ${price}`,
+  empty: "เถ้าแก่ส่ายหน้า \"ข่าวใหม่ไม่มีแล้ว\"",
+  emptyHow: "ข่าวจะมีเพิ่มเมื่อเจ้าเข้าป่าชั้นที่ลึกขึ้นได้ ปราบอสูรชั้นนอกให้มากพอก่อน",
+  learned: (name: string) => `เจ้าเพิ่งรู้เรื่อง${name}`,
+  learnedLevel: (level: number) => `ได้${NEWS_KIND[level] ?? ""}: ${NEWS_GIVES[level] ?? ""}`,
+  openPage: "ดูหน้าของมันในตำรา",
+  toast: (name: string, level: number) => `เจ้ารู้เรื่อง${name}เพิ่ม: ${knowledgeName(level)}`,
+};

@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { BottomNav } from "./components/BottomNav";
 import { DaySheet } from "./components/DaySheet";
+import { KnowledgeToast } from "./components/KnowledgeToast";
 import { StatusBar } from "./components/StatusBar";
 import { EndSheet } from "./battle/EndSheet";
 import { SCREENS } from "./screens/registry";
@@ -42,6 +43,7 @@ export function App() {
       </div>
       <BottomNav />
       <DaySheet />
+      <KnowledgeToast />
       {streakSheet ? <EndSheet /> : null}
     </div>
   );

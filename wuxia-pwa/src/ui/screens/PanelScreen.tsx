@@ -2,13 +2,15 @@ import { useGame } from "../store/useGame";
 import { BagScreen } from "./BagScreen";
 import { HuntScreen } from "./HuntScreen";
 import { MarketScreen } from "./MarketScreen";
+import { NewsScreen } from "./NewsScreen";
 
 // What a panel button of a place opens, chosen by the panel's id from the
 // engine (PanelId in src/engine/places.ts): the market's shop, the forest's
-// hunting screen, or the house's storage, which is the same bag screen as the
+// hunting screen, the inn's news stall, or the house's storage, which is the same bag screen as the
 // bottom menu's.
 export function PanelScreen() {
   const panel = useGame((s) => s.panel);
   if (panel?.id === "hunt") return <HuntScreen />;
+  if (panel?.id === "news") return <NewsScreen />;
   return panel?.id === "trade" ? <MarketScreen /> : <BagScreen />;
 }

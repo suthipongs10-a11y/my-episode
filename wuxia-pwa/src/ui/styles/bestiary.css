@@ -1,0 +1,625 @@
+/* The bestiary (list and page), the inn's news stall, the knowledge notice and
+   the touch targets that lead into the bestiary. Colours come from styles.css. */
+
+/* ---- Knowledge bar: three ticks that fill ----------------------------------- */
+
+.kb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.kb-ticks {
+  display: flex;
+  flex: none;
+  gap: 3px;
+}
+
+.kb-tick {
+  display: block;
+  width: 20px;
+  height: 9px;
+  border: 1px solid #b8893a;
+  border-radius: 5px;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.kb-tick.is-on {
+  background: linear-gradient(to bottom, #f0c674, #b8893a);
+}
+
+.kb-name {
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+/* ---- Small marks: tier and element ----------------------------------------- */
+
+.bz-tier,
+.bz-element {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 7px;
+  border: 1px solid #b8893a;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+.bz-element {
+  padding-left: 3px;
+}
+
+.art.bz-element-img {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+
+.bz-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ---- The list ---------------------------------------------------------------- */
+
+.bestiary-summary {
+  margin: 0 var(--gutter);
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--color-gold-light);
+}
+
+.bestiary-none {
+  margin: 4px var(--gutter);
+  font-size: 14.5px;
+  color: #e6cfa6;
+}
+
+.bestiary-empty {
+  text-align: center;
+}
+
+.bestiary-empty h3 {
+  margin: 6px 0 4px;
+  font-size: 21px;
+}
+
+.bestiary-empty p {
+  margin: 4px 0 8px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--color-ink-soft);
+}
+
+.tabs.tabs-three {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.tabs-three .tab {
+  padding: 0 4px;
+  font-size: 15px;
+}
+
+.bc-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--gap);
+  margin: 0 var(--gutter);
+  padding: 0;
+  list-style: none;
+}
+
+.bc-grid > li {
+  min-width: 0;
+}
+
+.bc {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  min-height: var(--tap);
+  padding: 6px;
+  border: 1.5px solid var(--color-gold);
+  border-radius: 10px;
+  background: #1d130c;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.bc:active {
+  transform: translateY(1px);
+}
+
+.bc:focus-visible,
+.elite-open:focus-visible,
+.end-know-link:focus-visible,
+.toast:focus-visible {
+  outline: 2px solid var(--color-gold-light);
+  outline-offset: 2px;
+}
+
+.art.bc-img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  border-radius: 7px;
+  object-fit: cover;
+}
+
+.bc-name {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.bc-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+/* ---- One page ---------------------------------------------------------------- */
+
+.bz-hero {
+  position: relative;
+  margin: 0;
+}
+
+.art.bz-hero-img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 5 / 4;
+  object-fit: cover;
+  object-position: center 30%;
+}
+
+.bz-hero-cap {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 28px var(--gutter) 8px;
+  background: linear-gradient(to bottom, transparent, rgba(10, 8, 6, 0.92));
+}
+
+.bz-name {
+  margin: 0;
+  font-size: 26px;
+  line-height: 1.35;
+  color: var(--color-gold-light);
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+}
+
+.bz-hero-cap .bz-tier,
+.bz-hero-cap .bz-element {
+  background: rgba(10, 8, 6, 0.6);
+  color: var(--color-gold-light);
+}
+
+.bz-record {
+  margin: 4px 0 6px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.bz-next {
+  margin: 8px 0 4px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: #6b1912;
+}
+
+.bz-box {
+  margin: 0 var(--gutter);
+  padding: 10px 12px 12px;
+  border: 1.5px solid var(--color-gold);
+  border-radius: 10px;
+  background: url("/assets/ui/ui_paper_texture.webp") center / 256px;
+  color: var(--color-ink);
+}
+
+.bz-box h4 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-size: 19px;
+  line-height: 1.4;
+}
+
+.bz-label {
+  margin: 8px 0 2px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-ink-soft);
+}
+
+.bz-hp {
+  font-size: 16px;
+}
+
+.bz-list,
+.bz-drops {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bz-list li {
+  display: flex;
+  flex-direction: column;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.bz-list small {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-ink-soft);
+}
+
+.bz-list small.bz-trigger {
+  font-weight: 700;
+  color: #6b1912;
+}
+
+.bz-none {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-ink-soft);
+}
+
+.bz-weakness {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.bz-drop {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.bz-drop-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.bz-drop-note {
+  flex: none;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #6b1912;
+}
+
+.bz-coins {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 0;
+  font-size: 14.5px;
+}
+
+/* A section not opened yet: what is in it, what opens it, and ??? */
+.bz-box.is-sealed {
+  border-style: dashed;
+  background: repeating-linear-gradient(135deg, #2a1b11 0 8px, #22160d 8px 16px);
+  color: #e6cfa6;
+}
+
+.bz-box.is-sealed h4 {
+  color: var(--color-gold-light);
+}
+
+.bz-sealed-what {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+
+.bz-unknown {
+  margin: 6px 0 0;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 26px;
+  letter-spacing: 6px;
+  color: var(--color-gold);
+}
+
+.bz-short {
+  margin-inline: var(--gutter);
+}
+
+.bz-short h4 {
+  margin: 4px 0 8px;
+  font-family: var(--font-display);
+  font-size: 19px;
+}
+
+.bz-short .btn {
+  margin-bottom: 8px;
+}
+
+.btn.bz-short-btn {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0;
+  min-height: 52px;
+  color: var(--color-text);
+}
+
+.btn.bz-short-btn.btn-primary {
+  color: #fff4dc;
+}
+
+.bz-short-btn span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bz-short-btn small {
+  font-size: 12.5px;
+  font-weight: 400;
+  opacity: 0.9;
+}
+
+.bz-note {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: #8a1c13;
+}
+
+/* ---- Ways in from other screens --------------------------------------------- */
+
+.elite-open {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 52px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.end-know-link {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  min-height: var(--tap);
+  padding: 4px 10px;
+  border: 1px solid rgba(184, 137, 58, 0.7);
+  border-radius: 8px;
+  background: rgba(184, 137, 58, 0.14);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 14.5px;
+  line-height: 1.5;
+  text-align: left;
+  cursor: pointer;
+}
+
+.end-know-link small {
+  font-size: 12px;
+  color: var(--color-ink-soft);
+  text-decoration: underline;
+}
+
+.end-know ul {
+  gap: 6px;
+}
+
+/* ---- The inn's news stall ------------------------------------------------------ */
+
+.news-purse {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0 var(--gutter);
+  font-size: 14px;
+}
+
+.news-purse strong {
+  font-size: 22px;
+  color: var(--color-gold-light);
+}
+
+.news-greet {
+  margin: 0 var(--gutter);
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: #e6cfa6;
+}
+
+.news-note {
+  margin-top: 0;
+}
+
+.news-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+.news-panel {
+  margin: 0 var(--gutter);
+}
+
+.news-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.news-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 64px;
+  color: var(--color-ink);
+}
+
+.art.news-art {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border: 1px solid var(--color-gold);
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.news-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.45;
+}
+
+.news-name {
+  font-size: 15px;
+}
+
+.news-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.news-meta,
+.news-gives {
+  font-size: 12.5px;
+  color: var(--color-ink-soft);
+}
+
+.news-gives {
+  color: var(--color-ink);
+}
+
+.news-panel .news-buy {
+  flex: none;
+  flex-direction: column;
+  gap: 0;
+  min-width: 92px;
+  padding: 2px 8px;
+  font-size: 15px;
+  color: var(--color-text);
+}
+
+.news-panel .news-buy.btn-primary {
+  color: #fff4dc;
+}
+
+.news-buy span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.news-buy small {
+  font-size: 11.5px;
+  font-weight: 400;
+}
+
+.news-learned {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+.news-learned h3 {
+  margin: 4px 0 0;
+  font-size: 20px;
+}
+
+.news-learned-line {
+  margin: 0;
+  font-size: 14.5px;
+  color: var(--color-ink-soft);
+}
+
+.news-learned .bz-box {
+  margin-inline: 0;
+}
+
+.news-empty p {
+  margin: 6px 0;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.news-empty .news-empty-line {
+  font-weight: 700;
+}
+
+/* ---- The knowledge notice -------------------------------------------------------- */
+
+.toast-layer {
+  position: absolute;
+  bottom: 84px;
+  right: var(--gutter);
+  left: var(--gutter);
+  z-index: 25;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.toast {
+  min-height: var(--tap);
+  max-width: 100%;
+  padding: 6px 14px;
+  border: 1.5px solid var(--color-gold-light);
+  border-radius: 10px;
+  background: rgba(20, 14, 9, 0.95);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.7);
+  color: var(--color-gold-light);
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.5;
+  pointer-events: auto;
+  cursor: pointer;
+  animation: sheet-up 140ms ease-out;
+}
