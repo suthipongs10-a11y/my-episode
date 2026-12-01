@@ -165,7 +165,7 @@
     "template": "T04",
     "title": "หญ้าปราณในหุบหมอก",
     "npc": "n07_friend_disciple",
-    "art": "bg/bg_forest_mid.webp",
+    "art": "cg/cg_ev_spirit_grass.webp",
     "when": { "location": "forest", "depth": 2, "slots": ["dawn", "morning"], "realmMin": 3, "flagsNot": ["spirit_grass_cliff_seen", "met_rival_at_cliff"], "weight": 3 },
     "text": "ริมหน้าผาในหุบหมอก หญ้าปราณอายุสิบปีชูใบเขียวสว่างท่ามกลางหินเปียก รอยเท้าคนอีกกลุ่มทอดมุ่งมาทางเดียวกัน ท้ายแถวมีสหายร่วมรุ่นของเจ้าแบกหีบสัมภาระตามมา ขณะกลิ่นสาบอสูรโชยจากพุ่มไม้ใต้ผา ใครถึงก่อนก็ได้ก่อน",
     "repeatable": false,
@@ -598,7 +598,7 @@
     "id": "t11_market_debut",
     "template": "T11",
     "title": "ลองยืนในตลาดที่ไม่รู้จักเรา",
-    "art": "bg/bg_market.webp",
+    "art": "cg/cg_ev_market_stone.webp",
     "when": {
       "location": "market",
       "slots": ["any"],
@@ -656,7 +656,7 @@
     "template": "T12",
     "title": "โจรป่าที่ประตูหมู่บ้าน",
     "npc": "n01_elder_chief",
-    "art": "bg/bg_village_square.webp",
+    "art": "cg/cg_ev_gate_raid.webp",
     "when": {
       "location": "village_square",
       "slots": ["evening", "night"],
@@ -727,7 +727,7 @@
     "template": "T13",
     "title": "ลูกนกที่เคาะประตู",
     "npc": "n10_beast_kid",
-    "art": "cg/cg_pet_bond.webp",
+    "art": "cg/cg_ev_fire_chick.webp",
     "when": {
       "location": "home",
       "slots": ["evening", "night"],

@@ -35,8 +35,8 @@ export interface Tale {
   nextEvent: boolean;
 }
 
-export const HP_ICON = "icon/st_regen.webp";
-export const TIME_ICON = "icon/ui_sleep.webp";
+export const HP_ICON = "icon/res_hp.webp";
+export const TIME_ICON = "icon/res_time.webp";
 const sign = (n: number) => (n > 0 ? `+${n}` : `${n}`);
 const tone = (n: number): Tone => (n >= 0 ? "gain" : "loss");
 

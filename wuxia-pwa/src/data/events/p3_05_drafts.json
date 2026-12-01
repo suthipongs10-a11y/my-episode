@@ -478,7 +478,7 @@
     "template": "T04",
     "title": "กวางเขาหยกบาดเจ็บ",
     "npc": "n10_beast_kid",
-    "art": "bg/bg_forest_mid.webp",
+    "art": "cg/cg_ev_wounded_deer.webp",
     "when": {
       "location": "forest",
       "depth": 2,
@@ -585,7 +585,7 @@
     "template": "T04",
     "title": "ผลหมอกขาวบนยอดไม้",
     "npc": "n07_friend_disciple",
-    "art": "bg/bg_forest_deep.webp",
+    "art": "cg/cg_ev_whitemist_fruit.webp",
     "when": {
       "location": "forest",
       "depth": 3,
@@ -766,7 +766,7 @@
     "template": "T04",
     "title": "ป้ายจากสุสาน",
     "npc": "n02_innkeeper",
-    "art": "bg/bg_inn.webp",
+    "art": "cg/cg_ev_dice_table.webp",
     "when": {
       "location": "inn",
       "slots": [
@@ -1057,7 +1057,7 @@
     "id": "t07_bandit_truce",
     "template": "T07",
     "title": "ข้อตกลงกับโจรป่า",
-    "art": "bg/bg_forest_outer.webp",
+    "art": "cg/cg_ev_road_ambush.webp",
     "when": {
       "location": "forest",
       "depth": 1,
@@ -1445,7 +1445,7 @@
     "template": "T09",
     "title": "กล่องของคนเดินทาง",
     "npc": "n01_elder_chief",
-    "art": "bg/bg_village_square.webp",
+    "art": "cg/cg_ev_traveler_box.webp",
     "when": {
       "location": "village_square",
       "slots": [
@@ -2297,7 +2297,7 @@
     "id": "t13_leaky_roof",
     "template": "T13",
     "title": "หลังคารั่ว",
-    "art": "bg/bg_home_lv1.webp",
+    "art": "cg/cg_ev_leaky_roof.webp",
     "when": {
       "location": "home",
       "slots": [
@@ -2475,7 +2475,7 @@
     "template": "T13",
     "title": "ถ้วยชาของหญิงชุดขาว",
     "npc": "n09_mysterious_lady",
-    "art": "bg/bg_home_lv2.webp",
+    "art": "cg/cg_ev_two_teacups.webp",
     "when": {
       "location": "home",
       "slots": [

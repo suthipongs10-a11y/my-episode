@@ -146,6 +146,66 @@
       "height": 1024,
       "bytes": 312264
     },
+    "cg/cg_ev_dice_table.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 256206
+    },
+    "cg/cg_ev_fire_chick.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 203258
+    },
+    "cg/cg_ev_gate_raid.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 316162
+    },
+    "cg/cg_ev_goat_kid.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 350324
+    },
+    "cg/cg_ev_leaky_roof.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 298348
+    },
+    "cg/cg_ev_market_stone.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 365036
+    },
+    "cg/cg_ev_road_ambush.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 305342
+    },
+    "cg/cg_ev_spirit_grass.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 253014
+    },
+    "cg/cg_ev_traveler_box.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 316996
+    },
+    "cg/cg_ev_two_teacups.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 234544
+    },
+    "cg/cg_ev_whitemist_fruit.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 319064
+    },
+    "cg/cg_ev_wounded_deer.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 312016
+    },
     "cg/cg_first_qi.webp": {
       "width": 1536,
       "height": 1024,
@@ -591,6 +651,16 @@
       "height": 256,
       "bytes": 11758
     },
+    "icon/res_hp.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 6274
+    },
+    "icon/res_time.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 9066
+    },
     "icon/res_virtue.webp": {
       "width": 256,
       "height": 256,
@@ -751,6 +821,11 @@
       "height": 256,
       "bytes": 5792
     },
+    "icon/st_power_up.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 8256
+    },
     "icon/st_qi_turmoil.webp": {
       "width": 256,
       "height": 256,
@@ -840,6 +915,11 @@
       "width": 256,
       "height": 256,
       "bytes": 7780
+    },
+    "icon/ui_special_choice.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 9230
     },
     "icon/ui_work.webp": {
       "width": 256,

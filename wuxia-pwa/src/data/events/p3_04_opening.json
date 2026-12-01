@@ -165,7 +165,7 @@
     "title": "เด็กเลี้ยงแพะปากทางป่า",
     "priority": true,
     "npc": "n10_beast_kid",
-    "art": "bg/bg_forest_outer.webp",
+    "art": "cg/cg_ev_goat_kid.webp",
     "when": {
       "location": "forest",
       "slots": ["any"],

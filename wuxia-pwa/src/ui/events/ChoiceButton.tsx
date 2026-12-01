@@ -51,7 +51,7 @@ export function ChoiceButton({ choice, eventId, purse, state, onPress }: Props) 
     >
       {choice.special ? (
         <span className="ev-special" data-part="special">
-          <span className="ev-seal" aria-hidden="true" />
+          <Art path="icon/ui_special_choice.webp" alt="" className="ev-seal" />
           <span className="ev-special-tag">{T.special}</span>
           <span className="ev-special-line">{specialLine(requires, { data })}</span>
         </span>

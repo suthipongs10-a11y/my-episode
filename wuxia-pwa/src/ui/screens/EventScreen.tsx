@@ -15,12 +15,14 @@ import "../styles/events.css";
 /** The picture of the event, with the character standing on it when there is one. */
 function EventArt({ view, fallback }: { view: EventView; fallback: string | null }) {
   const art = view.art ?? fallback;
+  // A scene of a place (bg/) has room for the character to stand in; an illustration (cg/) does not.
+  const illustration = view.art !== null && view.art.startsWith("cg/");
   return (
     <figure className="ev-art">
       {art ? <Art path={art} alt="" /> : null}
       {view.npc ? (
-        <div className={`ev-npc${view.npc.relation.level < 0 ? " is-cold" : ""}`}>
-          <Art path={view.npc.art} alt={view.npc.name} className="ev-npc-face" />
+        <div className={`ev-npc${view.npc.relation.level < 0 ? " is-cold" : ""}${illustration ? " is-named-only" : ""}`}>
+          {illustration ? null : <Art path={view.npc.art} alt={view.npc.name} className="ev-npc-face" />}
           <figcaption>
             <strong>{view.npc.name}</strong>
             <span>{relationLevelName(view.npc.relation.level)}</span>
