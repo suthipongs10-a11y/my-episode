@@ -54,7 +54,7 @@ export const gearSpecialSchema = z
     dodge: chanceSchema.optional(),
     /** The wearer sees the opponent's next move, not only an ultimate being gathered. */
     seeIntent: z.literal(true).optional(),
-    /** Damage, as a fraction of the opponent's max hp, an interrupt needs (instead of the rule's 8%). */
+    /** Damage, as a fraction of the opponent's max hp, an interrupt needs (instead of COMBAT.interruptThreshold). */
     interruptThreshold: chanceSchema.optional(),
     /** Casting qi regained at the end of every round of a fight. */
     qiPerTurn: positiveInt.optional(),

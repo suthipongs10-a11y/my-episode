@@ -99,8 +99,8 @@ export const COMBAT = {
   nightDrop: 1.25,
   /** Drop chance x (1 + (luck - STAT_PIVOT) x dropPerLuck), capped at 1. */
   dropPerLuck: 0.02,
-  /** Damage an interrupt must deal, as a fraction of the opponent's max hp. */
-  interruptThreshold: 0.08,
+  /** Damage an interrupt must deal, as a fraction of the opponent's max hp. 0.08 until P2-05: out of reach of the right-realm player. */
+  interruptThreshold: 0.04,
   /**
    * Actions an interrupted opponent loses after the one its cancelled move
    * would have taken (P2-02: the cancelled release itself is lost too).

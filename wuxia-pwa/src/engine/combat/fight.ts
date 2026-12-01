@@ -976,7 +976,9 @@ function tryInterrupt(draft: GameState, data: GameData, damage: number, ctx: Ste
     // P2-02: the action the cancelled move would have taken is lost, and then
     // COMBAT.interruptStun more, so the player wins a free round. (Before, the
     // stun fell on the cancelled action itself and changed nothing.)
-    addStatus(draft, data, "foe", "stun", 1 + COMBAT.interruptStun, 0, ctx, { resistible: false, fresh: false });
+    // A steady opponent loses the cancelled action only.
+    const stun = 1 + (monster.behavior?.steady ? 0 : COMBAT.interruptStun);
+    addStatus(draft, data, "foe", "stun", stun, 0, ctx, { resistible: false, fresh: false });
   }
   if (charge.kind === "ultimate") {
     const onInterrupted = monster.behavior?.onInterrupted;

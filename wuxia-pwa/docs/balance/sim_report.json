@@ -38,6 +38,8 @@
         "unfinished": 0
       },
       "winRate": 1,
+      "fleeCounts": false,
+      "judgedRate": 1,
       "rounds": {
         "p10": 3,
         "p50": 3,
@@ -96,6 +98,8 @@
         "unfinished": 0
       },
       "winRate": 1,
+      "fleeCounts": false,
+      "judgedRate": 1,
       "rounds": {
         "p10": 3,
         "p50": 3,
@@ -151,6 +155,8 @@
         "unfinished": 0
       },
       "winRate": 1,
+      "fleeCounts": false,
+      "judgedRate": 1,
       "rounds": {
         "p10": 3,
         "p50": 3,
@@ -209,6 +215,8 @@
         "unfinished": 0
       },
       "winRate": 1,
+      "fleeCounts": false,
+      "judgedRate": 1,
       "rounds": {
         "p10": 3,
         "p50": 3,
@@ -275,6 +283,8 @@
         "unfinished": 0
       },
       "winRate": 1,
+      "fleeCounts": false,
+      "judgedRate": 1,
       "rounds": {
         "p10": 3,
         "p50": 3,
@@ -338,6 +348,8 @@
         "unfinished": 0
       },
       "winRate": 1,
+      "fleeCounts": false,
+      "judgedRate": 1,
       "rounds": {
         "p10": 3,
         "p50": 3,
@@ -404,6 +416,8 @@
         "unfinished": 0
       },
       "winRate": 1,
+      "fleeCounts": false,
+      "judgedRate": 1,
       "rounds": {
         "p10": 4,
         "p50": 5,
@@ -463,6 +477,8 @@
         "unfinished": 0
       },
       "winRate": 1,
+      "fleeCounts": false,
+      "judgedRate": 1,
       "rounds": {
         "p10": 4,
         "p50": 5,
@@ -513,6 +529,8 @@
         "unfinished": 0
       },
       "winRate": 1,
+      "fleeCounts": false,
+      "judgedRate": 1,
       "rounds": {
         "p10": 6,
         "p50": 8,
@@ -572,6 +590,8 @@
         "unfinished": 0
       },
       "winRate": 1,
+      "fleeCounts": false,
+      "judgedRate": 1,
       "rounds": {
         "p10": 2,
         "p50": 3,
@@ -631,6 +651,8 @@
         "unfinished": 0
       },
       "winRate": 1,
+      "fleeCounts": false,
+      "judgedRate": 1,
       "rounds": {
         "p10": 2,
         "p50": 3,
@@ -681,6 +703,8 @@
         "unfinished": 0
       },
       "winRate": 0.998,
+      "fleeCounts": false,
+      "judgedRate": 0.998,
       "rounds": {
         "p10": 3,
         "p50": 5,
@@ -740,6 +764,8 @@
         "unfinished": 0
       },
       "winRate": 1,
+      "fleeCounts": true,
+      "judgedRate": 1,
       "rounds": {
         "p10": 3,
         "p50": 3,
@@ -789,6 +815,8 @@
         "unfinished": 0
       },
       "winRate": 1,
+      "fleeCounts": true,
+      "judgedRate": 1,
       "rounds": {
         "p10": 4,
         "p50": 5,
@@ -848,6 +876,8 @@
         "unfinished": 0
       },
       "winRate": 1,
+      "fleeCounts": false,
+      "judgedRate": 1,
       "rounds": {
         "p10": 5,
         "p50": 6,
@@ -906,6 +936,8 @@
         "unfinished": 0
       },
       "winRate": 1,
+      "fleeCounts": false,
+      "judgedRate": 1,
       "rounds": {
         "p10": 2,
         "p50": 3,
@@ -964,6 +996,8 @@
         "unfinished": 0
       },
       "winRate": 1,
+      "fleeCounts": false,
+      "judgedRate": 1,
       "rounds": {
         "p10": 5,
         "p50": 6,
@@ -1019,6 +1053,8 @@
         "unfinished": 0
       },
       "winRate": 1,
+      "fleeCounts": false,
+      "judgedRate": 1,
       "rounds": {
         "p10": 9,
         "p50": 11,
@@ -1078,6 +1114,8 @@
         "unfinished": 0
       },
       "winRate": 1,
+      "fleeCounts": false,
+      "judgedRate": 1,
       "rounds": {
         "p10": 3,
         "p50": 3,
@@ -1140,6 +1178,8 @@
         "unfinished": 0
       },
       "winRate": 1,
+      "fleeCounts": false,
+      "judgedRate": 1,
       "rounds": {
         "p10": 3,
         "p50": 3,
@@ -1199,6 +1239,8 @@
         "unfinished": 0
       },
       "winRate": 1,
+      "fleeCounts": false,
+      "judgedRate": 1,
       "rounds": {
         "p10": 5,
         "p50": 5,
@@ -1248,9 +1290,9 @@
       },
       "verdict": {
         "judged": true,
-        "ok": false,
+        "ok": true,
         "winGap": 0,
-        "roundsGap": -1
+        "roundsGap": 0
       },
       "runs": 1000,
       "outcomes": {
@@ -1261,32 +1303,34 @@
         "unfinished": 0
       },
       "winRate": 1,
+      "fleeCounts": false,
+      "judgedRate": 1,
       "rounds": {
-        "p10": 2,
-        "p50": 2,
-        "p90": 2
+        "p10": 3,
+        "p50": 3,
+        "p90": 3
       },
       "hpLeftWin": 0.9796,
-      "qiSpent": 20,
+      "qiSpent": 30,
       "starvedShare": 0,
       "commands": {
         "skill": 1
       },
-      "dealtPerRound": 62.2648,
-      "takenPerRound": 1.3651,
+      "dealtPerRound": 62.4119,
+      "takenPerRound": 2.1847,
       "ultimate": null,
       "sources": [
         {
           "source": "attack",
-          "share": 0.508
+          "share": 0.4269
         },
         {
           "source": "bite_venom",
-          "share": 0.4898
+          "share": 0.42
         },
         {
           "source": "tick:poison",
-          "share": 0.0022
+          "share": 0.1531
         }
       ]
     },
@@ -1310,9 +1354,9 @@
       },
       "verdict": {
         "judged": true,
-        "ok": false,
+        "ok": true,
         "winGap": 0,
-        "roundsGap": -1
+        "roundsGap": 0
       },
       "runs": 1000,
       "outcomes": {
@@ -1323,32 +1367,34 @@
         "unfinished": 0
       },
       "winRate": 1,
+      "fleeCounts": false,
+      "judgedRate": 1,
       "rounds": {
-        "p10": 2,
-        "p50": 2,
-        "p90": 2
+        "p10": 3,
+        "p50": 3,
+        "p90": 3
       },
-      "hpLeftWin": 0.9755,
-      "qiSpent": 20,
+      "hpLeftWin": 0.9714,
+      "qiSpent": 30,
       "starvedShare": 0,
       "commands": {
         "skill": 1
       },
-      "dealtPerRound": 62.2648,
-      "takenPerRound": 1.9553,
+      "dealtPerRound": 62.4119,
+      "takenPerRound": 2.9774,
       "ultimate": null,
       "sources": [
         {
           "source": "attack",
-          "share": 0.5076
+          "share": 0.4478
         },
         {
           "source": "bite_venom",
-          "share": 0.4909
+          "share": 0.4398
         },
         {
           "source": "tick:poison",
-          "share": 0.0015
+          "share": 0.1124
         }
       ]
     },
@@ -1382,32 +1428,34 @@
         "unfinished": 0
       },
       "winRate": 1,
+      "fleeCounts": false,
+      "judgedRate": 1,
       "rounds": {
-        "p10": 4,
-        "p50": 4,
-        "p90": 4
+        "p10": 5,
+        "p50": 5,
+        "p90": 6
       },
-      "hpLeftWin": 0.8844,
-      "qiSpent": 32,
+      "hpLeftWin": 0.815,
+      "qiSpent": 40,
       "starvedShare": 0,
       "commands": {
         "skill": 1
       },
-      "dealtPerRound": 30.8894,
-      "takenPerRound": 4.9531,
+      "dealtPerRound": 30.9791,
+      "takenPerRound": 5.9884,
       "ultimate": null,
       "sources": [
         {
           "source": "attack",
-          "share": 0.4294
+          "share": 0.3996
         },
         {
           "source": "bite_venom",
-          "share": 0.4022
+          "share": 0.3833
         },
         {
           "source": "tick:poison",
-          "share": 0.1685
+          "share": 0.2172
         }
       ]
     },
@@ -1431,8 +1479,8 @@
       },
       "verdict": {
         "judged": true,
-        "ok": false,
-        "winGap": -49.7,
+        "ok": true,
+        "winGap": 0,
         "roundsGap": 0
       },
       "runs": 1000,
@@ -1444,6 +1492,8 @@
         "unfinished": 0
       },
       "winRate": 0.353,
+      "fleeCounts": true,
+      "judgedRate": 1,
       "rounds": {
         "p10": 2,
         "p50": 3,
@@ -1486,8 +1536,8 @@
       },
       "verdict": {
         "judged": true,
-        "ok": false,
-        "winGap": -51.9,
+        "ok": true,
+        "winGap": 0,
         "roundsGap": 0
       },
       "runs": 1000,
@@ -1499,6 +1549,8 @@
         "unfinished": 0
       },
       "winRate": 0.031,
+      "fleeCounts": true,
+      "judgedRate": 1,
       "rounds": {
         "p10": 3,
         "p50": 4,
@@ -1557,6 +1609,8 @@
         "unfinished": 0
       },
       "winRate": 1,
+      "fleeCounts": false,
+      "judgedRate": 1,
       "rounds": {
         "p10": 5,
         "p50": 5,
@@ -1619,6 +1673,8 @@
         "unfinished": 0
       },
       "winRate": 1,
+      "fleeCounts": false,
+      "judgedRate": 1,
       "rounds": {
         "p10": 5,
         "p50": 5,
@@ -1672,6 +1728,8 @@
         "unfinished": 0
       },
       "winRate": 1,
+      "fleeCounts": false,
+      "judgedRate": 1,
       "rounds": {
         "p10": 6,
         "p50": 7,
@@ -1726,6 +1784,8 @@
         "unfinished": 0
       },
       "winRate": 1,
+      "fleeCounts": false,
+      "judgedRate": 1,
       "rounds": {
         "p10": 2,
         "p50": 3,
@@ -1788,6 +1848,8 @@
         "unfinished": 0
       },
       "winRate": 1,
+      "fleeCounts": false,
+      "judgedRate": 1,
       "rounds": {
         "p10": 5,
         "p50": 6,
@@ -1850,6 +1912,8 @@
         "unfinished": 0
       },
       "winRate": 1,
+      "fleeCounts": false,
+      "judgedRate": 1,
       "rounds": {
         "p10": 5,
         "p50": 6,
@@ -1903,6 +1967,8 @@
         "unfinished": 0
       },
       "winRate": 1,
+      "fleeCounts": false,
+      "judgedRate": 1,
       "rounds": {
         "p10": 7,
         "p50": 7,
@@ -1957,6 +2023,8 @@
         "unfinished": 0
       },
       "winRate": 1,
+      "fleeCounts": false,
+      "judgedRate": 1,
       "rounds": {
         "p10": 3,
         "p50": 4,
@@ -2019,6 +2087,8 @@
         "unfinished": 0
       },
       "winRate": 1,
+      "fleeCounts": false,
+      "judgedRate": 1,
       "rounds": {
         "p10": 4,
         "p50": 4,
@@ -2082,6 +2152,8 @@
         "unfinished": 0
       },
       "winRate": 1,
+      "fleeCounts": false,
+      "judgedRate": 1,
       "rounds": {
         "p10": 4,
         "p50": 4,
@@ -2136,6 +2208,8 @@
         "unfinished": 0
       },
       "winRate": 1,
+      "fleeCounts": false,
+      "judgedRate": 1,
       "rounds": {
         "p10": 5,
         "p50": 5,
@@ -2191,6 +2265,8 @@
         "unfinished": 0
       },
       "winRate": 1,
+      "fleeCounts": false,
+      "judgedRate": 1,
       "rounds": {
         "p10": 2,
         "p50": 2,
@@ -2254,6 +2330,8 @@
         "unfinished": 0
       },
       "winRate": 1,
+      "fleeCounts": false,
+      "judgedRate": 1,
       "rounds": {
         "p10": 3,
         "p50": 3,
@@ -2313,6 +2391,8 @@
         "unfinished": 0
       },
       "winRate": 1,
+      "fleeCounts": false,
+      "judgedRate": 1,
       "rounds": {
         "p10": 3,
         "p50": 3,
@@ -2363,6 +2443,8 @@
         "unfinished": 0
       },
       "winRate": 1,
+      "fleeCounts": false,
+      "judgedRate": 1,
       "rounds": {
         "p10": 4,
         "p50": 4,
@@ -2413,6 +2495,8 @@
         "unfinished": 0
       },
       "winRate": 1,
+      "fleeCounts": false,
+      "judgedRate": 1,
       "rounds": {
         "p10": 2,
         "p50": 3,
@@ -2471,6 +2555,8 @@
         "unfinished": 0
       },
       "winRate": 1,
+      "fleeCounts": false,
+      "judgedRate": 1,
       "rounds": {
         "p10": 4,
         "p50": 5,
@@ -2524,6 +2610,8 @@
         "unfinished": 0
       },
       "winRate": 1,
+      "fleeCounts": false,
+      "judgedRate": 1,
       "rounds": {
         "p10": 5,
         "p50": 6,
@@ -2578,6 +2666,8 @@
         "unfinished": 0
       },
       "winRate": 1,
+      "fleeCounts": false,
+      "judgedRate": 1,
       "rounds": {
         "p10": 2,
         "p50": 3,
@@ -2627,53 +2717,50 @@
       },
       "verdict": {
         "judged": true,
-        "ok": false,
-        "winGap": 40,
+        "ok": true,
+        "winGap": 0,
         "roundsGap": 0
       },
       "runs": 1000,
       "outcomes": {
-        "won": 1000,
-        "lost": 0,
+        "won": 523,
+        "lost": 477,
         "fled": 0,
         "foe_fled": 0,
         "unfinished": 0
       },
-      "winRate": 1,
+      "winRate": 0.523,
+      "fleeCounts": false,
+      "judgedRate": 0.523,
       "rounds": {
-        "p10": 10,
+        "p10": 11,
         "p50": 11,
         "p90": 12
       },
-      "hpLeftWin": 0.3878,
-      "qiSpent": 56,
-      "starvedShare": 0.2728,
+      "hpLeftWin": 0.0857,
+      "qiSpent": 52,
+      "starvedShare": 0,
       "commands": {
-        "attack": 0.2728,
-        "guard": 0.0909,
-        "skill": 0.6363
+        "attack": 0.4978,
+        "skill": 0.5022
       },
-      "dealtPerRound": 39.4996,
-      "takenPerRound": 13.6405,
+      "dealtPerRound": 36.3258,
+      "takenPerRound": 20.8754,
       "ultimate": {
         "charges": 1,
-        "releases": 1,
-        "interrupts": 0,
-        "interruptTries": 0,
-        "damageShare": 0.1335
+        "releases": 0,
+        "interrupts": 1,
+        "interruptTries": 1,
+        "damageShare": 0
       },
       "sources": [
         {
           "source": "bite_tear",
-          "share": 0.485
+          "share": 0.5525
         },
         {
           "source": "attack",
-          "share": 0.3814
-        },
-        {
-          "source": "howl_pack",
-          "share": 0.1335
+          "share": 0.4475
         }
       ]
     },
@@ -2685,65 +2772,53 @@
       "night": true,
       "item": null,
       "kind": "night",
-      "target": {
-        "win": {
-          "min": 0.4,
-          "max": 0.6
-        },
-        "rounds": {
-          "min": 8,
-          "max": 14
-        }
-      },
+      "target": null,
       "verdict": {
-        "judged": true,
-        "ok": false,
-        "winGap": 40,
+        "judged": false,
+        "ok": true,
+        "winGap": 0,
         "roundsGap": 0
       },
       "runs": 1000,
       "outcomes": {
-        "won": 1000,
-        "lost": 0,
+        "won": 103,
+        "lost": 897,
         "fled": 0,
         "foe_fled": 0,
         "unfinished": 0
       },
-      "winRate": 1,
+      "winRate": 0.103,
+      "fleeCounts": false,
+      "judgedRate": 0.103,
       "rounds": {
         "p10": 10,
         "p50": 11,
-        "p90": 12
+        "p90": 11
       },
-      "hpLeftWin": 0.249,
-      "qiSpent": 56,
-      "starvedShare": 0.2728,
+      "hpLeftWin": 0.0612,
+      "qiSpent": 52,
+      "starvedShare": 0,
       "commands": {
-        "attack": 0.2728,
-        "guard": 0.0909,
-        "skill": 0.6363
+        "attack": 0.4508,
+        "skill": 0.5492
       },
-      "dealtPerRound": 39.4996,
-      "takenPerRound": 16.6391,
+      "dealtPerRound": 37.1784,
+      "takenPerRound": 25.1316,
       "ultimate": {
         "charges": 1,
-        "releases": 1,
-        "interrupts": 0,
-        "interruptTries": 0,
-        "damageShare": 0.1353
+        "releases": 0,
+        "interrupts": 1,
+        "interruptTries": 1,
+        "damageShare": 0
       },
       "sources": [
         {
           "source": "bite_tear",
-          "share": 0.481
+          "share": 0.5489
         },
         {
           "source": "attack",
-          "share": 0.3837
-        },
-        {
-          "source": "howl_pack",
-          "share": 0.1353
+          "share": 0.4511
         }
       ]
     },
@@ -2764,46 +2839,48 @@
       },
       "runs": 1000,
       "outcomes": {
-        "won": 1000,
-        "lost": 0,
+        "won": 51,
+        "lost": 949,
         "fled": 0,
         "foe_fled": 0,
         "unfinished": 0
       },
-      "winRate": 1,
+      "winRate": 0.051,
+      "fleeCounts": false,
+      "judgedRate": 0.051,
       "rounds": {
-        "p10": 9,
-        "p50": 10,
-        "p90": 11
+        "p10": 7,
+        "p50": 8,
+        "p90": 9
       },
-      "hpLeftWin": 0.3388,
+      "hpLeftWin": 0.0694,
       "qiSpent": 56,
-      "starvedShare": 0.2982,
+      "starvedShare": 0.0896,
       "commands": {
-        "attack": 0.2982,
-        "skill": 0.7018
+        "attack": 0.0896,
+        "skill": 0.9104
       },
-      "dealtPerRound": 43.4992,
-      "takenPerRound": 16.2229,
+      "dealtPerRound": 48.0672,
+      "takenPerRound": 34.0862,
       "ultimate": {
         "charges": 1,
         "releases": 1,
         "interrupts": 0,
         "interruptTries": 0,
-        "damageShare": 0.31
+        "damageShare": 0.3667
       },
       "sources": [
         {
-          "source": "bite_tear",
-          "share": 0.3861
+          "source": "howl_pack",
+          "share": 0.3667
         },
         {
-          "source": "howl_pack",
-          "share": 0.31
+          "source": "bite_tear",
+          "share": 0.3488
         },
         {
           "source": "attack",
-          "share": 0.3039
+          "share": 0.2845
         }
       ]
     },
@@ -2831,39 +2908,37 @@
         "unfinished": 0
       },
       "winRate": 1,
+      "fleeCounts": false,
+      "judgedRate": 1,
       "rounds": {
         "p10": 8,
-        "p50": 8,
+        "p50": 9,
         "p90": 9
       },
-      "hpLeftWin": 0.7671,
-      "qiSpent": 56,
+      "hpLeftWin": 0.6739,
+      "qiSpent": 52,
       "starvedShare": 0,
       "commands": {
-        "guard": 0.1241,
-        "skill": 0.8759
+        "attack": 0.2898,
+        "skill": 0.7102
       },
-      "dealtPerRound": 55.6498,
-      "takenPerRound": 9.3739,
+      "dealtPerRound": 51.8732,
+      "takenPerRound": 12.4117,
       "ultimate": {
         "charges": 1,
-        "releases": 1,
-        "interrupts": 0,
-        "interruptTries": 0,
-        "damageShare": 0.2103
+        "releases": 0,
+        "interrupts": 1,
+        "interruptTries": 1,
+        "damageShare": 0
       },
       "sources": [
         {
           "source": "bite_tear",
-          "share": 0.4602
+          "share": 0.5539
         },
         {
           "source": "attack",
-          "share": 0.3295
-        },
-        {
-          "source": "howl_pack",
-          "share": 0.2103
+          "share": 0.4461
         }
       ]
     },
@@ -2887,53 +2962,55 @@
       },
       "verdict": {
         "judged": true,
-        "ok": false,
-        "winGap": 40,
+        "ok": true,
+        "winGap": 0,
         "roundsGap": 0
       },
       "runs": 1000,
       "outcomes": {
-        "won": 1000,
-        "lost": 0,
+        "won": 535,
+        "lost": 465,
         "fled": 0,
         "foe_fled": 0,
         "unfinished": 0
       },
-      "winRate": 1,
+      "winRate": 0.535,
+      "fleeCounts": false,
+      "judgedRate": 0.535,
       "rounds": {
-        "p10": 12,
-        "p50": 13,
+        "p10": 11,
+        "p50": 12,
         "p90": 14
       },
-      "hpLeftWin": 0.4571,
+      "hpLeftWin": 0.151,
       "qiSpent": 60,
-      "starvedShare": 0.5325,
+      "starvedShare": 0.4667,
       "commands": {
-        "attack": 0.4546,
-        "guard": 0.0779,
-        "skill": 0.4675
+        "attack": 0.4432,
+        "guard": 0.0692,
+        "skill": 0.4877
       },
-      "dealtPerRound": 38.428,
-      "takenPerRound": 10.3377,
+      "dealtPerRound": 38.6594,
+      "takenPerRound": 18.6902,
       "ultimate": {
         "charges": 1,
-        "releases": 1,
-        "interrupts": 0,
-        "interruptTries": 0,
+        "releases": 0.856,
+        "interrupts": 0.144,
+        "interruptTries": 0.157,
         "damageShare": 0
       },
       "sources": [
         {
           "source": "tick:poison",
-          "share": 0.4368
+          "share": 0.3394
         },
         {
           "source": "bite_venom",
-          "share": 0.2824
+          "share": 0.3311
         },
         {
           "source": "attack",
-          "share": 0.2808
+          "share": 0.3294
         }
       ]
     },
@@ -2945,65 +3022,58 @@
       "night": true,
       "item": null,
       "kind": "night",
-      "target": {
-        "win": {
-          "min": 0.4,
-          "max": 0.6
-        },
-        "rounds": {
-          "min": 8,
-          "max": 14
-        }
-      },
+      "target": null,
       "verdict": {
-        "judged": true,
-        "ok": false,
-        "winGap": 39.9,
+        "judged": false,
+        "ok": true,
+        "winGap": 0,
         "roundsGap": 0
       },
       "runs": 1000,
       "outcomes": {
-        "won": 999,
-        "lost": 1,
+        "won": 327,
+        "lost": 673,
         "fled": 0,
         "foe_fled": 0,
         "unfinished": 0
       },
-      "winRate": 0.999,
+      "winRate": 0.327,
+      "fleeCounts": false,
+      "judgedRate": 0.327,
       "rounds": {
-        "p10": 12,
-        "p50": 13,
-        "p90": 14
+        "p10": 10,
+        "p50": 12,
+        "p90": 13
       },
-      "hpLeftWin": 0.3796,
+      "hpLeftWin": 0.1184,
       "qiSpent": 60,
-      "starvedShare": 0.5325,
+      "starvedShare": 0.44,
       "commands": {
-        "attack": 0.4545,
-        "guard": 0.0779,
-        "skill": 0.4675
+        "attack": 0.4114,
+        "guard": 0.0731,
+        "skill": 0.5155
       },
-      "dealtPerRound": 38.4283,
-      "takenPerRound": 11.8225,
+      "dealtPerRound": 39.3732,
+      "takenPerRound": 21.0006,
       "ultimate": {
         "charges": 1,
-        "releases": 1,
-        "interrupts": 0,
-        "interruptTries": 0,
+        "releases": 0.856,
+        "interrupts": 0.144,
+        "interruptTries": 0.157,
         "damageShare": 0
       },
       "sources": [
         {
-          "source": "tick:poison",
-          "share": 0.382
-        },
-        {
           "source": "bite_venom",
-          "share": 0.3099
+          "share": 0.3542
         },
         {
           "source": "attack",
-          "share": 0.3082
+          "share": 0.3507
+        },
+        {
+          "source": "tick:poison",
+          "share": 0.295
         }
       ]
     },
@@ -3024,27 +3094,29 @@
       },
       "runs": 1000,
       "outcomes": {
-        "won": 1000,
-        "lost": 0,
+        "won": 385,
+        "lost": 615,
         "fled": 0,
         "foe_fled": 0,
         "unfinished": 0
       },
-      "winRate": 1,
+      "winRate": 0.385,
+      "fleeCounts": false,
+      "judgedRate": 0.385,
       "rounds": {
-        "p10": 11,
-        "p50": 13,
+        "p10": 10,
+        "p50": 11,
         "p90": 13
       },
-      "hpLeftWin": 0.4122,
+      "hpLeftWin": 0.098,
       "qiSpent": 56,
-      "starvedShare": 0.4417,
+      "starvedShare": 0.3853,
       "commands": {
-        "attack": 0.4417,
-        "skill": 0.5583
+        "attack": 0.3853,
+        "skill": 0.6147
       },
-      "dealtPerRound": 39.3047,
-      "takenPerRound": 11.382,
+      "dealtPerRound": 40.6218,
+      "takenPerRound": 21.1245,
       "ultimate": {
         "charges": 1,
         "releases": 1,
@@ -3054,16 +3126,16 @@
       },
       "sources": [
         {
-          "source": "tick:poison",
-          "share": 0.4101
-        },
-        {
           "source": "bite_venom",
-          "share": 0.3007
+          "share": 0.3523
         },
         {
           "source": "attack",
-          "share": 0.2893
+          "share": 0.3391
+        },
+        {
+          "source": "tick:poison",
+          "share": 0.3085
         }
       ]
     },
@@ -3091,40 +3163,41 @@
         "unfinished": 0
       },
       "winRate": 1,
+      "fleeCounts": false,
+      "judgedRate": 1,
       "rounds": {
         "p10": 7,
         "p50": 8,
-        "p90": 8
+        "p90": 9
       },
-      "hpLeftWin": 0.8385,
+      "hpLeftWin": 0.6646,
       "qiSpent": 70,
-      "starvedShare": 0.0086,
+      "starvedShare": 0.1473,
       "commands": {
-        "attack": 0.0071,
-        "guard": 0.0957,
-        "skill": 0.8972
+        "attack": 0.1473,
+        "skill": 0.8527
       },
-      "dealtPerRound": 66.0194,
-      "takenPerRound": 6.3872,
+      "dealtPerRound": 61.1377,
+      "takenPerRound": 12.8247,
       "ultimate": {
-        "charges": 0.736,
-        "releases": 0.736,
-        "interrupts": 0,
-        "interruptTries": 0,
+        "charges": 0.952,
+        "releases": 0,
+        "interrupts": 0.813,
+        "interruptTries": 0.813,
         "damageShare": 0
       },
       "sources": [
         {
           "source": "tick:poison",
-          "share": 0.5475
-        },
-        {
-          "source": "attack",
-          "share": 0.2263
+          "share": 0.4604
         },
         {
           "source": "bite_venom",
-          "share": 0.2262
+          "share": 0.2699
+        },
+        {
+          "source": "attack",
+          "share": 0.2697
         }
       ]
     },
@@ -3148,48 +3221,54 @@
       },
       "verdict": {
         "judged": true,
-        "ok": false,
-        "winGap": 40,
+        "ok": true,
+        "winGap": 0,
         "roundsGap": 0
       },
       "runs": 1000,
       "outcomes": {
-        "won": 1000,
-        "lost": 0,
+        "won": 475,
+        "lost": 525,
         "fled": 0,
         "foe_fled": 0,
         "unfinished": 0
       },
-      "winRate": 1,
+      "winRate": 0.475,
+      "fleeCounts": false,
+      "judgedRate": 0.475,
       "rounds": {
-        "p10": 8,
-        "p50": 9,
-        "p90": 10
+        "p10": 10,
+        "p50": 12,
+        "p90": 13
       },
-      "hpLeftWin": 0.7716,
+      "hpLeftWin": 0.101,
       "qiSpent": 72,
-      "starvedShare": 0,
+      "starvedShare": 0.1502,
       "commands": {
-        "attack": 0.3455,
-        "skill": 0.6545
+        "attack": 0.4435,
+        "skill": 0.5565
       },
-      "dealtPerRound": 90.8436,
-      "takenPerRound": 10.5103,
+      "dealtPerRound": 84.5332,
+      "takenPerRound": 34.9372,
       "ultimate": {
-        "charges": 1,
+        "charges": 0.999,
         "releases": 0,
-        "interrupts": 1,
-        "interruptTries": 1,
+        "interrupts": 0.998,
+        "interruptTries": 0.998,
         "damageShare": 0
       },
       "sources": [
         {
           "source": "claw_flame",
-          "share": 0.6101
+          "share": 0.5785
         },
         {
           "source": "attack",
-          "share": 0.3899
+          "share": 0.4095
+        },
+        {
+          "source": "tick:burn",
+          "share": 0.012
         }
       ]
     },
@@ -3201,60 +3280,57 @@
       "night": true,
       "item": null,
       "kind": "night",
-      "target": {
-        "win": {
-          "min": 0.4,
-          "max": 0.6
-        },
-        "rounds": {
-          "min": 8,
-          "max": 14
-        }
-      },
+      "target": null,
       "verdict": {
-        "judged": true,
-        "ok": false,
-        "winGap": 40,
+        "judged": false,
+        "ok": true,
+        "winGap": 0,
         "roundsGap": 0
       },
       "runs": 1000,
       "outcomes": {
-        "won": 1000,
-        "lost": 0,
+        "won": 128,
+        "lost": 872,
         "fled": 0,
         "foe_fled": 0,
         "unfinished": 0
       },
-      "winRate": 1,
+      "winRate": 0.128,
+      "fleeCounts": false,
+      "judgedRate": 0.128,
       "rounds": {
-        "p10": 8,
-        "p50": 9,
-        "p90": 10
+        "p10": 9,
+        "p50": 11,
+        "p90": 12
       },
-      "hpLeftWin": 0.7139,
+      "hpLeftWin": 0.0529,
       "qiSpent": 72,
-      "starvedShare": 0,
+      "starvedShare": 0.1087,
       "commands": {
-        "attack": 0.3455,
-        "skill": 0.6545
+        "attack": 0.3887,
+        "skill": 0.6113
       },
-      "dealtPerRound": 90.8436,
-      "takenPerRound": 13.1322,
+      "dealtPerRound": 86.9337,
+      "takenPerRound": 42.5192,
       "ultimate": {
-        "charges": 1,
+        "charges": 0.942,
         "releases": 0,
-        "interrupts": 1,
-        "interruptTries": 1,
+        "interrupts": 0.927,
+        "interruptTries": 0.927,
         "damageShare": 0
       },
       "sources": [
         {
           "source": "claw_flame",
-          "share": 0.6016
+          "share": 0.575
         },
         {
           "source": "attack",
-          "share": 0.3984
+          "share": 0.415
+        },
+        {
+          "source": "tick:burn",
+          "share": 0.01
         }
       ]
     },
@@ -3275,50 +3351,47 @@
       },
       "runs": 1000,
       "outcomes": {
-        "won": 890,
-        "lost": 110,
+        "won": 0,
+        "lost": 1000,
         "fled": 0,
         "foe_fled": 0,
         "unfinished": 0
       },
-      "winRate": 0.89,
+      "winRate": 0,
+      "fleeCounts": false,
+      "judgedRate": 0,
       "rounds": {
-        "p10": 12,
-        "p50": 13,
-        "p90": 14
+        "p10": 6,
+        "p50": 7,
+        "p90": 8
       },
-      "hpLeftWin": 0.1058,
-      "qiSpent": 80,
-      "starvedShare": 0.2142,
+      "hpLeftWin": null,
+      "qiSpent": 56,
+      "starvedShare": 0,
       "commands": {
-        "attack": 0.2142,
-        "skill": 0.7858
+        "skill": 1
       },
-      "dealtPerRound": 64.5925,
-      "takenPerRound": 29.6013,
+      "dealtPerRound": 64.189,
+      "takenPerRound": 67.9926,
       "ultimate": {
-        "charges": 1,
-        "releases": 1,
+        "charges": 0,
+        "releases": 0,
         "interrupts": 0,
         "interruptTries": 0,
-        "damageShare": 0.2439
+        "damageShare": 0
       },
       "sources": [
         {
           "source": "claw_flame",
-          "share": 0.4035
+          "share": 0.5602
         },
         {
           "source": "attack",
-          "share": 0.265
-        },
-        {
-          "source": "flame_roar",
-          "share": 0.2439
+          "share": 0.4088
         },
         {
           "source": "tick:burn",
-          "share": 0.0876
+          "share": 0.0311
         }
       ]
     },
@@ -3342,61 +3415,58 @@
       },
       "verdict": {
         "judged": true,
-        "ok": false,
-        "winGap": -40,
-        "roundsGap": 4
+        "ok": true,
+        "winGap": 0,
+        "roundsGap": 0
       },
       "runs": 1000,
       "outcomes": {
-        "won": 0,
-        "lost": 1000,
+        "won": 576,
+        "lost": 424,
         "fled": 0,
         "foe_fled": 0,
         "unfinished": 0
       },
-      "winRate": 0,
+      "winRate": 0.576,
+      "fleeCounts": false,
+      "judgedRate": 0.576,
       "rounds": {
-        "p10": 16,
-        "p50": 18,
-        "p90": 21
+        "p10": 9,
+        "p50": 11,
+        "p90": 12
       },
-      "hpLeftWin": null,
+      "hpLeftWin": 0.137,
       "qiSpent": 80,
-      "starvedShare": 0.3532,
+      "starvedShare": 0.0291,
       "commands": {
-        "attack": 0.2895,
-        "guard": 0.1715,
-        "skill": 0.539
+        "attack": 0.176,
+        "skill": 0.824
       },
-      "dealtPerRound": 55.8623,
-      "takenPerRound": 22.9661,
+      "dealtPerRound": 73.9521,
+      "takenPerRound": 37.8084,
       "ultimate": {
-        "charges": 3.245,
-        "releases": 3.181,
-        "interrupts": 0,
-        "interruptTries": 0,
-        "damageShare": 0.177
+        "charges": 1.579,
+        "releases": 0,
+        "interrupts": 1.312,
+        "interruptTries": 1.312,
+        "damageShare": 0
       },
       "sources": [
         {
           "source": "tail_lash",
-          "share": 0.2705
-        },
-        {
-          "source": "tick:poison",
-          "share": 0.1931
+          "share": 0.3343
         },
         {
           "source": "bite_venom",
-          "share": 0.1802
+          "share": 0.2415
         },
         {
           "source": "attack",
-          "share": 0.1792
+          "share": 0.2362
         },
         {
-          "source": "thousand_leg_storm",
-          "share": 0.177
+          "source": "tick:poison",
+          "share": 0.188
         }
       ]
     },
@@ -3408,73 +3478,61 @@
       "night": true,
       "item": null,
       "kind": "night",
-      "target": {
-        "win": {
-          "min": 0.4,
-          "max": 0.6
-        },
-        "rounds": {
-          "min": 8,
-          "max": 14
-        }
-      },
+      "target": null,
       "verdict": {
-        "judged": true,
-        "ok": false,
-        "winGap": -40,
-        "roundsGap": 2
+        "judged": false,
+        "ok": true,
+        "winGap": 0,
+        "roundsGap": 0
       },
       "runs": 1000,
       "outcomes": {
-        "won": 0,
-        "lost": 1000,
+        "won": 294,
+        "lost": 706,
         "fled": 0,
         "foe_fled": 0,
         "unfinished": 0
       },
-      "winRate": 0,
+      "winRate": 0.294,
+      "fleeCounts": false,
+      "judgedRate": 0.294,
       "rounds": {
-        "p10": 13,
-        "p50": 16,
-        "p90": 18
+        "p10": 8,
+        "p50": 9,
+        "p90": 12
       },
-      "hpLeftWin": null,
-      "qiSpent": 80,
-      "starvedShare": 0.2258,
+      "hpLeftWin": 0.0889,
+      "qiSpent": 68,
+      "starvedShare": 0.0183,
       "commands": {
-        "attack": 0.1891,
-        "guard": 0.1657,
-        "skill": 0.6451
+        "attack": 0.1273,
+        "skill": 0.8727
       },
-      "dealtPerRound": 61.8448,
-      "takenPerRound": 27.5893,
+      "dealtPerRound": 76.7023,
+      "takenPerRound": 45.9504,
       "ultimate": {
-        "charges": 2.652,
-        "releases": 2.568,
-        "interrupts": 0,
-        "interruptTries": 0,
-        "damageShare": 0.1831
+        "charges": 1.302,
+        "releases": 0,
+        "interrupts": 1.147,
+        "interruptTries": 1.147,
+        "damageShare": 0
       },
       "sources": [
         {
           "source": "tail_lash",
-          "share": 0.2777
-        },
-        {
-          "source": "attack",
-          "share": 0.1906
+          "share": 0.3444
         },
         {
           "source": "bite_venom",
-          "share": 0.1906
+          "share": 0.2522
         },
         {
-          "source": "thousand_leg_storm",
-          "share": 0.1831
+          "source": "attack",
+          "share": 0.2455
         },
         {
           "source": "tick:poison",
-          "share": 0.158
+          "share": 0.1579
         }
       ]
     },
@@ -3495,54 +3553,55 @@
       },
       "runs": 1000,
       "outcomes": {
-        "won": 13,
-        "lost": 987,
+        "won": 0,
+        "lost": 1000,
         "fled": 0,
         "foe_fled": 0,
         "unfinished": 0
       },
-      "winRate": 0.013,
+      "winRate": 0,
+      "fleeCounts": false,
+      "judgedRate": 0,
       "rounds": {
-        "p10": 13,
-        "p50": 16,
-        "p90": 16
+        "p10": 6,
+        "p50": 6,
+        "p90": 7
       },
-      "hpLeftWin": 0.1082,
-      "qiSpent": 80,
-      "starvedShare": 0.333,
+      "hpLeftWin": null,
+      "qiSpent": 48,
+      "starvedShare": 0,
       "commands": {
-        "attack": 0.333,
-        "skill": 0.667
+        "skill": 1
       },
-      "dealtPerRound": 68.3115,
-      "takenPerRound": 28.3712,
+      "dealtPerRound": 85.8946,
+      "takenPerRound": 69.3975,
       "ultimate": {
-        "charges": 2.601,
-        "releases": 2.51,
+        "charges": 0.998,
+        "releases": 0.996,
         "interrupts": 0,
         "interruptTries": 0,
-        "damageShare": 0.3358
+        "damageShare": 0.3542
       },
       "sources": [
         {
           "source": "thousand_leg_storm",
-          "share": 0.3358
+          "share": 0.3542
         },
         {
           "source": "tail_lash",
-          "share": 0.2148
-        },
-        {
-          "source": "tick:poison",
-          "share": 0.1554
-        },
-        {
-          "source": "attack",
-          "share": 0.1473
+          "share": 0.218
         },
         {
           "source": "bite_venom",
-          "share": 0.1468
+          "share": 0.1635
+        },
+        {
+          "source": "attack",
+          "share": 0.1586
+        },
+        {
+          "source": "tick:poison",
+          "share": 0.1057
         }
       ]
     },
@@ -3566,53 +3625,55 @@
       },
       "verdict": {
         "judged": true,
-        "ok": false,
-        "winGap": 40,
-        "roundsGap": -3
+        "ok": true,
+        "winGap": 0,
+        "roundsGap": 0
       },
       "runs": 1000,
       "outcomes": {
-        "won": 1000,
-        "lost": 0,
+        "won": 516,
+        "lost": 484,
         "fled": 0,
         "foe_fled": 0,
         "unfinished": 0
       },
-      "winRate": 1,
+      "winRate": 0.516,
+      "fleeCounts": false,
+      "judgedRate": 0.516,
       "rounds": {
-        "p10": 4,
-        "p50": 5,
-        "p90": 7
+        "p10": 9,
+        "p50": 11,
+        "p90": 13
       },
-      "hpLeftWin": 0.8558,
-      "qiSpent": 52,
-      "starvedShare": 0.0014,
+      "hpLeftWin": 0.1947,
+      "qiSpent": 68,
+      "starvedShare": 0.0975,
       "commands": {
-        "attack": 0.0163,
-        "skill": 0.9792,
-        "stunned": 0.0044
+        "attack": 0.2588,
+        "skill": 0.7391,
+        "stunned": 0.0022
       },
-      "dealtPerRound": 75.9661,
-      "takenPerRound": 10.901,
+      "dealtPerRound": 65.0556,
+      "takenPerRound": 34.7241,
       "ultimate": {
-        "charges": 1,
-        "releases": 0.029,
-        "interrupts": 0.313,
-        "interruptTries": 0.313,
-        "damageShare": 0.0256
+        "charges": 0.962,
+        "releases": 0.039,
+        "interrupts": 0.923,
+        "interruptTries": 0.923,
+        "damageShare": 0.0127
       },
       "sources": [
         {
           "source": "flying_dagger",
-          "share": 0.5338
+          "share": 0.5222
         },
         {
           "source": "attack",
-          "share": 0.4406
+          "share": 0.4651
         },
         {
           "source": "iron_net",
-          "share": 0.0256
+          "share": 0.0127
         }
       ]
     },
@@ -3633,47 +3694,49 @@
       },
       "runs": 1000,
       "outcomes": {
-        "won": 1000,
-        "lost": 0,
+        "won": 28,
+        "lost": 972,
         "fled": 0,
         "foe_fled": 0,
         "unfinished": 0
       },
-      "winRate": 1,
+      "winRate": 0.028,
+      "fleeCounts": false,
+      "judgedRate": 0.028,
       "rounds": {
-        "p10": 4,
-        "p50": 5,
-        "p90": 7
+        "p10": 8,
+        "p50": 9,
+        "p90": 10
       },
-      "hpLeftWin": 0.851,
-      "qiSpent": 40,
-      "starvedShare": 0.0005,
+      "hpLeftWin": 0.0601,
+      "qiSpent": 64,
+      "starvedShare": 0.0046,
       "commands": {
-        "attack": 0.0005,
-        "skill": 0.9833,
-        "stunned": 0.0161
+        "attack": 0.0037,
+        "skill": 0.9546,
+        "stunned": 0.0417
       },
-      "dealtPerRound": 77.0498,
-      "takenPerRound": 12.119,
+      "dealtPerRound": 68.5066,
+      "takenPerRound": 49.7895,
       "ultimate": {
-        "charges": 1,
-        "releases": 0.11,
+        "charges": 0.978,
+        "releases": 0.978,
         "interrupts": 0,
         "interruptTries": 0,
-        "damageShare": 0.0859
+        "damageShare": 0.2669
       },
       "sources": [
         {
           "source": "flying_dagger",
-          "share": 0.4999
+          "share": 0.3883
         },
         {
           "source": "attack",
-          "share": 0.4141
+          "share": 0.3448
         },
         {
           "source": "iron_net",
-          "share": 0.0859
+          "share": 0.2669
         }
       ]
     },
@@ -3697,53 +3760,55 @@
       },
       "verdict": {
         "judged": true,
-        "ok": false,
-        "winGap": 30.4,
+        "ok": true,
+        "winGap": 0,
         "roundsGap": 0
       },
       "runs": 1000,
       "outcomes": {
-        "won": 904,
-        "lost": 96,
+        "won": 563,
+        "lost": 437,
         "fled": 0,
         "foe_fled": 0,
         "unfinished": 0
       },
-      "winRate": 0.904,
+      "winRate": 0.563,
+      "fleeCounts": false,
+      "judgedRate": 0.563,
       "rounds": {
         "p10": 10,
-        "p50": 12,
-        "p90": 13
+        "p50": 13,
+        "p90": 14
       },
-      "hpLeftWin": 0.1863,
+      "hpLeftWin": 0.1894,
       "qiSpent": 64,
-      "starvedShare": 0.2345,
+      "starvedShare": 0.1069,
       "commands": {
-        "attack": 0.1777,
-        "guard": 0.1419,
-        "skill": 0.6804
+        "attack": 0.4094,
+        "guard": 0.0155,
+        "skill": 0.5751
       },
-      "dealtPerRound": 45.2523,
-      "takenPerRound": 23.0254,
+      "dealtPerRound": 41.006,
+      "takenPerRound": 24.8634,
       "ultimate": {
-        "charges": 1.668,
-        "releases": 1.668,
-        "interrupts": 0,
-        "interruptTries": 0,
-        "damageShare": 0.1895
+        "charges": 1.879,
+        "releases": 0.695,
+        "interrupts": 1.148,
+        "interruptTries": 1.653,
+        "damageShare": 0.1815
       },
       "sources": [
         {
           "source": "iron_palm_strike",
-          "share": 0.5882
+          "share": 0.5958
         },
         {
           "source": "attack",
-          "share": 0.2222
+          "share": 0.2228
         },
         {
           "source": "hundred_shadow_sword",
-          "share": 0.1895
+          "share": 0.1815
         }
       ]
     },
@@ -3771,12 +3836,14 @@
         "unfinished": 0
       },
       "winRate": 1,
+      "fleeCounts": false,
+      "judgedRate": 1,
       "rounds": {
         "p10": 6,
         "p50": 6,
         "p90": 7
       },
-      "hpLeftWin": 0.7644,
+      "hpLeftWin": 0.6995,
       "qiSpent": 60,
       "starvedShare": 0,
       "commands": {
@@ -3784,7 +3851,7 @@
         "skill": 0.9614
       },
       "dealtPerRound": 86.5773,
-      "takenPerRound": 16.1522,
+      "takenPerRound": 20.6025,
       "ultimate": {
         "charges": 1,
         "releases": 0,
@@ -3795,11 +3862,11 @@
       "sources": [
         {
           "source": "iron_palm_strike",
-          "share": 0.8092
+          "share": 0.8064
         },
         {
           "source": "attack",
-          "share": 0.1908
+          "share": 0.1936
         }
       ]
     },
@@ -3823,57 +3890,59 @@
       },
       "verdict": {
         "judged": true,
-        "ok": false,
-        "winGap": 45.9,
+        "ok": true,
+        "winGap": 0,
         "roundsGap": 0
       },
       "runs": 1000,
       "outcomes": {
-        "won": 959,
-        "lost": 41,
+        "won": 421,
+        "lost": 579,
         "fled": 0,
         "foe_fled": 0,
         "unfinished": 0
       },
-      "winRate": 0.959,
+      "winRate": 0.421,
+      "fleeCounts": false,
+      "judgedRate": 0.421,
       "rounds": {
         "p10": 12,
         "p50": 14,
         "p90": 17
       },
-      "hpLeftWin": 0.262,
-      "qiSpent": 80,
-      "starvedShare": 0.0963,
+      "hpLeftWin": 0.1226,
+      "qiSpent": 68,
+      "starvedShare": 0.0047,
       "commands": {
-        "attack": 0.0805,
-        "guard": 0.2055,
-        "skill": 0.714
+        "attack": 0.3248,
+        "guard": 0.1271,
+        "skill": 0.5481
       },
-      "dealtPerRound": 81.4327,
-      "takenPerRound": 22.4961,
+      "dealtPerRound": 72.9282,
+      "takenPerRound": 27.6953,
       "ultimate": {
         "charges": 1,
-        "releases": 1,
-        "interrupts": 0,
-        "interruptTries": 0,
-        "damageShare": 0.1236
+        "releases": 0,
+        "interrupts": 1,
+        "interruptTries": 1,
+        "damageShare": 0
       },
       "sources": [
         {
           "source": "mist_palm",
-          "share": 0.4023
+          "share": 0.4617
         },
         {
           "source": "attack",
-          "share": 0.3166
+          "share": 0.3701
         },
         {
           "source": "copy:s_iron_palm",
-          "share": 0.1575
+          "share": 0.1595
         },
         {
-          "source": "mist_shroud",
-          "share": 0.1236
+          "source": "copy:s_qi_needle",
+          "share": 0.0087
         }
       ]
     },
@@ -3894,50 +3963,52 @@
       },
       "runs": 1000,
       "outcomes": {
-        "won": 925,
-        "lost": 75,
+        "won": 201,
+        "lost": 799,
         "fled": 0,
         "foe_fled": 0,
         "unfinished": 0
       },
-      "winRate": 0.925,
+      "winRate": 0.201,
+      "fleeCounts": false,
+      "judgedRate": 0.201,
       "rounds": {
-        "p10": 10,
-        "p50": 10,
-        "p90": 12
+        "p10": 8,
+        "p50": 9,
+        "p90": 10
       },
-      "hpLeftWin": 0.2115,
-      "qiSpent": 80,
-      "starvedShare": 0.0723,
+      "hpLeftWin": 0.0601,
+      "qiSpent": 72,
+      "starvedShare": 0.0046,
       "commands": {
-        "attack": 0.0723,
-        "skill": 0.9277
+        "attack": 0.0046,
+        "skill": 0.9954
       },
-      "dealtPerRound": 106.0741,
-      "takenPerRound": 31.5594,
+      "dealtPerRound": 110.1926,
+      "takenPerRound": 48.5687,
       "ultimate": {
         "charges": 1,
         "releases": 1,
         "interrupts": 0,
         "interruptTries": 0,
-        "damageShare": 0.2867
+        "damageShare": 0.3035
       },
       "sources": [
         {
           "source": "mist_shroud",
-          "share": 0.2867
-        },
-        {
-          "source": "mist_palm",
-          "share": 0.2621
+          "share": 0.3035
         },
         {
           "source": "copy:s_iron_palm",
-          "share": 0.2537
+          "share": 0.2558
+        },
+        {
+          "source": "mist_palm",
+          "share": 0.2524
         },
         {
           "source": "attack",
-          "share": 0.1975
+          "share": 0.1884
         }
       ]
     },
@@ -3958,61 +4029,63 @@
       },
       "verdict": {
         "judged": true,
-        "ok": false,
-        "winGap": -20,
+        "ok": true,
+        "winGap": 0,
         "roundsGap": 0
       },
       "runs": 1000,
       "outcomes": {
-        "won": 0,
-        "lost": 1000,
+        "won": 263,
+        "lost": 737,
         "fled": 0,
         "foe_fled": 0,
         "unfinished": 0
       },
-      "winRate": 0,
+      "winRate": 0.263,
+      "fleeCounts": false,
+      "judgedRate": 0.263,
       "rounds": {
         "p10": 9,
-        "p50": 10,
+        "p50": 9,
         "p90": 11
       },
-      "hpLeftWin": null,
+      "hpLeftWin": 0.0553,
       "qiSpent": 72,
-      "starvedShare": 0.0211,
+      "starvedShare": 0.0182,
       "commands": {
-        "attack": 0.0205,
-        "skill": 0.9487,
-        "stunned": 0.0308
+        "attack": 0.0177,
+        "skill": 0.9522,
+        "stunned": 0.0301
       },
-      "dealtPerRound": 93.2626,
-      "takenPerRound": 45.9851,
+      "dealtPerRound": 93.5509,
+      "takenPerRound": 46.898,
       "ultimate": {
-        "charges": 2.048,
-        "releases": 2.048,
+        "charges": 2.262,
+        "releases": 2.118,
         "interrupts": 0,
         "interruptTries": 0,
-        "damageShare": 0.5682
+        "damageShare": 0.6044
       },
       "sources": [
         {
           "source": "seal_stone_collapse",
-          "share": 0.5627
+          "share": 0.5524
         },
         {
           "source": "stone_smash",
-          "share": 0.185
+          "share": 0.1654
         },
         {
           "source": "attack",
-          "share": 0.1322
+          "share": 0.123
         },
         {
           "source": "ground_stomp",
-          "share": 0.1145
+          "share": 0.1073
         },
         {
           "source": "final_command",
-          "share": 0.0054
+          "share": 0.052
         }
       ]
     },
@@ -4033,62 +4106,64 @@
       },
       "verdict": {
         "judged": true,
-        "ok": false,
-        "winGap": -60,
+        "ok": true,
+        "winGap": 0,
         "roundsGap": 0
       },
       "runs": 1000,
       "outcomes": {
-        "won": 0,
-        "lost": 1000,
+        "won": 642,
+        "lost": 358,
         "fled": 0,
         "foe_fled": 0,
         "unfinished": 0
       },
-      "winRate": 0,
+      "winRate": 0.642,
+      "fleeCounts": false,
+      "judgedRate": 0.642,
       "rounds": {
-        "p10": 13,
-        "p50": 14,
-        "p90": 17
+        "p10": 14,
+        "p50": 15,
+        "p90": 18
       },
-      "hpLeftWin": null,
+      "hpLeftWin": 0.1563,
       "qiSpent": 80,
-      "starvedShare": 0.1266,
+      "starvedShare": 0.304,
       "commands": {
-        "attack": 0.0634,
-        "guard": 0.2214,
-        "skill": 0.6875,
-        "stunned": 0.0277
+        "attack": 0.2703,
+        "guard": 0.1384,
+        "skill": 0.5685,
+        "stunned": 0.0227
       },
-      "dealtPerRound": 71.1583,
-      "takenPerRound": 31.0785,
+      "dealtPerRound": 64.5977,
+      "takenPerRound": 24.6953,
       "ultimate": {
-        "charges": 3.172,
-        "releases": 3.172,
-        "interrupts": 0,
-        "interruptTries": 0,
-        "damageShare": 0.3568
+        "charges": 4.16,
+        "releases": 2.13,
+        "interrupts": 2.03,
+        "interruptTries": 2.03,
+        "damageShare": 0.3652
       },
       "sources": [
         {
-          "source": "seal_stone_collapse",
-          "share": 0.3418
-        },
-        {
           "source": "stone_smash",
-          "share": 0.2815
+          "share": 0.2782
         },
         {
           "source": "attack",
-          "share": 0.1918
-        },
-        {
-          "source": "ground_stomp",
-          "share": 0.17
+          "share": 0.1927
         },
         {
           "source": "final_command",
-          "share": 0.0149
+          "share": 0.1915
+        },
+        {
+          "source": "seal_stone_collapse",
+          "share": 0.1736
+        },
+        {
+          "source": "ground_stomp",
+          "share": 0.1639
         }
       ]
     }

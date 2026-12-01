@@ -9,7 +9,7 @@ import { beginFight } from "../src/engine/combat/auto";
 import { buildGameData, readDataFiles } from "../scripts/sim/data";
 import { aware, judgeDefence, novice, type Policy, type Seen } from "../scripts/sim/policies";
 import { orderForSummary, reportJson, reportMarkdown, summaryText } from "../scripts/sim/report";
-import { expandRows, playFight, type Row, simulateRow, standardPlayer, winRate } from "../scripts/sim/run";
+import { expandRows, judge, judgedRate, playFight, type Row, simulateRow, standardPlayer, winRate } from "../scripts/sim/run";
 import { ITEM_ROWS, MATCHUPS } from "../scripts/sim/tables";
 import { data as liveData, fightWith, player, round, withFoe } from "./combat_helpers";
 
@@ -102,7 +102,7 @@ const STRONG = { realm: 7, skills: ["s_lion_roar", "s_iron_palm"] };
 describe("acceptance 5: the aware policy interrupts when it can and guards when it cannot", () => {
   it("interrupts with an interrupt skill expected to reach the damage the screen shows is needed", () => {
     const seen = wolfGathering(STRONG);
-    expect(seen.view.foe.charging).toMatchObject({ ultimate: true, need: 34, landsNext: true });
+    expect(seen.view.foe.charging).toMatchObject({ ultimate: true, need: 17, landsNext: true });
     expect(aware(seen)).toEqual({ kind: "skill", skill: "s_lion_roar" });
   });
 
@@ -113,8 +113,8 @@ describe("acceptance 5: the aware policy interrupts when it can and guards when 
     expect(aware(broke)).toEqual({ kind: "guard" });
   });
 
-  it("guards when the interrupt would not be strong enough (realm 4: about 13 of 34)", () => {
-    expect(aware(wolfGathering({ realm: 4, skills: ["s_lion_roar", "s_iron_palm"] }))).toEqual({ kind: "guard" });
+  it("guards when the interrupt would not be strong enough (realm 1: under the 17 needed)", () => {
+    expect(aware(wolfGathering({ realm: 1, skills: ["s_lion_roar", "s_iron_palm"] }))).toEqual({ kind: "guard" });
   });
 
   it("guards when it has no interrupt skill at all", () => {
@@ -294,14 +294,36 @@ describe("acceptance 4: the report has every row of the work order", () => {
     expect(winRate(res)).toBe(res.outcomes.won / 50);
   });
 
+  it("a fleeing opponent is judged on fights not lost; the won column still counts kills only", () => {
+    const row = rowOf("m08_deer_jadehorn|R4|aware|day|-");
+    expect(row.fleeCounts).toBe(true);
+    expect(rowOf("m01_rat_ironfang|R1|aware|day|-").fleeCounts).toBe(false);
+    const res = simulateRow(data, row, 50);
+    expect(judgedRate(res)).toBe((res.outcomes.won + res.outcomes.foe_fled) / 50);
+    expect(judgedRate(res)).toBeGreaterThan(winRate(res));
+    expect(judge(res).ok).toBe(true);
+  });
+
+  it("night rows keep the target for normal opponents and are comparisons above that tier", () => {
+    expect(rowOf("m01_rat_ironfang|R1|aware|night|-").target).toEqual(rowOf("m01_rat_ironfang|R1|aware|day|-").target);
+    expect(rowOf("e01_alpha_silverwolf|R4|aware|day|-").target).not.toBeNull();
+    expect(rowOf("e01_alpha_silverwolf|R4|aware|night|-").target).toBeNull();
+  });
+
   it("the summary puts rows off target first, farthest first, then rows on target, then rows without one", () => {
-    const sample = ["b01_guardian_stone|R6W|aware|day|-", "m01_rat_ironfang|R1|aware|day|-", "m03_boar_stonehide|R1|aware|day|-", "e01_alpha_silverwolf|R4|aware|day|-"].map(
-      (k) => simulateRow(data, rowOf(k), 20),
-    );
+    // The tuned data leaves no row off target, so two rows are given targets they must miss:
+    // the rat is always beaten (100% against "at most 40%"), the boar always too (against "at most 60%").
+    const missBy = (key: string, max: number): Row => ({ ...rowOf(key), key: `${key}|max${max}`, target: { win: { min: null, max }, rounds: null } });
+    const sample = [
+      missBy("m03_boar_stonehide|R2|aware|day|-", 0.6),
+      rowOf("m01_rat_ironfang|R1|aware|day|-"),
+      rowOf("m03_boar_stonehide|R1|aware|day|-"),
+      missBy("m01_rat_ironfang|R1|aware|day|-", 0.4),
+    ].map((row) => simulateRow(data, row, 20));
     const order = orderForSummary(sample).map((j) => j.r.row.key);
     expect(order).toEqual([
-      "b01_guardian_stone|R6W|aware|day|-", // -60 points
-      "e01_alpha_silverwolf|R4|aware|day|-", // +40 points
+      "m01_rat_ironfang|R1|aware|day|-|max0.4", // +60 points
+      "m03_boar_stonehide|R2|aware|day|-|max0.6", // +40 points
       "m01_rat_ironfang|R1|aware|day|-", // on target
       "m03_boar_stonehide|R1|aware|day|-", // no target
     ]);

@@ -178,7 +178,7 @@ describe("acceptance 4: monster skills", () => {
   it("lay_eggs: every 3 turns, poison +3 a turn per egg, up to 3 eggs", () => {
     const r = foeUses("e02_queen_mistspider", "lay_eggs");
     expect(r.state.fight?.foe.stacks).toBe(1);
-    expect(pStatus(r.state, "poison")).toMatchObject({ perTurn: 9 + 3 }); // max(5, 22 x 0.4) + 3
+    expect(pStatus(r.state, "poison")).toMatchObject({ perTurn: 14 + 3 }); // max(5, 36 x 0.4) + 3
     const soon = round(withFoe(r.state, (f) => (f.plan = "lay_eggs")), { kind: "guard" });
     expect(soon.state.fight?.foe.stacks).toBe(1); // not before 3 turns
     const later = foeUses("e02_queen_mistspider", "lay_eggs", {}, (s) =>
@@ -187,7 +187,7 @@ describe("acceptance 4: monster skills", () => {
       }),
     );
     expect(later.state.fight?.foe.stacks).toBe(3);
-    expect(pStatus(later.state, "poison")?.perTurn).toBe(9 + 9);
+    expect(pStatus(later.state, "poison")?.perTurn).toBe(14 + 9);
   });
 
   it("mimic_skill: next action is the player's last skill with its multiplier and element; nothing for a skill that does not attack", () => {
@@ -196,7 +196,7 @@ describe("acceptance 4: monster skills", () => {
     const r = copy("s_iron_palm");
     expect(ofType(r.events, "fight_turn").find((e) => e.side === "foe")).toMatchObject({ kind: "charge", move: "mimic_skill" });
     const land = round(r.state, { kind: "attack" }, seqRng());
-    expect(foeHits(land)[0]).toMatchObject({ move: "s_iron_palm", element: "metal", damage: 63 }); // 50 x 1.6 - 34 x 0.5
+    expect(foeHits(land)[0]).toMatchObject({ move: "s_iron_palm", element: "metal", damage: 89 }); // 66 x 1.6 - 34 x 0.5
     const empty = round(copy("s_stone_skin").state, { kind: "attack" }, seqRng());
     expect(ofType(empty.events, "fight_turn").find((e) => e.side === "foe")).toMatchObject({ kind: "wasted" });
     expect(foeHits(empty)).toEqual([]);
@@ -290,13 +290,13 @@ describe("acceptance 4: the trait table", () => {
     expect(fMod(r.state, "atk")).toMatchObject({ value: -0.2, turns: 2 });
   });
 
-  it("e04_centipede_thousand: heals 3% a turn; interrupted, its own poison turns on it (5% a turn, 3 turns)", () => {
+  it("e04_centipede_thousand: heals 1.5% a turn; interrupted, its own poison turns on it (5% a turn, 3 turns)", () => {
     const hurt = withFoe(fightWith(player(), "e04_centipede_thousand").state, (f) => {
       f.hp = 500;
       f.plan = "curl_armor";
     });
     const r = round(hurt, { kind: "guard" });
-    expect(ofType(r.events, "fight_heal")).toEqual([expect.objectContaining({ target: "foe", amount: 24 })]);
+    expect(ofType(r.events, "fight_heal")).toEqual([expect.objectContaining({ target: "foe", amount: 12 })]);
     const strong = { realm: 7, stats: { qi: 10 }, skills: ["s_qi_needle"] };
     const gathering = round(
       withFoe(fightWith(player(strong), "e04_centipede_thousand").state, (f) => {
@@ -307,13 +307,13 @@ describe("acceptance 4: the trait table", () => {
     ).state;
     expect(gathering.fight?.foe.charge?.move).toBe("thousand_leg_storm");
     const cut = round(gathering, { kind: "skill", skill: "s_qi_needle" });
-    expect(ofType(cut.events, "fight_interrupt")[0]).toMatchObject({ success: true, need: 64 });
+    expect(ofType(cut.events, "fight_interrupt")[0]).toMatchObject({ success: true, need: 32 });
     expect(fStatus(cut.state, "poison")).toMatchObject({ perTurn: 40, turns: 3 });
   });
 
   it("b01_guardian_stone: phase 2 below half (attack x1.3, defence x0.5); x1.5 damage taken the turn after its ultimate", () => {
     const s = withFoe(fightWith(player({ realm: 7 }), "b01_guardian_stone").state, (f) => {
-      f.hp = 660;
+      f.hp = 510;
       f.plan = "attack";
     });
     const r = round(s, { kind: "attack" }, seqRng());
@@ -332,6 +332,21 @@ describe("acceptance 4: the trait table", () => {
     const exposed = ofType(round(withFoe(landed, (x) => (x.plan = "attack")), { kind: "attack" }, seqRng()).events, "fight_hit")[0]?.damage ?? 0;
     expect(exposed).toBe(Math.round(normal * 1.5));
     expect(fMod(round(landed, { kind: "guard" }).state, "damageTaken")).toBeUndefined();
+  });
+
+  it("b01_guardian_stone is steady: an interrupt cancels its ultimate and costs it that action only, no stun after", () => {
+    const strong = { realm: 7, stats: { qi: 10 }, skills: ["s_qi_needle"] };
+    const charging = round(withFoe(fightWith(player(strong), "b01_guardian_stone").state, (x) => {
+      x.turn = 3;
+      x.plan = "attack";
+    }), { kind: "guard" }).state;
+    expect(charging.fight?.foe.charge?.move).toBe("seal_stone_collapse");
+    const cut = round(charging, { kind: "skill", skill: "s_qi_needle" });
+    expect(ofType(cut.events, "fight_interrupt")[0]).toMatchObject({ success: true, need: 40 }); // 4% of 1000
+    expect(ofType(cut.events, "fight_turn").find((e) => e.side === "foe")).toMatchObject({ kind: "stunned" });
+    expect(cut.state.fight?.foe.charge).toBeNull();
+    const next = round(cut.state, { kind: "guard" });
+    expect(ofType(next.events, "fight_turn").find((e) => e.side === "foe")?.kind).not.toBe("stunned");
   });
 
   it("h01_bandit_forest: below 30% hp it runs, and that counts as the player's win", () => {

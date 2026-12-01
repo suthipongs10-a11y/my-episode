@@ -45,6 +45,12 @@ export interface Row {
   item: string | null;
   kind: RowKind;
   target: Target | null;
+  /**
+   * The opponent runs away by nature (behavior.escape): its getting away is
+   * the designed end of the fight, so the row is judged on fights not lost
+   * (won + opponent fled). The "won" column still counts kills only.
+   */
+  fleeCounts: boolean;
 }
 
 /** Wild opponents that can be met in the evening or at night get a night row. */
@@ -54,7 +60,24 @@ function metAtNight(data: GameData, foe: string): boolean {
   return m.habitats.some((h) => h.slots.some((s) => s === "any" || s === "evening" || s === "night"));
 }
 
-function makeRow(foe: string, s: Side, kind: RowKind, night: boolean, item: string | null): Row {
+/**
+ * The night row's target. Night is the risk the player chooses (+15% attack
+ * for more drops), so above the normal tier the row is a comparison only; a
+ * normal opponent must stay beatable at night as well.
+ */
+function nightTarget(data: GameData, foe: string, t: Target | null): Target | null {
+  return data.monsters.find((x) => x.id === foe)?.tier === "normal" ? t : null;
+}
+
+/** The opponent can leave the fight on its own, by its behaviour or by one of its skills. */
+function runsAway(data: GameData, foe: string): boolean {
+  const m = data.monsters.find((x) => x.id === foe);
+  if (!m) return false;
+  if (m.behavior?.escape !== undefined) return true;
+  return m.skills.some((id) => data.skills.find((k) => k.id === id)?.effects?.some((e) => e.kind === "escape") ?? false);
+}
+
+function makeRow(data: GameData, foe: string, s: Side, kind: RowKind, night: boolean, item: string | null): Row {
   return {
     key: [foe, s.player, s.policy, night ? "night" : "day", item ?? "-"].join("|"),
     foe,
@@ -63,7 +86,8 @@ function makeRow(foe: string, s: Side, kind: RowKind, night: boolean, item: stri
     night,
     item,
     kind,
-    target: s.target,
+    target: night ? nightTarget(data, foe, s.target) : s.target,
+    fleeCounts: runsAway(data, foe),
   };
 }
 
@@ -72,11 +96,11 @@ export function expandRows(data: GameData): Row[] {
   const rows: Row[] = [];
   for (const mu of MATCHUPS) {
     for (const foe of mu.foes) {
-      rows.push(makeRow(foe, mu.main, "main", false, null));
+      rows.push(makeRow(data, foe, mu.main, "main", false, null));
       const item = ITEM_ROWS[foe];
-      if (item !== undefined) rows.push(makeRow(foe, mu.main, "item", false, item));
-      if (metAtNight(data, foe)) rows.push(makeRow(foe, mu.main, "night", true, null));
-      for (const x of mu.extra) rows.push(makeRow(foe, x, "extra", false, null));
+      if (item !== undefined) rows.push(makeRow(data, foe, mu.main, "item", false, item));
+      if (metAtNight(data, foe)) rows.push(makeRow(data, foe, mu.main, "night", true, null));
+      for (const x of mu.extra) rows.push(makeRow(data, foe, x, "extra", false, null));
     }
   }
   return rows;
@@ -353,10 +377,16 @@ export function winRate(r: RowResult): number {
   return r.runs === 0 ? 0 : r.outcomes.won / r.runs;
 }
 
+/** The rate the win target is held against: kills, plus the opponent's flight where that is its nature. */
+export function judgedRate(r: RowResult): number {
+  if (r.runs === 0) return 0;
+  return (r.outcomes.won + (r.row.fleeCounts ? r.outcomes.foe_fled : 0)) / r.runs;
+}
+
 export function judge(r: RowResult): Verdict {
   const t = r.row.target;
   if (!t) return { judged: false, ok: true, winGap: 0, roundsGap: 0 };
-  const winGap = outside(winRate(r), t.win) * COMBAT.percent;
+  const winGap = outside(judgedRate(r), t.win) * COMBAT.percent;
   const roundsGap = t.rounds ? outside(r.rounds.p50, t.rounds) : 0;
   return { judged: true, ok: winGap === 0 && roundsGap === 0, winGap, roundsGap };
 }

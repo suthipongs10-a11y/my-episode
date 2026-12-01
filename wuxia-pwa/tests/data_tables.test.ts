@@ -81,8 +81,9 @@ describe("monsters.json", () => {
     ]);
   });
   it("matches the GDD column totals", () => {
-    expect(sum(monsters, (m) => m.stats.hp)).toBe(7800);
-    expect(sum(monsters, (m) => m.stats.atk)).toBe(539);
+    // hp and atk as tuned in P2-05 (GDD 7 table updated with them); def and spd untouched
+    expect(sum(monsters, (m) => m.stats.hp)).toBe(8120);
+    expect(sum(monsters, (m) => m.stats.atk)).toBe(700);
     expect(sum(monsters, (m) => m.stats.def)).toBe(280);
     expect(sum(monsters, (m) => m.stats.spd)).toBe(267);
   });

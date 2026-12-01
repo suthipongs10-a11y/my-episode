@@ -4,7 +4,7 @@
 // same bytes, so a change of the report in git means the balance changed.
 import type { GameData } from "../../src/schema";
 import { POLICY_NAME } from "./policies";
-import { judge, type RowResult, type Verdict, winRate } from "./run";
+import { judge, judgedRate, type RowResult, type Verdict, winRate } from "./run";
 import { PLAYERS, type Range } from "./tables";
 
 const PCT = 100;
@@ -89,7 +89,7 @@ function summaryCells(j: Judged): SummaryCells {
     policy: POLICY_NAME[r.row.policy],
     time: TIME(r),
     win: pct(winRate(r)),
-    winTarget: t ? rangeText(t.win, PCT, "%") : "–",
+    winTarget: t ? rangeText(t.win, PCT, "%") + (r.row.fleeCounts ? " รวมหนี" : "") : "–",
     winGap: v.judged && v.winGap !== 0 ? signed(v.winGap, 1, "จุด") : "",
     rounds: `${r.rounds.p50} (${r.rounds.p10}–${r.rounds.p90})`,
     roundsTarget: t?.rounds ? rangeText(t.rounds, 1, "") : "–",
@@ -244,8 +244,9 @@ export function reportMarkdown(data: GameData, results: readonly RowResult[], ru
 - แต่ละแถวสู้ ${runs} รอบ ค่าตั้งต้นของตัวสุ่ม 1 ถึง ${runs} เหมือนกันทุกแถว
 - ผู้เล่นมาตรฐานและตารางคู่อยู่ที่ \`scripts/sim/tables.ts\` วิธีเล่นอยู่ที่ \`scripts/sim/policies.ts\`
 - ทุกคนเริ่มด้วยเลือดและปราณเต็ม ไม่มียาในเข็มขัด ไม่มีของวิเศษ รู้จักคู่ต่อสู้ระดับ 2 ยกเว้นชุดรู้จุดอ่อนระดับ 3
-- สู้ยามเที่ยง แถว "ค่ำ" สู้ยามดึก (คู่ต่อสู้โจมตี +15%) มีให้ทุกอสูรป่าที่พบได้ยามเย็นหรือดึก
+- สู้ยามเที่ยง แถว "ค่ำ" สู้ยามดึก (คู่ต่อสู้โจมตี +15%) มีให้ทุกอสูรป่าที่พบได้ยามเย็นหรือดึก ยามค่ำเป็นความเสี่ยงที่ผู้เล่นเลือกเองเพื่อของที่ตกมากขึ้น แถวค่ำของอสูรธรรมดาจึงยังวัดกับเป้า ส่วนของจ่าฝูงขึ้นไปเป็นแถวเทียบ
 - ชนะ: ปราบคู่ต่อสู้ทุกตัวในการต่อสู้ อสูรที่หนีไปนับแยกในช่อง "อสูรหนี" ไม่นับเป็นชนะ
+- เป้าที่ลงท้ายว่า "รวมหนี": อสูรตัวนั้นหนีเป็นนิสัย การหนีคือจุดจบที่ออกแบบไว้ (ผู้เล่นไม่แพ้ แต่ไม่ได้ของ) จึงวัดเป้าจาก ชนะ + อสูรหนี
 - จำนวนตา: รอบของการต่อสู้ รวมรอบที่ผู้เล่นมึนงง และรวมทั้งสองตัวของหมาป่าที่มาเป็นคู่
 - ห่าง: ส่วนต่างจากขอบที่ใกล้ที่สุดของเป้า เป็นจุดร้อยละ และเป็นตา (ค่ากลาง)
 
@@ -287,6 +288,8 @@ export function reportJson(results: readonly RowResult[], runs: number): string 
       runs: r.runs,
       outcomes: r.outcomes,
       winRate: round4(winRate(r)),
+      fleeCounts: r.row.fleeCounts,
+      judgedRate: round4(judgedRate(r)),
       rounds: r.rounds,
       hpLeftWin: r.hpLeftWin === null ? null : round4(r.hpLeftWin),
       qiSpent: r.qiSpent,

@@ -104,6 +104,8 @@ export const behaviorSchema = z.strictObject({
   regen: chanceSchema.optional(),
   /** Effects when one of its ultimates is interrupted. Target "self" is the monster. */
   onInterrupted: effectList.optional(),
+  /** An interrupt still cancels its move, but it loses only that action: no further stun (COMBAT.interruptStun). */
+  steady: z.literal(true).optional(),
   /** Effects when one of its ultimates ends, landed or interrupted. */
   afterUltimate: effectList.optional(),
   /** Damage it takes from player moves that spend no casting qi (the attack command included) is multiplied by this. */

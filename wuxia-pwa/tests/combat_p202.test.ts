@@ -237,7 +237,7 @@ describe("6. the tester starts a fight with any opponent", () => {
     const s = home();
     const r = step(s, data, { type: "tester_start_fight", monster: "b01_guardian_stone" });
     if (!r.ok) throw new Error(r.reason.code);
-    expect(r.state.fight).toMatchObject({ kind: "scripted", depth: null, foe: { id: "b01_guardian_stone", hp: 1300 } });
+    expect(r.state.fight).toMatchObject({ kind: "scripted", depth: null, foe: { id: "b01_guardian_stone", hp: 1000 } });
     expect(r.state.slot).toBe(s.slot);
     expect(usedTester(r.state)).toBe(true);
     expect(ofType(r.events, "fight_started")[0]).toMatchObject({ foe: "b01_guardian_stone", kind: "scripted" });
