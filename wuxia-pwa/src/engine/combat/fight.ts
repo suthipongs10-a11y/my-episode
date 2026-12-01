@@ -20,6 +20,7 @@
 import type { CombatEffect, CombatStatus, Element, GameData, Monster, MonsterSkill, Ultimate } from "../../schema";
 import type { FightCommand } from "../action";
 import { bagCapacity, bagUsed, findItem } from "../derived";
+import { skillPowerFactor } from "../events/statuses";
 import type { StepContext } from "../handler";
 import { changeCoins, changeCultivatedQi, changeItem } from "../mutate";
 import type { FightOutcome, ItemQty, Side, TurnKind } from "../results";
@@ -1047,7 +1048,8 @@ function playerAct(draft: GameState, data: GameData, cmd: FightCommand | null, c
         data,
         {
           move: s.id,
-          mult: skillMult(s.mult, stats.qi),
+          // Out-of-combat statuses (P3-01) weaken or strengthen skills, never the attack command.
+          mult: skillMult(s.mult, stats.qi) * skillPowerFactor(draft, data),
           element: s.element,
           ignoreDef: s.ignoreDef,
           spentQi: s.qiCost > 0,

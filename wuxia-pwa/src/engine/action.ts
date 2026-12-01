@@ -87,6 +87,20 @@ export const actionSchema = z.discriminatedUnion("type", [
    */
   z.object({ type: z.literal("use_item"), item: idSchema }),
 
+  // P3-01: events
+  /**
+   * Pick choice `choice` (0-based, in data order) of the event waiting for a
+   * choice, whose id is `event`. Free; the only action allowed while an event
+   * is waiting.
+   */
+  z.object({ type: z.literal("choose"), event: idSchema, choice: z.int().min(0).max(3) }),
+  /** Talk with people at the village square: one slot, an event of the place if any can happen. */
+  z.object({ type: z.literal("talk") }),
+  /** Listen for rumours at the inn: one slot, an event of the place if any can happen. */
+  z.object({ type: z.literal("rumors") }),
+  /** Explore an open forest depth: one slot, an event of that depth if any can happen. */
+  z.object({ type: z.literal("explore"), depth: z.int().positive() }),
+
   // The tester's own group (handlers/tester.ts). Every one marks the game as
   // one that used it, for good. The screens offer them only behind ?dev=1.
   /** Adds coins. Anywhere, free. */
@@ -104,6 +118,18 @@ export const actionSchema = z.discriminatedUnion("type", [
    * its pack (P2-02). Anywhere, free; ignores habitats, time and respawn.
    */
   z.object({ type: z.literal("tester_start_fight"), monster: idSchema }),
+  /** Makes an event wait for a choice now, by id, ignoring its conditions and the 10-day rule. Anywhere, free. */
+  z.object({ type: z.literal("tester_trigger_event"), event: idSchema }),
+  /** Sets a story flag. Anywhere, free. */
+  z.object({ type: z.literal("tester_set_flag"), flag: idSchema }),
+  /** Clears a story flag (never the tester's own mark). Anywhere, free. */
+  z.object({ type: z.literal("tester_clear_flag"), flag: idSchema }),
+  /** Sets the relationship with a character to `value`. Anywhere, free. */
+  z.object({
+    type: z.literal("tester_set_relation"),
+    npc: idSchema,
+    value: z.int().min(-TESTER_MAX_AMOUNT).max(TESTER_MAX_AMOUNT),
+  }),
 ]);
 
 export type Action = z.infer<typeof actionSchema>;

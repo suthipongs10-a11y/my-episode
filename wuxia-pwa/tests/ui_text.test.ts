@@ -84,6 +84,22 @@ const REASONS: { [K in ReasonCode]: Extract<Reason, { code: K }> } = {
   // P2-02
   cannot_use_item: { code: "cannot_use_item", item: "pill_boost" },
   no_effect: { code: "no_effect", item: "pill_heal" },
+  // P3-01
+  in_event: { code: "in_event", event: "t04_spirit_grass_cliff" },
+  no_event: { code: "no_event" },
+  wrong_event: { code: "wrong_event", event: "t04_spirit_grass_cliff", pending: "t13_other" },
+  unknown_choice: { code: "unknown_choice", event: "t04_spirit_grass_cliff", choice: 3 },
+  cannot_pay: {
+    code: "cannot_pay",
+    lacking: [
+      { kind: "coins", need: 50, have: 20 },
+      { kind: "item", item: "mat_spirit_herb", need: 2, have: 0 },
+      { kind: "qi", need: 30, have: 10 },
+      { kind: "qiCost", need: 20, have: 5 },
+    ],
+  },
+  unknown_event: { code: "unknown_event", event: "t99_nothing" },
+  unknown_npc: { code: "unknown_npc", npc: "n99_nobody" },
 };
 
 const EVENTS: { [K in StepEventType]: Extract<StepEvent, { type: K }> } = {
@@ -129,6 +145,21 @@ const EVENTS: { [K in StepEventType]: Extract<StepEvent, { type: K }> } = {
   item_used: { type: "item_used", item: "pill_heal", hpGained: 60, qiGained: 0, hp: 100, castingQi: 50 },
   // P2-06
   outing_lost: { type: "outing_lost", items: [{ item: "mat_iron_fang", qty: 2 }] },
+  // P3-01
+  event_started: { type: "event_started", event: "t04_spirit_grass_cliff", via: "wayside" },
+  event_check: { type: "event_check", event: "t04_spirit_grass_cliff", choice: 0, stat: "wit", chance: 35, success: false },
+  event_outcome: { type: "event_outcome", event: "t04_spirit_grass_cliff", choice: 0, success: false, text: "หินใต้เท้าเจ้าร่วง" },
+  event_ended: { type: "event_ended", event: "t04_spirit_grass_cliff" },
+  event_none: { type: "event_none", action: "explore" },
+  casting_qi: { type: "casting_qi", delta: -10, total: 40 },
+  virtue: { type: "virtue", delta: -5, total: -5 },
+  fame: { type: "fame", delta: 3, total: 3 },
+  stat: { type: "stat", stat: "wit", delta: 1, total: 6 },
+  relation: { type: "relation", npc: "n07_friend_disciple", delta: 5, total: 5 },
+  flag: { type: "flag", flag: "rival_remembers_you", set: true },
+  unlocked: { type: "unlocked", kind: "recipe", id: "pill_heal" },
+  status_added: { type: "status_added", status: "qi_turmoil", days: 1 },
+  status_ended: { type: "status_ended", status: "qi_turmoil" },
 };
 
 /** Every line a player could be shown must be Thai and must not leak a code. */
@@ -187,6 +218,8 @@ describe("events and actions", () => {
         "hunt", "challenge", "hunt_streak", "fight", "set_skill", "set_belt", "buy_news", "use_hunter_notes",
         // P2-02
         "use_item",
+        // P3-01
+        "choose", "talk", "rumors", "explore",
       ].sort(),
     );
     for (const t of types) if (ACTION_LEAD[t] !== null) expectPlayerText(ACTION_LEAD[t]);

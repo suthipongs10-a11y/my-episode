@@ -10,6 +10,7 @@ export * from "./monster";
 export * from "./recipe";
 export * from "./npc";
 export * from "./pet";
+export * from "./status";
 export * from "./event";
 export * from "./artManifest";
 export * from "./files";

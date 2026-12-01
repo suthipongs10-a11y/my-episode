@@ -13,6 +13,7 @@
 //
 // Voice: wuxia novel, the player is "เจ้", short enough for one line at 360px.
 import type { ActionType, EquipSlot, TesterActionType, LoadErrorCode, Reason, ReasonCode, StepEvent, StepEventType } from "../../engine";
+import type { CheckStat, CostLack, CostPart, SeekAction } from "../../engine";
 import type { Action, CoreStats, MonsterCard, PlayerView, TimeSlot } from "../../engine";
 import type { gameData } from "../../data";
 import type { ElementName } from "../battle/fx";
@@ -104,6 +105,41 @@ const moveName = (c: TextCtx, id: string | null) =>
 export const moveNameOf = (data: Data, id: string | null): string => moveName({ data }, id);
 const depthName = (c: TextCtx, location: string, depth: number) =>
   c.data.locations.find((l) => l.id === location)?.depths?.find((d) => d.depth === depth)?.name ?? "ชั้นนั้น";
+const eventTitle = (c: TextCtx, id: string) => c.data.events.find((e) => e.id === id)?.title ?? "เหตุการณ์หนึ่ง";
+const npcName = (c: TextCtx, id: string) => c.data.npcs.find((n) => n.id === id)?.name ?? "ผู้หนึ่ง";
+const statusName = (c: TextCtx, id: string) => c.data.statuses.find((s) => s.id === id)?.name ?? "อาการหนึ่ง";
+const petName = (c: TextCtx, id: string) => c.data.pets.find((p) => p.id === id)?.name ?? "สัตว์ตัวหนึ่ง";
+/** What an event check tests, by name. */
+export const CHECK_STAT_NAME: Record<CheckStat, string> = {
+  body: "กาย",
+  qi: "ปราณ",
+  mind: "จิต",
+  wit: "ไหวพริบ",
+  luck: "วาสนา",
+  fame: "ชื่อเสียง",
+};
+/** One part of a cost, e.g. "อีแปะ 20". */
+export function costPartText(p: CostPart, c: TextCtx): string {
+  switch (p.kind) {
+    case "coins":
+      return `อีแปะ ${p.amount}`;
+    case "qi":
+      return `ปราณสะสม ${p.amount}`;
+    case "qiCost":
+      return `ปราณในกาย ${p.amount}`;
+    case "item":
+      return `${itemName(c, p.item)} ${p.qty} ชิ้น`;
+  }
+}
+const lackText = (l: CostLack, c: TextCtx): string => {
+  const what = l.kind === "item" ? itemName(c, l.item) : l.kind === "coins" ? "อีแปะ" : l.kind === "qi" ? "ปราณสะสม" : "ปราณในกาย";
+  return `${what} ต้องใช้ ${l.need} มี ${l.have}`;
+};
+const SEEK_NONE: Record<SeekAction, string> = {
+  talk: "วันนี้ไม่มีใครมีเรื่องอันใดจะเล่าให้เจ้าฟัง",
+  rumors: "ข่าวลือวันนี้ล้วนเป็นเรื่องที่เจ้ารู้อยู่แล้ว",
+  explore: "เจ้าเดินสำรวจจนทั่วแต่ไม่พบสิ่งใดผิดสังเกต",
+};
 const who = (side: "player" | "foe", c?: TextCtx) => (side === "player" ? "เจ้า" : (c?.foe ?? "คู่ต่อสู้"));
 
 /** Combat statuses (P2-01). */
@@ -337,6 +373,35 @@ export const REASON_TEXT: { [K in ReasonCode]: ReasonSpec<Extract<Reason, { code
   no_effect: {
     sentence: (r, c) => `กิน${itemName(c, r.item)}ตอนนี้ก็ไม่เกิดผลอันใด`,
     short: () => "ไม่เกิดผล",
+  },
+  // P3-01
+  in_event: {
+    sentence: (r, c) => `เจ้าต้องตัดสินใจเรื่อง${eventTitle(c, r.event)}ให้เสร็จก่อน`,
+    short: () => "ต้องเลือกก่อน",
+  },
+  no_event: {
+    sentence: () => "ตอนนี้ไม่มีเรื่องใดรอให้เจ้าตัดสินใจ",
+    short: () => "ไม่มีเรื่องรอ",
+  },
+  wrong_event: {
+    sentence: () => "เรื่องนั้นผ่านไปแล้ว",
+    short: () => "ผ่านไปแล้ว",
+  },
+  unknown_choice: {
+    sentence: () => "ไม่มีทางเลือกนั้นให้เจ้าเลือก",
+    short: () => "ไม่มีทางนี้",
+  },
+  cannot_pay: {
+    sentence: (r, c) => `เจ้ามีไม่พอจ่าย ${r.lacking.map((l) => lackText(l, c)).join(" ")}`,
+    short: () => "จ่ายไม่ไหว",
+  },
+  unknown_event: {
+    sentence: () => "ไม่มีเหตุการณ์นั้นในบันทึก",
+    short: () => "ไม่มีเหตุการณ์",
+  },
+  unknown_npc: {
+    sentence: () => "เจ้าไม่รู้จักผู้นั้น",
+    short: () => "ไม่รู้จัก",
   },
 };
 
@@ -594,6 +659,35 @@ export const EVENT_TEXT: { [K in StepEventType]: (e: Extract<StepEvent, { type: 
     e.items.length === 0
       ? ""
       : `ของที่เจ้าหามาได้ในป่ารอบนี้ถูกริบไปเสียสิ้น: ${e.items.map((x) => `${itemName(c, x.item)} ${x.qty} ชิ้น`).join(" ")}`,
+  // P3-01: events. Plain sentences; P3-03 polishes them.
+  event_started: (e, c) => `เกิดเรื่อง ${eventTitle(c, e.event)}`,
+  event_check: (e) =>
+    `เจ้าลองใช้${CHECK_STAT_NAME[e.stat]} โอกาส ${e.chance}% ${e.success ? "สำเร็จ" : "ไม่สำเร็จ"}`,
+  event_outcome: (e) => e.text,
+  event_ended: (e, c) => `เรื่อง${eventTitle(c, e.event)}จบลง`,
+  event_none: (e) => SEEK_NONE[e.action],
+  casting_qi: (e) => (e.delta >= 0 ? `ปราณในกายเพิ่ม ${e.delta} เป็น ${e.total}` : `ปราณในกายลด ${-e.delta} เหลือ ${e.total}`),
+  virtue: (e) => (e.delta >= 0 ? `คุณธรรมเพิ่ม ${e.delta} เป็น ${e.total}` : `คุณธรรมลด ${-e.delta} เหลือ ${e.total}`),
+  fame: (e) => (e.delta >= 0 ? `ชื่อเสียงเพิ่ม ${e.delta} เป็น ${e.total}` : `ชื่อเสียงลด ${-e.delta} เหลือ ${e.total}`),
+  stat: (e) =>
+    e.delta >= 0
+      ? `${CORE_STAT_NAME[e.stat]}ของเจ้าเพิ่ม ${e.delta} เป็น ${e.total}`
+      : `${CORE_STAT_NAME[e.stat]}ของเจ้าลด ${-e.delta} เหลือ ${e.total}`,
+  relation: (e, c) =>
+    e.delta >= 0 ? `${npcName(c, e.npc)}มองเจ้าดีขึ้น` : `${npcName(c, e.npc)}มองเจ้าแย่ลง`,
+  flag: (e) => (e.set ? "เรื่องนี้จะถูกจดจำไว้" : "เรื่องเก่าถูกลืมเลือนไป"),
+  unlocked: (e, c) => {
+    switch (e.kind) {
+      case "recipe":
+        return `เจ้าได้สูตร${itemName(c, e.id)}`;
+      case "location":
+        return `เจ้ารู้ทางไป${placeName(c, e.id)}แล้ว`;
+      case "pet":
+        return `${petName(c, e.id)}ยอมติดตามเจ้า`;
+    }
+  },
+  status_added: (e, c) => `เจ้าติดอาการ${statusName(c, e.status)} อีก ${e.days} วัน`,
+  status_ended: (e, c) => `อาการ${statusName(c, e.status)}ของเจ้าหายไปแล้ว`,
 };
 
 /** The first line of the story of an action, before what happened. null: the events say it all. */
@@ -616,6 +710,11 @@ export const ACTION_LEAD: { [K in ActionType]: string | null } = {
   buy_news: "เจ้าซื้อข่าวอสูรจากหอสุรา",
   use_hunter_notes: "เจ้าเปิดอ่านบันทึกนักล่า",
   use_item: null,
+  // P3-01
+  choose: null,
+  talk: "เจ้าเดินพูดคุยกับผู้คนในลานหมู่บ้าน",
+  rumors: "เจ้านั่งฟังข่าวลือในหอสุรา",
+  explore: "เจ้าออกสำรวจป่าหมอก",
 };
 
 /** The same for the tester's group, which only a page opened with ?dev=1 can do. */
@@ -626,6 +725,10 @@ export const TESTER_LEAD: { [K in TesterActionType]: string } = {
   tester_next_day: "ผู้ทดสอบข้ามไปยังวันถัดไป",
   tester_learn_skill: "ผู้ทดสอบสอนวิชาให้เจ้า",
   tester_start_fight: "ผู้ทดสอบเรียกคู่ต่อสู้มาประลองกับเจ้า",
+  tester_trigger_event: "ผู้ทดสอบเรียกเหตุการณ์ขึ้นมา",
+  tester_set_flag: "ผู้ทดสอบตั้งธงเรื่อง",
+  tester_clear_flag: "ผู้ทดสอบล้างธงเรื่อง",
+  tester_set_relation: "ผู้ทดสอบปรับความสัมพันธ์",
 };
 
 /** The lines that tell the player what an action did. */
@@ -1038,6 +1141,31 @@ export const LOADOUT_TEXT = {
 export const BAG_USE_TEXT = {
   use: "กินยานี้",
   noEffect: "ใช้ตอนนี้ไม่เกิดผล",
+} as const;
+
+/** The interim event screen and the explore list (P3-01; P3-03 replaces them). */
+export const EVENT_SCREEN_TEXT = {
+  choices: "ทางเลือกของเจ้า",
+  odds: (stat: string, percent: number) => `เช็ค${stat} โอกาส ${percent}%`,
+  cost: (parts: string) => `ต้องจ่าย ${parts}`,
+  exploreTitle: "สำรวจป่าหมอก",
+} as const;
+
+/** The tester's event tools (P3-01). Codes are shown on purpose: this panel is for testers. */
+export const TESTER_EVENT_TEXT = {
+  eventTitle: "เรียกเหตุการณ์",
+  eventPick: "เลือกเหตุการณ์",
+  eventNone: "ข้อมูลเกมยังไม่มีเหตุการณ์",
+  trigger: "เรียกเลย",
+  flagTitle: "ธงเรื่อง",
+  flagCode: "รหัสธง",
+  flagSet: "ตั้งธง",
+  flagClear: "ล้างธง",
+  flagNow: (flags: string) => (flags === "" ? "ยังไม่มีธงใด" : `ธงที่ตั้งอยู่: ${flags}`),
+  relationTitle: "ความสัมพันธ์",
+  relationPick: "เลือกตัวละคร",
+  relationValue: "ค่า",
+  relationSet: "ตั้งค่า",
 } as const;
 
 export const TESTER_FIGHT_TEXT = {

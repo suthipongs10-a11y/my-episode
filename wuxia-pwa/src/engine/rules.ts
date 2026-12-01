@@ -185,6 +185,32 @@ export const KNOWLEDGE = {
 export const SECOND_PHASE = 2;
 
 // ---------------------------------------------------------------------------
+// Events (P3-01). The GDD fixes only the 10-day rule; the work order P3-01
+// decided the rest. Tuning edits these numbers, never src/engine/events/.
+
+export const EVENTS = {
+  /** Chance of a wayside event after an action that uses time, or on arriving at a place. */
+  waysideChance: 0.25,
+  /** Wayside events at most per day. */
+  waysidePerDay: 2,
+  /** GameState.daily key that counts today's wayside events. */
+  waysideKey: "wayside_events",
+  /** An event does not happen again until this many days after the day it last happened (GDD 7). */
+  repeatDays: 10,
+  /** Stat check: chance in percent = base + (value - dc) x perPoint (perFamePoint for fame). */
+  checkBase: 50,
+  checkPerPoint: 10,
+  checkPerFamePoint: 2,
+  /** Each point of luck above luckPivot adds luckPerPoint percent, unless luck itself is checked. */
+  luckPivot: 5,
+  luckPerPoint: 1,
+  checkMin: 5,
+  checkMax: 95,
+  /** Looking for an event (talk, rumors, explore) and finding none: this much cultivated qi instead. */
+  consolationQi: 5,
+} as const;
+
+// ---------------------------------------------------------------------------
 // The tester
 
 /**

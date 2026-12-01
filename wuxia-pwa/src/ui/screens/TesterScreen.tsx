@@ -5,7 +5,7 @@ import { ScreenHeader } from "../components/ScreenHeader";
 import { ConfirmSheet } from "../components/Sheet";
 import { data } from "../store/instance";
 import { gameActions, useGame } from "../store/useGame";
-import { TESTER_FIGHT_TEXT as TF, TESTER_TEXT as T } from "../text/thai";
+import { TESTER_EVENT_TEXT as TE, TESTER_FIGHT_TEXT as TF, TESTER_TEXT as T } from "../text/thai";
 
 const COIN_STEPS = [100, 500, 1000, 5000] as const;
 /** Items worth a shortcut when checking the phase. Codes are shown on purpose: this panel is for testers. */
@@ -24,6 +24,10 @@ export function TesterScreen() {
   const [erasing, setErasing] = useState(false);
   const [skillId, setSkillId] = useState("");
   const [foeId, setFoeId] = useState("");
+  const [eventId, setEventId] = useState("");
+  const [flag, setFlag] = useState("");
+  const [npcId, setNpcId] = useState("");
+  const [relation, setRelation] = useState("0");
   if (!dev || !game || !view) return null;
 
   const run = (action: Parameters<ReturnType<typeof gameActions>["perform"]>[0]) => {
@@ -34,6 +38,9 @@ export function TesterScreen() {
   const known = data.items.find((i) => i.id === code.trim());
   const qtyNumber = Number.parseInt(qty, 10);
   const qtyOk = Number.isInteger(qtyNumber) && qtyNumber > 0;
+  const flagOk = /^[a-z][a-z0-9_]*$/.test(flag.trim());
+  const relationNumber = Number.parseInt(relation, 10);
+  const relationOk = npcId !== "" && Number.isInteger(relationNumber);
 
   return (
     <div className="info-screen tester">
@@ -156,6 +163,90 @@ export function TesterScreen() {
           onClick={() => foeId !== "" && run({ type: "tester_start_fight", monster: foeId })}
         >
           {TF.fight}
+        </button>
+      </Panel>
+
+      <Panel className="tester-section">
+        <h3>{TE.eventTitle}</h3>
+        {data.events.length === 0 ? <p className="tester-note">{TE.eventNone}</p> : null}
+        <select className="input" aria-label={TE.eventTitle} value={eventId} onChange={(e) => setEventId(e.target.value)}>
+          <option value="">{TE.eventPick}</option>
+          {data.events.map((ev) => (
+            <option key={ev.id} value={ev.id}>{`${ev.id} · ${ev.title}`}</option>
+          ))}
+        </select>
+        <button
+          type="button"
+          className={`btn btn-primary${eventId === "" ? " is-blocked" : ""}`}
+          aria-disabled={eventId === ""}
+          onClick={() => {
+            if (eventId === "") return;
+            run({ type: "tester_trigger_event", event: eventId });
+            if (gameActions().game?.pendingEvent) gameActions().go("play");
+          }}
+        >
+          {TE.trigger}
+        </button>
+      </Panel>
+
+      <Panel className="tester-section">
+        <h3>{TE.flagTitle}</h3>
+        <p className="tester-note">{TE.flagNow(game.flags.join(" "))}</p>
+        <label className="field">
+          <span>{TE.flagCode}</span>
+          <input
+            className="input"
+            value={flag}
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            onChange={(e) => setFlag(e.target.value)}
+          />
+        </label>
+        <div className="tester-grid">
+          <button
+            type="button"
+            className={`btn btn-small${flagOk ? "" : " is-blocked"}`}
+            aria-disabled={!flagOk}
+            onClick={() => flagOk && run({ type: "tester_set_flag", flag: flag.trim() })}
+          >
+            {TE.flagSet}
+          </button>
+          <button
+            type="button"
+            className={`btn btn-small${flagOk ? "" : " is-blocked"}`}
+            aria-disabled={!flagOk}
+            onClick={() => flagOk && run({ type: "tester_clear_flag", flag: flag.trim() })}
+          >
+            {TE.flagClear}
+          </button>
+        </div>
+      </Panel>
+
+      <Panel className="tester-section">
+        <h3>{TE.relationTitle}</h3>
+        <select className="input" aria-label={TE.relationTitle} value={npcId} onChange={(e) => setNpcId(e.target.value)}>
+          <option value="">{TE.relationPick}</option>
+          {data.npcs.map((n) => (
+            <option key={n.id} value={n.id}>{`${n.name} · ${game.relations[n.id] ?? 0}`}</option>
+          ))}
+        </select>
+        <label className="field">
+          <span>{TE.relationValue}</span>
+          <input
+            className="input"
+            inputMode="numeric"
+            value={relation}
+            onChange={(e) => setRelation(e.target.value.replace(/[^0-9-]/g, ""))}
+          />
+        </label>
+        <button
+          type="button"
+          className={`btn btn-primary${relationOk ? "" : " is-blocked"}`}
+          aria-disabled={!relationOk}
+          onClick={() => relationOk && run({ type: "tester_set_relation", npc: npcId, value: relationNumber })}
+        >
+          {TE.relationSet}
         </button>
       </Panel>
 

@@ -1,0 +1,94 @@
+// What the event screen draws (P3-01). The view carries everything needed to
+// draw the waiting event and its choices, and nothing of what a choice leads
+// to: no outcome text, no effect, so the player cannot see a result before
+// choosing.
+import type { EventTemplate, GameData, LocationDepth } from "../../schema";
+import { findLocation } from "../derived";
+import type { CheckStat, Verdict } from "../results";
+import { FOREST } from "../rules";
+import type { EventVia, GameState } from "../state";
+import { canDo } from "../step";
+import { checkChance, checkValue } from "./choices";
+import { pendingEventOf } from "./happen";
+
+/** One part of what a cost choice takes. */
+export type CostPart =
+  | { kind: "coins"; amount: number }
+  /** Cultivated qi. */
+  | { kind: "qi"; amount: number }
+  /** Casting qi. */
+  | { kind: "qiCost"; amount: number }
+  | { kind: "item"; item: string; qty: number };
+
+export interface EventChoiceView {
+  /** Pass as `choice` of the choose action. */
+  index: number;
+  kind: "check" | "cost" | "result";
+  label: string;
+  /** kind cost: what it takes, in this order: coins, items, cultivated qi, casting qi. [] otherwise. */
+  cost: CostPart[];
+  /** kind check: the stat, its value now, and the success chance in percent (the one rolled). null otherwise. */
+  check: { stat: CheckStat; value: number; chance: number } | null;
+  /** Whether it can be chosen now: canDo() of the very action the button sends (cannot_pay when it cannot be paid). */
+  verdict: Verdict;
+}
+
+export interface EventView {
+  id: string;
+  template: EventTemplate;
+  title: string;
+  text: string;
+  /** Image path, null for none. */
+  art: string | null;
+  via: EventVia;
+  choices: EventChoiceView[];
+}
+
+/** The event waiting for a choice, ready to draw; null when none waits. */
+export function eventView(state: GameState, data: GameData): EventView | null {
+  const ev = pendingEventOf(state, data);
+  if (!ev || !state.pendingEvent) return null;
+  return {
+    id: ev.id,
+    template: ev.template,
+    title: ev.title,
+    text: ev.text,
+    art: ev.art ?? null,
+    via: state.pendingEvent.via,
+    choices: ev.choices.map((c, index): EventChoiceView => {
+      const verdict = canDo(state, data, { type: "choose", event: ev.id, choice: index });
+      if ("check" in c) {
+        return {
+          index,
+          kind: "check",
+          label: c.label,
+          cost: [],
+          check: { stat: c.check.stat, value: checkValue(state, data, c.check.stat), chance: checkChance(state, data, c.check) },
+          verdict,
+        };
+      }
+      if ("cost" in c) {
+        const cost: CostPart[] = [];
+        if (c.cost.coins !== undefined) cost.push({ kind: "coins", amount: c.cost.coins });
+        for (const { item, qty } of c.cost.items ?? []) cost.push({ kind: "item", item, qty });
+        if (c.cost.qi !== undefined) cost.push({ kind: "qi", amount: c.cost.qi });
+        if (c.cost.qiCost !== undefined) cost.push({ kind: "qiCost", amount: c.cost.qiCost });
+        return { index, kind: "cost", label: c.label, cost, check: null, verdict };
+      }
+      return { index, kind: "result", label: c.label, cost: [], check: null, verdict };
+    }),
+  };
+}
+
+export interface ExploreDepth {
+  depth: number;
+  name: string;
+  /** canDo() of explore at this depth. */
+  verdict: Verdict;
+}
+
+/** The forest depths for the explore button, each with whether it can be explored now. */
+export function exploreView(state: GameState, data: GameData): ExploreDepth[] {
+  const depths: LocationDepth[] = findLocation(data, FOREST)?.depths ?? [];
+  return depths.map((d) => ({ depth: d.depth, name: d.name, verdict: canDo(state, data, { type: "explore", depth: d.depth }) }));
+}

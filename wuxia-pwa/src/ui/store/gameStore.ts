@@ -291,7 +291,8 @@ export function createGameStore(deps: GameStoreDeps) {
           patch.lastStep = null;
           patch.ended = report ? { report, stage: null } : null;
           patch.narration = { tone: "ok", lines: narrate(action, result.events, ctx) };
-        } else if (FIGHT_STARTERS.includes(action.type)) {
+        } else if (FIGHT_STARTERS.includes(action.type) || (game.fight === null && next.fight !== null)) {
+          // A fight can also begin from an event's outcome (P3-01).
           patch.fightNo = get().fightNo + 1;
           patch.fightEvents = result.events;
           patch.lastStep = null;

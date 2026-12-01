@@ -10,7 +10,7 @@ const only = (problems: { file: string; path: string; message: string }[]) => {
 };
 
 describe("validateData on the real data", () => {
-  it("passes, with an entry count for all 9 data files", () => {
+  it("passes, with an entry count for all 10 data files", () => {
     const report = validateData(realData);
     expect(report.problems).toEqual([]);
     // The image count is not pinned: it changes every time an art pack is
@@ -25,6 +25,7 @@ describe("validateData on the real data", () => {
       "realms.json": 7,
       "recipes.json": 8,
       "skills.json": 47,
+      "statuses.json": 1,
     });
   });
 });

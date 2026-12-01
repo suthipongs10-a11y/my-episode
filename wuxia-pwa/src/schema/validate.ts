@@ -146,6 +146,7 @@ export function validateData(input: Readonly<Record<string, string>>): Validatio
   list("skills.json");
   list("items.json");
   list("pets.json");
+  list("statuses.json");
   const events: Entry<GameEvent>[] = rawEvents.flatMap(({ file, list: l }) => parseList(file, l, EVENT_SCHEMA));
   if (rawManifest !== undefined) {
     const result = ART_MANIFEST_SCHEMA.safeParse(rawManifest);
@@ -167,6 +168,7 @@ export function validateData(input: Readonly<Record<string, string>>): Validatio
   const recipeIds = idsOf("recipes.json");
   const npcIds = idsOf("npcs.json");
   const petIds = idsOf("pets.json");
+  const statusIds = idsOf("statuses.json");
   // A realm's order is its place in the file (checked below), so references
   // are checked against the positions, not against possibly mistyped orders.
   const realmOrders = new Set(rawOf("realms.json").map((_, i) => i + 1));
@@ -325,6 +327,9 @@ export function validateData(input: Readonly<Record<string, string>>): Validatio
     else if ("take" in effect) needItem(sub(a, "take"), effect.take);
     else if ("fight" in effect) needMonster(sub(a, "fight"), effect.fight);
     else if ("knowledge" in effect) needMonster(sub(a, "knowledge"), effect.knowledge);
+    else if ("status" in effect) {
+      if (!statusIds.has(effect.status)) fail(sub(a, "status"), `status "${effect.status}" is not in statuses.json`);
+    }
     else if ("relation" in effect) {
       if (!npcIds.has(effect.relation)) fail(sub(a, "relation"), `character "${effect.relation}" is not in npcs.json`);
     } else if ("goto" in effect) {
@@ -343,8 +348,29 @@ export function validateData(input: Readonly<Record<string, string>>): Validatio
   const checkOutcome = (a: At, o: Outcome, selfId: string) =>
     o.effects.forEach((eff, i) => checkEffect(sub(a, "effects", i), eff, selfId));
 
+  /** Every goto of each event, with where it is written: the edges of the goto graph. */
+  const gotos = new Map<string, { target: string; at: At }[]>();
+  const outcomesOf = (ev: GameEvent, a: At): { o: Outcome; at: At }[] =>
+    ev.choices.flatMap((c, i) =>
+      "check" in c
+        ? [
+            { o: c.onSuccess, at: sub(a, "choices", i, "onSuccess") },
+            { o: c.onFail, at: sub(a, "choices", i, "onFail") },
+          ]
+        : [{ o: c.result, at: sub(a, "choices", i, "result") }],
+    );
+
   for (const e of events) {
     const ev = e.value;
+    const edges = gotos.get(ev.id) ?? [];
+    for (const { o, at: oa } of outcomesOf(ev, at(e))) {
+      o.effects.forEach((eff, i) => {
+        if ("goto" in eff && eff.goto !== ev.id && eventIds.has(eff.goto)) {
+          edges.push({ target: eff.goto, at: sub(oa, "effects", i, "goto") });
+        }
+      });
+    }
+    gotos.set(ev.id, edges);
     checkCondition(at(e, "when"), ev.when);
     needPlace(at(e, "when"), ev.when.location, ev.when.depth);
     ev.choices.forEach((c, i) => {
@@ -358,6 +384,31 @@ export function validateData(input: Readonly<Record<string, string>>): Validatio
       }
     });
   }
+
+  // A goto loop (a -> b -> a) keeps the player inside events for as long as
+  // they choose it; every loop is reported once, at the goto that closes it.
+  // (A goto to its own event is reported above.)
+  const color = new Map<string, "open" | "done">();
+  const seenLoops = new Set<string>();
+  const stack: string[] = [];
+  const visit = (id: string) => {
+    color.set(id, "open");
+    stack.push(id);
+    for (const edge of gotos.get(id) ?? []) {
+      const c = color.get(edge.target);
+      if (c === "open") {
+        const loop = stack.slice(stack.indexOf(edge.target));
+        const key = [...loop].sort().join(">");
+        if (!seenLoops.has(key)) {
+          seenLoops.add(key);
+          fail(edge.at, `goto loop: ${[...loop, edge.target].join(" -> ")}`);
+        }
+      } else if (c === undefined) visit(edge.target);
+    }
+    stack.pop();
+    color.set(id, "done");
+  };
+  for (const id of gotos.keys()) if (!color.has(id)) visit(id);
 
   // ---- summary --------------------------------------------------------------
   const files: FileSummary[] = [...counts.keys()].sort().map((file) => ({

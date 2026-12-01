@@ -1,0 +1,98 @@
+// When an event happens (P3-01). Three ways, decided in the work order:
+//   story    an event with `priority` happens as soon as its `when` holds at
+//            the place and slot, before any random draw; one at a time, in
+//            data order
+//   wayside  after an action that uses time (not sleep, not the three that
+//            look for events) and on arriving at a place: EVENTS.waysideChance
+//            to draw one, by weight, at most EVENTS.waysidePerDay a day
+//   seek     talk, rumors, explore: one slot, and an event of the place for
+//            certain if any can happen (handlers/events.ts)
+// None happens during a fight or while another event waits for a choice. Every
+// draw uses the step's random generator, and none is drawn when nothing could
+// happen, so a game with no events draws exactly what it drew before P3-01.
+import type { GameData, GameEvent } from "../../schema";
+import { evaluateCondition } from "../conditions";
+import type { StepContext } from "../handler";
+import { countToday, doneToday } from "../mutate";
+import { DAY_SLOTS, EVENTS } from "../rules";
+import type { EventVia, GameState } from "../state";
+
+export function findEvent(data: GameData, id: string): GameEvent | undefined {
+  return data.events.find((e) => e.id === id);
+}
+
+/** The event waiting for a choice, when the data has it. A waiting id the data does not know counts as none. */
+export function pendingEventOf(state: GameState, data: GameData): GameEvent | undefined {
+  return state.pendingEvent === null ? undefined : findEvent(data, state.pendingEvent.id);
+}
+
+/** Days until `ev` may happen again; 0 when it may now. Repeatable events never wait. */
+export function repeatWait(state: GameState, ev: GameEvent): number {
+  if (ev.repeatable || !Object.hasOwn(state.eventDays, ev.id)) return 0;
+  const last = state.eventDays[ev.id] ?? 0;
+  return Math.max(0, last + EVENTS.repeatDays - state.day);
+}
+
+/**
+ * Whether `ev` may happen now: the player is at its place (and at its depth,
+ * when it names one; `depth` is the forest depth of what the player just did,
+ * null for anything else), in one of its slots, every condition holds, and it
+ * did not happen in the last EVENTS.repeatDays days. Nothing happens once the
+ * day is over.
+ */
+export function canHappen(state: GameState, data: GameData, ev: GameEvent, depth: number | null): boolean {
+  const w = ev.when;
+  const slot = DAY_SLOTS[state.slot];
+  if (slot === undefined) return false;
+  if (w.location !== state.location) return false;
+  if (w.depth !== undefined && w.depth !== depth) return false;
+  if (!w.slots.includes("any") && !w.slots.includes(slot)) return false;
+  if (repeatWait(state, ev) > 0) return false;
+  return evaluateCondition(w, state, data);
+}
+
+/** The first story event (priority) that may happen now, in data order. */
+export function storyEvent(state: GameState, data: GameData, depth: number | null): GameEvent | undefined {
+  return data.events.find((ev) => ev.priority === true && canHappen(state, data, ev, depth));
+}
+
+/** The events a random draw picks from now: every non-story event that may happen. */
+export function drawPool(state: GameState, data: GameData, depth: number | null): GameEvent[] {
+  return data.events.filter((ev) => ev.priority !== true && canHappen(state, data, ev, depth));
+}
+
+/** Makes `ev` the waiting event and records the day it happened. */
+export function beginEvent(draft: GameState, ev: GameEvent, via: EventVia, depth: number | null, ctx: StepContext): void {
+  draft.pendingEvent = { id: ev.id, via, depth };
+  draft.eventDays[ev.id] = draft.day;
+  ctx.emit({ type: "event_started", event: ev.id, via });
+}
+
+/** A random draw among `pool` by weight; undefined, without drawing, when it is empty. */
+export function drawEvent(pool: readonly GameEvent[], ctx: StepContext): GameEvent | undefined {
+  return pool.length === 0 ? undefined : ctx.rng.pick(pool, (ev) => ev.when.weight);
+}
+
+export interface AfterStep {
+  /** The action may bring a wayside event. */
+  wayside: boolean;
+  /** Forest depth of the action, null when it had none. */
+  depth: number | null;
+}
+
+/** Run by step() after every successful action: a story event, else maybe a wayside one. */
+export function eventsAfterStep(draft: GameState, data: GameData, after: AfterStep, ctx: StepContext): void {
+  if (draft.fight !== null || draft.pendingEvent !== null || data.events.length === 0) return;
+  const story = storyEvent(draft, data, after.depth);
+  if (story) {
+    beginEvent(draft, story, "story", after.depth, ctx);
+    return;
+  }
+  if (!after.wayside || doneToday(draft, EVENTS.waysideKey) >= EVENTS.waysidePerDay) return;
+  const pool = drawPool(draft, data, after.depth);
+  if (pool.length === 0 || !ctx.rng.chance(EVENTS.waysideChance)) return;
+  const ev = drawEvent(pool, ctx);
+  if (!ev) return;
+  beginEvent(draft, ev, "wayside", after.depth, ctx);
+  countToday(draft, EVENTS.waysideKey);
+}

@@ -182,6 +182,13 @@ export const eventSchema = z.strictObject({
   text: thaiText,
   art: artPath("bg", "cg").optional(),
   /**
+   * A story event (P3-01): it happens as soon as `when` holds at that place and
+   * slot, before any random draw, instead of being drawn by weight. When several
+   * hold at once they happen one at a time, in file order. `weight` is then
+   * unused. Leave it out (or false) for an event drawn at random.
+   */
+  priority: z.boolean().optional(),
+  /**
    * An event does not happen again within 10 days of the last time (GDD).
    * true lifts that rule. To make an event happen only once, set a flag in its
    * outcomes and list it in when.flagsNot.

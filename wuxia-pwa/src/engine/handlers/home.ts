@@ -1,6 +1,7 @@
 // The house: sitting practice, sleep, and raising the house a level.
 import type { ActionOf } from "../action";
 import { combatStats, findHomeLevel } from "../derived";
+import { passDayStatuses } from "../events/statuses";
 import type { ActionHandler } from "../handler";
 import { changeCoins, changeCultivatedQi } from "../mutate";
 import { HOME, SLOTS_PER_ACTION } from "../rules";
@@ -25,6 +26,7 @@ export const sleep: ActionHandler<ActionOf<"sleep">> = {
     draft.slot = 0;
     draft.daily = {};
     ctx.emit({ type: "new_day", day: draft.day });
+    passDayStatuses(draft, ctx);
     const max = combatStats(draft, data);
     draft.hp = max.maxHp;
     draft.castingQi = max.maxCastingQi;

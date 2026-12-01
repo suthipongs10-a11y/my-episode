@@ -7,6 +7,9 @@
 // That is what lets the phase 6 server check a player's result.
 import type { GameData } from "../schema";
 import { type Action, actionSchema } from "./action";
+import { depthWhereMet } from "./combat/hunting";
+import { findMonster } from "./combat/knowledge";
+import { eventsAfterStep, findEvent, pendingEventOf } from "./events/happen";
 import type { ActionHandler, StepContext } from "./handler";
 import { HANDLERS } from "./handlers";
 import { spendSlots } from "./mutate";
@@ -27,6 +30,9 @@ function checkAction(state: GameState, data: GameData, raw: unknown): Checked {
   const action = parsed.data;
   // A fight holds the whole game until it ends: nothing else, not even the tester's actions.
   if (state.fight !== null && action.type !== "fight") return { ok: false, reason: { code: "in_fight" } };
+  // So does an event waiting for a choice (P3-01).
+  const waiting = pendingEventOf(state, data);
+  if (waiting && action.type !== "choose") return { ok: false, reason: { code: "in_event", event: waiting.id } };
   const handler = HANDLERS[action.type] as ActionHandler<Action>;
   if (handler.at !== null && state.location !== handler.at) {
     return { ok: false, reason: { code: "wrong_location", need: handler.at } };
@@ -36,6 +42,32 @@ function checkAction(state: GameState, data: GameData, raw: unknown): Checked {
   }
   const reason = handler.check(state, data, action);
   return reason ? { ok: false, reason } : { ok: true, action, handler };
+}
+
+/** The actions that look for an event themselves, so no wayside one follows them. */
+const SEEKING: readonly string[] = ["talk", "rumors", "explore"];
+
+/** A wayside event may follow an action that uses time (sleep uses none) or arriving at a place. */
+function bringsWayside(action: Action, handler: ActionHandler<Action>): boolean {
+  return action.type === "travel" || (handler.slots > 0 && !SEEKING.includes(action.type));
+}
+
+/** The forest depth an action happened at, from the state before it; null for none. */
+function depthOf(before: GameState, data: GameData, action: Action): number | null {
+  switch (action.type) {
+    case "hunt":
+    case "explore":
+      return action.depth;
+    case "fight":
+      return before.fight?.depth ?? null;
+    case "challenge":
+    case "hunt_streak": {
+      const m = findMonster(data, action.monster);
+      return m ? depthWhereMet(before, data, m) : null;
+    }
+    default:
+      return null;
+  }
 }
 
 /** Whether `action` can be done now, without doing it. Screens grey out buttons with this. */
@@ -56,8 +88,13 @@ export function step(state: GameState, data: GameData, action: Action): StepResu
   const rng = createRng(draft.rng);
   const ctx: StepContext = { rng, emit: (e) => events.push(e) };
 
+  // A waiting event the data no longer has (a save from a build with other
+  // events) would hold the game for good; it is dropped instead.
+  if (draft.pendingEvent !== null && !findEvent(data, draft.pendingEvent.id)) draft.pendingEvent = null;
+
   c.handler.apply(draft, data, c.action, ctx);
   spendSlots(draft, c.handler.slots, ctx);
+  eventsAfterStep(draft, data, { wayside: bringsWayside(c.action, c.handler), depth: depthOf(state, data, c.action) }, ctx);
   draft.rng = rng.state;
   return { ok: true, state: draft, events };
 }

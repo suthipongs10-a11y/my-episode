@@ -1,5 +1,6 @@
 import { useGame } from "../store/useGame";
 import { BagScreen } from "./BagScreen";
+import { ExploreScreen } from "./ExploreScreen";
 import { HuntScreen } from "./HuntScreen";
 import { MarketScreen } from "./MarketScreen";
 import { NewsScreen } from "./NewsScreen";
@@ -12,5 +13,6 @@ export function PanelScreen() {
   const panel = useGame((s) => s.panel);
   if (panel?.id === "hunt") return <HuntScreen />;
   if (panel?.id === "news") return <NewsScreen />;
+  if (panel?.id === "explore") return <ExploreScreen />;
   return panel?.id === "trade" ? <MarketScreen /> : <BagScreen />;
 }

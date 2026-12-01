@@ -1,0 +1,120 @@
+[
+  {
+    "id": "t04_spirit_grass_cliff",
+    "template": "T04",
+    "title": "หญ้าปราณในหุบหมอก",
+    "when": {
+      "location": "forest", "depth": 2, "slots": ["dawn"],
+      "realmMin": 3, "flagsNot": ["t04_spirit_grass_done"], "weight": 10
+    },
+    "text": "เจ้าพบหญ้าปราณอายุสิบปีขึ้นอยู่ริมหน้าผา แต่มีรอยเท้าคนอีกกลุ่มมุ่งมาทางเดียวกัน และได้กลิ่นสาบอสูรจากพุ่มไม้",
+    "art": "bg/bg_forest_mid.webp",
+    "repeatable": false,
+    "choices": [
+      {
+        "label": "ปีนไปเก็บทันที",
+        "check": { "stat": "wit", "dc": 12 },
+        "onSuccess": {
+          "text": "เจ้าไต่หน้าผาอย่างคล่องแคล่ว เด็ดหญ้าปราณมาได้ก่อนใครจะมาถึง",
+          "effects": [{ "give": "mat_spirit_herb", "qty": 2 }, { "setFlag": "t04_spirit_grass_done" }]
+        },
+        "onFail": {
+          "text": "หินใต้เท้าเจ้าร่วงลงเสียงดัง หมาป่าขนเงินสองตัวก้าวออกจากพุ่มไม้",
+          "effects": [{ "fight": "m05_wolf_silverfur", "count": 2 }]
+        }
+      },
+      {
+        "label": "ซุ่มรอให้อีกกลุ่มสู้กับอสูรก่อน",
+        "result": {
+          "text": "เจ้ารอจนเสียงต่อสู้เงียบลง แล้วเก็บเศษของที่เหลืออยู่ ศิษย์สำนักคู่อริคนหนึ่งเหลียวมาจำหน้าเจ้าไว้",
+          "effects": [
+            { "give": "mat_beast_core_low", "qty": 1 },
+            { "virtue": -5 },
+            { "setFlag": "rival_remembers_you" }
+          ]
+        }
+      },
+      {
+        "label": "เข้าไปชวนร่วมมือ",
+        "check": { "stat": "fame", "dc": 5 },
+        "onSuccess": {
+          "text": "อีกฝ่ายเคยได้ยินชื่อเจ้า จึงยอมแบ่งหญ้าปราณกันคนละครึ่ง",
+          "effects": [
+            { "give": "mat_spirit_herb", "qty": 1 },
+            { "relation": "n07_friend_disciple", "delta": 5 },
+            { "setFlag": "t04_spirit_grass_done" }
+          ]
+        },
+        "onFail": {
+          "text": "อีกฝ่ายไม่รู้จักเจ้า และไล่เจ้าออกไปจากหน้าผา",
+          "effects": []
+        }
+      }
+    ]
+  },
+  {
+    "id": "fx_every_effect",
+    "template": "T13",
+    "title": "หีบของคนแปลกหน้า",
+    "when": { "location": "home", "slots": ["any"], "flags": ["fx_test_on"], "weight": 1 },
+    "text": "หีบไม้เก่าใบหนึ่งวางอยู่หน้าประตูเรือนของเจ้า ไม่มีใครรู้ว่าใครนำมาวางไว้",
+    "repeatable": true,
+    "choices": [
+      {
+        "label": "เปิดหีบดูทุกอย่าง",
+        "result": {
+          "text": "ในหีบมีของสารพัด ทั้งให้และเอาไป เจ้ารู้สึกว่าโชคชะตาพลิกไปมา",
+          "effects": [
+            { "give": "pill_heal", "qty": 2 },
+            { "take": "mat_iron_fang", "qty": 1 },
+            { "virtue": 3 },
+            { "coins": 15 },
+            { "qi": 10 },
+            { "stat": "wit", "delta": 1 },
+            { "fame": 2 },
+            { "relation": "n01_elder_chief", "delta": 4 },
+            { "setFlag": "fx_opened_chest" },
+            { "clearFlag": "fx_test_on" },
+            { "unlock": "skill", "id": "s_iron_palm" },
+            { "unlock": "recipe", "id": "pill_heal" },
+            { "unlock": "location", "id": "tomb" },
+            { "unlock": "pet", "id": "pet_wolf" },
+            { "knowledge": "m01_rat_ironfang", "level": 2 },
+            { "status": "qi_turmoil", "days": 1 },
+            { "goto": "fx_after_chest" }
+          ]
+        }
+      },
+      {
+        "label": "เตะหีบให้พ้นทาง",
+        "result": {
+          "text": "หีบกระเด็นออกไป หนูเขี้ยวเหล็กกับงูหมอกเขียวพุ่งออกมาจากข้างใน",
+          "effects": [{ "fight": "m01_rat_ironfang", "count": 1 }, { "fight": "m02_snake_mistgreen", "count": 1 }]
+        }
+      },
+      {
+        "label": "จ่ายค่าเปิดหีบให้คนเฝ้า",
+        "cost": { "coins": 10, "items": [{ "item": "mat_iron_fang", "qty": 1 }], "qi": 5, "qiCost": 3 },
+        "result": { "text": "คนเฝ้ารับของไปแล้วพยักหน้าให้เจ้าผ่าน", "effects": [] }
+      },
+      {
+        "label": "ลองเสี่ยงดวงเดาว่าข้างในมีอะไร",
+        "check": { "stat": "luck", "dc": 5 },
+        "onSuccess": { "text": "เจ้าเดาถูก", "effects": [] },
+        "onFail": { "text": "เจ้าเดาผิด", "effects": [] }
+      }
+    ]
+  },
+  {
+    "id": "fx_after_chest",
+    "template": "T13",
+    "title": "เสียงกระซิบหลังหีบ",
+    "when": { "location": "home", "slots": ["any"], "flags": ["fx_never_set"], "weight": 1 },
+    "text": "เมื่อหีบว่างเปล่า มีเสียงกระซิบดังมาจากก้นหีบว่าเจ้าจะได้พบกันอีก",
+    "repeatable": true,
+    "choices": [
+      { "label": "ตอบรับเสียงนั้น", "result": { "text": "เสียงหัวเราะเบา ๆ แล้วเงียบไป", "effects": [] } },
+      { "label": "ปิดหีบแล้วเดินจากไป", "result": { "text": "เจ้าปิดหีบไว้อย่างเดิม", "effects": [] } }
+    ]
+  }
+]

@@ -1,7 +1,8 @@
 // Read-only answers for screens, so a screen draws buttons, maps and panels
 // without any game rule of its own. Every "can I?" comes from canDo(), the
 // same check step() runs, so a button and its action can never disagree.
-import type { GameData, HomeLevel, Item, Location, LocationActionId, Realm } from "../schema";
+import type { GameData, HomeLevel, Item, Location, LocationActionId, Npc, Realm, Status } from "../schema";
+import { findStatus } from "./events/statuses";
 import type { Action, EquipSlot } from "./action";
 import {
   bagCapacity,
@@ -138,6 +139,24 @@ export interface PlayerView {
   home: HomeLevel | null;
   /** The next house level and its price, null at the top. */
   nextHome: HomeLevel | null;
+  /** Out-of-combat statuses on the player (P3-01), in the order put on. */
+  statuses: DayStatusEntry[];
+  /** Relationships with characters (P3-01), every character of npcs.json touched so far, in data order. */
+  relations: RelationEntry[];
+}
+
+export interface DayStatusEntry {
+  id: string;
+  /** null only if the state holds an id the data does not have. */
+  status: Status | null;
+  /** Days left, counting today: 1 ends when the next day begins. */
+  daysLeft: number;
+}
+
+export interface RelationEntry {
+  id: string;
+  npc: Npc;
+  value: number;
 }
 
 export function playerView(state: GameState, data: GameData): PlayerView {
@@ -164,6 +183,10 @@ export function playerView(state: GameState, data: GameData): PlayerView {
     equipment: { weapon: worn("weapon"), armor: worn("armor"), accessory: worn("accessory") },
     home: findHomeLevel(data, state.homeLevel) ?? null,
     nextHome: findHomeLevel(data, state.homeLevel + 1) ?? null,
+    statuses: Object.entries(state.dayStatuses).map(([id, daysLeft]) => ({ id, status: findStatus(data, id) ?? null, daysLeft })),
+    relations: data.npcs.flatMap((npc) =>
+      Object.hasOwn(state.relations, npc.id) ? [{ id: npc.id, npc, value: state.relations[npc.id] ?? 0 }] : [],
+    ),
   };
 }
 

@@ -16,12 +16,12 @@ export type PlaceActionSpec =
   | { kind: "closed"; phase: number };
 
 /** Screens a panel action opens. */
-export type PanelId = "storage" | "trade" | "hunt" | "news";
+export type PanelId = "storage" | "trade" | "hunt" | "news" | "explore";
 
 export const PLACE_ACTIONS: { readonly [K in LocationActionId]: PlaceActionSpec } = {
   // village_square
   work: { kind: "act", action: { type: "work" } },
-  talk: { kind: "closed", phase: 3 },
+  talk: { kind: "act", action: { type: "talk" } },
   board: { kind: "closed", phase: 3 },
   // home
   meditate: { kind: "act", action: { type: "meditate" } },
@@ -31,7 +31,7 @@ export const PLACE_ACTIONS: { readonly [K in LocationActionId]: PlaceActionSpec 
   // inn
   buy_news: { kind: "panel", panel: "news" },
   quests: { kind: "closed", phase: 3 },
-  rumors: { kind: "closed", phase: 3 },
+  rumors: { kind: "act", action: { type: "rumors" } },
   // market
   trade: { kind: "panel", panel: "trade" },
   // apothecary
@@ -46,7 +46,8 @@ export const PLACE_ACTIONS: { readonly [K in LocationActionId]: PlaceActionSpec 
   // forest
   hunt: { kind: "panel", panel: "hunt" },
   gather: { kind: "closed", phase: 3 },
-  explore: { kind: "closed", phase: 3 },
+  // Explore asks for a depth first, like hunting: the screen opens the depth list.
+  explore: { kind: "panel", panel: "explore" },
   // tomb
   delve: { kind: "closed", phase: 5 },
 };

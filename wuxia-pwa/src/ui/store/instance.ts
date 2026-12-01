@@ -13,5 +13,19 @@ function randomSeed(): number {
   }
 }
 
-export const data = gameData;
+/**
+ * The test events of tests/fixtures/events/ (P3-01), added only on the dev
+ * server opened with ?dev=1, so the tester can call them from the panel while
+ * the game's own src/data/events/ has none. import.meta.env.DEV is false in a
+ * build, so the files are never part of one.
+ */
+type GameEvent = (typeof gameData.events)[number];
+const testEvents: GameEvent[] =
+  import.meta.env.DEV && readDevMode()
+    ? Object.values(
+        import.meta.glob<GameEvent[]>("../../../tests/fixtures/events/*.json", { eager: true, import: "default" }),
+      ).flat()
+    : [];
+
+export const data = testEvents.length === 0 ? gameData : { ...gameData, events: [...gameData.events, ...testEvents] };
 export const gameStore = createGameStore({ data, saves: createSaveStore(), newSeed: randomSeed, dev: readDevMode() });

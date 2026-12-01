@@ -8,10 +8,10 @@
 // A new code or event type in a later phase is added to these unions; the
 // screen's translation table is typed against them, so it stops compiling
 // until the new case has its sentence.
-import type { CombatStatus, Condition, Element, ModStat } from "../schema";
+import type { CombatStatus, CoreStat, Condition, Element, ModStat } from "../schema";
 import type { EquipSlot } from "./action";
 import type { DAY_SLOTS } from "./rules";
-import type { GameState } from "./state";
+import type { EventVia, GameState } from "./state";
 
 export type TimeSlot = (typeof DAY_SLOTS)[number];
 
@@ -108,7 +108,33 @@ export type Reason =
    * use_item would change nothing: hp (or casting qi) is already full, or it
    * cures poison and burn, which only exist during a fight.
    */
-  | { code: "no_effect"; item: string };
+  | { code: "no_effect"; item: string }
+
+  // P3-01: events
+  /** An event is waiting for a choice: only `choose` can be done until it is over. */
+  | { code: "in_event"; event: string }
+  /** `choose` with no event waiting. */
+  | { code: "no_event" }
+  /** `choose` names another event than the one waiting (a stale button). */
+  | { code: "wrong_event"; event: string; pending: string }
+  /** The waiting event has no choice with that index. */
+  | { code: "unknown_choice"; event: string; choice: number }
+  /** A cost choice the player cannot pay; `lacking` lists every part that is short. */
+  | { code: "cannot_pay"; lacking: CostLack[] }
+  /** No event with that id in the data. */
+  | { code: "unknown_event"; event: string }
+  /** No character with that id in npcs.json. */
+  | { code: "unknown_npc"; npc: string };
+
+/** One part of a cost the player cannot pay: have is below need. */
+export type CostLack =
+  | { kind: "coins"; need: number; have: number }
+  /** Cultivated qi. */
+  | { kind: "qi"; need: number; have: number }
+  /** Casting qi. */
+  | { kind: "qiCost"; need: number; have: number }
+  /** `have` leaves out a worn piece, which cannot be paid. */
+  | { kind: "item"; item: string; need: number; have: number };
 
 export type ReasonCode = Reason["code"];
 
@@ -206,7 +232,44 @@ export type StepEvent =
    * right before carried_home. Empty when there was nothing to take. The
    * `item` events for the same items come before it, as they always did.
    */
-  | { type: "outing_lost"; items: ItemQty[] };
+  | { type: "outing_lost"; items: ItemQty[] }
+
+  // P3-01: events. In the order things happen. A choice gives:
+  //   [paid parts of a cost] [event_check] event_outcome [one event per effect]
+  //   event_ended, then the next event's event_started (goto) or the fight's
+  //   own events (fight).
+  /** An event now waits for a choice. `via` says how it came. */
+  | { type: "event_started"; event: string; via: EventVia }
+  /** A stat check of choice `choice`: the chance shown (percent) is the chance rolled. */
+  | { type: "event_check"; event: string; choice: number; stat: CheckStat; chance: number; success: boolean }
+  /** The outcome of the choice: its text from the data; `success` is null for a choice without a check. */
+  | { type: "event_outcome"; event: string; choice: number; success: boolean | null; text: string }
+  /** The event is over (a goto's next event, or a fight, may follow). */
+  | { type: "event_ended"; event: string }
+  /** talk, rumors or explore found no event that can happen; the consolation follows. */
+  | { type: "event_none"; action: SeekAction }
+  /** Casting qi changed outside a fight (a cost that takes it). */
+  | { type: "casting_qi"; delta: number; total: number }
+  | { type: "virtue"; delta: number; total: number }
+  | { type: "fame"; delta: number; total: number }
+  /** A core stat (before equipment) changed. */
+  | { type: "stat"; stat: CoreStat; delta: number; total: number }
+  /** Relationship with a character changed. */
+  | { type: "relation"; npc: string; delta: number; total: number }
+  /** A story flag was set (`set` true) or cleared. Reported even when it already was. */
+  | { type: "flag"; flag: string; set: boolean }
+  /** A recipe, place or pet was unlocked (a skill gives skill_learned instead). Nothing when it already was. */
+  | { type: "unlocked"; kind: UnlockKind; id: string }
+  /** An out-of-combat status was put on; `days` is how many days it now has left. */
+  | { type: "status_added"; status: string; days: number }
+  /** An out-of-combat status ran out at the start of a day. */
+  | { type: "status_ended"; status: string };
+
+/** What a check in an event can test: a core stat or fame. */
+export type CheckStat = CoreStat | "fame";
+/** The actions that look for an event of a place. */
+export type SeekAction = "talk" | "rumors" | "explore";
+export type UnlockKind = "recipe" | "location" | "pet";
 
 /** An item id and a count. */
 export interface ItemQty {

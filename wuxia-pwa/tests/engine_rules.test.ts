@@ -322,15 +322,16 @@ describe("placeActions: what the buttons of a place show", () => {
     const s = run(start(), { type: "travel", to: "village_square" }, { type: "work" });
     expect(placeActions(s, data).map((a) => a.status)).toEqual([
       { ok: false, reason: { code: "already_done_today", limit: 1 } },
-      { ok: false, reason: { code: "not_open_yet", phase: 3 } },
+      // talk opens in P3-01; the board stays closed.
+      { ok: true },
       { ok: false, reason: { code: "not_open_yet", phase: 3 } },
     ]);
     const forest = placeActions(run(s, { type: "travel", to: "forest" }), data);
-    // The hunt button opens the hunting screen (P2-03); the other two open in phase 3.
+    // The hunt button opens the hunting screen (P2-03); explore opens its depth list (P3-01); gather is still closed.
     expect(forest.map((a) => [a.id, a.kind, a.panel])).toEqual([
       ["hunt", "panel", "hunt"],
       ["gather", "closed", null],
-      ["explore", "closed", null],
+      ["explore", "panel", "explore"],
     ]);
   });
 

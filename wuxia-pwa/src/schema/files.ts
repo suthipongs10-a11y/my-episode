@@ -11,6 +11,7 @@ import { petSchema, type Pet } from "./pet";
 import { realmSchema, type Realm } from "./realm";
 import { recipeSchema, type Recipe } from "./recipe";
 import { skillSchema, type Skill } from "./skill";
+import { statusSchema, type Status } from "./status";
 
 /**
  * The data files under src/data/ and the schema of one entry of each. Every
@@ -25,6 +26,7 @@ export const LIST_FILES = {
   "recipes.json": recipeSchema,
   "npcs.json": npcSchema,
   "pets.json": petSchema,
+  "statuses.json": statusSchema,
 } as const satisfies Record<string, z.ZodType>;
 
 export const ART_MANIFEST_FILE = "art-manifest.json";
@@ -44,6 +46,8 @@ export interface GameData {
   recipes: Recipe[];
   npcs: Npc[];
   pets: Pet[];
+  /** Out-of-combat statuses (P3-01). */
+  statuses: Status[];
   events: GameEvent[];
   artManifest: ArtManifest;
 }

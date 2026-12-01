@@ -8,7 +8,7 @@ import { ART_MANIFEST_SCHEMA, EVENT_SCHEMA, LIST_FILES } from "../src/schema";
 describe("gameData", () => {
   it("holds every data file", () => {
     expect(Object.keys(gameData).sort()).toEqual(
-      ["artManifest", "events", "items", "locations", "monsters", "npcs", "pets", "realms", "recipes", "skills"],
+      ["artManifest", "events", "items", "locations", "monsters", "npcs", "pets", "realms", "recipes", "skills", "statuses"],
     );
     expect(gameData.items).toHaveLength(35);
     expect(gameData.locations).toHaveLength(8);
@@ -24,6 +24,7 @@ describe("gameData", () => {
       "recipes.json": gameData.recipes,
       "npcs.json": gameData.npcs,
       "pets.json": gameData.pets,
+      "statuses.json": gameData.statuses,
     } as const;
     for (const [file, list] of Object.entries(lists)) {
       const schema = LIST_FILES[file as keyof typeof LIST_FILES];

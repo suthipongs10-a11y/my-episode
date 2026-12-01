@@ -56,6 +56,7 @@ export function buildGameData(input: Readonly<Record<string, string>>): GameData
     recipes: list("recipes.json"),
     npcs: list("npcs.json"),
     pets: list("pets.json"),
+    statuses: list("statuses.json"),
     events: eventFiles.flatMap((f) => (JSON.parse(input[f] ?? "[]") as unknown[]).map((raw) => EVENT_SCHEMA.parse(raw))),
     artManifest: ART_MANIFEST_SCHEMA.parse(JSON.parse(input[ART_MANIFEST_FILE] ?? "{}")),
   };

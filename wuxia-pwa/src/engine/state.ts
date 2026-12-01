@@ -69,6 +69,28 @@ export const originSchema = z.strictObject({
 });
 export type Origin = z.infer<typeof originSchema>;
 
+/** How an event came to be waiting for the player's choice. */
+export const EVENT_VIAS = ["story", "wayside", "seek", "goto", "tester"] as const;
+export type EventVia = (typeof EVENT_VIAS)[number];
+
+/** An event waiting for the player's choice (P3-01). */
+export const pendingEventSchema = z.strictObject({
+  /** Event id in src/data/events/. */
+  id: idSchema,
+  via: z.enum(EVENT_VIAS),
+  /** The forest depth it happened at, null elsewhere; a fight it starts is fought there. */
+  depth: z.int().positive().nullable(),
+});
+export type PendingEvent = z.infer<typeof pendingEventSchema>;
+
+/** What `unlock` effects opened, besides skills (which go into `skills`). Each list in the order unlocked, no repeats. */
+export const unlockedSchema = z.strictObject({
+  recipes: z.array(idSchema),
+  locations: z.array(idSchema),
+  pets: z.array(idSchema),
+});
+export type Unlocked = z.infer<typeof unlockedSchema>;
+
 export const gameStateSchema = z
   .strictObject({
     origin: originSchema,
@@ -130,6 +152,17 @@ export const gameStateSchema = z
     outing: itemCounts,
     /** The fight in progress, or null. While it is not null, only `fight` actions can be done. */
     fight: fightStateSchema.nullable(),
+
+    // Phase 3 (save version 3)
+    /** The event waiting for a choice, or null. While it is not null, only `choose` can be done. */
+    pendingEvent: pendingEventSchema.nullable(),
+    /** The day each event last happened (began). An event does not happen again for EVENTS.repeatDays days. */
+    eventDays: z.record(idSchema, z.int().min(FIRST_DAY)),
+    /** Relationship with each character (npcs.json id); a character never touched is absent (0). */
+    relations: z.record(idSchema, z.int()),
+    /** Out-of-combat statuses (statuses.json id) -> days left. A new day takes one off; at 0 it ends. */
+    dayStatuses: z.record(idSchema, z.int().positive()),
+    unlocked: unlockedSchema,
 
     /** Every action that succeeded, in order. */
     log: z.array(actionSchema),
@@ -195,6 +228,11 @@ export function newGame(data: GameData, setup: NewGameSetup): GameState {
     defeatedOn: {},
     outing: {},
     fight: null,
+    pendingEvent: null,
+    eventDays: {},
+    relations: {},
+    dayStatuses: {},
+    unlocked: { recipes: [], locations: [], pets: [] },
     log: [],
   };
   const max = combatStats(state, data);

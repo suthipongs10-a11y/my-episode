@@ -3,8 +3,18 @@
 // never imports src/data/, src/ui/ or src/platform/.
 
 // State and a new game
-export { newGame, gameStateSchema, PROTAGONISTS } from "./state";
-export type { GameState, NewGameSetup, Protagonist, Origin, CoreStats, Equipment } from "./state";
+export { newGame, gameStateSchema, PROTAGONISTS, EVENT_VIAS } from "./state";
+export type {
+  GameState,
+  NewGameSetup,
+  Protagonist,
+  Origin,
+  CoreStats,
+  Equipment,
+  PendingEvent,
+  EventVia,
+  Unlocked,
+} from "./state";
 
 // Actions
 export { EQUIP_SLOTS } from "./action";
@@ -35,6 +45,10 @@ export type {
   FightOutcome,
   FightKindName,
   ItemQty,
+  CostLack,
+  CheckStat,
+  SeekAction,
+  UnlockKind,
 } from "./results";
 
 // What screens draw from
@@ -49,6 +63,8 @@ export type {
   ShopOffer,
   SellOffer,
   ShopView,
+  DayStatusEntry,
+  RelationEntry,
 } from "./queries";
 export type { PanelId } from "./places";
 
@@ -111,6 +127,13 @@ export {
   monsterPoison,
 } from "./combat/formulas";
 
+// Events (P3-01)
+export { eventView, exploreView } from "./events/views";
+export type { EventView, EventChoiceView, CostPart, ExploreDepth } from "./events/views";
+export { checkChance, costLacking } from "./events/choices";
+export { canHappen, findEvent, repeatWait } from "./events/happen";
+export { findStatus, skillPowerFactor } from "./events/statuses";
+
 // Rules
-export { DAY_SLOTS, TESTER_FLAG, COMBAT, STREAK, KNOWLEDGE, LOADOUT_SIZE, BELT_SIZE } from "./rules";
+export { DAY_SLOTS, TESTER_FLAG, COMBAT, STREAK, KNOWLEDGE, LOADOUT_SIZE, BELT_SIZE, EVENTS } from "./rules";
 export { usedTester } from "./handlers/tester";

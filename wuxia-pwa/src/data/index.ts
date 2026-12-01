@@ -18,6 +18,7 @@ import type {
   Realm,
   Recipe,
   Skill,
+  Status,
 } from "../schema";
 import artManifest from "./art-manifest.json";
 import items from "./items.json";
@@ -28,6 +29,7 @@ import pets from "./pets.json";
 import realms from "./realms.json";
 import recipes from "./recipes.json";
 import skills from "./skills.json";
+import statuses from "./statuses.json";
 
 /** src/data/events/*.json, each an array of events. Empty until phase 3. */
 const eventFiles = import.meta.glob<unknown[]>("./events/*.json", { eager: true, import: "default" });
@@ -41,6 +43,7 @@ export const gameData: GameData = {
   recipes: recipes as unknown as Recipe[],
   npcs: npcs as unknown as Npc[],
   pets: pets as unknown as Pet[],
+  statuses: statuses as unknown as Status[],
   events: Object.keys(eventFiles)
     .sort()
     .flatMap((file) => eventFiles[file] as GameEvent[]),

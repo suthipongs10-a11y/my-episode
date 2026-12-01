@@ -16,7 +16,7 @@ import { BELT_SIZE, LOADOUT_SIZE, START_SKILLS } from "./rules";
 import { type GameState, gameStateSchema } from "./state";
 
 export const SAVE_GAME_ID = "wuxia-pwa";
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 /** Turns the `state` of a version-N save into the `state` of a version N+1 save. */
 export type Migration = (state: unknown) => unknown;
@@ -45,8 +45,25 @@ export function migrateV1toV2(state: unknown): unknown {
   };
 }
 
+/**
+ * 2 -> 3 (P3-01, events): no event waiting, none happened yet, no
+ * relationships, no out-of-combat status and nothing unlocked by an event.
+ * Wayside events of the day are counted in `daily`, which already exists.
+ */
+export function migrateV2toV3(state: unknown): unknown {
+  if (!isObject(state)) return state;
+  return {
+    ...state,
+    pendingEvent: null,
+    eventDays: {},
+    relations: {},
+    dayStatuses: {},
+    unlocked: { recipes: [], locations: [], pets: [] },
+  };
+}
+
 /** MIGRATIONS[n] upgrades version n to n + 1. */
-export const MIGRATIONS: Readonly<Record<number, Migration>> = { 1: migrateV1toV2 };
+export const MIGRATIONS: Readonly<Record<number, Migration>> = { 1: migrateV1toV2, 2: migrateV2toV3 };
 
 /** The version a loader writes and reads up to, and how it upgrades older saves. */
 export interface SaveFormat {

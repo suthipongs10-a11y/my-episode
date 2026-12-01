@@ -145,7 +145,7 @@ export const setBelt: ActionHandler<ActionOf<"set_belt">> = {
 // ---------------------------------------------------------------------------
 // Knowledge
 
-function setKnowledge(draft: GameState, data: GameData, id: string, level: number, ctx: StepContext): void {
+export function setKnowledge(draft: GameState, data: GameData, id: string, level: number, ctx: StepContext): void {
   const before = knowledgeLevel(draft, data, id) ?? 0;
   draft.knowledge[id] = Math.max(level, Object.hasOwn(draft.knowledge, id) ? (draft.knowledge[id] ?? 0) : 0);
   const after = knowledgeLevel(draft, data, id) ?? 0;

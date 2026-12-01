@@ -7,7 +7,19 @@ import { equip, unequip } from "./equipment";
 import { meditate, sleep, upgradeHome } from "./home";
 import { buy, sell } from "./market";
 import { useItem } from "./items";
-import { testerAddCoins, testerGiveItem, testerLearnSkill, testerNextDay, testerSetRealm, testerStartFight } from "./tester";
+import { choose, explore, rumors, talk } from "./events";
+import {
+  testerAddCoins,
+  testerClearFlag,
+  testerGiveItem,
+  testerLearnSkill,
+  testerNextDay,
+  testerSetFlag,
+  testerSetRealm,
+  testerSetRelation,
+  testerStartFight,
+  testerTriggerEvent,
+} from "./tester";
 import { travel } from "./travel";
 import { work } from "./work";
 
@@ -30,10 +42,18 @@ export const HANDLERS: HandlerTable = {
   buy_news: buyNews,
   use_hunter_notes: useHunterNotes,
   use_item: useItem,
+  choose,
+  talk,
+  rumors,
+  explore,
   tester_add_coins: testerAddCoins,
   tester_set_realm: testerSetRealm,
   tester_give_item: testerGiveItem,
   tester_next_day: testerNextDay,
   tester_learn_skill: testerLearnSkill,
   tester_start_fight: testerStartFight,
+  tester_trigger_event: testerTriggerEvent,
+  tester_set_flag: testerSetFlag,
+  tester_clear_flag: testerClearFlag,
+  tester_set_relation: testerSetRelation,
 };

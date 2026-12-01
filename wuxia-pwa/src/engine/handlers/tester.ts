@@ -12,6 +12,7 @@ import { findPlayerSkill } from "../combat/numbers";
 import { bagCapacity, bagUsed, combatStats, countItem, findItem, findRealm } from "../derived";
 import type { ActionHandler } from "../handler";
 import { changeCoins, changeItem } from "../mutate";
+import { beginEvent, findEvent } from "../events/happen";
 import { TESTER_FLAG } from "../rules";
 import type { GameState } from "../state";
 import { sleep } from "./home";
@@ -111,5 +112,61 @@ export const testerStartFight: ActionHandler<ActionOf<"tester_start_fight">> = {
   apply(draft, data, { monster }, ctx) {
     markTester(draft);
     startFight(draft, data, { opponents: [monster], kind: "scripted", depth: null }, ctx);
+  },
+};
+
+/**
+ * Makes an event wait for a choice now, ignoring its place, time, conditions
+ * and the 10-day rule; it is recorded as having happened today. step() refuses
+ * it while a fight is on or another event waits.
+ */
+export const testerTriggerEvent: ActionHandler<ActionOf<"tester_trigger_event">> = {
+  at: null,
+  slots: 0,
+  check(_state, data, { event }) {
+    return findEvent(data, event) ? null : { code: "unknown_event", event };
+  },
+  apply(draft, data, { event }, ctx) {
+    markTester(draft);
+    const ev = findEvent(data, event);
+    if (ev) beginEvent(draft, ev, "tester", ev.when.depth ?? null, ctx);
+  },
+};
+
+export const testerSetFlag: ActionHandler<ActionOf<"tester_set_flag">> = {
+  at: null,
+  slots: 0,
+  check: () => null,
+  apply(draft, _data, { flag }, ctx) {
+    markTester(draft);
+    if (!draft.flags.includes(flag)) draft.flags = [...draft.flags, flag].sort();
+    ctx.emit({ type: "flag", flag, set: true });
+  },
+};
+
+export const testerClearFlag: ActionHandler<ActionOf<"tester_clear_flag">> = {
+  at: null,
+  slots: 0,
+  check(_state, _data, { flag }) {
+    return flag === TESTER_FLAG ? { code: "invalid_action", detail: "flag: the tester's mark cannot be cleared" } : null;
+  },
+  apply(draft, _data, { flag }, ctx) {
+    markTester(draft);
+    draft.flags = draft.flags.filter((f) => f !== flag);
+    ctx.emit({ type: "flag", flag, set: false });
+  },
+};
+
+export const testerSetRelation: ActionHandler<ActionOf<"tester_set_relation">> = {
+  at: null,
+  slots: 0,
+  check(_state, data, { npc }) {
+    return data.npcs.some((n) => n.id === npc) ? null : { code: "unknown_npc", npc };
+  },
+  apply(draft, _data, { npc, value }, ctx) {
+    markTester(draft);
+    const before = Object.hasOwn(draft.relations, npc) ? (draft.relations[npc] ?? 0) : 0;
+    draft.relations[npc] = value;
+    ctx.emit({ type: "relation", npc, delta: value - before, total: value });
   },
 };
