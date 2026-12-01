@@ -7,7 +7,9 @@ import { join, relative } from "node:path";
 const root = join(import.meta.dirname, "..");
 const src = join(root, "worker", "src");
 const walk = (dir) => readdirSync(dir).flatMap((f) => (statSync(join(dir, f)).isDirectory() ? walk(join(dir, f)) : [join(dir, f)]));
-const files = walk(src).map((path) => ({ rel: relative(src, path), text: readFileSync(path, "utf8") }));
+// Forward slashes on every platform, so the path checks below hold on Windows.
+const posix = (p) => p.split("\\").join("/");
+const files = walk(src).map((path) => ({ rel: posix(relative(src, path)), text: readFileSync(path, "utf8") }));
 const failures = [];
 const fail = (rule, file, why) => failures.push(`rule ${rule}: ${file}: ${why}`);
 
@@ -30,7 +32,7 @@ for (const { rel, text } of files) {
 const pwa = walk(join(root, "pwa", "src")).concat(walk(join(root, "pwa", "public")));
 for (const path of pwa) {
   if (/\.(png)$/.test(path)) continue;
-  if (/ANTHROPIC_API_KEY|sk-ant-|GITHUB_TOKEN/.test(readFileSync(path, "utf8"))) fail(3, relative(root, path), "PWA references a secret");
+  if (/ANTHROPIC_API_KEY|sk-ant-|GITHUB_TOKEN/.test(readFileSync(path, "utf8"))) fail(3, posix(relative(root, path)), "PWA references a secret");
 }
 
 if (failures.length > 0) {
