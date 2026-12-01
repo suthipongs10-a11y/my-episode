@@ -50,6 +50,9 @@ function lockOf(game: GameState, depth: DepthEntry): { text: string; have: numbe
   };
 }
 
+/** huntView().streaks also lists streaks not yet earned (P2-06); `building` below shows those. */
+const streakLocked = (v: Verdict) => !v.ok && v.reason.code === "streak_locked";
+
 // The forest as a list of choices: the three depths, the elites of the open
 // ones, the streaks, and the way to the loadout. Every "can I?" is the engine's
 // verdict for the very action the button sends.
@@ -63,7 +66,7 @@ export function HuntScreen() {
   // Normal monsters the player has beaten at least once but not often enough for a streak.
   const building = useMemo(() => {
     if (!game || !view) return [];
-    const ready = new Set(view.streaks.map((s) => s.monster.id));
+    const ready = new Set(view.streaks.filter((s) => !streakLocked(s.verdict)).map((s) => s.monster.id));
     return bestiaryView(game, data).flatMap((e) => {
       const m = data.monsters.find((x) => x.id === e.card.id);
       if (!m || m.tier !== "normal" || m.spawn !== "wild" || e.wins === 0 || ready.has(m.id)) return [];
@@ -181,9 +184,9 @@ export function HuntScreen() {
       <h3 className="hunt-heading">{T.streaks}</h3>
       <Panel className="streak-panel">
         <p className="hunt-streak-intro">{T.streakIntro(STREAK.fightsMin, STREAK.fightsMax)}</p>
-        {view.streaks.length === 0 && building.length === 0 ? <p className="hunt-none">{T.streakNone}</p> : null}
+        {view.streaks.filter((s) => !streakLocked(s.verdict)).length === 0 && building.length === 0 ? <p className="hunt-none">{T.streakNone}</p> : null}
         <ul>
-          {view.streaks.map((s) => (
+          {view.streaks.filter((s) => !streakLocked(s.verdict)).map((s) => (
             <li key={s.monster.id} className="elite-row">
               <button
                 type="button"

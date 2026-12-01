@@ -589,6 +589,10 @@ export const EVENT_TEXT: { [K in StepEventType]: (e: Extract<StepEvent, { type: 
   belt_set: (e, c) => (e.item === null ? `ช่องเข็มขัดที่ ${e.slot + 1} ว่างลง` : `เจ้าเหน็บ${itemName(c, e.item)}ไว้ที่เข็มขัด`),
   item_used: (e, c) =>
     `เจ้ากิน${itemName(c, e.item)}${e.hpGained > 0 ? ` ฟื้นเลือด ${e.hpGained}` : ""}${e.qiGained > 0 ? ` ฟื้นปราณ ${e.qiGained}` : ""}`,
+  outing_lost: (e, c) =>
+    e.items.length === 0
+      ? "ของที่ได้จากการล่ารอบนี้ไม่มีให้เสีย"
+      : `ของที่ได้จากการล่ารอบนี้หายไป ${e.items.map((x) => `${itemName(c, x.item)} ${x.qty} ชิ้น`).join(" ")}`,
 };
 
 /** The first line of the story of an action, before what happened. null: the events say it all. */

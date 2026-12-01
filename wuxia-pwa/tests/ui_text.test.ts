@@ -127,6 +127,8 @@ const EVENTS: { [K in StepEventType]: Extract<StepEvent, { type: K }> } = {
   belt_set: { type: "belt_set", slot: 0, item: "pill_heal" },
   // P2-02
   item_used: { type: "item_used", item: "pill_heal", hpGained: 60, qiGained: 0, hp: 100, castingQi: 50 },
+  // P2-06
+  outing_lost: { type: "outing_lost", items: [{ item: "mat_iron_fang", qty: 2 }] },
 };
 
 /** Every line a player could be shown must be Thai and must not leak a code. */

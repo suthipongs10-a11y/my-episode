@@ -22,7 +22,7 @@ import type { FightCommand } from "../action";
 import { bagCapacity, bagUsed, findItem } from "../derived";
 import type { StepContext } from "../handler";
 import { changeCoins, changeCultivatedQi, changeItem } from "../mutate";
-import type { FightOutcome, Side, TurnKind } from "../results";
+import type { FightOutcome, ItemQty, Side, TurnKind } from "../results";
 import type { Rng } from "../rng";
 import { COMBAT, DAY_SLOTS, HOME, KNOWLEDGE, SECOND_PHASE, STREAK } from "../rules";
 import type { GameState } from "../state";
@@ -533,11 +533,16 @@ function loseFight(draft: GameState, data: GameData, ctx: StepContext): void {
   ctx.emit({ type: "fight_ended", outcome: "lost", foe });
   const coinsLost = Math.floor(draft.coins * COMBAT.lossCoinFraction);
   changeCoins(draft, -coinsLost, ctx);
+  const taken: ItemQty[] = [];
   for (const [item, qty] of Object.entries(draft.outing)) {
     const lose = Math.min(qty, carried(draft, item));
-    if (lose > 0) changeItem(draft, item, -lose, ctx);
+    if (lose > 0) {
+      changeItem(draft, item, -lose, ctx);
+      taken.push({ item, qty: lose });
+    }
   }
   draft.outing = {};
+  ctx.emit({ type: "outing_lost", items: taken });
   draft.hp = COMBAT.lossHp;
   draft.location = HOME;
   draft.slot = DAY_SLOTS.length;

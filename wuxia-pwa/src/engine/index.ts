@@ -34,6 +34,7 @@ export type {
   StatusChange,
   FightOutcome,
   FightKindName,
+  ItemQty,
 } from "./results";
 
 // What screens draw from
@@ -55,6 +56,8 @@ export type { PanelId } from "./places";
 export { combatStats, effectiveStats, equipmentBonus, bagCapacity, bagUsed, sellPrice } from "./derived";
 export type { CombatStats, BonusTotals } from "./derived";
 export { evaluateCondition, unmetParts } from "./conditions";
+export { conditionProgress } from "./conditions";
+export type { ConditionProgress } from "./conditions";
 
 // Saves
 export { serializeGame, loadGame, SAVE_VERSION } from "./save";
@@ -78,6 +81,7 @@ export type {
   SkillCard,
   BeltCard,
   ChargeView,
+  CopiedMove,
   IntentView,
   StatusView,
   ModView,
@@ -85,6 +89,8 @@ export type {
 export { knowledgeLevel, monsterCard } from "./combat/knowledge";
 export type { MonsterCard, NextLevel, MonsterSkillInfo, UltimateInfo, DropInfo } from "./combat/knowledge";
 export type { FightState, FightKind } from "./combat/fightState";
+// Data types the fight and hunting screens name directly (P2-06).
+export type { PlayerSkill, Tier, Element } from "../schema";
 
 // Combat: scripts (the simulator, events of later phases, tests)
 export { beginFight, runFight, autoCommand } from "./combat/auto";

@@ -198,7 +198,21 @@ export type StepEvent =
 
   // P2-02
   /** A pill taken outside a fight: what it gave, and hp and casting qi now. */
-  | { type: "item_used"; item: string; hpGained: number; qiGained: number; hp: number; castingQi: number };
+  | { type: "item_used"; item: string; hpGained: number; qiGained: number; hp: number; castingQi: number }
+
+  // P2-06
+  /**
+   * Lost a fight: every item of this outing's loot taken from the bag, once,
+   * right before carried_home. Empty when there was nothing to take. The
+   * `item` events for the same items come before it, as they always did.
+   */
+  | { type: "outing_lost"; items: ItemQty[] };
+
+/** An item id and a count. */
+export interface ItemQty {
+  item: string;
+  qty: number;
+}
 
 /** The two sides of a fight. */
 export type Side = "player" | "foe";

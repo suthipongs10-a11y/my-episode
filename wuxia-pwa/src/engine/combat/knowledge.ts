@@ -91,6 +91,8 @@ export interface UltimateInfo {
   hits: number;
   mult: number | null;
   note: string | null;
+  /** An interrupt skill can cancel it while it is gathered (from the data). */
+  interruptible: boolean;
 }
 
 export interface DropInfo {
@@ -142,6 +144,7 @@ export function monsterCard(data: GameData, monster: Monster, level: number): Mo
       hits: u.hits,
       mult: u.mult,
       note: u.note ?? null,
+      interruptible: u.interruptible,
     }));
   }
   if (level >= KNOWLEDGE.reveal.secrets) {

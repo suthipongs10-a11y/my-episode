@@ -19,7 +19,7 @@ import "../styles/battle.css";
 
 /** What a foe's gathered move looks like when the engine's own view of it is gone (it was cancelled in the same command). */
 function fallbackCharge(move: string, ultimate: boolean): ChargeView {
-  return { move, name: moveNameOf(data, move), ultimate, landsNext: true, interruptible: true, need: 0 };
+  return { move, name: moveNameOf(data, move), ultimate, landsNext: true, interruptible: true, need: 0, copied: null };
 }
 
 /** The screen of a fight in progress, and of the sheet that ends it. Drawn by App whenever there is a fight. */

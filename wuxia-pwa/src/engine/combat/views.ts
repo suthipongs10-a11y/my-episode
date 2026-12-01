@@ -2,17 +2,18 @@
 // screen draws them without any rule of its own. Every "can I?" is canDo() of
 // the very action the button would send. What the player does not know about
 // an opponent is never in these answers (knowledge.ts, monsterCard()).
-import type { CombatStatus, GameData, Item, LocationDepth, ModStat, PlayerSkill, Tier } from "../../schema";
+import type { CombatStatus, Element, GameData, Item, LocationDepth, ModStat, PlayerSkill, Tier } from "../../schema";
 import type { FightCommand } from "../action";
+import { type ConditionProgress, conditionProgress } from "../conditions";
 import { findItem, findLocation } from "../derived";
-import type { Verdict } from "../results";
-import { BELT_SIZE, FOREST, KNOWLEDGE, LOADOUT_SIZE } from "../rules";
+import type { ItemQty, Verdict } from "../results";
+import { BELT_SIZE, FOREST, KNOWLEDGE, LOADOUT_SIZE, STREAK } from "../rules";
 import type { GameState } from "../state";
 import { canDo } from "../step";
 import type { FightKind } from "./fightState";
 import { decideFoe, playerActsFirst, runChanceNow } from "./fight";
 import { capDodge, dodgeCommandChance, hpPercent } from "./formulas";
-import { inOpenForest, newsPrice, respawnDays } from "./hunting";
+import { inOpenForest, newsPrice, openDepths, respawnDays } from "./hunting";
 import {
   findMonster,
   knowledgeLevel,
@@ -54,7 +55,19 @@ export interface ChargeView {
   interruptible: boolean;
   /** Damage an interrupt must deal to stop it; 0 when any hit does; null when it cannot be stopped. */
   need: number | null;
+  /**
+   * A mimic charge: the player skill it copied, released on its next action.
+   * null when the move gathered is not a mimic. Never filtered by knowledge:
+   * the player sees the copy happen.
+   */
+  copied: CopiedMove | null;
 }
+
+/**
+ * What a mimic charge holds. "wasted": nothing to copy, or a skill that does
+ * not attack; its release does nothing (the foe loses that action).
+ */
+export type CopiedMove = { kind: "skill"; skill: string; name: string; element: Element } | { kind: "wasted" };
 
 /** The foe's next action, as far as the player can see it. */
 export type IntentView =
@@ -144,6 +157,12 @@ function chargeView(state: GameState, data: GameData): ChargeView | null {
   if (charge.kind === "ultimate") mode = m.ultimates.find((u) => u.id === charge.move)?.interruptible ? "threshold" : "none";
   else mode = findMonsterSkill(data, charge.move)?.windup?.interrupt ?? "none";
   const threshold = playerNumbers(state, data).gear.interruptThreshold;
+  let copied: CopiedMove | null = null;
+  if (charge.kind === "skill" && findMonsterSkill(data, charge.move)?.mimic) {
+    // The same test release() makes (fight.ts): a copy that cannot attack is wasted.
+    const s = charge.copied === null ? undefined : findPlayerSkill(data, charge.copied);
+    copied = s && s.mult !== null ? { kind: "skill", skill: s.id, name: s.name, element: s.element } : { kind: "wasted" };
+  }
   return {
     move: charge.move,
     name: moveName(data, m.id, charge.move),
@@ -151,6 +170,7 @@ function chargeView(state: GameState, data: GameData): ChargeView | null {
     landsNext: charge.wait <= 1,
     interruptible: mode !== "none",
     need: mode === "none" ? null : mode === "any" ? 0 : Math.ceil(threshold * m.stats.hp),
+    copied,
   };
 }
 
@@ -318,18 +338,29 @@ export interface DepthEntry {
   hunt: Verdict;
   /** The elites of this depth. */
   elites: ChallengeEntry[];
+  /** A locked depth: each unmet part of its unlock condition with have/need. Empty when open. */
+  progress: ConditionProgress[];
 }
 
 export interface StreakEntry {
   monster: MonsterCard;
   wins: number;
+  /** Wins a streak needs (STREAK.minWins). */
+  need: number;
+  /** canDo() of the streak; streak_locked (with wins and need) while wins < need. */
   verdict: Verdict;
 }
 
 export interface HuntView {
   depths: DepthEntry[];
-  /** Normal monsters beaten often enough for a streak, with whether one can be run now. */
+  /** Every wild normal monster beaten at least once, with whether a streak can be run now. */
   streaks: StreakEntry[];
+  /**
+   * Loot of this outing that a lost fight would take: what is still carried of
+   * it. Empty outside an outing. It is safe once the player travels to another
+   * place (any place; the rule is the same everywhere).
+   */
+  atRisk: ItemQty[];
 }
 
 const cardOf = (state: GameState, data: GameData, id: string): MonsterCard | null => {
@@ -363,6 +394,7 @@ export function huntView(state: GameState, data: GameData): HuntView {
                 : [];
             })
           : [],
+        progress: open ? [] : conditionProgress(d.unlock ?? {}, state, data),
       };
     }),
     streaks: data.monsters
@@ -370,9 +402,13 @@ export function huntView(state: GameState, data: GameData): HuntView {
       .flatMap((m) => {
         const card = cardOf(state, data, m.id);
         const verdict = canDo(state, data, { type: "hunt_streak", monster: m.id });
-        if (!card || (verdict.ok === false && verdict.reason.code === "streak_locked")) return [];
-        return [{ monster: card, wins: winsAgainst(state, m.id), verdict }];
+        return card ? [{ monster: card, wins: winsAgainst(state, m.id), need: STREAK.minWins, verdict }] : [];
       }),
+    // What a loss would take (fight.ts loseFight): the outing's count, at most what is carried.
+    atRisk: Object.entries(state.outing).flatMap(([item, qty]) => {
+      const n = Math.min(qty, carried(state, item));
+      return n > 0 ? [{ item, qty: n }] : [];
+    }),
   };
 }
 
@@ -429,6 +465,11 @@ export interface NewsOffer {
   level: number;
   price: number;
   verdict: Verdict;
+  /** The shallowest open forest depth it lives in, and that depth's name (as huntView gives it). */
+  depth: number;
+  depthName: string;
+  /** What the next level needs by wins or fights instead of buying, as bestiaryView says; null at level 3. */
+  next: NextLevel | null;
 }
 
 /**
@@ -438,11 +479,15 @@ export interface NewsOffer {
  * inn names what it sells).
  */
 export function newsView(state: GameState, data: GameData): NewsOffer[] {
+  const open = openDepths(state, data);
+  const forestDepths = findLocation(data, FOREST)?.depths ?? [];
   return data.monsters.flatMap((m) => {
     if (!inOpenForest(state, data, m)) return [];
     const have = knowledgeLevel(state, data, m.id) ?? 0;
     const level = have + 1;
     if (level > KNOWLEDGE.newsMaxLevel) return [];
+    const lives = open.filter((d) => m.habitats.some((h) => h.location === FOREST && (h.depth === undefined || h.depth === d)));
+    const depth = Math.min(...lives);
     return [
       {
         monster: monsterCard(data, m, have),
@@ -450,6 +495,9 @@ export function newsView(state: GameState, data: GameData): NewsOffer[] {
         level,
         price: newsPrice(m, level),
         verdict: canDo(state, data, { type: "buy_news", monster: m.id, level }),
+        depth,
+        depthName: forestDepths.find((d) => d.depth === depth)?.name ?? "",
+        next: nextLevel(state, m, have),
       },
     ];
   });

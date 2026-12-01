@@ -278,7 +278,7 @@ describe("the warning band", () => {
     verdict: ok ? ({ ok: true } as const) : ({ ok: false, reason: { code: "not_enough_qi", need: 12, have: 1 } } as const),
     interrupts,
   });
-  const charge = { move: "howl_pack", name: "หอนเรียกฝูง", ultimate: true, landsNext: true, interruptible: true, need: 34 };
+  const charge = { move: "howl_pack", name: "หอนเรียกฝูง", ultimate: true, landsNext: true, interruptible: true, need: 34, copied: null };
   const card = { id: "e01_alpha_silverwolf", name: "จ่าฝูงหมาป่าเงิน", art: "", tier: "elite", level: 2, ultimates: [{ id: "howl_pack", name: "หอนเรียกฝูง", trigger: { type: "hpBelow", value: 0.5 }, hits: 3, mult: 1, note: null }] } as never;
 
   it("names the move, the hits when they are known, and the three answers when an interrupt can be paid for", () => {
