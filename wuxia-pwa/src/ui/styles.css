@@ -1,0 +1,66 @@
+:root {
+  --color-bg: #14100c;
+  --color-bg-outer: #0a0806;
+  --color-text: #f3ecd9;
+  --color-gold: #b8893a;
+  --color-red: #b3261e;
+  --color-jade: #3f8f6b;
+  --font-body: "Noto Sans Thai", "Sarabun", "Leelawadee UI", "Tahoma", system-ui,
+    sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--color-bg-outer);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  overflow-x: hidden;
+}
+
+#root {
+  display: flex;
+  justify-content: center;
+}
+
+.screen {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  min-height: 100dvh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background: var(--color-bg);
+}
+
+.title-screen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.game-title {
+  margin: 0;
+  padding: 0 16px;
+  text-align: center;
+  font-size: 2rem;
+  line-height: 1.4;
+  color: var(--color-gold);
+  overflow-wrap: anywhere;
+}
+
+.build-id {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(env(safe-area-inset-bottom) + 8px);
+  text-align: center;
+  font-size: 0.75rem;
+  opacity: 0.55;
+}
