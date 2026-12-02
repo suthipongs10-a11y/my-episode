@@ -7,8 +7,11 @@ import { SkillCardView } from "../components/SkillCardView";
 import { data } from "../store/instance";
 import { gameActions, useGame } from "../store/useGame";
 import { resetTips, useOneTap } from "../battle/prefs";
+import { SCENE_SPEEDS, useSceneSpeed } from "../scene/pace";
+import { SCENE_TEXT } from "../text/scenes";
 import { BATTLE_TEXT, LOADOUT_TEXT as T } from "../text/thai";
 import "../styles/battle.css";
+import "../styles/scene.css";
 
 /** What the player has picked up and not yet put down: a slot or a thing, of skills or of pills. */
 type Pick = { kind: "slot"; slot: number } | { kind: "skill"; id: string } | { kind: "bslot"; slot: number } | { kind: "bitem"; id: string };
@@ -22,6 +25,7 @@ export function LoadoutScreen() {
   const [pick, setPick] = useState<Pick | null>(null);
   const [note, setNote] = useState<string[]>([]);
   const [oneTap, setOneTap] = useOneTap();
+  const [sceneSpeed, setSceneSpeed] = useSceneSpeed();
   const [tipsReset, setTipsReset] = useState(false);
   const view = useMemo(() => (game ? loadoutView(game, data) : null), [game]);
   if (!game || !view) return null;
@@ -84,6 +88,25 @@ export function LoadoutScreen() {
           <span className="dock-knob" aria-hidden="true" />
           <span>{BATTLE_TEXT.oneTapLong}</span>
         </button>
+        <div className="loadout-speed" role="radiogroup" aria-label={SCENE_TEXT.speedTitle}>
+          <p className="loadout-fight-note">{SCENE_TEXT.speedTitle}</p>
+          <div className="loadout-speed-row">
+            {SCENE_SPEEDS.map((sp) => (
+              <button
+                key={sp}
+                type="button"
+                role="radio"
+                aria-checked={sceneSpeed === sp}
+                data-speed={sp}
+                className={`btn loadout-speed-btn${sceneSpeed === sp ? " btn-primary" : ""}`}
+                onClick={() => setSceneSpeed(sp)}
+              >
+                {SCENE_TEXT.speed[sp]}
+              </button>
+            ))}
+          </div>
+          <p className="loadout-fight-note">{SCENE_TEXT.speedNote}</p>
+        </div>
         <button
           type="button"
           className="btn loadout-tips"

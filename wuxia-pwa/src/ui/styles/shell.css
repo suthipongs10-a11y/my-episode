@@ -118,6 +118,25 @@ i.icon {
 
 /* ---- Meters -------------------------------------------------------------- */
 
+.status-cultivation {
+  min-height: 0;
+  margin-top: 3px;
+}
+
+.meter.meter-thin {
+  height: 17px;
+  border-radius: 9px;
+}
+
+.meter-thin .meter-text {
+  font-size: 11px;
+  line-height: 15px;
+}
+
+.meter-thin .meter-fill {
+  transition: width 0.6s ease-out;
+}
+
 .meter {
   position: relative;
   flex: 1;

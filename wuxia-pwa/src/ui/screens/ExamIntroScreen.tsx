@@ -4,6 +4,7 @@ import { useReducedMotion } from "../battle/prefs";
 import { Art } from "../components/Art";
 import { Panel } from "../components/Panel";
 import { useReveal } from "../events/useReveal";
+import { fitDelays, useSceneSpeed } from "../scene/pace";
 import { gameActions, useGame } from "../store/useGame";
 import { EXAM_UI as T } from "../text/phase4";
 import "../styles/events.css";
@@ -18,7 +19,9 @@ export function ExamIntroScreen() {
   const intro = useGame((s) => s.examIntro);
   const reduced = useReducedMotion();
   const stages = (intro?.events ?? []).filter((e): e is Extract<StepEvent, { type: "sect_exam_stage" }> => e.type === "sect_exam_stage");
-  const reveal = useReveal(intro?.seq ?? 0, [900, 900, 700], reduced);
+  const [speed] = useSceneSpeed();
+  const paced = fitDelays([900, 900, 700], speed, reduced);
+  const reveal = useReveal(intro?.seq ?? 0, paced.delays, reduced || paced.instant);
   useEffect(() => {
     gameActions().setTelling(!reveal.done);
     return () => gameActions().setTelling(false);

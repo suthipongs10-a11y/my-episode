@@ -4,6 +4,7 @@ import { DaySheet } from "./components/DaySheet";
 import { KnowledgeToast } from "./components/KnowledgeToast";
 import { StatusBar } from "./components/StatusBar";
 import { EndSheet } from "./battle/EndSheet";
+import { SceneScreen } from "./scene/SceneScreen";
 import { EventScreen } from "./screens/EventScreen";
 import { ExamIntroScreen } from "./screens/ExamIntroScreen";
 import { SCREENS } from "./screens/registry";
@@ -27,6 +28,8 @@ export function App() {
   // even when that outcome began a fight: the fight's screen comes after "go on". After a fight ends, its
   // sheet is seen first (the fight branch below), then the event.
   const inEvent = hasGame && (eventStep !== null || pendingEvent !== null);
+  // P4-07: a scene told after an action that takes time comes before anything the action led to.
+  const inScene = useGame((s) => s.scene !== null);
   const eventKey = `event-${eventStep?.seq ?? 0}-${pendingEvent?.id ?? ""}`;
   // The entrance exam tells its first two stages before the fight of the third is shown (P4-04).
   const examIntro = useGame((s) => s.examIntro !== null && s.game?.fight != null);
@@ -38,6 +41,14 @@ export function App() {
   const def = SCREENS[hasGame ? (inFight ? "battle" : screen) : screen === "newGame" ? "newGame" : "title"];
   const Screen = def.component;
 
+  if (inScene && hasGame) {
+    return (
+      <div className="app">
+        <StatusBar />
+        <SceneScreen />
+      </div>
+    );
+  }
   if (examIntro) {
     return (
       <div className="app">

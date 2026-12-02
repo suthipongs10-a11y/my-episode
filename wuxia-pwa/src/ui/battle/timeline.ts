@@ -335,7 +335,7 @@ export function planBeats(events: readonly StepEvent[], env: PlanEnv): { beats: 
         // The warmth of a firebird's breath is seen as the qi it gives back; every other change of qi is silent.
         const before = events[at - 1];
         if (before && before.type === "pet_act" && before.ability === "kindle" && e.delta > 0) {
-          beat(at, 360, [{ kind: "number", target: "player", text: `+${e.delta}`, tone: "heal", tags: ["ปราณ"] }], [e]);
+          beat(at, 360, [{ kind: "number", target: "player", text: `+${e.delta}`, tone: "heal", tags: ["ลมปราณ"] }], [e]);
         } else carry.apply.push(e);
         break;
       }

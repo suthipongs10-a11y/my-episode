@@ -51,7 +51,7 @@
     "name": "ชุดศิษย์สำนัก",
     "bonus": {"def": 8, "qiMax": 10},
     "contribution": 60,
-    "desc": "ป้องกัน +8 ปราณสูงสุด +10",
+    "desc": "ป้องกัน +8 ลมปราณสูงสุด +10",
     "art": "icon/a_sect_robe.webp"
   },
   {
@@ -206,7 +206,7 @@
     "bonus": {},
     "special": {"qiPerTurn": 3},
     "price": 200,
-    "desc": "ฟื้นปราณ 3 ต่อตาในการต่อสู้",
+    "desc": "ฟื้นลมปราณ 3 ต่อตาในการต่อสู้",
     "art": "icon/acc_spirit_gourd.webp"
   },
   {
@@ -233,7 +233,7 @@
     "name": "ยาฟื้นปราณ",
     "effect": {"type": "restoreQi", "value": 40},
     "price": 50,
-    "desc": "ฟื้นปราณ 40",
+    "desc": "ฟื้นลมปราณ 40",
     "art": "icon/pill_qi.webp"
   },
   {

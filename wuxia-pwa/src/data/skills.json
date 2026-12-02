@@ -162,7 +162,7 @@
     "ignoreDef": false,
     "effects": [],
     "desc": "× 2.8",
-    "source": "ม้วนกระดาษโบราณ เมื่อถึงรวมปราณ ชั้น 3",
+    "source": "ม้วนกระดาษโบราณ เมื่อถึงรวมปราณ ขั้น 3",
     "art": "icon/s_blazing_sun.webp"
   },
   {"id": "bite_double", "owner": "monster", "name": "กัดซ้ำ", "note": "ตี 2 ครั้ง ครั้งละ × 0.6", "mult": 0.6, "hits": 2, "effects": []},
@@ -183,7 +183,7 @@
   {"id": "curl_armor", "owner": "monster", "name": "ม้วนเกราะ", "note": "ป้องกัน +50%", "mult": null, "effects": [{"kind": "mod", "target": "self", "stat": "def", "value": 0.5, "turns": 2}]},
   {"id": "bite_drain", "owner": "monster", "name": "กัดดูดเลือด", "note": "", "mult": 1.1, "effects": [{"kind": "lifesteal", "value": 0.5, "notWhile": ["burn"]}]},
   {"id": "sonic_wave", "owner": "monster", "name": "คลื่นเสียง", "note": "มึนงง 15%", "mult": 0.8, "effects": [{"kind": "status", "target": "enemy", "status": "stun", "turns": 1, "chance": 0.15}]},
-  {"id": "chill_touch", "owner": "monster", "name": "สัมผัสเย็น", "note": "ลดปราณ", "mult": 0.9, "effects": [{"kind": "drainQi", "value": 8}]},
+  {"id": "chill_touch", "owner": "monster", "name": "สัมผัสเย็น", "note": "ลดลมปราณ", "mult": 0.9, "effects": [{"kind": "drainQi", "value": 8}]},
   {"id": "mist_form", "owner": "monster", "name": "ร่างหมอก", "note": "หลบ +30%", "mult": null, "effects": [{"kind": "mod", "target": "self", "stat": "dodge", "value": 0.3, "turns": 2}]},
   {"id": "lay_eggs", "owner": "monster", "name": "วางไข่", "note": "", "mult": null, "effects": [{"kind": "venomStack", "perStack": 3, "max": 3}, {"kind": "status", "target": "enemy", "status": "poison", "turns": 3}], "cooldown": 2, "refreshable": true},
   {"id": "tail_lash", "owner": "monster", "name": "ฟาดหาง", "note": "", "mult": 1.3, "effects": []},

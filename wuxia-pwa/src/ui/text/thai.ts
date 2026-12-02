@@ -60,7 +60,7 @@ export const BREW_SIZE_NAME: Record<BrewSize, string> = { small: "ทดลอ�
 
 export const CORE_STAT_NAME: Record<keyof CoreStats, string> = {
   body: "กาย",
-  qi: "ปราณ",
+  qi: "ลมปราณ",
   mind: "จิต",
   wit: "ไหวพริบ",
   luck: "วาสนา",
@@ -94,7 +94,7 @@ export const TOURNAMENT_RESULT_NAME: Record<TournamentResult, string> = {
   runner_up: "รองชนะเลิศ",
   out: "ตกรอบ",
 };
-const EXAM_STAGE_NAME: Record<ExamStage, string> = { qi: "ด่านปราณ", wit: "ด่านไหวพริบ", body: "ด่านกาย" };
+const EXAM_STAGE_NAME: Record<ExamStage, string> = { qi: "ด่านปราณสะสม", wit: "ด่านไหวพริบ", body: "ด่านกาย" };
 const CONTRIBUTION_FROM: Record<ContributionSource, string> = {
   offering: "จากของที่ส่งให้สำนัก",
   duty: "จากเวรของสำนัก",
@@ -146,7 +146,7 @@ const petName = (c: TextCtx, id: string) => c.data.pets.find((p) => p.id === id)
 /** What an event check tests, by name. */
 export const CHECK_STAT_NAME: Record<CheckStat, string> = {
   body: "กาย",
-  qi: "ปราณ",
+  qi: "ลมปราณ",
   mind: "จิต",
   wit: "ไหวพริบ",
   luck: "วาสนา",
@@ -160,7 +160,7 @@ export function costPartText(p: CostPart, c: TextCtx): string {
     case "qi":
       return `ปราณสะสม ${p.amount}`;
     case "qiCost":
-      return `ปราณในกาย ${p.amount}`;
+      return `ลมปราณ ${p.amount}`;
     case "item":
       return `${itemName(c, p.item)} ${p.qty} ชิ้น`;
     case "hp":
@@ -178,7 +178,7 @@ const lackText = (l: CostLack, c: TextCtx): string => {
     case "qi":
       return `ปราณสะสม ต้องใช้ ${l.need} มี ${l.have}`;
     case "qiCost":
-      return `ปราณในกาย ต้องใช้ ${l.need} มี ${l.have}`;
+      return `ลมปราณ ต้องใช้ ${l.need} มี ${l.have}`;
     // 1 hp must be left: need is the cost plus 1.
     case "hp":
       return `เลือดของเจ้าเหลือน้อยเกินจะจ่าย ต้องมีอย่างน้อย ${l.need} เจ้ามี ${l.have}`;
@@ -197,7 +197,7 @@ export function lackShort(l: CostLack, c: TextCtx): string {
     case "qi":
       return "ปราณสะสมไม่พอ";
     case "qiCost":
-      return "ปราณในกายไม่พอ";
+      return "ลมปราณไม่พอ";
     case "hp":
       return "เลือดของเจ้าน้อยเกินจะจ่าย";
     case "time":
@@ -238,8 +238,8 @@ export const MOD_STAT_NAME: Record<"atk" | "def" | "spd" | "dodge" | "accuracy" 
 export function describeCondition(cond: Condition, c: TextCtx): string {
   const parts: string[] = [];
   if (cond.dayMin !== undefined) parts.push(`ต้องรอถึงวันที่ ${cond.dayMin}`);
-  if (cond.realmMin !== undefined) parts.push(`ต้องบรรลุขั้น${realmName(c, cond.realmMin)}`);
-  if (cond.realmMax !== undefined) parts.push(`ขั้นพลังต้องไม่เกิน${realmName(c, cond.realmMax)}`);
+  if (cond.realmMin !== undefined) parts.push(`ต้องบรรลุ${realmName(c, cond.realmMin)}`);
+  if (cond.realmMax !== undefined) parts.push(`ต้องอยู่ไม่เกิน${realmName(c, cond.realmMax)}`);
   if (cond.hasItem !== undefined) parts.push(`ต้องมี${itemName(c, cond.hasItem)}`);
   if (cond.statMin !== undefined) {
     for (const [stat, min] of Object.entries(cond.statMin) as [keyof CoreStats, number | undefined][]) {
@@ -408,8 +408,8 @@ export const REASON_TEXT: { [K in ReasonCode]: ReasonSpec<Extract<Reason, { code
     short: () => "ไม่ได้ตั้งไว้",
   },
   not_enough_qi: {
-    sentence: (r) => `ปราณไม่พอ ต้องใช้ ${r.need} เจ้ามี ${r.have}`,
-    short: (r) => `ต้องใช้ปราณ ${r.need}`,
+    sentence: (r) => `ลมปราณไม่พอ ต้องใช้ ${r.need} เจ้ามี ${r.have}`,
+    short: (r) => `ต้องใช้ลมปราณ ${r.need}`,
   },
   not_belt_item: {
     sentence: (r, c) => `${itemName(c, r.item)}ใส่เข็มขัดไม่ได้`,
@@ -496,7 +496,7 @@ export const REASON_TEXT: { [K in ReasonCode]: ReasonSpec<Extract<Reason, { code
   },
   qi_short: {
     sentence: (r) => `ปราณสะสมยังไม่พอทะลวงขั้น ต้องมี ${r.need} เจ้ามี ${r.have}`,
-    short: (r) => `ต้องมีปราณ ${r.need}`,
+    short: (r) => `ต้องมีปราณสะสม ${r.need}`,
   },
   realm_locked: {
     sentence: (r, c) => `ยังทะลวงสู่${realmName(c, r.realm)}ไม่ได้ ${describeCondition(r.unmet, c)}`,
@@ -609,7 +609,7 @@ export const REASON_TEXT: { [K in ReasonCode]: ReasonSpec<Extract<Reason, { code
     sentence: (r, c) => {
       const parts: string[] = [];
       if (r.earned.have < r.earned.need) parts.push(`แต้มผลงานที่เคยได้ ${r.earned.have}/${r.earned.need}`);
-      if (r.realm.have < r.realm.need) parts.push(`ต้องบรรลุขั้น${realmName(c, r.realm.need)}`);
+      if (r.realm.have < r.realm.need) parts.push(`ต้องบรรลุ${realmName(c, r.realm.need)}`);
       return `ยังเลื่อนเป็นศิษย์ในไม่ได้ ${parts.join(" และ")}`;
     },
     short: () => "ยังเลื่อนไม่ได้",
@@ -635,7 +635,7 @@ export const REASON_TEXT: { [K in ReasonCode]: ReasonSpec<Extract<Reason, { code
     short: (r) => `เฉพาะ${SECT_RANK_NAME[r.need]}`,
   },
   realm_too_low: {
-    sentence: (r, c) => `ต้องบรรลุขั้น${realmName(c, r.need)}ก่อนจึงจะลงประลองได้`,
+    sentence: (r, c) => `ต้องบรรลุ${realmName(c, r.need)}ก่อนจึงจะลงประลองได้`,
     short: (r, c) => `ต้องถึง${realmName(c, r.need)}`,
   },
   tournament_done: {
@@ -861,7 +861,7 @@ export const EVENT_TEXT: { [K in StepEventType]: (e: Extract<StepEvent, { type: 
   time_passed: (e) =>
     e.slot === null ? "ฟ้ามืดสนิท ยามของวันนี้หมดแล้ว" : `เวลาล่วงไป บัดนี้ยาม${TIME_SLOT_NAME[e.slot]}`,
   new_day: (e) => `วันที่ ${e.day} เริ่มต้นขึ้น`,
-  restored: () => "เลือดและปราณของเจ้าฟื้นเต็มที่",
+  restored: () => "เลือดและลมปราณของเจ้าฟื้นเต็มที่",
   coins: (e) => (e.delta >= 0 ? `ได้อีแปะ ${e.delta} รวมเป็น ${e.total}` : `จ่ายอีแปะ ${-e.delta} เหลือ ${e.total}`),
   cultivated_qi: (e) =>
     e.delta >= 0 ? `ปราณสะสมเพิ่ม ${e.delta} รวมเป็น ${e.total}` : `ปราณสะสมลด ${-e.delta} เหลือ ${e.total}`,
@@ -888,7 +888,7 @@ export const EVENT_TEXT: { [K in StepEventType]: (e: Extract<StepEvent, { type: 
   fight_mod: (e, c) => plain(modLine(e, c)),
   fight_tick: (e, c) => plain(tickLine(e, c)),
   fight_heal: (e, c) => plain(`${who(e.target, c)}ฟื้นเลือด ${e.amount}`),
-  fight_qi: (e) => (e.delta >= 0 ? `ปราณของเจ้าเพิ่ม ${e.delta}` : `ปราณของเจ้าลด ${-e.delta}`),
+  fight_qi: (e) => (e.delta >= 0 ? `ลมปราณของเจ้าเพิ่ม ${e.delta}` : `ลมปราณของเจ้าลด ${-e.delta}`),
   fight_interrupt: (e, c) =>
     e.success ? `เจ้าขัดจังหวะ${moveName(c, e.move)}ได้สำเร็จ` : `แรงไม่พอจะขัดจังหวะ${moveName(c, e.move)}`,
   fight_phase: (e, c) => `${monsterName(c, e.foe)}คลั่ง พลังเปลี่ยนไป`,
@@ -919,7 +919,7 @@ export const EVENT_TEXT: { [K in StepEventType]: (e: Extract<StepEvent, { type: 
   loadout_set: (e, c) => (e.skill === null ? `ช่องวิชาที่ ${e.slot + 1} ว่างลง` : `เจ้าตั้ง${skillName(c, e.skill)}ไว้ในช่องที่ ${e.slot + 1}`),
   belt_set: (e, c) => (e.item === null ? `ช่องเข็มขัดที่ ${e.slot + 1} ว่างลง` : `เจ้าเหน็บ${itemName(c, e.item)}ไว้ที่เข็มขัด`),
   item_used: (e, c) =>
-    `เจ้ากิน${itemName(c, e.item)}${e.hpGained > 0 ? ` ฟื้นเลือด ${e.hpGained}` : ""}${e.qiGained > 0 ? ` ฟื้นปราณ ${e.qiGained}` : ""}`,
+    `เจ้ากิน${itemName(c, e.item)}${e.hpGained > 0 ? ` ฟื้นเลือด ${e.hpGained}` : ""}${e.qiGained > 0 ? ` ฟื้นลมปราณ ${e.qiGained}` : ""}`,
   // Nothing at risk is nothing to tell: the empty line is dropped by `narrate`.
   outing_lost: (e, c) =>
     e.items.length === 0
@@ -932,7 +932,7 @@ export const EVENT_TEXT: { [K in StepEventType]: (e: Extract<StepEvent, { type: 
   event_outcome: (e) => e.text,
   event_ended: (e, c) => `เรื่อง${eventTitle(c, e.event)}ผ่านไปแล้ว`,
   event_none: (e) => SEEK_NONE[e.action],
-  casting_qi: (e) => (e.delta >= 0 ? `ปราณในกายเพิ่ม ${e.delta} เป็น ${e.total}` : `ปราณในกายลด ${-e.delta} เหลือ ${e.total}`),
+  casting_qi: (e) => (e.delta >= 0 ? `ลมปราณเพิ่ม ${e.delta} เป็น ${e.total}` : `ลมปราณลด ${-e.delta} เหลือ ${e.total}`),
   virtue: (e) => (e.delta >= 0 ? `คุณธรรมเพิ่ม ${e.delta} เป็น ${e.total}` : `คุณธรรมลด ${-e.delta} เหลือ ${e.total}`),
   fame: (e) => (e.delta >= 0 ? `ชื่อเสียงเพิ่ม ${e.delta} เป็น ${e.total}` : `ชื่อเสียงลด ${-e.delta} เหลือ ${e.total}`),
   stat: (e) =>
@@ -967,7 +967,7 @@ export const EVENT_TEXT: { [K in StepEventType]: (e: Extract<StepEvent, { type: 
     `เจ้าฝ่าด่านสู่${realmName(c, e.to)} โอกาส ${e.chance}% ${e.success ? "ลมปราณหลอมรวมสำเร็จ" : "ลมปราณตีกลับ"}`,
   breakthrough_failed: (e) =>
     `ปราณสะสมสลายไป ${e.qiLost} แต่ทุกครั้งที่ล้ม ด่านถัดไปก็คุ้นเคยขึ้น (ล้มมาแล้ว ${e.fails} ครั้ง)`,
-  realm_reached: (e, c) => `เจ้าก้าวสู่${realmName(c, e.realm)} เลือดและปราณเต็มเปี่ยม`,
+  realm_reached: (e, c) => `เจ้าก้าวสู่${realmName(c, e.realm)} เลือดและลมปราณเต็มเปี่ยม`,
   foundation_set: (e, c) => `รากฐานของเจ้าเป็น${qualityName(c, e.quality)}`,
   chapter_ended: (e) => `บทที่ ${e.chapter} ของเส้นทางเจ้าจบลงแล้ว แต่หนทางยังทอดยาว เจ้าเดินต่อได้`,
   // P4-01
@@ -1156,7 +1156,7 @@ export const RESUME_LINE = "เจ้ากลับมาสู่เส้น�
 /** Used by the bag sheet and the market to name the change a piece of equipment makes. */
 export const STAT_DIFF_NAME = {
   maxHp: "เลือดสูงสุด",
-  maxCastingQi: "ปราณสูงสุด",
+  maxCastingQi: "ลมปราณสูงสุด",
   atk: COMBAT_STAT_NAME.atk,
   def: COMBAT_STAT_NAME.def,
   spd: COMBAT_STAT_NAME.spd,
@@ -1212,7 +1212,7 @@ export const UPGRADE_TEXT = {
   now: "ปัจจุบัน",
   next: "ระดับถัดไป",
   level: (n: number) => `ระดับ ${n}`,
-  qiPerSlot: "ปราณต่อยาม",
+  qiPerSlot: "ปราณสะสมต่อยาม",
   storage: "ช่องคลัง",
   herbPlots: "แปลงสมุนไพร",
   furnace: "เตาปรุงยา",
@@ -1232,7 +1232,7 @@ export const UPGRADE_TEXT = {
 
 export const DAY_SHEET_TEXT = {
   heading: (day: number) => `วันที่ ${day}`,
-  sub: "ฟ้าสางอีกครั้ง เจ้าตื่นขึ้นพร้อมเลือดและปราณที่เต็มเปี่ยม",
+  sub: "ฟ้าสางอีกครั้ง เจ้าตื่นขึ้นพร้อมเลือดและลมปราณที่เต็มเปี่ยม",
   summaryTitle: "สรุปวันที่ผ่านมา",
   coins: (delta: number) => `อีแปะ ${delta > 0 ? "+" : ""}${delta}`,
   qi: (gained: number) => `ปราณสะสม ${gained > 0 ? "+" : ""}${gained}`,
@@ -1334,10 +1334,10 @@ export const BATTLE_TEXT = {
   unknown: "???",
   unknownHp: "??? / ???",
   hpLabel: "เลือด",
-  qiLabel: "ปราณ",
+  qiLabel: "ลมปราณ",
   hp: (a: number, b: number) => `${a} / ${b}`,
   hpMeter: (a: number, b: number) => `เลือด ${a} / ${b}`,
-  qiMeter: (a: number, b: number) => `ปราณ ${a} / ${b}`,
+  qiMeter: (a: number, b: number) => `ลมปราณ ${a} / ${b}`,
   foeHpAria: (percent: number) => `เลือดของคู่ต่อสู้เหลือ ${percent} ส่วนร้อย`,
   element: (name: string) => `ธาตุ${name}`,
   statusChip: (name: string, turns: number) => `${name} อีก ${turns} ตา`,
@@ -1357,9 +1357,9 @@ export const BATTLE_TEXT = {
   slotEmpty: "ช่องว่าง",
   slotEmptyHint: "ช่องนี้ยังว่าง จัดวิชาลงช่องได้ที่หน้าจัดวิชาและยา ก่อนจะออกล่า",
   interruptTag: "ขัดจังหวะ",
-  cost: (n: number) => `ปราณ ${n}`,
-  noCost: "ไม่ใช้ปราณ",
-  cardAria: (name: string, cost: number) => `${name} ใช้ปราณ ${cost}`,
+  cost: (n: number) => `ลมปราณ ${n}`,
+  noCost: "ไม่ใช้ลมปราณ",
+  cardAria: (name: string, cost: number) => `${name} ใช้ลมปราณ ${cost}`,
   // P3-09: the card shows the multiplier it really hits with.
   multChangedAria: (down: boolean, now: string, base: string) => ` แรง ${now} ${down ? "ถูกลดจาก" : "เพิ่มจาก"} ${base}`,
   multWas: (base: string) => `ปกติ ${base}`,
@@ -1369,12 +1369,12 @@ export const BATTLE_TEXT = {
   confirm: "ใช้วิชานี้",
   oneTap: "แตะครั้งเดียวใช้เลย",
   oneTapLong: "แตะการ์ดครั้งเดียวใช้เลยในการต่อสู้ (ไม่ต้องกดยืนยัน)",
-  qiNow: (have: number) => `มีปราณ ${have}`,
+  qiNow: (have: number) => `มีลมปราณ ${have}`,
   handLabel: "วิชาในมือ",
   commandsLabel: "คำสั่งพื้นฐาน",
   commands: { attack: "โจมตี", guard: "ตั้งรับ", dodge: "หลบ", item: "ใช้ยา", run: "หนี" },
   percent: (n: number) => `${n}%`,
-  attackNote: "โจมตีด้วยมือหรืออาวุธ ไม่ใช้ปราณ",
+  attackNote: "โจมตีด้วยมือหรืออาวุธ ไม่ใช้ลมปราณ",
   beltTitle: "ยาที่เข็มขัด",
   beltPick: "แตะยาที่จะกิน",
   beltNone: "เข็มขัดของเจ้าไม่มียา จัดยาลงเข็มขัดได้ที่หน้าจัดวิชาและยา",
@@ -1388,7 +1388,7 @@ export const BATTLE_TEXT = {
     later: "ยังรวมพลังอยู่",
     options: "ขัดจังหวะ ตั้งรับ หรือหลบ",
     noCard: "เจ้าไม่มีวิชาขัดจังหวะ ทางที่เหลือคือตั้งรับหรือหลบ",
-    noQi: "ปราณไม่พอจะขัดจังหวะ ทางที่เหลือคือตั้งรับหรือหลบ",
+    noQi: "ลมปราณไม่พอจะขัดจังหวะ ทางที่เหลือคือตั้งรับหรือหลบ",
     cannot: "ขัดจังหวะไม่ได้ ตั้งรับหรือหลบเท่านั้น",
     skillGather: "กำลังรวมพลัง",
     copied: (name: string) => `มันจำ${name}ของเจ้าไว้`,
@@ -1403,9 +1403,9 @@ export const TIP_TEXT = {
   fight: {
     title: "ก่อนลงมือ",
     lines: [
-      "การ์ดแต่ละใบคือวิชาของเจ้า ใช้ปราณตามเลขที่มุมการ์ด",
-      "ปุ่มแถวล่างเป็นคำสั่งพื้นฐาน ใช้ได้โดยไม่เปลืองปราณ",
-      "เลือดและปราณไม่ฟื้นเองระหว่างออกล่า ใช้ให้รอบคอบ",
+      "การ์ดแต่ละใบคือวิชาของเจ้า ใช้ลมปราณตามเลขที่มุมการ์ด",
+      "ปุ่มแถวล่างเป็นคำสั่งพื้นฐาน ใช้ได้โดยไม่เปลืองลมปราณ",
+      "เลือดและลมปราณไม่ฟื้นเองระหว่างออกล่า ใช้ให้รอบคอบ",
     ],
   },
   ultimate: {
@@ -1480,7 +1480,7 @@ export const REPORT_TEXT = {
 export const HUNT_TEXT = {
   title: HUNT_TITLE,
   yourState: "สภาพของเจ้า",
-  hpNow: (hp: number, maxHp: number, qi: number, maxQi: number) => `เลือด ${hp}/${maxHp} · ปราณ ${qi}/${maxQi}`,
+  hpNow: (hp: number, maxHp: number, qi: number, maxQi: number) => `เลือด ${hp}/${maxHp} · ลมปราณ ${qi}/${maxQi}`,
   lowHp: "เลือดเจ้าเหลือน้อยกว่าหนึ่งในสาม ควรพักหรือกินยาก่อนออกล่า เลือดไม่ฟื้นระหว่างการต่อสู้",
   lowHpTitle: "เลือดเจ้าเหลือน้อยนัก ยังจะไปหรือ?",
   lowHpBody: "เลือดไม่ฟื้นระหว่างการต่อสู้ ถ้าแพ้ เจ้าจะเสียอีแปะและของที่ได้ในรอบนั้น",
@@ -1525,7 +1525,7 @@ export const LOADOUT_TEXT = {
   noSkills: "เจ้ายังไม่ได้เรียนวิชาใด",
   noPills: "ในสัมภาระยังไม่มียาที่เหน็บเข็มขัดได้",
   qty: (n: number) => `× ${n}`,
-  fightNote: "วิชาที่ตั้งไว้คือการ์ดในมือตอนต่อสู้ ปราณหมดแล้วใช้ไม่ได้",
+  fightNote: "วิชาที่ตั้งไว้คือการ์ดในมือตอนต่อสู้ ลมปราณหมดแล้วใช้ไม่ได้",
   tipsAgain: "ดูคำแนะนำการต่อสู้อีกครั้ง",
   tipsAgainDone: "ได้ ศึกหน้าเจ้าจะได้ฟังคำแนะนำอีกคราว",
 } as const;
@@ -1701,7 +1701,7 @@ export const relationLevelName = (level: number): string => RELATION_LEVEL_NAME[
 /** What a core stat does, in a few words (GDD 3). */
 export const STAT_GIVES: Record<keyof CoreStats, string> = {
   body: "เลือดสูงสุด พลังโจมตี และการป้องกัน",
-  qi: "ปราณสูงสุด และความแรงของวิชา",
+  qi: "ลมปราณสูงสุด และความแรงของวิชา",
   mind: "ต้านสถานะผิดปกติ และเพิ่มโอกาสทะลวงขั้น",
   wit: "ความเร็ว การหลบ และการเช็คในเหตุการณ์",
   luck: "ของที่ได้ และเหตุการณ์หายาก",
@@ -1741,7 +1741,7 @@ export const EVENT_UI = {
   statusDays: (days: number) => `${days} วัน`,
   statusEnded: (name: string) => `อาการ ${name} หายแล้ว`,
   lootLost: (name: string) => `สัมภาระเต็ม ต้องทิ้ง${name}ไว้`,
-  qiCost: "ปราณในกาย",
+  qiCost: "ลมปราณ",
   qiGathered: "ปราณสะสม",
   paid: "จ่ายแล้ว",
   // P3-08: hp and time as a cost or a change.
@@ -1816,6 +1816,10 @@ export const STATUS_UI = {
   daysLeft: (days: number) => `เหลือ ${days} วัน`,
   daysShort: (days: number) => `${days} วัน`,
   closeSheet: "รับทราบ",
+  /** P4-07: the thin gold bar of the top bar. */
+  cultivationLabel: "ปราณสะสม",
+  cultivation: (have: number, need: number | null) =>
+    need === null ? `ปราณสะสม ${have} · ขั้นสูงสุดแล้ว` : have >= need ? `ปราณสะสม ${have}/${need} · พร้อมทะลวงขั้น` : `ปราณสะสม ${have}/${need}`,
   fightWeak: (name: string, percent: number) => `${name}: วิชาของเจ้าเหลือแรงเพียง ${percent} ส่วนร้อย`,
   fightStrong: (name: string, percent: number) => `${name}: วิชาของเจ้าแรงขึ้นเป็น ${percent} ส่วนร้อย`,
   fightNoSkill: (name: string) => `${name}: ไม่กระทบวิชาของเจ้า`,
@@ -1834,10 +1838,10 @@ export const BREAKTHROUGH_UI = {
   gainOne: "ค่าหลักที่เจ้าเลือก +1",
   qiTitle: "ปราณสะสม",
   qiText: (have: number, need: number) => `ปราณสะสม ${have}/${need}`,
-  qiMissing: (n: number) => `ปราณยังขาดอีก ${n}`,
+  qiMissing: (n: number) => `ปราณสะสมยังขาดอีก ${n}`,
   qiOk: "ปราณสะสมถึงเกณฑ์แล้ว",
   reqTitle: "เงื่อนไขของขั้นนี้",
-  reqNone: "ไม่มีเงื่อนไขอื่นนอกจากปราณ",
+  reqNone: "ไม่มีเงื่อนไขอื่นนอกจากปราณสะสม",
   reqAllMet: "ครบแล้ว",
   reqSomeMissing: "ยังขาด",
   partsTitle: "โอกาสนี้มาจากอะไรบ้าง",
@@ -1866,7 +1870,7 @@ export const BREAKTHROUGH_UI = {
   successTitle: "ทะลวงสำเร็จ",
   failedTitle: "ลมปราณตีกลับ",
   reached: (name: string) => `เจ้าก้าวสู่ ${name}`,
-  fillLine: "เลือดและปราณเต็มเปี่ยมอีกครั้ง",
+  fillLine: "เลือดและลมปราณเต็มเปี่ยมอีกครั้ง",
   statGain: (name: string, delta: number) => `${name} +${delta}`,
   foundation: (name: string) => `รากฐานของเจ้าเป็น ${name}`,
   chapterEnd: "บทที่ 1 ของเส้นทางเจ้าจบลงแล้ว แต่หนทางยังทอดยาว เจ้าเล่นต่อได้",
@@ -1888,9 +1892,9 @@ export function requirementLine(p: ConditionPart, c: TextCtx): { text: string; p
     case "dayMin":
       return { text: `รอให้ถึงวันที่ ${p.need}`, progress: `วันที่ ${p.have}` };
     case "realmMin":
-      return { text: `บรรลุขั้น${realmName(c, p.need)}`, progress: null };
+      return { text: `บรรลุ${realmName(c, p.need)}`, progress: null };
     case "realmMax":
-      return { text: `ขั้นพลังต้องไม่เกิน${realmName(c, p.need)}`, progress: null };
+      return { text: `ต้องอยู่ไม่เกิน${realmName(c, p.need)}`, progress: null };
     case "hasItem":
       return { text: `หา${itemName(c, p.item)}มาไว้กับตัว`, progress: `${p.have}/${p.need}` };
     case "statMin":
@@ -1928,7 +1932,7 @@ export const TESTER_PEOPLE_TEXT = {
   flagKnownGroup: "ธงที่ข้อมูลเกมรู้จัก (ตั้งได้)",
   relationSteps: "ค่าสำเร็จรูปที่คร่อมเกณฑ์ระดับ",
   qiTitle: "ปราณสะสม",
-  qiNote: "ใช้เหตุการณ์ทดสอบ “ชุดทดสอบทะลวงขั้น” เพื่อเติมปราณ ตำรา และยา",
+  qiNote: "ใช้เหตุการณ์ทดสอบ “ชุดทดสอบทะลวงขั้น” เพื่อเติมปราณสะสม ตำรา และยา",
 } as const;
 
 /**
@@ -1948,6 +1952,6 @@ export function petAbilityLine(a: PetAbilityNow): string {
     case "shield":
       return `ทุก ${a.everyTurns} ตา รับการโจมตีครั้งถัดไปแทนเจ้าทั้งครั้ง${a.reflect > 0 ? ` สะท้อนกลับ ${Math.round(a.reflect * 100)}%` : ""}`;
     case "kindle":
-      return `ทุก ${a.everyTurns} ตา คืนปราณ ${a.qi} และทำให้คู่ต่อสู้ติดไหม้ ${a.burnTurns} ตา`;
+      return `ทุก ${a.everyTurns} ตา คืนลมปราณ ${a.qi} และทำให้คู่ต่อสู้ติดไหม้ ${a.burnTurns} ตา`;
   }
 }

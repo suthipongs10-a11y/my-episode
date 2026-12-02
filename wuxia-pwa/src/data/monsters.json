@@ -193,7 +193,7 @@
       {"location": "tomb", "slots": ["any"]}
     ],
     "traits": ["รับความเสียหายจากการโจมตีธรรมดาแค่ 50%"],
-    "hiddenWeakness": "วิชาที่ใช้ปราณทำความเสียหายเต็ม",
+    "hiddenWeakness": "วิชาที่ใช้ลมปราณทำความเสียหายเต็ม",
     "skills": ["chill_touch", "mist_form"],
     "ultimates": [],
     "drops": [{"item": "mat_spirit_herb", "qty": 1, "chance": 0.6}],

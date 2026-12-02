@@ -7,6 +7,7 @@ import { Panel } from "../components/Panel";
 import { ScreenHeader } from "../components/ScreenHeader";
 import { ConfirmSheet } from "../components/Sheet";
 import { useReveal } from "../events/useReveal";
+import { fitDelays, useSceneSpeed } from "../scene/pace";
 import { data } from "../store/instance";
 import type { BreakthroughStep, BreakthroughWhere } from "../store/gameStore";
 import { slotNote } from "../store/slots";
@@ -364,8 +365,9 @@ function Result({ step }: { step: BreakthroughStep }) {
         ? "cg/cg_first_qi.webp"
         : "cg/cg_breakthrough_success.webp";
   // gather, result, then one step per line
-  const delays = [1500, 700, ...lines.map(() => 320)];
-  const reveal = useReveal(step.seq, delays, reduced);
+  const [speed] = useSceneSpeed();
+  const paced = fitDelays([1500, 700, ...lines.map(() => 320)], speed, reduced);
+  const reveal = useReveal(step.seq, paced.delays, reduced || paced.instant);
   const stage = reveal.stage;
   const gathering = stage === 0;
   const telling = !reveal.done;

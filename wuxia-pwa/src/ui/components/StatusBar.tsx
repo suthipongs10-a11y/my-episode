@@ -13,8 +13,8 @@ import { Sheet } from "./Sheet";
 export function StatusBar() {
   // While an outcome is being told the bar still shows the numbers from before it.
   const game = useGame((s) => {
-    if (s.tellingOutcome) {
-      const held = s.eventStep?.before ?? s.breakthroughStep?.before ?? s.brewStep?.before;
+    if (s.tellingOutcome || s.scene) {
+      const held = s.scene?.before ?? s.eventStep?.before ?? s.breakthroughStep?.before ?? s.brewStep?.before;
       if (held) return held;
     }
     return s.game;
@@ -47,7 +47,7 @@ export function StatusBar() {
       </div>
       <div className="status-row status-meters">
         <Meter label="เลือด" value={view.hp} max={view.combat.maxHp} tone="hp" />
-        <Meter label="ปราณ" value={view.castingQi} max={view.combat.maxCastingQi} tone="qi" />
+        <Meter label="ลมปราณ" value={view.castingQi} max={view.combat.maxCastingQi} tone="qi" />
         {hungryPet ? (
           <button type="button" className="status-chip is-pet" data-part="pet-hungry" aria-label={PET_UI.hungryChip} onClick={() => gameActions().go("pet")}>
             <Art path="icon/nav_pet.webp" alt="" className="icon icon-22" />
@@ -67,6 +67,17 @@ export function StatusBar() {
             <span>{STATUS_UI.daysShort(s.daysLeft)}</span>
           </button>
         ))}
+      </div>
+      <div className="status-row status-cultivation">
+        <Meter
+          label={STATUS_UI.cultivationLabel}
+          tone="cultivation"
+          value={view.cultivatedQi}
+          max={view.nextRealm?.qiRequired ?? 0}
+          text={STATUS_UI.cultivation(view.cultivatedQi, view.nextRealm?.qiRequired ?? null)}
+          thin
+          full={view.nextRealm === null}
+        />
       </div>
       {view.statuses.map((s) =>
         openStatus === s.id ? (

@@ -122,7 +122,7 @@ export function TournamentScreen() {
           <Panel className="between-card" label={T.betweenTitle(lastWon)}>
             <h3 data-part="between-title">{T.betweenTitle(lastWon)}</h3>
             <Meter label="เลือด" tone="hp" value={t.hp} max={t.maxHp} text={T.betweenHp(t.hp, t.maxHp)} />
-            <Meter label="ปราณ" tone="qi" value={t.castingQi} max={t.maxCastingQi} text={T.betweenQi(t.castingQi, t.maxCastingQi)} />
+            <Meter label="ลมปราณ" tone="qi" value={t.castingQi} max={t.maxCastingQi} text={T.betweenQi(t.castingQi, t.maxCastingQi)} />
             <p className="bt-note">{T.betweenQiNote}</p>
             <p className="bt-note">{T.warnQi(Math.round(t.heal * 100))}</p>
           </Panel>

@@ -32,6 +32,8 @@ import {
 import type { SaveStore } from "../../platform/saveStore";
 import { SECT_UI, TOURNAMENT_UI } from "../text/phase4";
 import { ENDED_LINE, HUNT_TITLE, narrate, OPENING_LINE, reasonSentence, RESUME_LINE } from "../text/thai";
+import { readSceneSpeed } from "../scene/pace";
+import { sceneKindOf } from "../scene/plan";
 import { type DaySummary, summarizeDay } from "./daySummary";
 import { buildReport, type FightReport } from "./fightReport";
 
@@ -145,6 +147,19 @@ export interface ExamIntro {
   events: StepEvent[];
 }
 
+/**
+ * The scene told after an action that takes time (P4-07). The state in the store is
+ * already the final one and already saved; the scene only shows it being done, and
+ * clears itself when it ends or is tapped. A page reloaded in the middle of one
+ * finds the action done once and no scene.
+ */
+export interface SceneStep {
+  seq: number;
+  action: Action;
+  before: GameState;
+  after: GameState;
+}
+
 /** One feeding of the companion beast, as its page tells it (P4-04). */
 export interface PetBeat {
   seq: number;
@@ -209,6 +224,8 @@ export interface GameStoreState {
   petBeat: PetBeat | null;
   /** Which breakthrough the breakthrough screen is for. */
   breakthroughWhere: BreakthroughWhere;
+  /** The scene being told, if any (P4-07). */
+  scene: SceneStep | null;
   /** A told outcome is still playing: the top bar shows the numbers from before it, so it spoils nothing. */
   tellingOutcome: boolean;
 
@@ -243,6 +260,8 @@ export interface GameStoreState {
   finishBrew(): void;
   /** The exam's first two stages have been read: its fight is shown. */
   finishExamIntro(): void;
+  /** The scene has run its course, or was tapped. */
+  finishScene(): void;
   /** The beast's reaction to the last feeding has been seen. */
   finishPetBeat(): void;
   dismissDaySheet(): void;
@@ -281,6 +300,7 @@ const FRESH_FIGHT = {
   brewStep: null,
   examIntro: null,
   petBeat: null,
+  scene: null,
 } as const;
 
 /**
@@ -307,6 +327,7 @@ export function createGameStore(deps: GameStoreDeps) {
   const ctx = { data: deps.data };
   let chain: Promise<void> = Promise.resolve();
   let booting: Promise<void> | null = null;
+  let sceneSeq = 0;
 
   return createStore<GameStoreState>()((set, get) => {
     // Saves run one after another, in the order the actions happened.
@@ -362,6 +383,7 @@ export function createGameStore(deps: GameStoreDeps) {
       petBeat: null,
       breakthroughWhere: "home",
       tellingOutcome: false,
+      scene: null,
 
       boot() {
         booting ??= readSlot().then((slot) => set({ slot }));
@@ -478,6 +500,11 @@ export function createGameStore(deps: GameStoreDeps) {
         } else if (action.type === "feed_pet") {
           patch.petBeat = { seq: (get().petBeat?.seq ?? 0) + 1, before: game, after: next, events: result.events };
         }
+        // P4-07: an action that takes time gets a scene, unless the player turned scenes off.
+        if (sceneKindOf(action) !== null && readSceneSpeed() !== "off") {
+          sceneSeq += 1;
+          patch.scene = { seq: sceneSeq, action, before: game, after: next };
+        }
         set(patch);
         void persist(next);
         return true;
@@ -536,6 +563,10 @@ export function createGameStore(deps: GameStoreDeps) {
 
       finishBrew() {
         set({ brewStep: null, tellingOutcome: false });
+      },
+
+      finishScene() {
+        if (get().scene !== null) set({ scene: null });
       },
 
       finishExamIntro() {

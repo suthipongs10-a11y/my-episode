@@ -373,7 +373,7 @@ describe("names and unlock conditions", () => {
 
   it("covers day, realm and item conditions in the wording the owner expects", () => {
     expect(describeCondition({ dayMin: 2 }, ctx)).toContain("วันที่ 2");
-    expect(describeCondition({ realmMin: 3 }, ctx)).toContain("ฝึกกาย ชั้น 3");
+    expect(describeCondition({ realmMin: 3 }, ctx)).toContain("ฝึกกาย ขั้น 3");
     expect(describeCondition({ hasItem: "it_tomb_token" }, ctx)).toContain("ป้ายเข้าสุสาน");
   });
 

@@ -8,6 +8,7 @@ import { Panel } from "../components/Panel";
 import { ScreenHeader } from "../components/ScreenHeader";
 import { Sheet } from "../components/Sheet";
 import { useReveal } from "../events/useReveal";
+import { fitDelays, useSceneSpeed } from "../scene/pace";
 import type { BrewPick, BrewStep } from "../store/gameStore";
 import { data } from "../store/instance";
 import { slotNote } from "../store/slots";
@@ -298,8 +299,9 @@ function Result({ step }: { step: BrewStep }) {
   }
   if (!success) lines.push({ key: "noxp", kind: "noxp", text: T.noXp, tone: "note" });
   // gather (about 1.2 s), the verdict, then one step per line
-  const delays = [1200, 500, ...lines.map(() => 300)];
-  const reveal = useReveal(step.seq, delays, reduced);
+  const [speed] = useSceneSpeed();
+  const paced = fitDelays([1200, 500, ...lines.map(() => 300)], speed, reduced);
+  const reveal = useReveal(step.seq, paced.delays, reduced || paced.instant);
   const stage = reveal.stage;
   const telling = !reveal.done;
   useEffect(() => {
