@@ -1,5 +1,6 @@
-// Serves the built game out of a KV namespace. PATHS maps a served path to the
-// key its bytes are stored under; both are filled in by deploy_kv.py.
+// Serves the built game. PATHS maps a served path to the key its bytes are
+// stored under: "d1:<hash>" in the D1 database (base64 text in parts), anything
+// else in the KV namespace. Both are filled in by deploy_kv.py.
 const BUILD = "__BUILD__";
 const PATHS = __PATHS__;
 const TYPES = {
@@ -21,7 +22,7 @@ export default {
       const hit = await cache.match(cacheKey);
       if (hit) return hit;
     }
-    const body = await env.SITE.get(key, "arrayBuffer");
+    const body = key.startsWith("d1:") ? await fromD1(env, key) : await env.SITE.get(key, "arrayBuffer");
     if (body === null) return new Response("Not found", { status: 404 });
     const ext = path.slice(path.lastIndexOf(".") + 1).toLowerCase();
     const hashed = /-[A-Za-z0-9_-]{8}\.(js|css|woff2)$/.test(path);
@@ -37,3 +38,16 @@ export default {
     return res;
   },
 };
+
+async function fromD1(env, key) {
+  const { results } = await env.DB.prepare("SELECT data FROM files WHERE key = ? ORDER BY part").bind(key).all();
+  if (!results || results.length === 0) return null;
+  const parts = results.map((r) => Uint8Array.from(atob(r.data), (c) => c.charCodeAt(0)));
+  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  let at = 0;
+  for (const p of parts) {
+    out.set(p, at);
+    at += p.length;
+  }
+  return out.buffer;
+}
