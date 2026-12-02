@@ -113,11 +113,11 @@ const ofType = <T extends StepEvent["type"]>(events: readonly StepEvent[], type:
   events.filter((e): e is Extract<StepEvent, { type: T }> => e.type === type);
 
 /** Starts a fight against `monster` and plays `cmds(round)` until it ends or `rounds` rounds are played. */
-function fight(s0: GameState, monster: string, rounds: number, cmd: (s: GameState) => FightCommand = () => ({ kind: "guard" })) {
-  let { state, events } = act(s0, { type: "tester_start_fight", monster });
+function fight(s0: GameState, monster: string, rounds: number, cmd: (s: GameState) => FightCommand = () => ({ kind: "guard" }), d: GameData = data) {
+  let { state, events } = act(s0, { type: "tester_start_fight", monster }, d);
   const all = [...events];
   for (let i = 0; i < rounds && state.fight; i++) {
-    const r = act(state, { type: "fight", command: cmd(state) });
+    const r = act(state, { type: "fight", command: cmd(state) }, d);
     state = r.state;
     all.push(...r.events);
   }
@@ -263,7 +263,8 @@ describe("criterion 4: each ability acts in its rounds, with the data's numbers 
   it("strike: the player's attack x the level's mult against the foe's defence by the usual formula, no element, no crit", () => {
     for (let level = 1; level <= PET_LEVELS; level++) {
       const s0 = withPet(WOLF.id, level);
-      const { state, events } = fight(s0, DUMMY, 3);
+      // P4-06: the wolf's cadence is per level (5/5/5/4/4); play exactly up to its first strike
+      const { state, events } = fight(s0, DUMMY, abilityAt(WOLF, level).everyTurns);
       const view = fightView(state, data);
       const atk = view?.player.atk ?? 0;
       const def = data.monsters.find((m) => m.id === DUMMY)?.stats.def ?? 0;
@@ -288,7 +289,7 @@ describe("criterion 4: each ability acts in its rounds, with the data's numbers 
     }
   });
 
-  it("shield: takes the whole next blow that would land, once per guard; reflects only from the second ability", () => {
+  it("shield: takes its share of the next blow that would land, once per guard; reflects only from the second ability", () => {
     for (const level of [1, PET.secondAt - 1, PET.secondAt]) {
       let found = 0;
       for (let seed = 1; seed < 40 && found < 3; seed++) {
@@ -303,6 +304,7 @@ describe("criterion 4: each ability acts in its rounds, with the data's numbers 
             guard = false;
             found++;
             expect(e.absorbed).toBeGreaterThan(0);
+            // P4-06: reflect is a share of what the beast took, which is now only part of the blow
             const reflect = TURTLE.ability.kind === "shield" ? TURTLE.ability.second.reflect : 0;
             if (level >= PET.secondAt) expect(e.reflected).toBe(Math.max(COMBAT.minDamage, Math.round(e.absorbed * reflect)));
             else expect(e.reflected).toBe(0);
@@ -337,16 +339,17 @@ describe("criterion 4: each ability acts in its rounds, with the data's numbers 
     expect(evs.slice(block).some((e) => e.type === "fight_hit" && e.by === "foe")).toBe(true);
   });
 
-  it("kindle: casting qi back, never above the maximum, and a burn of the level's turns; 12 at the second ability", () => {
+  it("kindle: casting qi back, never above the maximum, and a burn of the level's turns; the second ability's qi from its level", () => {
     for (let level = 1; level <= PET_LEVELS; level++) {
       const s0 = withPet(BIRD.id, level);
+      const first = abilityAt(BIRD, level).everyTurns; // P4-06: 6 rounds at every level now
       const max = combatStats(s0, data).maxCastingQi;
       // nearly full: capped at the maximum
-      const full = fight({ ...s0, castingQi: max - 1 }, DUMMY, 3);
+      const full = fight({ ...s0, castingQi: max - 1 }, DUMMY, first);
       const qiFull = ofType(full.events, "fight_qi");
       expect(qiFull).toEqual([{ type: "fight_qi", delta: 1, castingQi: max }]);
       // empty: the whole amount
-      const empty = fight({ ...s0, castingQi: 0 }, DUMMY, 3);
+      const empty = fight({ ...s0, castingQi: 0 }, DUMMY, first);
       const a = abilityAt(BIRD, level);
       const want = a.kind === "kindle" ? a.qi : 0;
       expect(ofType(empty.events, "fight_qi").map((e) => e.delta)).toEqual([want]);
@@ -394,11 +397,52 @@ describe("criterion 5: the beast and the old fight mechanisms", () => {
     expect(seen).toBeGreaterThan(0);
   });
 
-  it("a move the shield took whole puts nothing on the player (the burning tiger's onHit)", () => {
+  /** The pets with every shield's `absorb` set to `absorb`, as a copy of the data. */
+  const withAbsorb = (absorb: number): GameData => ({
+    ...data,
+    pets: data.pets.map((p) =>
+      p.ability.kind === "shield" ? ({ ...p, ability: { ...p.ability, levels: p.ability.levels.map((l) => ({ ...l, absorb })) } } as Pet) : p,
+    ),
+  });
+  /** How many times a monster move strikes: an ultimate's `hits`, else its skill's. */
+  const hitsOf = (move: string): number => data.monsters.flatMap((m) => m.ultimates).find((u) => u.id === move)?.hits ?? monsterSkillHits(move);
+  /** Events from the one after index `i` up to the next round. */
+  const sameRound = (events: readonly StepEvent[], i: number): StepEvent[] => {
+    const rest = events.slice(i + 1);
+    const next = rest.findIndex((x) => x.type === "fight_round");
+    return next < 0 ? rest : rest.slice(0, next);
+  };
+
+  it("with absorb below 1 the player takes exactly the blow minus the share the shield took (P4-06)", () => {
     const TIGER = "e03_elder_flametiger";
     let seen = 0;
+    for (const level of [1, PET_LEVELS]) {
+      const ability = abilityAt(TURTLE, level);
+      const absorb = ability.kind === "shield" ? ability.absorb : 1;
+      expect(absorb, `level ${level}`).toBeLessThan(1);
+      for (let seed = 1; seed < 80; seed++) {
+        const { events } = fight(withPet(TURTLE.id, level, {}, seed), TIGER, 14);
+        events.forEach((e, i) => {
+          if (e.type !== "pet_block" || e.move === null || hitsOf(e.move) > 1) return; // a later blow of a multi-hit move would be mistaken for the remainder
+          const hit = sameRound(events, i).find((x) => x.type === "fight_hit" && x.by === "foe" && x.move === e.move);
+          if (!hit || hit.type !== "fight_hit") return;
+          seen++;
+          // the blow was absorbed + what landed; the share is round(blow x absorb), within [minDamage, blow]
+          const blow = e.absorbed + hit.damage;
+          expect(e.absorbed, `level ${level} seed ${seed}`).toBe(Math.min(blow, Math.max(COMBAT.minDamage, Math.round(blow * absorb))));
+          expect(hit.damage).toBeGreaterThan(0);
+        });
+      }
+    }
+    expect(seen).toBeGreaterThan(0);
+  });
+
+  it("with absorb 1 the shield still takes the whole blow: nothing lands and on-hit effects do not apply", () => {
+    const TIGER = "e03_elder_flametiger";
+    const whole = withAbsorb(1);
+    let seen = 0;
     for (let seed = 1; seed < 60 && seen < 3; seed++) {
-      const { events } = fight(withPet(TURTLE.id, 1, {}, seed), TIGER, 9);
+      const { events } = fight(withPet(TURTLE.id, 1, {}, seed), TIGER, 9, () => ({ kind: "guard" }), whole);
       events.forEach((e, i) => {
         if (e.type !== "pet_block") return;
         const next = events.slice(i + 1).findIndex((x) => x.type === "fight_turn" || x.type === "fight_round" || x.type === "fight_hit");
@@ -411,11 +455,40 @@ describe("criterion 5: the beast and the old fight mechanisms", () => {
     expect(seen).toBeGreaterThan(0);
   });
 
-  it("acts when the player guards, dodges or is stunned, and after a failed run", () => {
-    for (const cmd of [{ kind: "guard" }, { kind: "dodge" }] as FightCommand[]) {
-      expect(actRounds(fight(withPet(BIRD.id), DUMMY, 3, () => cmd).events)).toEqual([3]);
+  it("the turtle's absorbed share plus what lands equals what the blow would have dealt without it, at two levels (P4-06)", () => {
+    for (const level of [1, PET_LEVELS]) {
+      let compared = 0;
+      for (let seed = 1; seed < 40 && compared < 3; seed++) {
+        const withTurtle = fight(withPet(TURTLE.id, level, {}, seed), "e03_elder_flametiger", 14).events;
+        const without = fight(withPet(null, level, {}, seed), "e03_elder_flametiger", 14).events;
+        const k = withTurtle.findIndex((e) => e.type === "pet_block");
+        if (k < 0) continue;
+        const block = withTurtle[k];
+        // single-hit moves only: after a multi-hit move's first blow, the next fight_hit may be its second blow
+        if (block?.type !== "pet_block" || block.move === null || hitsOf(block.move) > 1) continue;
+        const roundOf = (evs: readonly StepEvent[], at: number) => evs.slice(0, at + 1).filter((x) => x.type === "fight_round").length;
+        const round = roundOf(withTurtle, k);
+        const landed = sameRound(withTurtle, k).find((x) => x.type === "fight_hit" && x.by === "foe" && x.move === block.move);
+        const firstHit = (evs: readonly StepEvent[]) => {
+          const at = evs.findIndex((x, i) => x.type === "fight_hit" && x.by === "foe" && x.move === block.move && roundOf(evs, i) === round);
+          const e = evs[at];
+          return e?.type === "fight_hit" ? e.damage : null;
+        };
+        const baseline = firstHit(without);
+        if (baseline === null) continue;
+        compared++;
+        expect(block.absorbed + (landed?.type === "fight_hit" ? landed.damage : 0), `level ${level} seed ${seed}`).toBe(baseline);
+      }
+      expect(compared, `level ${level}`).toBeGreaterThan(0);
     }
-    let { state } = fight(withPet(BIRD.id), DUMMY, 2);
+  });
+
+  it("acts when the player guards, dodges or is stunned, and after a failed run", () => {
+    const every = abilityAt(BIRD, 1).everyTurns; // P4-06: read from the data, not 3
+    for (const cmd of [{ kind: "guard" }, { kind: "dodge" }] as FightCommand[]) {
+      expect(actRounds(fight(withPet(BIRD.id), DUMMY, every, () => cmd).events)).toEqual([every]);
+    }
+    let { state } = fight(withPet(BIRD.id), DUMMY, every - 1);
     const f = state.fight;
     if (!f) throw new Error("no fight");
     state = { ...state, fight: { ...f, player: { ...f.player, statuses: [{ status: "stun", turns: 1, fresh: false, perTurn: 0 }] } } };
@@ -468,7 +541,8 @@ describe("criterion 5: the beast and the old fight mechanisms", () => {
     const t = act(disciple, { type: "tournament_enter" });
     st = t.state;
     const tev = [...t.events];
-    for (let i = 0; i < 3 && st.fight; i++) {
+    const wolfEvery = abilityAt(WOLF, 1).everyTurns; // P4-06: play until the wolf's first act
+    for (let i = 0; i < wolfEvery && st.fight; i++) {
       const r = act(st, { type: "fight", command: { kind: "guard" } });
       st = r.state;
       tev.push(...r.events);
@@ -667,8 +741,9 @@ describe("criterion 9: one pet only, and the real event", () => {
     run({ type: "tester_set_realm", realm: 3 });
     run({ type: "tester_start_fight", monster: DUMMY });
     const evs: StepEvent[] = [];
-    for (let i = 0; i < 3 && s.fight; i++) evs.push(...run({ type: "fight", command: { kind: "guard" } }));
-    expect(ofType(evs, "pet_act")).toEqual([{ type: "pet_act", pet: petId, ability: pet(petId).ability.kind, round: 3 }]);
+    const every = abilityAt(pet(petId), 1).everyTurns; // P4-06: read from the data, not 3
+    for (let i = 0; i < every && s.fight; i++) evs.push(...run({ type: "fight", command: { kind: "guard" } }));
+    expect(ofType(evs, "pet_act")).toEqual([{ type: "pet_act", pet: petId, ability: pet(petId).ability.kind, round: every }]);
   });
 });
 

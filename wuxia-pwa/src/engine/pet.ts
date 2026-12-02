@@ -56,7 +56,7 @@ export function bondFor(level: number): number | null {
 /** What the pet's ability does at one bond level, its second ability folded in from PET.secondAt. */
 export type PetAbilityNow =
   | { kind: "strike"; everyTurns: number; mult: number; effects: readonly CombatEffect[] }
-  | { kind: "shield"; everyTurns: number; reflect: number }
+  | { kind: "shield"; everyTurns: number; absorb: number; reflect: number }
   | { kind: "kindle"; everyTurns: number; qi: number; burnTurns: number };
 
 export function abilityAt(pet: Pet, level: number): PetAbilityNow {
@@ -70,7 +70,7 @@ export function abilityAt(pet: Pet, level: number): PetAbilityNow {
     }
     case "shield": {
       const l = a.levels[i] ?? a.levels[0];
-      return { kind: "shield", everyTurns: l?.everyTurns ?? 1, reflect: second ? a.second.reflect : 0 };
+      return { kind: "shield", everyTurns: l?.everyTurns ?? 1, absorb: l?.absorb ?? 1, reflect: second ? a.second.reflect : 0 };
     }
     case "kindle": {
       const l = a.levels[i] ?? a.levels[0];

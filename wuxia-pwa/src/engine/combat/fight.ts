@@ -752,11 +752,12 @@ function foeMove(draft: GameState, data: GameData, m: MoveSpec, rc: RoundCtx, ct
       const crit = roll(ctx.rng, critChance(0));
       const guarded = rc.stance === "guard";
       const factors = [guarded ? 1 - COMBAT.guardReduction : 1, Math.max(0, 1 + modSum(f.player, "damageTaken"))];
-      const damage = hitDamage(baseDamage(fn.atk, m.mult, p.def), elementMult(m.element, "none"), { variance, crit }, factors);
+      let damage = hitDamage(baseDamage(fn.atk, m.mult, p.def), elementMult(m.element, "none"), { variance, crit }, factors);
       if (f.pet?.guard) {
-        // P4-03: the guarding beast takes this blow whole; the rest of the move's hits land as usual.
-        petBlock(draft, data, m.move, damage, ctx);
-        continue;
+        // P4-03: the guarding beast takes its share of this blow (P4-06: the share is data, `absorb`);
+        // what is left lands on the player, and the rest of the move's hits land as usual.
+        damage -= petBlock(draft, data, m.move, damage, ctx);
+        if (damage <= 0) continue;
       }
       reached = true;
       hurt(draft, "player", damage);
@@ -1168,18 +1169,24 @@ function petStrike(draft: GameState, data: GameData, pet: string, mult: number, 
   afterDamage(draft, data, ctx);
 }
 
-/** The guarding beast takes a blow of `damage` meant for the player, and from its second ability sends a share back. */
-function petBlock(draft: GameState, data: GameData, move: string | null, damage: number, ctx: StepContext): void {
+/**
+ * The guarding beast takes its share of a blow of `damage` meant for the player,
+ * and from its second ability sends part of that share back. Returns how much it took.
+ */
+function petBlock(draft: GameState, data: GameData, move: string | null, damage: number, ctx: StepContext): number {
   const f = live(draft);
   const fp = f?.pet;
   const pet = fp ? findPet(data, fp.id) : undefined;
-  if (!f || !fp || !pet || !draft.pet) return;
+  if (!f || !fp || !pet || !draft.pet) return 0;
   fp.guard = false;
   const ability = abilityAt(pet, petLevel(draft.pet.bond));
-  const reflected = ability.kind === "shield" && ability.reflect > 0 ? Math.max(COMBAT.minDamage, Math.round(damage * ability.reflect)) : 0;
+  if (ability.kind !== "shield") return 0;
+  const absorbed = Math.min(damage, Math.max(COMBAT.minDamage, Math.round(damage * ability.absorb)));
+  const reflected = ability.reflect > 0 ? Math.max(COMBAT.minDamage, Math.round(absorbed * ability.reflect)) : 0;
   hurt(draft, "foe", reflected);
-  ctx.emit({ type: "pet_block", pet: pet.id, move, absorbed: damage, reflected, ...hpFields(draft, data, "foe") });
+  ctx.emit({ type: "pet_block", pet: pet.id, move, absorbed, reflected, ...hpFields(draft, data, "foe") });
   if (reflected > 0) afterDamage(draft, data, ctx);
+  return absorbed;
 }
 
 // ---------------------------------------------------------------------------

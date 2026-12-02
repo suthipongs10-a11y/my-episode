@@ -1051,7 +1051,7 @@ function petActLine(e: Extract<StepEvent, { type: "pet_act" }>, c: TextCtx): str
     case "strike":
       return `${name}กระโจนเข้างับคู่ต่อสู้`;
     case "shield":
-      return `${name}หดตัวตั้งกระดอง เตรียมรับการโจมตีแทนเจ้า`;
+      return `${name}หดตัวตั้งกระดอง เตรียมรับแรงโจมตีแทนเจ้าส่วนหนึ่ง`;
     case "kindle":
       return `${name}กางปีกส่งไออุ่นให้เจ้า แล้วพ่นไฟใส่คู่ต่อสู้`;
   }
@@ -1979,7 +1979,7 @@ export function petAbilityLine(a: PetAbilityNow): string {
     case "strike":
       return `ทุก ${a.everyTurns} ตา ตีเสริมแรง ${Math.round(a.mult * 100)}% ของพลังโจมตีเจ้า${a.effects.length > 0 ? " และทำให้เกราะคู่ต่อสู้ร้าว" : ""}`;
     case "shield":
-      return `ทุก ${a.everyTurns} ตา รับการโจมตีครั้งถัดไปแทนเจ้าทั้งครั้ง${a.reflect > 0 ? ` สะท้อนกลับ ${Math.round(a.reflect * 100)}%` : ""}`;
+      return `ทุก ${a.everyTurns} ตา รับแรงของการโจมตีครั้งถัดไปแทนเจ้า ${Math.round(a.absorb * 100)}%${a.reflect > 0 ? ` และสะท้อนกลับ ${Math.round(a.reflect * 100)}% ของแรงที่รับไว้` : ""}`;
     case "kindle":
       return `ทุก ${a.everyTurns} ตา คืนลมปราณ ${a.qi} และทำให้คู่ต่อสู้ติดไหม้ ${a.burnTurns} ตา`;
   }

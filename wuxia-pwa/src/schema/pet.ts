@@ -47,7 +47,7 @@ export const petAbilitySchema = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.literal("shield"),
     desc: thaiText,
-    levels: perLevel(z.strictObject({ everyTurns: positiveInt })),
+    levels: perLevel(z.strictObject({ everyTurns: positiveInt, absorb: chanceSchema.refine((x) => x > 0, { message: "absorb must be above 0" }) })),
     second: second({ reflect: chanceSchema.refine((x) => x > 0, { message: "reflect must be above 0" }) }),
   }),
   z.strictObject({

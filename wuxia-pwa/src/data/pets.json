@@ -5,13 +5,13 @@
     "role": "attack",
     "ability": {
       "kind": "strike",
-      "desc": "ทุกสามตา กระโจนงับคู่ต่อสู้ซ้ำอีกครั้ง",
+      "desc": "กระโจนงับคู่ต่อสู้ซ้ำเป็นระยะ ยิ่งผูกพันยิ่งงับแรง",
       "levels": [
-        {"everyTurns": 3, "mult": 0.8},
-        {"everyTurns": 3, "mult": 0.9},
-        {"everyTurns": 3, "mult": 0.9},
-        {"everyTurns": 3, "mult": 1.0},
-        {"everyTurns": 3, "mult": 1.0}
+        {"everyTurns": 5, "mult": 0.3},
+        {"everyTurns": 5, "mult": 0.35},
+        {"everyTurns": 5, "mult": 0.4},
+        {"everyTurns": 4, "mult": 0.4},
+        {"everyTurns": 4, "mult": 0.45}
       ],
       "second": {
         "desc": "เขี้ยวที่งับเข้าเนื้อทำให้เกราะของคู่ต่อสู้ร้าวไปชั่วครู่",
@@ -27,17 +27,17 @@
     "role": "defense",
     "ability": {
       "kind": "shield",
-      "desc": "ทุกสี่ตา ตั้งกระดองรับการโจมตีครั้งถัดไปแทนเจ้าทั้งครั้ง",
+      "desc": "ตั้งกระดองเป็นระยะ รับแรงของการโจมตีครั้งถัดไปแทนเจ้าส่วนหนึ่ง",
       "levels": [
-        {"everyTurns": 4},
-        {"everyTurns": 4},
-        {"everyTurns": 4},
-        {"everyTurns": 3},
-        {"everyTurns": 3}
+        {"everyTurns": 6, "absorb": 0.25},
+        {"everyTurns": 6, "absorb": 0.3},
+        {"everyTurns": 5, "absorb": 0.3},
+        {"everyTurns": 5, "absorb": 0.3},
+        {"everyTurns": 5, "absorb": 0.35}
       ],
       "second": {
         "desc": "กระดองที่รับแรงไว้สะท้อนแรงส่วนหนึ่งกลับไปหาผู้โจมตี",
-        "reflect": 0.3
+        "reflect": 0.15
       }
     },
     "likes": [{"item": "mat_spirit_herb", "points": 3}],
@@ -49,17 +49,17 @@
     "role": "support",
     "ability": {
       "kind": "kindle",
-      "desc": "ทุกสามตา ส่งไออุ่นคืนลมปราณให้เจ้าและพ่นไฟใส่คู่ต่อสู้จนติดไหม้",
+      "desc": "ส่งไออุ่นคืนลมปราณให้เจ้าเป็นระยะ และพ่นไฟใส่คู่ต่อสู้จนติดไหม้",
       "levels": [
-        {"everyTurns": 3, "qi": 8, "burnTurns": 2},
-        {"everyTurns": 3, "qi": 8, "burnTurns": 2},
-        {"everyTurns": 3, "qi": 8, "burnTurns": 2},
-        {"everyTurns": 3, "qi": 8, "burnTurns": 3},
-        {"everyTurns": 3, "qi": 8, "burnTurns": 3}
+        {"everyTurns": 6, "qi": 2, "burnTurns": 1},
+        {"everyTurns": 6, "qi": 2, "burnTurns": 1},
+        {"everyTurns": 6, "qi": 3, "burnTurns": 1},
+        {"everyTurns": 6, "qi": 3, "burnTurns": 1},
+        {"everyTurns": 6, "qi": 3, "burnTurns": 1}
       ],
       "second": {
         "desc": "เปลวในอกของมันโชนแรงขึ้น ไออุ่นที่ส่งมาคืนลมปราณได้มากกว่าเดิม",
-        "qi": 12
+        "qi": 4
       }
     },
     "likes": [{"item": "mat_flame_fur", "points": 8}],

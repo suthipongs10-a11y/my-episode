@@ -58,7 +58,7 @@ function abilityText(a: PetAbilityNow): string {
     case "strike":
       return `ทุก ${a.everyTurns} ตา ตี × ${a.mult}${a.effects.length > 0 ? " + ลดป้องกัน" : ""}`;
     case "shield":
-      return `ทุก ${a.everyTurns} ตา รับแทน${a.reflect > 0 ? ` สะท้อน ${a.reflect * 100}%` : ""}`;
+      return `ทุก ${a.everyTurns} ตา รับแทน ${Math.round(a.absorb * 100)}%${a.reflect > 0 ? ` สะท้อน ${Math.round(a.reflect * 100)}%` : ""}`;
     case "kindle":
       return `ทุก ${a.everyTurns} ตา ปราณ ${a.qi} ไหม้ ${a.burnTurns} ตา`;
   }

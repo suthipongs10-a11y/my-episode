@@ -24,21 +24,21 @@
         }
       },
       "with": {
-        "winRate": 0.985,
+        "winRate": 0.662,
         "outcomes": {
-          "won": 985,
-          "lost": 15,
+          "won": 662,
+          "lost": 338,
           "fled": 0,
           "foe_fled": 0,
           "unfinished": 0
         },
         "rounds": {
-          "p10": 9,
-          "p50": 10,
-          "p90": 11
+          "p10": 11,
+          "p50": 11,
+          "p90": 12
         }
       },
-      "delta": 0.462,
+      "delta": 0.139,
       "flagged": false
     },
     {
@@ -63,21 +63,21 @@
         }
       },
       "with": {
-        "winRate": 0.991,
+        "winRate": 0.747,
         "outcomes": {
-          "won": 991,
-          "lost": 9,
+          "won": 747,
+          "lost": 253,
           "fled": 0,
           "foe_fled": 0,
           "unfinished": 0
         },
         "rounds": {
-          "p10": 9,
-          "p50": 10,
-          "p90": 11
+          "p10": 11,
+          "p50": 11,
+          "p90": 12
         }
       },
-      "delta": 0.468,
+      "delta": 0.224,
       "flagged": false
     },
     {
@@ -102,21 +102,21 @@
         }
       },
       "with": {
-        "winRate": 1,
+        "winRate": 0.799,
         "outcomes": {
-          "won": 1000,
-          "lost": 0,
+          "won": 799,
+          "lost": 201,
           "fled": 0,
           "foe_fled": 0,
           "unfinished": 0
         },
         "rounds": {
-          "p10": 9,
-          "p50": 10,
-          "p90": 10
+          "p10": 10,
+          "p50": 11,
+          "p90": 12
         }
       },
-      "delta": 0.477,
+      "delta": 0.276,
       "flagged": true
     },
     {
@@ -141,10 +141,10 @@
         }
       },
       "with": {
-        "winRate": 0.999,
+        "winRate": 0.673,
         "outcomes": {
-          "won": 999,
-          "lost": 1,
+          "won": 673,
+          "lost": 327,
           "fled": 0,
           "foe_fled": 0,
           "unfinished": 0
@@ -152,10 +152,10 @@
         "rounds": {
           "p10": 11,
           "p50": 12,
-          "p90": 13
+          "p90": 12
         }
       },
-      "delta": 0.476,
+      "delta": 0.15,
       "flagged": false
     },
     {
@@ -180,10 +180,10 @@
         }
       },
       "with": {
-        "winRate": 0.999,
+        "winRate": 0.797,
         "outcomes": {
-          "won": 999,
-          "lost": 1,
+          "won": 797,
+          "lost": 203,
           "fled": 0,
           "foe_fled": 0,
           "unfinished": 0
@@ -191,10 +191,10 @@
         "rounds": {
           "p10": 11,
           "p50": 12,
-          "p90": 13
+          "p90": 12
         }
       },
-      "delta": 0.476,
+      "delta": 0.274,
       "flagged": false
     },
     {
@@ -219,21 +219,21 @@
         }
       },
       "with": {
-        "winRate": 1,
+        "winRate": 0.882,
         "outcomes": {
-          "won": 1000,
-          "lost": 0,
+          "won": 882,
+          "lost": 118,
           "fled": 0,
           "foe_fled": 0,
           "unfinished": 0
         },
         "rounds": {
-          "p10": 10,
-          "p50": 11,
+          "p10": 11,
+          "p50": 12,
           "p90": 12
         }
       },
-      "delta": 0.477,
+      "delta": 0.359,
       "flagged": true
     },
     {
@@ -258,21 +258,21 @@
         }
       },
       "with": {
-        "winRate": 1,
+        "winRate": 0.701,
         "outcomes": {
-          "won": 1000,
-          "lost": 0,
+          "won": 701,
+          "lost": 299,
           "fled": 0,
           "foe_fled": 0,
           "unfinished": 0
         },
         "rounds": {
-          "p10": 8,
-          "p50": 9,
-          "p90": 10
+          "p10": 11,
+          "p50": 11,
+          "p90": 12
         }
       },
-      "delta": 0.477,
+      "delta": 0.178,
       "flagged": false
     },
     {
@@ -297,21 +297,21 @@
         }
       },
       "with": {
-        "winRate": 1,
+        "winRate": 0.701,
         "outcomes": {
-          "won": 1000,
-          "lost": 0,
+          "won": 701,
+          "lost": 299,
           "fled": 0,
           "foe_fled": 0,
           "unfinished": 0
         },
         "rounds": {
-          "p10": 8,
-          "p50": 9,
-          "p90": 10
+          "p10": 11,
+          "p50": 11,
+          "p90": 12
         }
       },
-      "delta": 0.477,
+      "delta": 0.178,
       "flagged": false
     },
     {
@@ -336,22 +336,22 @@
         }
       },
       "with": {
-        "winRate": 1,
+        "winRate": 0.748,
         "outcomes": {
-          "won": 1000,
-          "lost": 0,
+          "won": 748,
+          "lost": 252,
           "fled": 0,
           "foe_fled": 0,
           "unfinished": 0
         },
         "rounds": {
-          "p10": 8,
-          "p50": 8,
-          "p90": 9
+          "p10": 10,
+          "p50": 11,
+          "p90": 12
         }
       },
-      "delta": 0.477,
-      "flagged": true
+      "delta": 0.225,
+      "flagged": false
     },
     {
       "foe": "e03_elder_flametiger",
@@ -375,127 +375,10 @@
         }
       },
       "with": {
-        "winRate": 0.955,
+        "winRate": 0.603,
         "outcomes": {
-          "won": 955,
-          "lost": 45,
-          "fled": 0,
-          "foe_fled": 0,
-          "unfinished": 0
-        },
-        "rounds": {
-          "p10": 10,
-          "p50": 11,
-          "p90": 12
-        }
-      },
-      "delta": 0.48,
-      "flagged": false
-    },
-    {
-      "foe": "e03_elder_flametiger",
-      "player": "R6",
-      "policy": "aware",
-      "pet": "pet_wolf",
-      "level": 3,
-      "base": {
-        "winRate": 0.475,
-        "outcomes": {
-          "won": 475,
-          "lost": 525,
-          "fled": 0,
-          "foe_fled": 0,
-          "unfinished": 0
-        },
-        "rounds": {
-          "p10": 10,
-          "p50": 12,
-          "p90": 13
-        }
-      },
-      "with": {
-        "winRate": 0.976,
-        "outcomes": {
-          "won": 976,
-          "lost": 24,
-          "fled": 0,
-          "foe_fled": 0,
-          "unfinished": 0
-        },
-        "rounds": {
-          "p10": 9,
-          "p50": 11,
-          "p90": 12
-        }
-      },
-      "delta": 0.501,
-      "flagged": false
-    },
-    {
-      "foe": "e03_elder_flametiger",
-      "player": "R6",
-      "policy": "aware",
-      "pet": "pet_wolf",
-      "level": 5,
-      "base": {
-        "winRate": 0.475,
-        "outcomes": {
-          "won": 475,
-          "lost": 525,
-          "fled": 0,
-          "foe_fled": 0,
-          "unfinished": 0
-        },
-        "rounds": {
-          "p10": 10,
-          "p50": 12,
-          "p90": 13
-        }
-      },
-      "with": {
-        "winRate": 0.989,
-        "outcomes": {
-          "won": 989,
-          "lost": 11,
-          "fled": 0,
-          "foe_fled": 0,
-          "unfinished": 0
-        },
-        "rounds": {
-          "p10": 9,
-          "p50": 10,
-          "p90": 11
-        }
-      },
-      "delta": 0.514,
-      "flagged": true
-    },
-    {
-      "foe": "e03_elder_flametiger",
-      "player": "R6",
-      "policy": "aware",
-      "pet": "pet_turtle",
-      "level": 1,
-      "base": {
-        "winRate": 0.475,
-        "outcomes": {
-          "won": 475,
-          "lost": 525,
-          "fled": 0,
-          "foe_fled": 0,
-          "unfinished": 0
-        },
-        "rounds": {
-          "p10": 10,
-          "p50": 12,
-          "p90": 13
-        }
-      },
-      "with": {
-        "winRate": 0.999,
-        "outcomes": {
-          "won": 999,
-          "lost": 1,
+          "won": 603,
+          "lost": 397,
           "fled": 0,
           "foe_fled": 0,
           "unfinished": 0
@@ -506,14 +389,14 @@
           "p90": 13
         }
       },
-      "delta": 0.524,
+      "delta": 0.128,
       "flagged": false
     },
     {
       "foe": "e03_elder_flametiger",
       "player": "R6",
       "policy": "aware",
-      "pet": "pet_turtle",
+      "pet": "pet_wolf",
       "level": 3,
       "base": {
         "winRate": 0.475,
@@ -531,10 +414,88 @@
         }
       },
       "with": {
-        "winRate": 0.999,
+        "winRate": 0.661,
         "outcomes": {
-          "won": 999,
-          "lost": 1,
+          "won": 661,
+          "lost": 339,
+          "fled": 0,
+          "foe_fled": 0,
+          "unfinished": 0
+        },
+        "rounds": {
+          "p10": 10,
+          "p50": 12,
+          "p90": 13
+        }
+      },
+      "delta": 0.186,
+      "flagged": false
+    },
+    {
+      "foe": "e03_elder_flametiger",
+      "player": "R6",
+      "policy": "aware",
+      "pet": "pet_wolf",
+      "level": 5,
+      "base": {
+        "winRate": 0.475,
+        "outcomes": {
+          "won": 475,
+          "lost": 525,
+          "fled": 0,
+          "foe_fled": 0,
+          "unfinished": 0
+        },
+        "rounds": {
+          "p10": 10,
+          "p50": 12,
+          "p90": 13
+        }
+      },
+      "with": {
+        "winRate": 0.753,
+        "outcomes": {
+          "won": 753,
+          "lost": 247,
+          "fled": 0,
+          "foe_fled": 0,
+          "unfinished": 0
+        },
+        "rounds": {
+          "p10": 10,
+          "p50": 12,
+          "p90": 12
+        }
+      },
+      "delta": 0.278,
+      "flagged": true
+    },
+    {
+      "foe": "e03_elder_flametiger",
+      "player": "R6",
+      "policy": "aware",
+      "pet": "pet_turtle",
+      "level": 1,
+      "base": {
+        "winRate": 0.475,
+        "outcomes": {
+          "won": 475,
+          "lost": 525,
+          "fled": 0,
+          "foe_fled": 0,
+          "unfinished": 0
+        },
+        "rounds": {
+          "p10": 10,
+          "p50": 12,
+          "p90": 13
+        }
+      },
+      "with": {
+        "winRate": 0.667,
+        "outcomes": {
+          "won": 667,
+          "lost": 333,
           "fled": 0,
           "foe_fled": 0,
           "unfinished": 0
@@ -545,7 +506,7 @@
           "p90": 13
         }
       },
-      "delta": 0.524,
+      "delta": 0.192,
       "flagged": false
     },
     {
@@ -553,7 +514,7 @@
       "player": "R6",
       "policy": "aware",
       "pet": "pet_turtle",
-      "level": 5,
+      "level": 3,
       "base": {
         "winRate": 0.475,
         "outcomes": {
@@ -570,10 +531,10 @@
         }
       },
       "with": {
-        "winRate": 0.999,
+        "winRate": 0.762,
         "outcomes": {
-          "won": 999,
-          "lost": 1,
+          "won": 762,
+          "lost": 238,
           "fled": 0,
           "foe_fled": 0,
           "unfinished": 0
@@ -581,272 +542,155 @@
         "rounds": {
           "p10": 11,
           "p50": 12,
-          "p90": 12
-        }
-      },
-      "delta": 0.524,
-      "flagged": true
-    },
-    {
-      "foe": "e03_elder_flametiger",
-      "player": "R6",
-      "policy": "aware",
-      "pet": "pet_bird",
-      "level": 1,
-      "base": {
-        "winRate": 0.475,
-        "outcomes": {
-          "won": 475,
-          "lost": 525,
-          "fled": 0,
-          "foe_fled": 0,
-          "unfinished": 0
-        },
-        "rounds": {
-          "p10": 10,
-          "p50": 12,
           "p90": 13
         }
       },
-      "with": {
-        "winRate": 0.999,
-        "outcomes": {
-          "won": 999,
-          "lost": 1,
-          "fled": 0,
-          "foe_fled": 0,
-          "unfinished": 0
-        },
-        "rounds": {
-          "p10": 9,
-          "p50": 10,
-          "p90": 10
-        }
-      },
-      "delta": 0.524,
+      "delta": 0.287,
       "flagged": false
     },
     {
       "foe": "e03_elder_flametiger",
       "player": "R6",
       "policy": "aware",
-      "pet": "pet_bird",
-      "level": 3,
-      "base": {
-        "winRate": 0.475,
-        "outcomes": {
-          "won": 475,
-          "lost": 525,
-          "fled": 0,
-          "foe_fled": 0,
-          "unfinished": 0
-        },
-        "rounds": {
-          "p10": 10,
-          "p50": 12,
-          "p90": 13
-        }
-      },
-      "with": {
-        "winRate": 0.999,
-        "outcomes": {
-          "won": 999,
-          "lost": 1,
-          "fled": 0,
-          "foe_fled": 0,
-          "unfinished": 0
-        },
-        "rounds": {
-          "p10": 9,
-          "p50": 10,
-          "p90": 10
-        }
-      },
-      "delta": 0.524,
-      "flagged": false
-    },
-    {
-      "foe": "e03_elder_flametiger",
-      "player": "R6",
-      "policy": "aware",
-      "pet": "pet_bird",
-      "level": 5,
-      "base": {
-        "winRate": 0.475,
-        "outcomes": {
-          "won": 475,
-          "lost": 525,
-          "fled": 0,
-          "foe_fled": 0,
-          "unfinished": 0
-        },
-        "rounds": {
-          "p10": 10,
-          "p50": 12,
-          "p90": 13
-        }
-      },
-      "with": {
-        "winRate": 0.999,
-        "outcomes": {
-          "won": 999,
-          "lost": 1,
-          "fled": 0,
-          "foe_fled": 0,
-          "unfinished": 0
-        },
-        "rounds": {
-          "p10": 9,
-          "p50": 10,
-          "p90": 10
-        }
-      },
-      "delta": 0.524,
-      "flagged": true
-    },
-    {
-      "foe": "b01_guardian_stone",
-      "player": "R6",
-      "policy": "novice",
-      "pet": "pet_wolf",
-      "level": 1,
-      "base": {
-        "winRate": 0.263,
-        "outcomes": {
-          "won": 263,
-          "lost": 737,
-          "fled": 0,
-          "foe_fled": 0,
-          "unfinished": 0
-        },
-        "rounds": {
-          "p10": 9,
-          "p50": 9,
-          "p90": 11
-        }
-      },
-      "with": {
-        "winRate": 0.569,
-        "outcomes": {
-          "won": 569,
-          "lost": 431,
-          "fled": 0,
-          "foe_fled": 0,
-          "unfinished": 0
-        },
-        "rounds": {
-          "p10": 9,
-          "p50": 9,
-          "p90": 10
-        }
-      },
-      "delta": 0.306,
-      "flagged": false
-    },
-    {
-      "foe": "b01_guardian_stone",
-      "player": "R6",
-      "policy": "novice",
-      "pet": "pet_wolf",
-      "level": 3,
-      "base": {
-        "winRate": 0.263,
-        "outcomes": {
-          "won": 263,
-          "lost": 737,
-          "fled": 0,
-          "foe_fled": 0,
-          "unfinished": 0
-        },
-        "rounds": {
-          "p10": 9,
-          "p50": 9,
-          "p90": 11
-        }
-      },
-      "with": {
-        "winRate": 0.632,
-        "outcomes": {
-          "won": 632,
-          "lost": 368,
-          "fled": 0,
-          "foe_fled": 0,
-          "unfinished": 0
-        },
-        "rounds": {
-          "p10": 9,
-          "p50": 9,
-          "p90": 10
-        }
-      },
-      "delta": 0.369,
-      "flagged": false
-    },
-    {
-      "foe": "b01_guardian_stone",
-      "player": "R6",
-      "policy": "novice",
-      "pet": "pet_wolf",
-      "level": 5,
-      "base": {
-        "winRate": 0.263,
-        "outcomes": {
-          "won": 263,
-          "lost": 737,
-          "fled": 0,
-          "foe_fled": 0,
-          "unfinished": 0
-        },
-        "rounds": {
-          "p10": 9,
-          "p50": 9,
-          "p90": 11
-        }
-      },
-      "with": {
-        "winRate": 0.716,
-        "outcomes": {
-          "won": 716,
-          "lost": 284,
-          "fled": 0,
-          "foe_fled": 0,
-          "unfinished": 0
-        },
-        "rounds": {
-          "p10": 9,
-          "p50": 9,
-          "p90": 10
-        }
-      },
-      "delta": 0.453,
-      "flagged": true
-    },
-    {
-      "foe": "b01_guardian_stone",
-      "player": "R6",
-      "policy": "novice",
       "pet": "pet_turtle",
-      "level": 1,
+      "level": 5,
       "base": {
-        "winRate": 0.263,
+        "winRate": 0.475,
         "outcomes": {
-          "won": 263,
-          "lost": 737,
+          "won": 475,
+          "lost": 525,
           "fled": 0,
           "foe_fled": 0,
           "unfinished": 0
         },
         "rounds": {
-          "p10": 9,
-          "p50": 9,
-          "p90": 11
+          "p10": 10,
+          "p50": 12,
+          "p90": 13
         }
       },
       "with": {
-        "winRate": 0.984,
+        "winRate": 0.813,
         "outcomes": {
-          "won": 984,
-          "lost": 16,
+          "won": 813,
+          "lost": 187,
+          "fled": 0,
+          "foe_fled": 0,
+          "unfinished": 0
+        },
+        "rounds": {
+          "p10": 11,
+          "p50": 12,
+          "p90": 13
+        }
+      },
+      "delta": 0.338,
+      "flagged": true
+    },
+    {
+      "foe": "e03_elder_flametiger",
+      "player": "R6",
+      "policy": "aware",
+      "pet": "pet_bird",
+      "level": 1,
+      "base": {
+        "winRate": 0.475,
+        "outcomes": {
+          "won": 475,
+          "lost": 525,
+          "fled": 0,
+          "foe_fled": 0,
+          "unfinished": 0
+        },
+        "rounds": {
+          "p10": 10,
+          "p50": 12,
+          "p90": 13
+        }
+      },
+      "with": {
+        "winRate": 0.646,
+        "outcomes": {
+          "won": 646,
+          "lost": 354,
+          "fled": 0,
+          "foe_fled": 0,
+          "unfinished": 0
+        },
+        "rounds": {
+          "p10": 10,
+          "p50": 11,
+          "p90": 13
+        }
+      },
+      "delta": 0.171,
+      "flagged": false
+    },
+    {
+      "foe": "e03_elder_flametiger",
+      "player": "R6",
+      "policy": "aware",
+      "pet": "pet_bird",
+      "level": 3,
+      "base": {
+        "winRate": 0.475,
+        "outcomes": {
+          "won": 475,
+          "lost": 525,
+          "fled": 0,
+          "foe_fled": 0,
+          "unfinished": 0
+        },
+        "rounds": {
+          "p10": 10,
+          "p50": 12,
+          "p90": 13
+        }
+      },
+      "with": {
+        "winRate": 0.646,
+        "outcomes": {
+          "won": 646,
+          "lost": 354,
+          "fled": 0,
+          "foe_fled": 0,
+          "unfinished": 0
+        },
+        "rounds": {
+          "p10": 10,
+          "p50": 11,
+          "p90": 13
+        }
+      },
+      "delta": 0.171,
+      "flagged": false
+    },
+    {
+      "foe": "e03_elder_flametiger",
+      "player": "R6",
+      "policy": "aware",
+      "pet": "pet_bird",
+      "level": 5,
+      "base": {
+        "winRate": 0.475,
+        "outcomes": {
+          "won": 475,
+          "lost": 525,
+          "fled": 0,
+          "foe_fled": 0,
+          "unfinished": 0
+        },
+        "rounds": {
+          "p10": 10,
+          "p50": 12,
+          "p90": 13
+        }
+      },
+      "with": {
+        "winRate": 0.843,
+        "outcomes": {
+          "won": 843,
+          "lost": 157,
           "fled": 0,
           "foe_fled": 0,
           "unfinished": 0
@@ -857,7 +701,163 @@
           "p90": 12
         }
       },
-      "delta": 0.721,
+      "delta": 0.368,
+      "flagged": true
+    },
+    {
+      "foe": "b01_guardian_stone",
+      "player": "R6",
+      "policy": "novice",
+      "pet": "pet_wolf",
+      "level": 1,
+      "base": {
+        "winRate": 0.263,
+        "outcomes": {
+          "won": 263,
+          "lost": 737,
+          "fled": 0,
+          "foe_fled": 0,
+          "unfinished": 0
+        },
+        "rounds": {
+          "p10": 9,
+          "p50": 9,
+          "p90": 11
+        }
+      },
+      "with": {
+        "winRate": 0.314,
+        "outcomes": {
+          "won": 314,
+          "lost": 686,
+          "fled": 0,
+          "foe_fled": 0,
+          "unfinished": 0
+        },
+        "rounds": {
+          "p10": 9,
+          "p50": 9,
+          "p90": 11
+        }
+      },
+      "delta": 0.051,
+      "flagged": false
+    },
+    {
+      "foe": "b01_guardian_stone",
+      "player": "R6",
+      "policy": "novice",
+      "pet": "pet_wolf",
+      "level": 3,
+      "base": {
+        "winRate": 0.263,
+        "outcomes": {
+          "won": 263,
+          "lost": 737,
+          "fled": 0,
+          "foe_fled": 0,
+          "unfinished": 0
+        },
+        "rounds": {
+          "p10": 9,
+          "p50": 9,
+          "p90": 11
+        }
+      },
+      "with": {
+        "winRate": 0.344,
+        "outcomes": {
+          "won": 344,
+          "lost": 656,
+          "fled": 0,
+          "foe_fled": 0,
+          "unfinished": 0
+        },
+        "rounds": {
+          "p10": 9,
+          "p50": 9,
+          "p90": 11
+        }
+      },
+      "delta": 0.081,
+      "flagged": false
+    },
+    {
+      "foe": "b01_guardian_stone",
+      "player": "R6",
+      "policy": "novice",
+      "pet": "pet_wolf",
+      "level": 5,
+      "base": {
+        "winRate": 0.263,
+        "outcomes": {
+          "won": 263,
+          "lost": 737,
+          "fled": 0,
+          "foe_fled": 0,
+          "unfinished": 0
+        },
+        "rounds": {
+          "p10": 9,
+          "p50": 9,
+          "p90": 11
+        }
+      },
+      "with": {
+        "winRate": 0.343,
+        "outcomes": {
+          "won": 343,
+          "lost": 657,
+          "fled": 0,
+          "foe_fled": 0,
+          "unfinished": 0
+        },
+        "rounds": {
+          "p10": 9,
+          "p50": 9,
+          "p90": 11
+        }
+      },
+      "delta": 0.08,
+      "flagged": false
+    },
+    {
+      "foe": "b01_guardian_stone",
+      "player": "R6",
+      "policy": "novice",
+      "pet": "pet_turtle",
+      "level": 1,
+      "base": {
+        "winRate": 0.263,
+        "outcomes": {
+          "won": 263,
+          "lost": 737,
+          "fled": 0,
+          "foe_fled": 0,
+          "unfinished": 0
+        },
+        "rounds": {
+          "p10": 9,
+          "p50": 9,
+          "p90": 11
+        }
+      },
+      "with": {
+        "winRate": 0.332,
+        "outcomes": {
+          "won": 332,
+          "lost": 668,
+          "fled": 0,
+          "foe_fled": 0,
+          "unfinished": 0
+        },
+        "rounds": {
+          "p10": 9,
+          "p50": 10,
+          "p90": 11
+        }
+      },
+      "delta": 0.069,
       "flagged": false
     },
     {
@@ -882,21 +882,21 @@
         }
       },
       "with": {
-        "winRate": 0.984,
+        "winRate": 0.456,
         "outcomes": {
-          "won": 984,
-          "lost": 16,
+          "won": 456,
+          "lost": 544,
           "fled": 0,
           "foe_fled": 0,
           "unfinished": 0
         },
         "rounds": {
-          "p10": 10,
-          "p50": 11,
-          "p90": 12
+          "p10": 9,
+          "p50": 10,
+          "p90": 11
         }
       },
-      "delta": 0.721,
+      "delta": 0.193,
       "flagged": false
     },
     {
@@ -921,21 +921,21 @@
         }
       },
       "with": {
-        "winRate": 0.999,
+        "winRate": 0.562,
         "outcomes": {
-          "won": 999,
-          "lost": 1,
+          "won": 562,
+          "lost": 438,
           "fled": 0,
           "foe_fled": 0,
           "unfinished": 0
         },
         "rounds": {
-          "p10": 10,
+          "p10": 9,
           "p50": 10,
           "p90": 11
         }
       },
-      "delta": 0.736,
+      "delta": 0.299,
       "flagged": true
     },
     {
@@ -960,10 +960,10 @@
         }
       },
       "with": {
-        "winRate": 0.525,
+        "winRate": 0.349,
         "outcomes": {
-          "won": 525,
-          "lost": 475,
+          "won": 349,
+          "lost": 651,
           "fled": 0,
           "foe_fled": 0,
           "unfinished": 0
@@ -971,10 +971,10 @@
         "rounds": {
           "p10": 9,
           "p50": 9,
-          "p90": 10
+          "p90": 11
         }
       },
-      "delta": 0.262,
+      "delta": 0.086,
       "flagged": false
     },
     {
@@ -999,10 +999,10 @@
         }
       },
       "with": {
-        "winRate": 0.525,
+        "winRate": 0.349,
         "outcomes": {
-          "won": 525,
-          "lost": 475,
+          "won": 349,
+          "lost": 651,
           "fled": 0,
           "foe_fled": 0,
           "unfinished": 0
@@ -1010,10 +1010,10 @@
         "rounds": {
           "p10": 9,
           "p50": 9,
-          "p90": 10
+          "p90": 11
         }
       },
-      "delta": 0.262,
+      "delta": 0.086,
       "flagged": false
     },
     {
@@ -1038,10 +1038,10 @@
         }
       },
       "with": {
-        "winRate": 0.525,
+        "winRate": 0.349,
         "outcomes": {
-          "won": 525,
-          "lost": 475,
+          "won": 349,
+          "lost": 651,
           "fled": 0,
           "foe_fled": 0,
           "unfinished": 0
@@ -1049,11 +1049,11 @@
         "rounds": {
           "p10": 9,
           "p50": 9,
-          "p90": 10
+          "p90": 11
         }
       },
-      "delta": 0.262,
-      "flagged": true
+      "delta": 0.086,
+      "flagged": false
     }
   ]
 }
