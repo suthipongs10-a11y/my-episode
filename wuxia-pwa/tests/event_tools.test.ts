@@ -281,7 +281,7 @@ describe("criterion 3: saves and replays", () => {
   });
 
   it("the version is 5; a version 4 save counts everyone with a relationship as met, loads and plays on", () => {
-    expect(SAVE_VERSION).toBe(8); // P4-03 added the companion beast
+    expect(SAVE_VERSION).toBe(9); // P4-03 added the companion beast; P4-08 the training points
     const s = start(gameData);
     const { met, ...v4 } = s;
     void met;
@@ -435,6 +435,11 @@ describe("criterion 9: the breakthrough is a place action of the house", () => {
         if (a.kind === "act" && a.action && a.status.ok) {
           const r = step(s, d, a.action);
           expect(r.ok && r.state.slot - s.slot, a.id).toBe(a.id === "sleep" ? 0 - s.slot : a.slots);
+        } else if (a.kind === "screen" && a.screen === "training") {
+          // P4-08: the training page's own action, by a disciple (the sect yard trains disciples only).
+          const disciple: GameState = { ...s, sect: { ...s.sect, rank: "outer" } };
+          const r = step(disciple, d, { type: "train_stat", stat: "wit" });
+          expect(r.ok && r.state.slot - disciple.slot, a.id).toBe(a.slots);
         } else if (a.kind === "screen") {
           const next = d.realms.find((r) => r.order === s.realm + 1);
           const ready: GameState = { ...s, cultivatedQi: next?.qiRequired ?? 0 };

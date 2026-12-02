@@ -1,5 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
-import { type Action, breakthroughView, type BreakthroughView, canDo, type CoreStats, sectView, type StepEvent } from "../../engine";
+import {
+  type Action,
+  breakthroughView,
+  type BreakthroughView,
+  canDo,
+  type CoreStats,
+  placeActions,
+  type RequirementWay,
+  sectView,
+  type StepEvent,
+} from "../../engine";
 import { useReducedMotion } from "../battle/prefs";
 import { Art } from "../components/Art";
 import { Meter } from "../components/Meter";
@@ -22,6 +32,7 @@ import {
   STAT_GIVES,
 } from "../text/thai";
 import { BREAKTHROUGH_P4 as B4 } from "../text/phase4";
+import { NEXT_MAJOR_TEXT as NM, wayLine } from "../text/training";
 import "../styles/events.css";
 import "../styles/phase4.css";
 
@@ -31,15 +42,46 @@ const realmNameOf = (order: number) => data.realms.find((r) => r.order === order
 const qualityOf = (id: string) => data.realms.flatMap((r) => r.qualities ?? []).find((q) => q.id === id);
 const qualityNameOf = (id: string) => qualityOf(id)?.name ?? "";
 
+/**
+ * P4-08: where a way to meet a missing requirement leads, when the player can
+ * go there now: the training page (training is allowed here), or the shop that
+ * sells the thing (walking there is allowed, or the player is there). null: the
+ * line is only told.
+ */
+function wayTarget(way: RequirementWay, here: string, canWalk: (to: string) => boolean): (() => void) | null {
+  switch (way.kind) {
+    case "train":
+      return way.verdict.ok ? () => gameActions().go("training") : null;
+    case "buy": {
+      if (!way.open) return null;
+      if (way.place !== here && !canWalk(way.place)) return null;
+      return () => {
+        const store = gameActions();
+        if (way.place !== here && !store.perform({ type: "travel", to: way.place })) return;
+        const game = store.game;
+        const trade = game ? placeActions(game, data).find((a) => a.panel === "trade") : undefined;
+        if (trade?.panel) store.openPanel({ id: trade.panel, title: trade.label });
+      };
+    }
+    default:
+      return null;
+  }
+}
+
 /** What the screen shows before an attempt: where the player stands, what the step needs, what it risks. */
-function Planning({ view, where }: { view: BreakthroughView; where: BreakthroughWhere }) {
+function Planning({ view: first, where }: { view: BreakthroughView; where: BreakthroughWhere }) {
   const [pill, setPill] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
   // P4-01: which foundation pill to use, when several grades are carried. Starts at the one the engine would choose.
-  const carried = view.foundationPills.filter((p) => p.have > 0);
+  const carried = first.foundationPills.filter((p) => p.have > 0);
   const [picked, setPicked] = useState<string | null>(null);
-  const foundation = carried.length > 1 ? (carried.find((p) => p.item === picked)?.item ?? view.foundationChoice) : view.foundationChoice;
+  const foundation = carried.length > 1 ? (carried.find((p) => p.item === picked)?.item ?? first.foundationChoice) : first.foundationChoice;
   const game = useGame((st) => st.game);
+  // P4-08: another grade than the engine's own choice is a view of its own, asked of the engine.
+  const view = useMemo(
+    () => (game && foundation !== first.foundationChoice ? (breakthroughView(game, data, where, foundation) ?? first) : first),
+    [game, first, foundation, where],
+  );
   const sect = where === "sect" && game ? sectView(game, data) : null;
   const [stat, setStat] = useState<keyof CoreStats | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -64,11 +106,9 @@ function Planning({ view, where }: { view: BreakthroughView; where: Breakthrough
   };
   const actionNow = (): Action => actionWith(minor ? stat : null);
   const goNote = game ? slotNote(game, data, actionNow()) : null;
-  // The view's verdict is for the pill the engine would choose; another grade is asked of the engine on its own.
-  const verdict =
-    game && foundation !== view.foundationChoice
-      ? canDo(game, data, actionWith(minor ? (stat ?? "body") : null))
-      : view.verdict;
+  // The verdict of the view for the foundation pill picked (asked with any stat for a step inside a stage).
+  const verdict = view.verdict;
+  const canWalk = (to: string) => (game ? canDo(game, data, { type: "travel", to }).ok : false);
 
   const send = () => {
     setAsking(false);
@@ -155,7 +195,22 @@ function Planning({ view, where }: { view: BreakthroughView; where: Breakthrough
                 return (
                   <li key={i} className={r.met ? "is-met" : "is-unmet"} data-met={r.met}>
                     <span className="bt-req-mark">{r.met ? T.met : T.unmet}</span>
-                    <span className="bt-req-text">{line.text}</span>
+                    <span className="bt-req-text">
+                      {line.text}
+                      {/* P4-08: every way to meet what is missing; a tap leads there when it can be done. */}
+                      {r.ways.map((w, j) => {
+                        const go = game ? wayTarget(w, game.location, canWalk) : null;
+                        return go ? (
+                          <button key={j} type="button" className="bt-way is-go" data-way={w.kind} onClick={go}>
+                            {wayLine(w, data)}
+                          </button>
+                        ) : (
+                          <span key={j} className="bt-way" data-way={w.kind}>
+                            {wayLine(w, data)}
+                          </span>
+                        );
+                      })}
+                    </span>
                     {line.progress ? <span className="bt-req-progress">{line.progress}</span> : null}
                   </li>
                 );
@@ -282,6 +337,20 @@ function Planning({ view, where }: { view: BreakthroughView; where: Breakthrough
               <p className="bt-note" data-part="stat-gives">
                 {stat ? STAT_GIVES[stat] : T.statPickHint}
               </p>
+              {/* P4-08: what the next major step will ask, so the pick is not made blind. */}
+              {view.nextMajor && view.nextMajor.stats.length > 0 ? (
+                <div className="bt-next-major" data-part="next-major">
+                  <p>
+                    <strong>{NM.title(view.nextMajor.realm.name)}</strong>
+                  </p>
+                  {view.nextMajor.stats.map((s) => (
+                    <p key={s.stat} data-short={s.short}>
+                      {NM.stat(CORE_STAT_NAME[s.stat], s.need, s.have, s.short)}
+                    </p>
+                  ))}
+                  {view.nextMajor.stats.some((s) => s.short > 0) ? <p>{NM.hint}</p> : null}
+                </div>
+              ) : null}
             </div>
           ) : null}
         </Panel>
@@ -455,7 +524,10 @@ function Result({ step }: { step: BreakthroughStep }) {
   );
 }
 
-/** The breakthrough screen (P3-03): the step, its price, one button; the result takes the screen over after it. */
+/**
+ * The breakthrough screen (P3-03): the step, its price, one button; the result takes the screen over after it.
+ * P4-08: coming back from the training page (a way of a missing line) its own back leads to the place, not in a circle.
+ */
 export function BreakthroughScreen() {
   const game = useGame((s) => s.game);
   const step = useGame((s) => s.breakthroughStep);
@@ -466,7 +538,7 @@ export function BreakthroughScreen() {
   if (step) return <Result step={step} />;
   return (
     <div className="bt-screen" data-where={where}>
-      <ScreenHeader title={where === "sect" ? B4.sectScreenTitle : T.title} backLabel="กลับ" onBack={() => gameActions().go(previous === "breakthrough" ? "play" : previous)} />
+      <ScreenHeader title={where === "sect" ? B4.sectScreenTitle : T.title} backLabel="กลับ" onBack={() => gameActions().go(previous === "breakthrough" || previous === "training" ? "play" : previous)} />
       <Planning key={`${view.realm.order}-${view.fails}-${where}`} view={view} where={where} />
     </div>
   );

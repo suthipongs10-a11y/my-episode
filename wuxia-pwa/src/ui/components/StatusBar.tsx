@@ -74,7 +74,7 @@ export function StatusBar() {
           tone="cultivation"
           value={view.cultivatedQi}
           max={view.nextRealm?.qiRequired ?? 0}
-          text={STATUS_UI.cultivation(view.cultivatedQi, view.nextRealm?.qiRequired ?? null)}
+          text={STATUS_UI.cultivation(view.cultivatedQi, view.nextRealm?.qiRequired ?? null, view.breakthroughReady)}
           thin
           full={view.nextRealm === null}
         />

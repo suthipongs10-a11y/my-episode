@@ -156,6 +156,11 @@ export interface FightView {
   outside: OutsideStatusesView | null;
   /** P4-02: the fight ends as "time_up" after this round; null for no limit. */
   roundLimit: number | null;
+  /**
+   * P4-08: rounds left before the limit, counting the round about to be
+   * played (the last round reads 1); null for no limit.
+   */
+  roundsLeft: number | null;
   /** P4-02: losing carries the player home ("carried_home") or ends the fight where it is ("stay"). */
   onLoss: "carried_home" | "stay";
   /** P4-03: the companion beast, null for a player who keeps none. */
@@ -268,6 +273,7 @@ export function fightView(state: GameState, data: GameData): FightView | null {
     round: f.round,
     depth: f.depth,
     roundLimit: f.roundLimit,
+    roundsLeft: f.roundLimit === null ? null : Math.max(0, f.roundLimit - f.round + 1),
     onLoss: f.onLoss,
     player: {
       hp: state.hp,

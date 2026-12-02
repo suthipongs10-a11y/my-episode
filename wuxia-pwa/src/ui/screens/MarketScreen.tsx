@@ -1,12 +1,13 @@
 import { useMemo, useState } from "react";
-import { bagView, canDo, type Reason, type SellOffer, type ShopOffer, shopView } from "../../engine";
+import { bagView, canDo, playerView, type Reason, type SellOffer, type ShopOffer, shopView } from "../../engine";
+import { DiffTable, diffAfter } from "../components/Diff";
 import { Art } from "../components/Art";
 import { Panel } from "../components/Panel";
-import { ConfirmSheet } from "../components/Sheet";
+import { ConfirmSheet, Sheet } from "../components/Sheet";
 import type { Narration } from "../store/gameStore";
 import { data } from "../store/instance";
 import { gameActions, useGame } from "../store/useGame";
-import { gearSpecialLine, SHOP_UI } from "../text/phase4";
+import { CRAFT_UI, GEAR_TEXT, gearSpecialLine, SHOP_UI } from "../text/phase4";
 import { ITEM_KIND_NAME, MARKET_TEXT as T, reasonSentence } from "../text/thai";
 
 type Tab = "buy" | "sell";
@@ -33,6 +34,8 @@ export function MarketScreen() {
   const [tab, setTab] = useState<Tab>("buy");
   const [note, setNote] = useState<Narration>({ tone: "info", lines: [T.hint] });
   const [asking, setAsking] = useState<ShopOffer | null>(null);
+  // P4-08: a piece of gear just bought, while the player is asked whether to wear it now (as the craftsman asks).
+  const [bought, setBought] = useState<string | null>(null);
   if (!game || !shop) return null;
 
   const say = () => {
@@ -51,14 +54,32 @@ export function MarketScreen() {
       setAsking(offer);
       return;
     }
-    store.perform({ type: "buy", item: offer.item.id, qty: 1 });
+    purchase(offer.item.id);
+  };
+
+  /** Buys one; gear that can be worn now is offered to be worn at once. */
+  const purchase = (id: string) => {
+    const done = gameActions().perform({ type: "buy", item: id, qty: 1 });
     say();
+    // Whether it can be worn is the engine's answer about the state after the purchase (not gear, or already worn: no).
+    const after = gameActions().game;
+    if (done && after && canDo(after, data, { type: "equip", item: id }).ok) setBought(id);
   };
 
   const confirmBuy = () => {
     if (!asking) return;
-    gameActions().perform({ type: "buy", item: asking.item.id, qty: 1 });
+    const id = asking.item.id;
     setAsking(null);
+    purchase(id);
+  };
+
+  const boughtItem = bought === null ? null : (data.items.find((i) => i.id === bought) ?? null);
+  const boughtSlot = boughtItem && (boughtItem.kind === "weapon" || boughtItem.kind === "armor" || boughtItem.kind === "accessory") ? boughtItem.kind : null;
+  const occupant = boughtSlot === null ? null : playerView(game, data).equipment[boughtSlot];
+  const boughtRows = bought === null ? null : diffAfter(game, { type: "equip", item: bought });
+  const wearNow = () => {
+    if (bought !== null) gameActions().perform({ type: "equip", item: bought });
+    setBought(null);
     say();
   };
 
@@ -235,6 +256,27 @@ export function MarketScreen() {
           onYes={confirmBuy}
           onNo={() => setAsking(null)}
         />
+      ) : null}
+
+      {boughtItem && boughtRows ? (
+        <Sheet label={SHOP_UI.boughtTitle(boughtItem.name)} onClose={() => setBought(null)}>
+          <h3 className="sheet-title">{SHOP_UI.boughtTitle(boughtItem.name)}</h3>
+          <p className="sheet-body">{CRAFT_UI.doneAsk}</p>
+          <DiffTable rows={boughtRows} title={occupant ? CRAFT_UI.wearNowReplace(occupant.name) : CRAFT_UI.wearNow} />
+          {boughtSlot !== null && "special" in boughtItem && gearSpecialLine(boughtItem.special) ? (
+            <p className="sheet-body craft-special" data-part="special">
+              <strong>{GEAR_TEXT.special}</strong> {gearSpecialLine(boughtItem.special)}
+            </p>
+          ) : null}
+          <div className="sheet-buttons">
+            <button type="button" className="btn btn-primary" data-act="wear-now" onClick={wearNow}>
+              {occupant ? CRAFT_UI.wearNowReplace(occupant.name) : CRAFT_UI.wearNow}
+            </button>
+            <button type="button" className="btn" data-act="keep" onClick={() => setBought(null)}>
+              {CRAFT_UI.keep}
+            </button>
+          </div>
+        </Sheet>
       ) : null}
     </div>
   );

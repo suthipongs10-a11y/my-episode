@@ -667,6 +667,16 @@ export const REASON_TEXT: { [K in ReasonCode]: ReasonSpec<Extract<Reason, { code
     sentence: () => "วันนี้มันอิ่มจนพุงกาง ป้อนอีกก็ไม่ได้ความผูกพันเพิ่ม รอพรุ่งนี้เถิด",
     short: () => "อิ่มแล้ววันนี้",
   },
+  // P4-08: training a core stat
+  not_training_place: {
+    sentence: (r, c) => `ที่นี่ไม่มีที่ให้ฝึกค่าพลัง เจ้าฝึกได้ที่${r.places.map((p) => placeName(c, p)).join(" หรือ")}`,
+    short: () => "ฝึกที่นี่ไม่ได้",
+  },
+  stat_at_cap: {
+    sentence: (r, c) =>
+      `${CORE_STAT_NAME[r.stat]}ของเจ้าถึง ${r.cap} ซึ่งสูงสุดที่ฝึกได้ใน${realmName(c, r.realm)}แล้ว ต้องทะลวงขั้นก่อนจึงฝึกต่อได้`,
+    short: (r) => `ถึงเพดาน ${r.cap} แล้ว`,
+  },
 };
 
 type AnySpec = ReasonSpec<Reason>;
@@ -1014,6 +1024,11 @@ export const EVENT_TEXT: { [K in StepEventType]: (e: Extract<StepEvent, { type: 
       ? `${petName(c, e.pet)}ไว้ใจเจ้ามากขึ้น ความผูกพันเป็นระดับ ${e.level} · ${bondLevelName(e.level)}`
       : `${petName(c, e.pet)}ห่างเหินจากเจ้า ความผูกพันตกเหลือระดับ ${e.level} · ${bondLevelName(e.level)}`,
   pet_grown: (e, c) => `${petName(c, e.pet)}เติบใหญ่ขึ้น ไม่ใช่ลูกสัตว์ตัวน้อยอีกต่อไป`,
+  // P4-08: what the next +1 still needs; the rise itself is the `stat` line after it.
+  train_points: (e) =>
+    e.need === null
+      ? `${CORE_STAT_NAME[e.stat]}ของเจ้าถึงเพดานของขั้นนี้แล้ว`
+      : `แต้มฝึก${CORE_STAT_NAME[e.stat]} +${e.gained} ตอนนี้ ${e.points}/${e.need}`,
   pet_hungry: (e, c) => `${petName(c, e.pet)}ไม่ได้กินมา ${e.days} วัน มันหิวจนไม่ยอมออกรบ ป้อนอาหารให้มันเสียก่อน`,
   pet_sated: (e, c) => `${petName(c, e.pet)}หายหิวแล้ว พร้อมออกรบเคียงข้างเจ้าอีกครั้ง`,
   pet_act: (e, c) => petActLine(e, c),
@@ -1102,6 +1117,8 @@ export const ACTION_LEAD: { [K in ActionType]: string | null } = {
   tournament_next: "เจ้าขึ้นเวทีรอบถัดไป",
   // P4-03
   feed_pet: null,
+  // P4-08
+  train_stat: "เจ้าตั้งใจฝึกฝนตนเองอย่างหนัก",
 };
 
 /** The same for the tester's group, which only a page opened with ?dev=1 can do. */
@@ -1736,6 +1753,11 @@ export const EVENT_UI = {
   recipe: (name: string) => `ได้สูตร ${name}`,
   location: (name: string) => `รู้ทางไป${name}แล้ว`,
   pet: (name: string) => `${name}ยอมติดตามเจ้า`,
+  // P4-08: a beast's bond changed by what happened.
+  bond: (name: string) => `ความผูกพันกับ${name}`,
+  bondUp: (name: string, level: string) => `${name}ไว้ใจเจ้ามากขึ้น ความผูกพันถึงระดับ${level}`,
+  bondDown: (name: string, level: string) => `${name}ห่างเหินจากเจ้า ความผูกพันตกเหลือระดับ${level}`,
+  beast: "สัตว์คู่กาย",
   knowledge: (name: string) => `รู้จัก${name}มากขึ้น`,
   status: (name: string) => `ติดอาการ ${name}`,
   statusDays: (days: number) => `${days} วัน`,
@@ -1818,8 +1840,15 @@ export const STATUS_UI = {
   closeSheet: "รับทราบ",
   /** P4-07: the thin gold bar of the top bar. */
   cultivationLabel: "ปราณสะสม",
-  cultivation: (have: number, need: number | null) =>
-    need === null ? `ปราณสะสม ${have} · ขั้นสูงสุดแล้ว` : have >= need ? `ปราณสะสม ${have}/${need} · พร้อมทะลวงขั้น` : `ปราณสะสม ${have}/${need}`,
+  // P4-08: "ready" says so only when the engine says every requirement holds; qi alone is not ready.
+  cultivation: (have: number, need: number | null, ready: "ready" | "qi_only" | "gathering" | "top") =>
+    need === null
+      ? `ปราณสะสม ${have} · ขั้นสูงสุดแล้ว`
+      : ready === "ready"
+        ? `ปราณสะสม ${have}/${need} · พร้อมทะลวงขั้น`
+        : ready === "qi_only"
+          ? `ปราณสะสม ${have}/${need} · ยังขาดเงื่อนไข`
+          : `ปราณสะสม ${have}/${need}`,
   fightWeak: (name: string, percent: number) => `${name}: วิชาของเจ้าเหลือแรงเพียง ${percent} ส่วนร้อย`,
   fightStrong: (name: string, percent: number) => `${name}: วิชาของเจ้าแรงขึ้นเป็น ${percent} ส่วนร้อย`,
   fightNoSkill: (name: string) => `${name}: ไม่กระทบวิชาของเจ้า`,

@@ -20,6 +20,7 @@ import { PetScreen } from "./PetScreen";
 import { PlayScreen } from "./PlayScreen";
 import { TesterScreen } from "./TesterScreen";
 import { TitleScreen } from "./TitleScreen";
+import { TrainingScreen } from "./TrainingScreen";
 import { UpgradeScreen } from "./UpgradeScreen";
 
 export interface ScreenDef {
@@ -41,6 +42,7 @@ export const SCREENS: { readonly [K in ScreenId]: ScreenDef } = {
   bestiary: { component: BestiaryScreen, chrome: "game" },
   breakthrough: { component: BreakthroughScreen, chrome: "game" },
   pet: { component: PetScreen, chrome: "game" },
+  training: { component: TrainingScreen, chrome: "game" },
   // The fight fills the column by itself: no status bar, no menu, no way out but its end.
   battle: { component: BattleScreen, chrome: "bare" },
 };

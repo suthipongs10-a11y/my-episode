@@ -317,6 +317,8 @@ describe("placeActions: what the buttons of a place show", () => {
       ["breakthrough", "screen", 1, true],
       // P4-01: the house's furnace (the brew screen says there is none before level 3)
       ["home_brew", "panel", 0, true],
+      // P4-08: training a core stat opens its own page; a session is one slot.
+      ["train_stat", "screen", 1, true],
     ]);
     expect(list[4]?.screen).toBe("breakthrough");
     expect(list[0]?.label).toBe("นั่งฝึก");

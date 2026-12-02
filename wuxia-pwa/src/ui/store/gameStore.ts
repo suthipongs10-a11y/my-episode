@@ -53,6 +53,8 @@ export type ScreenId =
   | "breakthrough"
   /** P4-04: the companion beast's page. */
   | "pet"
+  /** P4-08: training the core stats. */
+  | "training"
   /** Drawn whenever a fight is on (App.tsx), whatever screen the store names. */
   | "battle";
 

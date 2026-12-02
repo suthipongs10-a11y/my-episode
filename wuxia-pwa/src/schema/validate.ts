@@ -274,6 +274,17 @@ export function validateData(input: Readonly<Record<string, string>>): Validatio
     });
   }
 
+  // P4-08: a button that trains a core stat needs a place that says how; a
+  // place for disciples only needs a sect to be a disciple of.
+  const TRAIN_ACTIONS: readonly string[] = ["train_stat", "sect_train_stat"];
+  for (const e of locations) {
+    const loc = e.value;
+    loc.actions.forEach((a, i) => {
+      if (TRAIN_ACTIONS.includes(a.id) && !loc.statTraining) fail(at(e, "actions", i, "id"), `"${a.id}" needs the place's statTraining`);
+    });
+    if (loc.statTraining?.disciples && !loc.sect) fail(at(e, "statTraining", "disciples"), "a place for disciples only needs a sect");
+  }
+
   for (const e of locations) {
     const loc = e.value;
     checkCondition(at(e, "unlock"), loc.unlock);

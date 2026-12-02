@@ -172,6 +172,10 @@ export const actionSchema = z.discriminatedUnion("type", [
   /** Feed one `item` to the companion beast. Anywhere, free. */
   z.object({ type: z.literal("feed_pet"), item: idSchema }),
 
+  // P4-08: training a core stat
+  /** One session of training `stat`, at a place whose data has statTraining (home; the sect yard for disciples). One slot. */
+  z.object({ type: z.literal("train_stat"), stat: coreStatSchema }),
+
   // The tester's own group (handlers/tester.ts). Every one marks the game as
   // one that used it, for good. The screens offer them only behind ?dev=1.
   /** Adds coins. Anywhere, free. */

@@ -147,6 +147,9 @@ const REASONS: { [K in ReasonCode]: Extract<Reason, { code: K }> } = {
   no_pet: { code: "no_pet" },
   pet_wont_eat: { code: "pet_wont_eat", pet: "pet_wolf", item: "mat_spirit_herb" },
   pet_feed_limit: { code: "pet_feed_limit", limit: 12 },
+  // P4-08
+  not_training_place: { code: "not_training_place", places: ["home", "sect_yard"] },
+  stat_at_cap: { code: "stat_at_cap", stat: "mind", cap: 9, realm: 3 },
 };
 
 const EVENTS: { [K in StepEventType]: Extract<StepEvent, { type: K }> } = {
@@ -256,6 +259,8 @@ const EVENTS: { [K in StepEventType]: Extract<StepEvent, { type: K }> } = {
   pet_hit: { type: "pet_hit", pet: "pet_wolf", damage: 14, hp: 60, hpPercent: 70 },
   pet_miss: { type: "pet_miss", pet: "pet_wolf" },
   pet_block: { type: "pet_block", pet: "pet_turtle", move: null, absorbed: 18, reflected: 5, hp: 40, hpPercent: 50 },
+  // P4-08
+  train_points: { type: "train_points", stat: "mind", gained: 1, points: 1, need: 2, cap: 9 },
 };
 
 /** Every line a player could be shown must be Thai and must not leak a code. */
@@ -325,6 +330,8 @@ describe("events and actions", () => {
         "tournament_enter", "tournament_next",
         // P4-03
         "feed_pet",
+        // P4-08
+        "train_stat",
       ].sort(),
     );
     for (const t of types) if (ACTION_LEAD[t] !== null) expectPlayerText(ACTION_LEAD[t]);

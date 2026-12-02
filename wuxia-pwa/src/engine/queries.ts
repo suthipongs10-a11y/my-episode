@@ -21,10 +21,13 @@ import {
 import { HANDLERS } from "./handlers";
 import { type PanelId, PLACE_ACTIONS, type PlaceScreenId } from "./places";
 import type { TimeSlot, Verdict } from "./results";
+import { trainPlaceReason } from "./training";
 import { DAY_SLOTS } from "./rules";
 import type { CoreStats, GameState, Protagonist } from "./state";
 import { buyable, saleOpen, shopOf } from "./shop";
 import { canDo } from "./step";
+import { carriedFoundationPills, nextRealmOf, requirementsWith } from "./breakthrough";
+import { evaluateCondition } from "./conditions";
 
 // ---------------------------------------------------------------------------
 // Time
@@ -96,6 +99,12 @@ function screenStatus(state: GameState, data: GameData, screen: PlaceScreenId): 
   switch (screen) {
     case "breakthrough":
       return findRealm(data, state.realm + 1) ? { ok: true } : { ok: false, reason: { code: "realm_max", realm: state.realm } };
+    case "training":
+      // P4-08: the page opens wherever training is allowed now; each stat's own verdict says the rest (the cap).
+    {
+      const reason = trainPlaceReason(state, data);
+      return reason === null ? { ok: true } : { ok: false, reason };
+    }
   }
 }
 
@@ -156,6 +165,13 @@ export interface PlayerView {
   realm: Realm | null;
   /** The next realm, null at the last one. Its qiRequired is the breakthrough target. */
   nextRealm: Realm | null;
+  /**
+   * P4-08: how ready the next breakthrough is, for the top bar. "ready": the
+   * cultivated qi and every requirement of the next realm hold (the place and
+   * the time of day aside); "qi_only": the qi is there but a requirement (an
+   * item, a stat) is not; "gathering": the qi is not there yet; "top": no next realm.
+   */
+  breakthroughReady: "ready" | "qi_only" | "gathering" | "top";
   /** Core stats with equipment. */
   stats: CoreStats;
   /** Core stats without equipment. */
@@ -209,6 +225,16 @@ export interface RelationEntry {
   next: { level: number; at: number } | null;
 }
 
+function readiness(state: GameState, data: GameData): PlayerView["breakthroughReady"] {
+  const next = nextRealmOf(state, data);
+  if (!next) return "top";
+  if (state.cultivatedQi < next.qiRequired) return "gathering";
+  // The foundation pill the attempt would use: any grade carried satisfies the realm (breakthrough.ts).
+  const carried = carriedFoundationPills(state, data);
+  const requires = requirementsWith(data, next, carried[carried.length - 1] ?? null);
+  return evaluateCondition(requires, state, data) ? "ready" : "qi_only";
+}
+
 export function playerView(state: GameState, data: GameData): PlayerView {
   const worn = (slot: EquipSlot): Item | null => {
     const id = state.equipment[slot];
@@ -220,6 +246,7 @@ export function playerView(state: GameState, data: GameData): PlayerView {
     location: findLocation(data, state.location) ?? null,
     realm: findRealm(data, state.realm) ?? null,
     nextRealm: findRealm(data, state.realm + 1) ?? null,
+    breakthroughReady: readiness(state, data),
     stats: effectiveStats(state, data),
     baseStats: { ...state.stats },
     combat: combatStats(state, data),

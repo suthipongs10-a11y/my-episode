@@ -19,10 +19,12 @@
       {"id": "storage", "label": "เก็บของ"},
       {"id": "upgrade_home", "label": "อัปเกรดเรือน"},
       {"id": "breakthrough", "label": "ทะลวงขั้น"},
-      {"id": "home_brew", "label": "ปรุงยาที่เตาเรือน"}
+      {"id": "home_brew", "label": "ปรุงยาที่เตาเรือน"},
+      {"id": "train_stat", "label": "ฝึกค่าพลัง"}
     ],
     "unlock": {},
     "art": "bg/bg_home_lv1.webp",
+    "statTraining": {},
     "levels": [
       {"level": 1, "name": "กระท่อมร้าง", "price": 0, "qiPerSlot": 15, "storage": 20, "herbPlots": 0, "furnace": false, "art": "bg/bg_home_lv1.webp"},
       {"level": 2, "name": "เรือนไม้ไผ่", "price": 400, "qiPerSlot": 25, "storage": 40, "herbPlots": 2, "furnace": false, "art": "bg/bg_home_lv2.webp"},
@@ -96,11 +98,13 @@
       {"id": "sect_exam", "label": "สอบเข้า"},
       {"id": "sect_train", "label": "ฝึก"},
       {"id": "sect_exchange", "label": "แลกวิชา"},
-      {"id": "tournament", "label": "ประลอง"}
+      {"id": "tournament", "label": "ประลอง"},
+      {"id": "sect_train_stat", "label": "ฝึกค่าพลัง"}
     ],
     "unlock": {"realmMin": 3},
     "art": "bg/bg_sect_yard.webp",
     "arenaArt": "bg/bg_arena.webp",
+    "statTraining": {"disciples": true, "points": {"body": 2}},
     "sect": {
       "exam": {
         "qi": {"cultivatedQi": 350},

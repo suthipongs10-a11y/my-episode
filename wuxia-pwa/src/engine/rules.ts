@@ -397,3 +397,27 @@ export const PET = {
   /** Bond points lost at the start of every day the pet is hungry. */
   hungerLoss: 3,
 } as const;
+
+// ---------------------------------------------------------------------------
+// Training a core stat (P4-08). GDD 3: any core stat can be trained by choice,
+// one slot at a time, at home and (for a disciple) at the sect yard. A slot
+// gives training points; enough points raise the stat by one and the count
+// starts again. Which places train, and what a place gives for which stat, is
+// the place's `statTraining` in locations.json; these are the rules around it.
+
+export const TRAINING = {
+  /** One slot per session. */
+  slots: SLOTS_PER_ACTION,
+  /** Points a session gives where the place's data names no other number for the stat. */
+  pointsPerSlot: 1,
+  /**
+   * Points to raise a stat from n to n + 1: n - thresholdOffset, never below
+   * thresholdMin. The work order's starting value was n - 2; P4-08's pacing
+   * check (a player who picked body at both minor steps must meet realm 4's
+   * mind 8 within 6 sessions) needs n - 4; `npx tsx scripts/pacing.ts` prints the table.
+   */
+  thresholdOffset: 4,
+  thresholdMin: 1,
+  /** A stat can be trained up to capBase + the realm's order (realm 1: 7; realm 7: 13). Other sources ignore it. */
+  capBase: 6,
+} as const;

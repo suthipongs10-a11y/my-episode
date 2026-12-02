@@ -241,6 +241,14 @@ export const gameStateSchema = z
     /** The companion beast, or null for none. */
     pet: petStateSchema.nullable(),
 
+    // Phase 4, P4-08 (save version 9)
+    /**
+     * Training points toward the next +1 of each core stat (training.ts). A
+     * point count is below the threshold of the stat's base value, except
+     * where an event or pill raised the stat since; the next session settles it.
+     */
+    training: coreStatsSchema,
+
     /** Every action that succeeded, in order. */
     log: z.array(actionSchema),
   })
@@ -324,6 +332,7 @@ export function newGame(data: GameData, setup: NewGameSetup): GameState {
     alchemyXp: 0,
     sect: newSectState(),
     pet: null,
+    training: { body: 0, qi: 0, mind: 0, wit: 0, luck: 0 },
     log: [],
   };
   const max = combatStats(state, data);

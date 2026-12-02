@@ -193,6 +193,8 @@ export const SHOP_UI = {
   here: (place: string) => `เจ้าอยู่ที่${place}`,
   sellElsewhere: (places: string) => `ร้านนี้ไม่รับซื้อของชิ้นนี้ ไปขายที่${places}`,
   sellNowhere: "เป็นของที่ไม่มีใครรับซื้อ",
+  // P4-08
+  boughtTitle: (name: string) => `เจ้าได้${name}มาแล้ว`,
   special: "ผลพิเศษ",
   worn: "สวมอยู่",
 } as const;

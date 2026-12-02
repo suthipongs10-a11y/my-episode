@@ -2,7 +2,7 @@
 // tables (house levels, forest and tomb depths, arena art); those fields are
 // optional on every place so a later place can use them too.
 import { z } from "zod";
-import { artPath, idSchema, nonNegativeInt, positiveInt, thaiText } from "./common";
+import { artPath, coreStatSchema, idSchema, nonNegativeInt, positiveInt, thaiText } from "./common";
 import { ITEM_KINDS } from "./itemKinds";
 import { conditionSchema } from "./conditions";
 import { sectSchema } from "./sect";
@@ -44,7 +44,8 @@ export const LOCATION_ACTION_IDS = [
   "trade", "craft",
   "learn_recipe", "brew", "sell_pills",
   "home_brew",
-  "sect_exam", "sect_train", "sect_exchange", "tournament",
+  "train_stat",
+  "sect_exam", "sect_train", "sect_exchange", "tournament", "sect_train_stat",
   "hunt", "gather", "explore",
   "delve",
 ] as const;
@@ -75,6 +76,17 @@ export const shopSchema = z.strictObject({
     .refine((a) => new Set(a).size === a.length, { message: "buys must not repeat a kind" }),
 });
 
+/**
+ * P4-08: a place where a core stat can be trained (one slot a session). `points`
+ * gives the training points of a session for the stats it names; the others get
+ * the rules' default (rules.ts TRAINING.pointsPerSlot). `disciples`: only a
+ * disciple of the sect may train here.
+ */
+export const statTrainingSchema = z.strictObject({
+  points: z.partialRecord(coreStatSchema, positiveInt).optional(),
+  disciples: z.literal(true).optional(),
+});
+
 export const locationSchema = z.strictObject({
   id: idSchema,
   name: thaiText,
@@ -92,6 +104,8 @@ export const locationSchema = z.strictObject({
   furnace: z.literal(true).optional(),
   /** P4-02: the branch sect that keeps this place: its exam, points, exchange, training room and tournament. */
   sect: sectSchema.optional(),
+  /** P4-08: core stats can be trained here. */
+  statTraining: statTrainingSchema.optional(),
 });
 
 export type LocationActionId = z.infer<typeof locationActionIdSchema>;
@@ -100,4 +114,5 @@ export type HomeLevel = z.infer<typeof homeLevelSchema>;
 export type LocationDepth = z.infer<typeof locationDepthSchema>;
 export type Location = z.infer<typeof locationSchema>;
 export type Shop = z.infer<typeof shopSchema>;
+export type StatTraining = z.infer<typeof statTrainingSchema>;
 export type ShopSale = z.infer<typeof shopSaleSchema>;

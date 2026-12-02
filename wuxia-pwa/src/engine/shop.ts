@@ -38,6 +38,11 @@ export function placeSelling(data: GameData, item: string): string | undefined {
   return data.locations.find((l) => saleOf(l.shop, item) !== undefined)?.id;
 }
 
+/** P4-08: every place, in data order, whose shop buys `item` back; [] when nobody does. */
+export function placesBuying(data: GameData, item: Item): string[] {
+  return data.locations.filter((l) => shopBuys(l.shop, item)).map((l) => l.id);
+}
+
 /** The first place, in data order, whose shop buys `item` back, or undefined. */
 export function placeBuying(data: GameData, item: Item): string | undefined {
   return data.locations.find((l) => shopBuys(l.shop, item))?.id;

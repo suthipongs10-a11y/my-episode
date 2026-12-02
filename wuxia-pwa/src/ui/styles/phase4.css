@@ -1419,3 +1419,22 @@
 .pet-entry-row strong {
   overflow-wrap: anywhere;
 }
+
+/* P4-08: the training page, in the breakthrough page's language. */
+.train-head { display: flex; align-items: center; gap: 8px; }
+.train-head h3 { flex: 1; margin: 0; }
+.train-value { font-size: 26px; line-height: 1; color: var(--color-lacquer); }
+.train-card.is-cap .train-value { color: inherit; opacity: 0.7; }
+.train-gains { margin: 6px 0; }
+.train-gains small { font-weight: 700; }
+.train-gains ul { margin: 2px 0 0; padding-left: 18px; font-size: 14px; line-height: 1.45; }
+.train-go { width: 100%; min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; margin-top: 6px; }
+.train-go small { font-size: 12px; font-weight: 400; }
+.train-go.is-blocked { opacity: 0.6; }
+.bt-way { display: block; width: 100%; min-height: 44px; margin-top: 4px; padding: 6px 8px; text-align: left; font: inherit; font-size: 14px; line-height: 1.4; border: 1px dashed rgba(140, 31, 23, 0.5); border-radius: 6px; background: rgba(255, 255, 255, 0.35); color: inherit; }
+.bt-way.is-go { border-style: solid; cursor: pointer; }
+.bt-way.is-go::after { content: " ›"; font-weight: 700; }
+.bt-next-major { margin: 6px 0 0; padding: 6px 8px; border-left: 3px solid var(--color-lacquer); background: rgba(140, 31, 23, 0.07); font-size: 14px; line-height: 1.45; }
+.bt-next-major p { margin: 0; }
+.speed-pick { display: flex; gap: 6px; flex-wrap: wrap; }
+.speed-pick .pick { min-height: 44px; min-width: 64px; }

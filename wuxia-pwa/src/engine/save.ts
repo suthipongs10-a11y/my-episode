@@ -16,7 +16,7 @@ import { BELT_SIZE, LOADOUT_SIZE, PET, RELATION, START_SKILLS } from "./rules";
 import { type GameState, gameStateSchema, newSectState } from "./state";
 
 export const SAVE_GAME_ID = "wuxia-pwa";
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
 
 /** Turns the `state` of a version-N save into the `state` of a version N+1 save. */
 export type Migration = (state: unknown) => unknown;
@@ -128,6 +128,12 @@ export function migrateV7toV8(state: unknown): unknown {
   return { ...state, fight, pet };
 }
 
+/** 8 -> 9 (P4-08, training core stats): no training points yet. */
+export function migrateV8toV9(state: unknown): unknown {
+  if (!isObject(state)) return state;
+  return { ...state, training: { body: 0, qi: 0, mind: 0, wit: 0, luck: 0 } };
+}
+
 /** MIGRATIONS[n] upgrades version n to n + 1. */
 export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   1: migrateV1toV2,
@@ -137,6 +143,7 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   5: migrateV5toV6,
   6: migrateV6toV7,
   7: migrateV7toV8,
+  8: migrateV8toV9,
 };
 
 /** The version a loader writes and reads up to, and how it upgrades older saves. */

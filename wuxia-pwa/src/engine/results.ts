@@ -224,7 +224,13 @@ export type Reason =
   /** The companion beast does not eat this item (no petFood, and not one of its likes). */
   | { code: "pet_wont_eat"; pet: string; item: string }
   /** Today's bond points from feeding (`limit`) are used up: more food would be lost for nothing. */
-  | { code: "pet_feed_limit"; limit: number };
+  | { code: "pet_feed_limit"; limit: number }
+
+  // P4-08: training a core stat
+  /** Stats are trained only at these places (ids, data order); the sect yard also needs a disciple (not_disciple). */
+  | { code: "not_training_place"; places: string[] }
+  /** The base value of `stat` is at the cap of this realm (`cap`); a higher realm raises it. */
+  | { code: "stat_at_cap"; stat: CoreStat; cap: number; realm: number };
 
 /** An item short of what is needed (P4-01). */
 export interface ItemLack {
@@ -494,7 +500,15 @@ export type StepEvent =
    * the player: `absorbed` damage kept off the player, `reflected` sent back to
    * the foe (0 below the second ability). hp and hpPercent are the foe's after it.
    */
-  | { type: "pet_block"; pet: string; move: string | null; absorbed: number; reflected: number; hp: number | null; hpPercent: number };
+  | { type: "pet_block"; pet: string; move: string | null; absorbed: number; reflected: number; hp: number | null; hpPercent: number }
+
+  // P4-08: a training session gives train_points, then a `stat` event when the
+  // stat went up (points left over carry to the next +1).
+  /**
+   * `gained` points of `stat`; `points` now held toward the next +1, of `need`
+   * (null at the cap of this realm, `cap`, where the points are dropped).
+   */
+  | { type: "train_points"; stat: CoreStat; gained: number; points: number; need: number | null; cap: number };
 
 /** Where bond points came from, or went (P4-03). */
 export type PetBondSource = "feed" | "fight" | "hunger" | "event";

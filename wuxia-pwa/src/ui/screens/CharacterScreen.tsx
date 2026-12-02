@@ -5,6 +5,8 @@ import { Meter } from "../components/Meter";
 import { Panel } from "../components/Panel";
 import { ScreenHeader } from "../components/ScreenHeader";
 import { data } from "../store/instance";
+import { SceneSpeedSetting } from "../components/SceneSpeedSetting";
+import { SCENE_TEXT } from "../text/scenes";
 import { gameActions, useGame } from "../store/useGame";
 import { gearSpecialLine, PET_UI, SECT_UI } from "../text/phase4";
 import {
@@ -317,6 +319,12 @@ export function CharacterScreen() {
 
       <Group id="people" title={PT.title} open={false}>
         <People view={view} />
+      </Group>
+      {/* P4-08: the told scenes' speed, also here where a player looks for settings. */}
+      <Group id="settings" title={SCENE_TEXT.settingsTitle} open={false}>
+        <Panel className="stat-panel">
+          <SceneSpeedSetting />
+        </Panel>
       </Group>
     </div>
   );

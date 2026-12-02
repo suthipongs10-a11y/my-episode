@@ -21,7 +21,8 @@ import {
   usedOnSuccess,
 } from "./breakthrough";
 import { type ConditionPart, conditionParts } from "./conditions";
-import { combatStats, countItem, findRealm } from "./derived";
+import { combatStats, countItem, effectiveStats, findRealm } from "./derived";
+import { type RequirementWay, waysFor } from "./trainingView";
 import type { ItemQty, Verdict } from "./results";
 import { BREAKTHROUGH } from "./rules";
 import type { GameState } from "./state";
@@ -76,8 +77,19 @@ export interface BreakthroughView {
   statGain: { kind: "one" | "all"; amount: number } | null;
   /** Cultivated qi held, and what the next realm needs (null at the last realm). */
   qi: { have: number; need: number | null };
-  /** Every part of the next realm's `requires`, met or not, with progress (the forest depths' shape plus `met`). */
-  requirements: ConditionPart[];
+  /**
+   * Every part of the next realm's `requires`, met or not, with progress (the
+   * forest depths' shape plus `met`). P4-08: `ways` lists what the player can
+   * do to meet a part that is not met (trainingView.ts waysFor); [] when met.
+   */
+  requirements: RequirementPart[];
+  /**
+   * P4-08: for a step inside a stage, the next major breakthrough after it and
+   * its core stat requirements, with what the player has now (with equipment)
+   * and how far short, so the stat picked for this step can be weighed. null
+   * when the next step is itself major, or no major one follows.
+   */
+  nextMajor: NextMajorView | null;
   /** Items a success uses up (required pills). Other required items are only needed. */
   usedOnSuccess: ItemQty[];
   /** The foundation quality a success records (with `foundationChoice`), null when the next realm has none. */
@@ -89,7 +101,8 @@ export interface BreakthroughView {
   foundationPills: FoundationPillOption[];
   /**
    * P4-01: the foundation pill the screen should send as the action's
-   * `foundation`: the highest grade carried; null when none is needed or carried.
+   * `foundation`: the one asked for (breakthroughView's `foundation`) when it is
+   * carried, else the highest grade carried; null when none is needed or carried.
    * `requirements`, `usedOnSuccess`, `foundation`, `power.after` and `verdict` are for this one.
    */
   foundationChoice: string | null;
@@ -114,6 +127,27 @@ export interface BreakthroughView {
   verdict: Verdict;
 }
 
+/** A requirement of the next realm, with the ways to meet it (P4-08). */
+export type RequirementPart = ConditionPart & { ways: RequirementWay[] };
+
+export interface NextMajorView {
+  realm: RealmCard;
+  /** Every statMin of that realm: `have` with equipment, `short` = need - have (0 when met). */
+  stats: { stat: CoreStat; need: number; have: number; short: number }[];
+}
+
+/** The first major realm after the next one, for a step inside a stage. */
+function nextMajorOf(state: GameState, data: GameData, next: Realm): NextMajorView | null {
+  if (next.major) return null;
+  const major = [...data.realms].sort((a, b) => a.order - b.order).find((r) => r.order > next.order && r.major);
+  if (!major) return null;
+  const eff = effectiveStats(state, data);
+  const stats = (Object.entries(major.requires.statMin ?? {}) as [CoreStat, number | undefined][]).flatMap(([stat, need]) =>
+    need === undefined ? [] : [{ stat, need, have: eff[stat], short: Math.max(0, need - eff[stat]) }],
+  );
+  return { realm: card(major), stats };
+}
+
 const card = (r: Realm): RealmCard => ({ order: r.order, name: r.name, stage: r.stage, major: r.major });
 
 function power(state: GameState, data: GameData): PowerStats {
@@ -128,7 +162,17 @@ const ANY_STAT: CoreStat = "body";
  * P4-02: `where` "sect" is the attempt in the sect's training room: its parts
  * include the room's percent, and `verdict` is the sect_breakthrough action's.
  */
-export function breakthroughView(state: GameState, data: GameData, where: "home" | "sect" = "home"): BreakthroughView | null {
+/**
+ * `foundation` (P4-08): the foundation pill the player picked, when several
+ * grades are carried; the view (requirements, power, quality, verdict) is then
+ * for that one instead of the highest grade.
+ */
+export function breakthroughView(
+  state: GameState,
+  data: GameData,
+  where: "home" | "sect" = "home",
+  foundation: string | null = null,
+): BreakthroughView | null {
   const extra = where === "sect" ? sectChanceParts(data) : [];
   const ask = (pill: string | null, stat: CoreStat | null, foundation?: string | null) =>
     where === "sect"
@@ -152,6 +196,7 @@ export function breakthroughView(state: GameState, data: GameData, where: "home"
       statGain: null,
       qi: { have: state.cultivatedQi, need: null },
       requirements: [],
+      nextMajor: null,
       usedOnSuccess: [],
       foundation: null,
       foundationPills: [],
@@ -164,7 +209,8 @@ export function breakthroughView(state: GameState, data: GameData, where: "home"
   }
 
   const carried = carriedFoundationPills(state, data);
-  const choice = needsFoundationPill(data, next) ? (carried[carried.length - 1] ?? null) : null;
+  const picked = foundation !== null && carried.includes(foundation) ? foundation : null;
+  const choice = needsFoundationPill(data, next) ? (picked ?? carried[carried.length - 1] ?? null) : null;
   const used = foundationPillFor(state, data, next, choice);
   const quality = qualityFor(data, next, used);
   const after: GameState = {
@@ -184,7 +230,8 @@ export function breakthroughView(state: GameState, data: GameData, where: "home"
       ? { kind: "all", amount: BREAKTHROUGH.majorStatGain }
       : { kind: "one", amount: BREAKTHROUGH.minorStatGain },
     qi: { have: state.cultivatedQi, need: next.qiRequired },
-    requirements: conditionParts(requirementsWith(data, next, used), state, data),
+    requirements: conditionParts(requirementsWith(data, next, used), state, data).map((p) => ({ ...p, ways: waysFor(p, state, data) })),
+    nextMajor: nextMajorOf(state, data, next),
     usedOnSuccess: usedOnSuccess(data, next, used),
     foundation: quality ? { quality: quality.id, statBonus: quality.statBonus } : null,
     foundationPills: needsFoundationPill(data, next)

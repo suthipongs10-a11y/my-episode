@@ -30,6 +30,8 @@ export function sceneKindOf(action: Action): SceneKind | null {
       return "duty";
     case "sect_train":
       return "train";
+    case "train_stat":
+      return "stat";
     default:
       return null;
   }
@@ -47,6 +49,7 @@ export const EFFECT_OF: Readonly<Record<SceneKind, SceneEffect>> = {
   explore: "mist",
   duty: "sweep",
   train: "slash",
+  stat: "slash",
 };
 
 export interface ScenePlan {
@@ -93,8 +96,11 @@ export function buildScene(action: Action, before: GameState, after: GameState, 
   let leadKey: string = part;
   if (kind === "travel") leadKey = action.type === "travel" ? action.to : "";
   else if (kind === "explore") leadKey = action.type === "explore" ? String(action.depth) : "1";
+  // P4-08: the sect yard has its own lead; the pair is the stat being trained.
+  else if (kind === "stat" && words.leads[was.location?.id ?? ""] !== undefined) leadKey = was.location?.id ?? part;
   const lead = words.leads[leadKey] ?? words.lead;
-  const pair = words.sets[setIndex(words.sets.length, after)] ?? words.sets[0];
+  const sets = (action.type === "train_stat" ? words.setsBy?.[action.stat] : undefined) ?? words.sets;
+  const pair = sets[setIndex(sets.length, after)] ?? sets[0];
   const body = pair ? [pair[0], pair[1]] : [];
   const lines = (words.leadLast ? [...body, lead] : [lead, ...body]).map((l) => fill(l, fromName, toName));
 

@@ -73,9 +73,11 @@ describe("the two words", () => {
   });
 
   it("the top bar's gold bar reads as the gathered qi, with its target, and none at the last step", () => {
-    expect(STATUS_UI.cultivation(255, 300)).toBe("ปราณสะสม 255/300");
-    expect(STATUS_UI.cultivation(300, 300)).toContain("พร้อมทะลวงขั้น");
-    expect(STATUS_UI.cultivation(3200, null)).not.toContain("/");
+    // P4-08: the bar takes the engine's readiness; qi alone is no longer "ready".
+    expect(STATUS_UI.cultivation(255, 300, "gathering")).toBe("ปราณสะสม 255/300");
+    expect(STATUS_UI.cultivation(300, 300, "ready")).toContain("พร้อมทะลวงขั้น");
+    expect(STATUS_UI.cultivation(520, 500, "qi_only")).not.toContain("พร้อม");
+    expect(STATUS_UI.cultivation(3200, null, "top")).not.toContain("/");
   });
 });
 

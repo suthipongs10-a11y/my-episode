@@ -225,6 +225,11 @@ describe("the screens hold no game rule (acceptance 13)", () => {
     ["sect points", /\b(offeringPoints|sectChanceParts|examChance|examRetryDay|daysWithoutDuty|findOffer|SECT)\b/],
     // (a view field of the same name, read as `view.feedLeft`, is not the function: it is what the screen draws)
     ["a beast's bond", /(?<![.\w])(bondFor|petLevel|foodPoints|feedOutcome|abilityAt|nextActRound|hungryOn|feedLeft|maxBond|PET|PET_LEVELS|daysUnfed)\b/],
+    // P4-08: the training formula (threshold, cap, points a session gives) is the engine's, and so are the three
+    // numbers P4-04's screens worked out themselves: rounds left, which shops buy a thing, and the verdict of another
+    // foundation pill (now breakthroughView's own `foundation`).
+    ["stat training", /\b(trainThreshold|trainCap|trainPoints|trainStatReason|trainPlaceReason|sessionsTo|thresholdOffset|thresholdMin|capBase|pointsPerSlot|TRAINING|statTraining)\b/],
+    ["a stand-in of P4-04", /roundLimit\s*-|-\s*shown\.round|\.buys\b|canDo\([^)]*actionWith/],
   ];
 
   for (const f of files(UI)) {

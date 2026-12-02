@@ -36,7 +36,7 @@ export type PanelId =
   | "tournament";
 
 /** Full screens a `screen` place action opens (P3-08); each is a screen id of the UI as well. */
-export type PlaceScreenId = "breakthrough";
+export type PlaceScreenId = "breakthrough" | "training";
 
 export const PLACE_ACTIONS: { readonly [K in LocationActionId]: PlaceActionSpec } = {
   // village_square
@@ -65,6 +65,10 @@ export const PLACE_ACTIONS: { readonly [K in LocationActionId]: PlaceActionSpec 
   sell_pills: { kind: "panel", panel: "trade" },
   // home: the house's own furnace (from the level that has one; the brew screen says when there is none)
   home_brew: { kind: "panel", panel: "brew" },
+  // P4-08: the training page shows the five stats, each with its own button
+  // (train_stat); at home and, for a disciple, at the sect yard.
+  train_stat: { kind: "screen", screen: "training", action: "train_stat" },
+  sect_train_stat: { kind: "screen", screen: "training", action: "train_stat" },
   // sect_yard
   // P4-02: the exam and the sect's hall (rank, duty, offerings); the training
   // room; the exchange; the tournament. Each screen's buttons are the actions.

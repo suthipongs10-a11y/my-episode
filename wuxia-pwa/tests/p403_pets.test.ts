@@ -169,7 +169,7 @@ describe("criterion 1 / task 1: data, schema and the validator", () => {
 
 describe("criterion 3: saves and replays", () => {
   it("version 8; a version 7 save with pets unlocked gets the first one as its companion, fed that day", () => {
-    expect(SAVE_VERSION).toBe(8);
+    expect(SAVE_VERSION).toBe(9); // P4-08 added the training points
     const s = withPet(null);
     const { pet: _pet, ...v7 } = s;
     void _pet;

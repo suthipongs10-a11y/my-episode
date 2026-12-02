@@ -159,9 +159,8 @@ export function BattleScreen() {
   const stage = stageFor(base, data, game.location);
   const busy = pb.playing;
   const finished = !busy && view === null;
-  // The entrance exam's body stage has a round limit: how many rounds are left, counting this one (P4-04).
-  const limit = idView.roundLimit;
-  const roundsLeftText = limit === null ? null : BATTLE_P4.roundsLeft(Math.max(0, limit - shown.round + 1));
+  // The entrance exam's body stage has a round limit: how many rounds are left, counting this one (P4-08: the engine's count).
+  const roundsLeftText = idView.roundsLeft === null ? null : BATTLE_P4.roundsLeft(idView.roundsLeft);
 
   // The warning band.
   const gathered = shown.foe.charging;

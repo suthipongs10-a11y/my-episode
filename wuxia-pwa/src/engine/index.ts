@@ -222,3 +222,10 @@ export type { FightPet } from "./combat/fightState";
 export type { PetBondSource } from "./results";
 export type { Pet, PetAbility, PetAbilityKind, PetLike } from "../schema";
 export { PET_LEVELS } from "../schema";
+
+// P4-08: training a core stat, and the ways to meet a missing requirement
+export { trainingView, statGainOf, waysFor, itemWays, statWays } from "./trainingView";
+export type { TrainingView, TrainingStatView, StatEffect, StatEffectKind, RequirementWay } from "./trainingView";
+export type { RequirementPart, NextMajorView } from "./breakthroughView";
+export { placesBuying } from "./shop";
+export { TRAINING } from "./rules";

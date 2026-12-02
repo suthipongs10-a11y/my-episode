@@ -36,6 +36,7 @@ import {
   tournamentNext,
 } from "./sect";
 import { feedPet } from "./pet";
+import { trainStat } from "./training";
 import { travel } from "./travel";
 import { work } from "./work";
 
@@ -76,6 +77,7 @@ export const HANDLERS: HandlerTable = {
   tournament_enter: tournamentEnter,
   tournament_next: tournamentNext,
   feed_pet: feedPet,
+  train_stat: trainStat,
   tester_add_coins: testerAddCoins,
   tester_set_realm: testerSetRealm,
   tester_give_item: testerGiveItem,

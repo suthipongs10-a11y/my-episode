@@ -276,7 +276,8 @@ describe("criterion 8: the requirements of qi gathering 1", () => {
     const r = step(none, data, attempt(null));
     expect(!r.ok && r.reason).toEqual({ code: "realm_locked", realm: 4, unmet: { hasItem: SCROLL, statMin: { mind: MIND_NEED } } });
     const v = breakthroughView(none, data);
-    expect(v?.requirements).toEqual([
+    // P4-08: each part also carries the ways to meet it (tests/p408_training.test.ts checks them).
+    expect(v?.requirements.map(({ ways: _w, ...p }) => p)).toEqual([
       { kind: "hasItem", item: SCROLL, have: 0, need: 1, met: false },
       { kind: "statMin", stat: "mind", have: none.stats.mind, need: MIND_NEED, met: false },
     ]);
@@ -407,7 +408,7 @@ describe("criterion 10: the training pills", () => {
 
 describe("criterion 3: saves", () => {
   it("a version 3 save (and through it a version 2 one) loads and plays on (P3-08 raised the version to 5)", () => {
-    expect(SAVE_VERSION).toBe(8); // P4-03 added the companion beast
+    expect(SAVE_VERSION).toBe(9); // P4-03 added the companion beast; P4-08 the training points
     const s = at(1);
     const { breakthroughFails, foundation, pillUses, met, ...v3 } = s;
     void [breakthroughFails, foundation, pillUses, met];

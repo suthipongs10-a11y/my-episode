@@ -9,6 +9,7 @@ import { PetWarning } from "../components/PetWarning";
 import { ScreenHeader } from "../components/ScreenHeader";
 import { slotNote } from "../store/slots";
 import { data } from "../store/instance";
+import { TRAINING_UI } from "../text/training";
 import { gameActions, useGame } from "../store/useGame";
 import { EXAM_UI as E, gearSpecialLine, SECT_UI as T } from "../text/phase4";
 import { CHECK_STAT_NAME, reasonSentence, SECT_RANK_NAME, TOURNAMENT_RESULT_NAME } from "../text/thai";
@@ -311,6 +312,16 @@ function DiscipleHub({ view, note, say, focus }: { view: SectView; note: ReturnT
             <div className="trade-foot">
               <span />
               <VerdictButton verdict={view.training.verdict} label={T.trainGo} tag="train" onPress={() => run(view.training.verdict.ok, view.training.verdict.ok ? null : view.training.verdict.reason, { type: "sect_train" })} />
+            </div>
+          </Panel>
+          {/* P4-08: the core stats can be trained here too, with the yard's dummies and sparring partners. */}
+          <Panel className="trade-row" label={TRAINING_UI.title}>
+            <h4>{TRAINING_UI.title}</h4>
+            <div className="trade-foot">
+              <span />
+              <button type="button" className="btn btn-primary" data-act="open-training" onClick={() => gameActions().go("training")}>
+                {TRAINING_UI.open}
+              </button>
             </div>
           </Panel>
           <Panel className="trade-row" label={T.btTitle}>

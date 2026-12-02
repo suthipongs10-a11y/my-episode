@@ -5,7 +5,7 @@
 import type { gameData } from "../../data";
 import type { CostPart, StepEvent } from "../../engine";
 import type { EventStep } from "../store/gameStore";
-import { CHECK_STAT_NAME, CORE_STAT_NAME, EVENT_UI as T, itemNameOf, monsterNameOf } from "../text/thai";
+import { bondLevelName, CHECK_STAT_NAME, CORE_STAT_NAME, EVENT_UI as T, itemNameOf, monsterNameOf } from "../text/thai";
 
 export type Tone = "gain" | "loss" | "note";
 
@@ -69,6 +69,9 @@ export function buildTale(step: EventStep, data: typeof gameData): Tale {
   let flagSet = false;
   let flagCleared = false;
   let n = 0;
+  // P4-08: a beast's bond is told as a change, except when feeding or joining already said it
+  // (the pet_fed sentence carries its gain; a beast that just joined starts at its first level).
+  const saidBy = new Set<string>();
   const add = (l: Omit<LedgerLine, "key">) => tale.lines.push({ ...l, key: `${n++}-${l.kind}` });
   for (const e of step.events as StepEvent[]) {
     if (ended) {
@@ -153,7 +156,32 @@ export function buildTale(step: EventStep, data: typeof gameData): Tale {
       }
       case "pet_joined":
         tale.petJoined = e.pet;
+        saidBy.add(e.pet);
         break;
+      case "pet_fed":
+        saidBy.add(e.pet);
+        break;
+      case "pet_bond": {
+        if (e.delta === 0 || e.source === "feed" || saidBy.has(e.pet)) break;
+        const pet = data.pets.find((p) => p.id === e.pet);
+        add({ kind: `pet_bond:${e.pet}`, tone: tone(e.delta), icon: pet?.art[0] ?? null, face: true, label: T.bond(pet?.name ?? T.beast), amount: sign(e.delta), data: String(e.delta) });
+        break;
+      }
+      case "pet_level": {
+        if (saidBy.has(e.pet)) break;
+        const pet = data.pets.find((p) => p.id === e.pet);
+        const name = pet?.name ?? T.beast;
+        add({
+          kind: `pet_level:${e.pet}`,
+          tone: e.level > e.from ? "gain" : "loss",
+          icon: pet?.art[0] ?? null,
+          face: true,
+          label: e.level > e.from ? T.bondUp(name, bondLevelName(e.level)) : T.bondDown(name, bondLevelName(e.level)),
+          amount: null,
+          data: String(e.level),
+        });
+        break;
+      }
       case "status_added": {
         const st = data.statuses.find((x) => x.id === e.status);
         add({ kind: `status:${e.status}`, tone: "loss", icon: st?.icon ?? null, label: T.status(st?.name ?? "อาการหนึ่ง"), amount: T.statusDays(e.days), data: String(e.days) });
