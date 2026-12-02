@@ -62,6 +62,7 @@ export interface Summary {
   owner: string | null;
   budget: Budget;
   counts: Record<JobStatus, number>;
+  notify: { configured: boolean; last_error: { at: number; kind: string; code: string } | null };
   running: Job[];
   pricing: { updated_at: string; age_days: number | null };
 }

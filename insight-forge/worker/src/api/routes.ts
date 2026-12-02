@@ -18,6 +18,7 @@ export interface ApiDeps {
   pricing: Pricing;
   monthlyHardCapMicro: number;
   results: R2Bucket;
+  notifyStatus(): Promise<unknown>;
   now: () => number;
   /** Starts an approved job without holding up the response. */
   startInBackground(jobId: string): void;
@@ -78,11 +79,14 @@ export async function handleApi(request: Request, path: string, owner: Caller, d
   }
 
   if (method === "GET" && path === "/summary") {
-    const [budget, counts, running] = await Promise.all([budgetSummary(db, now, deps.monthlyHardCapMicro), countByStatus(db), listJobs(db, "running", 20)]);
+    const [budget, counts, running, notify] = await Promise.all([
+      budgetSummary(db, now, deps.monthlyHardCapMicro), countByStatus(db), listJobs(db, "running", 20), deps.notifyStatus(),
+    ]);
     return Response.json({
       owner: owner.kind === "owner" ? owner.email : null,
       budget,
       counts,
+      notify,
       running: running.map((j) => jobView(j, registry)),
       pricing: { updated_at: deps.pricing.updated_at, age_days: pricingAgeDays(deps.pricing, now) },
     });

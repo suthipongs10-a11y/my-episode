@@ -47,19 +47,50 @@ export async function recallOrigin(db: D1Database): Promise<string> {
   }
 }
 
-async function send(env: Env, subject: string, text: string): Promise<void> {
+const ERROR_KEY = "last_notify_error";
+
+export interface NotifyStatus {
+  configured: boolean;
+  last_error: { at: number; kind: string; code: string } | null;
+}
+
+/** What the owner sees about notifications: whether they are set up, and the last failure if any. */
+export async function notifyStatus(env: Env): Promise<NotifyStatus> {
+  const row = await env.DB.prepare("SELECT value FROM settings WHERE key = ?").bind(ERROR_KEY).first<{ value: string }>();
+  let last: NotifyStatus["last_error"] = null;
+  try {
+    last = row ? (JSON.parse(row.value) as NotifyStatus["last_error"]) : null;
+  } catch {
+    last = null;
+  }
+  return { configured: Boolean(env.EMAIL && env.NOTIFY_EMAIL_TO && env.NOTIFY_EMAIL_FROM), last_error: last };
+}
+
+async function send(env: Env, kind: string, subject: string, text: string): Promise<void> {
   if (!env.EMAIL || !env.NOTIFY_EMAIL_TO || !env.NOTIFY_EMAIL_FROM) return;
   try {
     await env.EMAIL.send({ to: env.NOTIFY_EMAIL_TO, from: env.NOTIFY_EMAIL_FROM, subject, text });
+    await env.DB.prepare("DELETE FROM settings WHERE key = ?").bind(ERROR_KEY).run();
   } catch (e) {
-    const code = (e as { code?: unknown } | null)?.code;
-    console.error("notify email failed", typeof code === "string" ? code : e instanceof Error ? e.name : "error");
+    // Record the error code only, so the owner can see that a notice was lost and why.
+    const raw = (e as { code?: unknown } | null)?.code;
+    const code = typeof raw === "string" ? raw.slice(0, 80) : e instanceof Error ? e.name : "error";
+    console.error("notify email failed", code);
+    try {
+      await env.DB
+        .prepare("INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at")
+        .bind(ERROR_KEY, JSON.stringify({ at: Date.now(), kind, code }), Date.now())
+        .run();
+    } catch {
+      // A notification must never break a job.
+    }
   }
 }
 
 export function notifyProposed(env: Env, job: JobRow, origin: string): Promise<void> {
   return send(
     env,
+    "proposed",
     `[Forge] รออนุมัติ: ${oneLine(job.title)}`,
     [
       "มีงานใหม่รออนุมัติ",
@@ -82,6 +113,7 @@ export function notifyFinished(env: Env, job: JobRow, origin: string): Promise<v
   if (!outcome) return Promise.resolve();
   return send(
     env,
+    "finished",
     `[Forge] ${outcome}: ${oneLine(job.title)}`,
     [
       `งานจบแล้ว: ${outcome}`,

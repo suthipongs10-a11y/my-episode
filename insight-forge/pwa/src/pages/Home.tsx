@@ -10,7 +10,7 @@ export function Home() {
   if (loading && !data) return <Loading />;
   if (!data) return <Notice tone="bad">{error}</Notice>;
 
-  const { budget, counts, running, pricing } = data;
+  const { budget, counts, running, pricing, notify } = data;
   const cap = budget.enforced_cap_micro;
   const pct = cap > 0 ? Math.min(100, Math.round((budget.spent_micro / cap) * 100)) : 0;
   const pricingUnset = pricing.age_days === null;
@@ -21,6 +21,12 @@ export function Home() {
       <PageTitle title="Insight Forge" sub={data.owner ?? undefined} />
       {error && <Notice tone="warn">{error}</Notice>}
       {budget.kill_switch && <Notice tone="bad">สวิตช์หยุดทั้งหมดเปิดอยู่ ระบบไม่เรียก Claude API จนกว่าจะปิดในหน้าตั้งค่า</Notice>}
+      {!notify.configured && <Notice tone="warn">ยังไม่ได้ตั้งอีเมลแจ้งเตือน ระบบจะไม่ส่งอีเมลเมื่อมีงานรออนุมัติหรืองานจบ</Notice>}
+      {notify.last_error && (
+        <Notice tone="warn">
+          อีเมลแจ้งเตือนฉบับล่าสุด ({notify.last_error.kind === "proposed" ? "งานรออนุมัติ" : "งานจบ"}) ส่งไม่สำเร็จ รหัส {notify.last_error.code} ตรวจการตั้งค่า Email Sending ใน Cloudflare
+        </Notice>
+      )}
       {pricingUnset && <Notice tone="warn">ยังไม่ได้กรอกตารางราคา งานที่เรียกโมเดลจะรันไม่ได้จนกว่าจะกรอก config/pricing.json</Notice>}
       {pricingStale && <Notice tone="warn">ตารางราคาอัปเดตล่าสุด {pricing.age_days} วันที่แล้ว ควรตรวจกับหน้าราคาของ Claude</Notice>}
 

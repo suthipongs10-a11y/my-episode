@@ -9,7 +9,7 @@ import { outputsKey, type JobOutputs } from "../src/core/registry";
 import { startJob, tick } from "../src/core/runner";
 import { buildRegistry } from "../src/jobtypes";
 import { OUTPUT_PAGE_CHARS, TOOLS } from "../src/mcp/tools";
-import { notifyFinished, notifyProposed, recallOrigin, rememberOrigin } from "../src/notify/email";
+import { notifyFinished, notifyProposed, notifyStatus, recallOrigin, rememberOrigin } from "../src/notify/email";
 import { allowRepo, fakeFetch, MCP, order, OWNER, PRICING, REPO, running, T0, type FakeCall } from "./helpers";
 
 const db = env.DB;
@@ -338,6 +338,12 @@ describe("email notifications", () => {
     await expect(notifyFinished(env, job, "https://forge.test")).resolves.toBeUndefined();
     const broken = { ...box, EMAIL: { send: async () => { throw Object.assign(new Error("x"), { code: "E_RECIPIENT_NOT_ALLOWED" }); } } };
     await expect(notifyFinished({ ...env, ...broken } as typeof env, job, "https://forge.test")).resolves.toBeUndefined();
+
+    // The lost notice is recorded for the owner by code, and cleared by the next success.
+    expect(await notifyStatus({ ...env, ...broken } as typeof env)).toMatchObject({ configured: true, last_error: { kind: "finished", code: "E_RECIPIENT_NOT_ALLOWED" } });
+    expect((await notifyStatus(env)).configured).toBe(false);
+    await notifyFinished({ ...env, ...box } as typeof env, job, "https://forge.test");
+    expect((await notifyStatus({ ...env, ...box } as typeof env)).last_error).toBeNull();
   });
 
   it("a cron-run job still links to the site, using the origin remembered at proposal time", async () => {

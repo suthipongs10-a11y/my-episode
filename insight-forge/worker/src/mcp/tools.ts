@@ -19,7 +19,7 @@ export interface ToolDeps {
   pricing: Pricing;
   pwaOrigin: string;
   results: R2Bucket;
-  onProposed?(job: JobRow): void;
+  onProposed?(job: JobRow): Promise<void>;
   now: () => number;
   makeContext(job: JobRow, type: JobType): Promise<JobContext>;
 }
@@ -151,7 +151,7 @@ export const TOOLS: ToolDef[] = [
         caller,
         deps.now(),
       );
-      deps.onProposed?.(job);
+      await deps.onProposed?.(job);
       return {
         job_id: job.id,
         status: job.status,
