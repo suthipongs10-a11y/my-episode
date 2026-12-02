@@ -4,6 +4,16 @@
 // balance tool. Deterministic: the same seeds give the same table.
 //   npm run events-sim                  30 seeds, 90 days, Markdown table
 //   npm run events-sim -- 10 60         10 seeds, 60 days
+//   npm run events-sim -- 30 90 disciple  the same player, who also sits the sect's
+//                                       exam, does the duty every day, listens at the
+//                                       inn in the evening, and enters the tournament
+//                                       once he has reached realm 5 (disciple:4 enters
+//                                       at the first chance, disciple:6 waits longer)
+//   npm run events-sim -- 30 90 pet:bird  the same player with a companion beast from
+//                                       the first day (pet:wolf, pet:turtle too), fed
+//                                       a little every day (P4-05)
+//   Without a profile the player is the one of P3-06, unchanged, so the tables of
+//   different dates can be compared.
 import {
   type Action,
   canDo,
@@ -20,6 +30,12 @@ import { buildGameData, readDataFiles } from "./sim/data";
 
 const SEEDS = Number(process.argv[2] ?? 30);
 const DAYS = Number(process.argv[3] ?? 90);
+/** "plain" (P3-06), "disciple[:realm]", or "pet:<kind>" (P4-05). */
+const PROFILE = process.argv[4] ?? "plain";
+const PET_KIND = PROFILE.startsWith("pet:") ? `pet_${PROFILE.slice(4)}` : null;
+const DISCIPLE = PROFILE === "disciple" || PROFILE.startsWith("disciple:");
+/** The realm at which a disciple of this run enters the tournament: he has the sense to wait until he is ready. */
+const ENTER_REALM = PROFILE.startsWith("disciple:") ? Number(PROFILE.slice(9)) : 5;
 /** The tuning limit of P3-06: more than this many times in the span is a nuisance. */
 const TOO_OFTEN = 5;
 
@@ -36,7 +52,7 @@ interface Totals {
 const blank = (): Record<Source, number> => ({ work: 0, practice: 0, event: 0, fight: 0, other: 0 });
 
 /** What one player-day looks like: where to stand and what to do there, by day. */
-type Stop = { at: string; todo: "work" | "practice" | "talk" | "rumors" | "hunt" | "explore" | "challenge" | "visit" };
+type Stop = { at: string; todo: "work" | "practice" | "talk" | "rumors" | "hunt" | "explore" | "challenge" | "visit" | "sect" };
 // Four routines in turn, one a day. Each stop is one slot at most (visiting is
 // free: it only puts the player on arrival at a place). Breakthroughs are tried
 // whenever the player practises at home, as a player would.
@@ -106,6 +122,10 @@ interface Run {
 function play(data: GameData, seed: number): Run {
   const rng = createRng(1000 + seed);
   let s: GameState = newGame(data, { seed: seed * 7919, protagonist: seed % 2 ? "p_male" : "p_female" });
+  // A companion from the first day: the same beast for every start value of the run.
+  if (PET_KIND !== null) {
+    s = { ...s, pet: { id: PET_KIND, bond: 0, fedDay: 1, grown: false, hungry: false }, unlocked: { ...s.unlocked, pets: [PET_KIND] } };
+  }
   const counts = new Map<string, number>();
   const specials = new Map<string, number>();
   const totals: Totals = { coinsGain: blank(), coinsNet: blank(), qiGain: blank(), qiNet: blank(), consolation: 0 };
@@ -159,9 +179,43 @@ function play(data: GameData, seed: number): Run {
   };
   const mindFirst = (): "mind" | "body" => (s.stats.mind < 8 ? "mind" : "body");
 
+  /** The sect yard for a player who means to be a disciple: the exam when ready, then duty, promotion, the tournament. */
+  const sectVisit = (): void => {
+    if (s.sect.rank === "none") {
+      if (s.cultivatedQi >= 350) act({ type: "sect_exam" });
+      return;
+    }
+    act({ type: "sect_promote" });
+    act({ type: "sect_duty" });
+    settle();
+    if (s.sect.result === "none" && s.realm >= ENTER_REALM && act({ type: "tournament_enter" })) {
+      for (let guard = 0; guard < 80 && s.sect.result === "none"; guard++) {
+        if (s.fight !== null) {
+          const done = runFight(s, data);
+          s = done.state;
+          account("fight", done.events);
+        } else if (s.sect.tournament !== null && !s.sect.tournament.fighting) {
+          if (!act({ type: "tournament_next" })) break;
+        } else break;
+      }
+    }
+  };
+  /** A little food for the beast each morning: two portions of pet food, which is four bond points a day. */
+  const feedBeast = (): void => {
+    if (s.pet === null) return;
+    s = { ...s, bag: { ...s.bag, it_pet_food: (s.bag["it_pet_food"] ?? 0) + 2 } };
+    act({ type: "feed_pet", item: "it_pet_food" });
+    act({ type: "feed_pet", item: "it_pet_food" });
+  };
+
   for (let guard = 0; s.day <= DAYS && guard < 4000; guard++) {
     const day = s.day;
-    const routine = ROUTINES[rng.int(0, ROUTINES.length - 1)] as Stop[];
+    const base = ROUTINES[rng.int(0, ROUTINES.length - 1)] as Stop[];
+    // The disciple goes to the yard first, every day, at dawn: the tournament can only be entered up to noon.
+    const routine: Stop[] = DISCIPLE ? [{ at: "sect_yard", todo: "sect" }, ...base] : base;
+    // ... and, with the tournament ahead, listens at the inn once the day has gone on: the news of the opponents is sold there.
+    if (DISCIPLE && s.realm >= 4 && s.sect.result === "none") routine.splice(Math.min(4, routine.length), 0, { at: "inn", todo: "rumors" });
+    feedBeast();
     // A player does not start every day the same way: 0 to 2 slots of practice first.
     go("home");
     for (let pad = rng.int(0, 2); pad > 0 && s.day === day; pad--) {
@@ -201,6 +255,9 @@ function play(data: GameData, seed: number): Run {
           }
           break;
         }
+        case "sect":
+          sectVisit();
+          break;
         case "visit":
           break;
       }
@@ -233,7 +290,7 @@ function main(): void {
   const runs = Array.from({ length: SEEDS }, (_, i) => play(data, i + 1));
   const sum = (f: (r: Run) => number): number => runs.reduce((a, r) => a + f(r), 0) / runs.length;
 
-  console.log(`# Events over ${DAYS} days, ${SEEDS} starting values\n`);
+  console.log(`# Events over ${DAYS} days, ${SEEDS} starting values${PROFILE === "plain" ? "" : `, player: ${PROFILE}`}\n`);
   console.log("| event | mean times | seeds with 1+ | most in one run | when |");
   console.log("| --- | ---: | ---: | ---: | --- |");
   const flagged: string[] = [];
