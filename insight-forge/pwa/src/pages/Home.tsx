@@ -56,6 +56,12 @@ export function Home() {
         <span aria-hidden="true">›</span>
       </a>
 
+      <nav className="shortcuts" aria-label="ทางลัด">
+        <a className="btn" href="#/jobs">งานทั้งหมด</a>
+        <a className="btn" href="#/results">ผลลัพธ์</a>
+        <a className="btn" href="#/settings">ตั้งค่า</a>
+      </nav>
+
       <section className="card">
         <h2>กำลังรัน ({running.length})</h2>
         {running.length === 0 ? (
