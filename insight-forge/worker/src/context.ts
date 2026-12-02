@@ -10,7 +10,7 @@ import type { RunnerDeps } from "./core/runner";
 import type { Env } from "./env";
 import { GitHubConnector } from "./github/client";
 import { buildRegistry } from "./jobtypes";
-import { notifyFinished } from "./notify/email";
+import { notifyFinished, recallOrigin } from "./notify/email";
 
 /** Wiring: turns the Worker's bindings into the services core is given. */
 
@@ -89,7 +89,7 @@ export function buildServices(env: Env, overrides: Overrides = {}, origin = env.
     makeContext,
     onFinished: async (job) => {
       await revokeJobTokens(db, job.id, now());
-      await notifyFinished(env, job, origin);
+      await notifyFinished(env, job, origin || (await recallOrigin(db)));
     },
   };
   return { env, db, registry, pricing, gateway, batches, now, fetch: fetchImpl, runner, makeContext };

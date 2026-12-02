@@ -8,7 +8,7 @@ import { deliverCallback, startJob, tick } from "./core/runner";
 import type { Env } from "./env";
 import { verifyCallback } from "./github/callback";
 import { handleMcp } from "./mcp/server";
-import { notifyProposed } from "./notify/email";
+import { notifyProposed, rememberOrigin } from "./notify/email";
 
 function errorResponse(e: unknown): Response {
   if (e instanceof ForgeError) {
@@ -35,7 +35,7 @@ export function createHandler(overrides: Overrides = {}): ExportedHandler<Env> {
             pricing: svc.pricing,
             pwaOrigin: origin,
             results: env.RESULTS,
-            onProposed: (job) => ctx.waitUntil(notifyProposed(env, job, origin)),
+            onProposed: (job) => ctx.waitUntil(Promise.all([rememberOrigin(svc.db, origin, svc.now()), notifyProposed(env, job, origin)])),
             now: svc.now,
             makeContext: svc.makeContext,
             authToken: env.MCP_AUTH_TOKEN,

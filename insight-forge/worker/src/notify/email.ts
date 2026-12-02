@@ -23,6 +23,30 @@ function oneLine(s: string): string {
   return out.slice(0, 150);
 }
 
+const ORIGIN_KEY = "public_origin";
+
+/**
+ * Cron runs have no request to take the site's address from, so the origin
+ * seen on the last proposal is remembered for links in "finished" emails.
+ */
+export async function rememberOrigin(db: D1Database, origin: string, now: number): Promise<void> {
+  if (!/^https?:\/\/[^\s/]+$/.test(origin)) return;
+  await db
+    .prepare("INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at WHERE value != excluded.value")
+    .bind(ORIGIN_KEY, JSON.stringify(origin), now)
+    .run();
+}
+
+export async function recallOrigin(db: D1Database): Promise<string> {
+  const row = await db.prepare("SELECT value FROM settings WHERE key = ?").bind(ORIGIN_KEY).first<{ value: string }>();
+  try {
+    const v: unknown = row ? JSON.parse(row.value) : "";
+    return typeof v === "string" ? v : "";
+  } catch {
+    return "";
+  }
+}
+
 async function send(env: Env, subject: string, text: string): Promise<void> {
   if (!env.EMAIL || !env.NOTIFY_EMAIL_TO || !env.NOTIFY_EMAIL_FROM) return;
   try {

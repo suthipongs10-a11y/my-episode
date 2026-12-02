@@ -9,7 +9,7 @@ import { outputsKey, type JobOutputs } from "../src/core/registry";
 import { startJob, tick } from "../src/core/runner";
 import { buildRegistry } from "../src/jobtypes";
 import { OUTPUT_PAGE_CHARS, TOOLS } from "../src/mcp/tools";
-import { notifyFinished, notifyProposed } from "../src/notify/email";
+import { notifyFinished, notifyProposed, recallOrigin, rememberOrigin } from "../src/notify/email";
 import { allowRepo, fakeFetch, MCP, order, OWNER, PRICING, REPO, running, T0, type FakeCall } from "./helpers";
 
 const db = env.DB;
@@ -338,6 +338,21 @@ describe("email notifications", () => {
     await expect(notifyFinished(env, job, "https://forge.test")).resolves.toBeUndefined();
     const broken = { ...box, EMAIL: { send: async () => { throw Object.assign(new Error("x"), { code: "E_RECIPIENT_NOT_ALLOWED" }); } } };
     await expect(notifyFinished({ ...env, ...broken } as typeof env, job, "https://forge.test")).resolves.toBeUndefined();
+  });
+
+  it("a cron-run job still links to the site, using the origin remembered at proposal time", async () => {
+    const box = mailbox();
+    const { id } = await approvedJob();
+    await rememberOrigin(db, "https://forge.example.test", T0);
+    await rememberOrigin(db, "javascript:alert(1)", T0); // ignored: not an origin
+    expect(await recallOrigin(db)).toBe("https://forge.example.test");
+    const fake = fakeBatches();
+    // No origin passed, as in the scheduled handler.
+    const svc = buildServices({ ...env, ...box, PWA_ORIGIN: "" } as typeof env, { fetch: fake.fetch, now: () => T0, pricing: PRICING });
+    await startJob(svc.runner, id);
+    fake.state.ended = true;
+    await tick(svc.runner);
+    expect(box.sent[0]?.text).toContain(`ดูผลลัพธ์: https://forge.example.test/#/results/${id}`);
   });
 
   it("keeps a hostile title on one line", async () => {
