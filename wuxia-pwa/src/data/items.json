@@ -258,9 +258,9 @@
     "id": "pill_boost",
     "kind": "pill",
     "name": "ยาเร่งปราณ",
-    "effect": {"type": "cultivate", "value": 60, "dailyLimit": 2},
+    "effect": {"type": "cultivate", "value": 80, "dailyLimit": 3},
     "price": 100,
-    "desc": "ปราณสะสม +60",
+    "desc": "ปราณสะสม +80 (วันละไม่เกิน 3 เม็ด)",
     "art": "icon/pill_boost.webp"
   },
   {

@@ -23,7 +23,7 @@ import type { BrewSize, Fire } from "./action";
 import { evaluateCondition, unmetParts } from "./conditions";
 import { bagCapacity, bagUsed, countItem, effectiveStats, findHomeLevel, findLocation } from "./derived";
 import type { StepContext } from "./handler";
-import { changeCoins, changeItem } from "./mutate";
+import { changeCoins, changeCultivatedQi, changeItem } from "./mutate";
 import type { ItemLack, ItemQty, Reason } from "./results";
 import { ALCHEMY } from "./rules";
 import type { GameState } from "./state";
@@ -238,4 +238,10 @@ export function doBrew(draft: GameState, data: GameData, b: Brew, ctx: StepConte
   const level = alchemyLevel(draft.alchemyXp);
   ctx.emit({ type: "alchemy_xp", delta, xp: draft.alchemyXp, level });
   for (let l = before + 1; l <= level; l++) ctx.emit({ type: "alchemy_level", level: l });
+  changeCultivatedQi(draft, brewQi(before), ctx);
+}
+
+/** Stored qi a successful brew gives at alchemy level `level` (P4-06). */
+export function brewQi(level: number): number {
+  return ALCHEMY.qiBase + ALCHEMY.qiPerLevel * level;
 }

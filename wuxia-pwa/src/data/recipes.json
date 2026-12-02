@@ -61,7 +61,7 @@
     "ingredients": [{"item": "mat_beast_core_mid", "qty": 3}, {"anyOf": ["mat_whitemist_fruit", "mat_stone_heart"], "qty": 1}],
     "minSkill": 4,
     "baseChance": 30,
-    "learn": {"requires": {"relationMin": {"n03_old_apothecary": 2}}},
+    "learn": {"requires": {"relationMin": {"n03_old_apothecary": 1}}},
     "single": true,
     "choiceProducts": {"mat_whitemist_fruit": "pill_foundation_mid", "mat_stone_heart": "pill_foundation_high"}
   }

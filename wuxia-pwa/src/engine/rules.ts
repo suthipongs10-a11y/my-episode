@@ -322,6 +322,14 @@ export const ALCHEMY = {
   /** Skill level 1 at 0 experience; xpFor[n] is the total for level n + 1 (levels 2 to 5). */
   startLevel: 1,
   xpFor: [4, 10, 20, 35],
+  /**
+   * P4-06: tending the fire is practice too. A brew that succeeds gives stored
+   * qi: `qiBase` plus `qiPerLevel` for each alchemy level (the level before the
+   * brew). A failed brew gives none. Without it every slot at the furnace was a
+   * slot of cultivation lost, and the alchemy line fell a third behind the others.
+   */
+  qiBase: 10,
+  qiPerLevel: 4,
 } as const;
 
 // ---------------------------------------------------------------------------
