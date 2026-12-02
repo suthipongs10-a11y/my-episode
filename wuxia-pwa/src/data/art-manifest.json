@@ -11,6 +11,11 @@
       "height": 1024,
       "bytes": 380370
     },
+    "bg/bg_auction_house.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 343712
+    },
     "bg/bg_forest_deep.webp": {
       "width": 1536,
       "height": 1024,
@@ -516,10 +521,20 @@
       "height": 1024,
       "bytes": 347052
     },
+    "cg/cg_life_card_bg.webp": {
+      "width": 1024,
+      "height": 1536,
+      "bytes": 39958
+    },
     "cg/cg_pet_bond.webp": {
       "width": 1536,
       "height": 1024,
       "bytes": 202972
+    },
+    "cg/cg_rebirth.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 283098
     },
     "cg/cg_sect_exam.webp": {
       "width": 1536,
@@ -595,6 +610,16 @@
       "width": 1024,
       "height": 1536,
       "bytes": 171626
+    },
+    "char/n11_auctioneer.webp": {
+      "width": 1024,
+      "height": 1536,
+      "bytes": 294512
+    },
+    "char/n12_rich_heir.webp": {
+      "width": 1024,
+      "height": 1536,
+      "bytes": 260684
     },
     "char/p_female.webp": {
       "width": 1024,
@@ -741,6 +766,11 @@
       "height": 256,
       "bytes": 8292
     },
+    "icon/it_auction_paddle.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 6110
+    },
     "icon/it_coin_pouch.webp": {
       "width": 256,
       "height": 256,
@@ -756,10 +786,20 @@
       "height": 256,
       "bytes": 14660
     },
+    "icon/it_mystery_box.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 11124
+    },
     "icon/it_news_slip.webp": {
       "width": 256,
       "height": 256,
       "bytes": 9452
+    },
+    "icon/it_pet_egg.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 13584
     },
     "icon/it_pet_food.webp": {
       "width": 256,
@@ -901,6 +941,26 @@
       "height": 256,
       "bytes": 14376
     },
+    "icon/o_farmer.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 15056
+    },
+    "icon/o_hunter.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 13206
+    },
+    "icon/o_merchant.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 14694
+    },
+    "icon/o_orphan_sect.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 17692
+    },
     "icon/pill_antidote.webp": {
       "width": 256,
       "height": 256,
@@ -970,6 +1030,11 @@
       "width": 256,
       "height": 256,
       "bytes": 6274
+    },
+    "icon/res_merit.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 7638
     },
     "icon/res_time.webp": {
       "width": 256,
@@ -1220,6 +1285,66 @@
       "width": 256,
       "height": 256,
       "bytes": 11616
+    },
+    "icon/tl_beast_kin.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 11418
+    },
+    "icon/tl_born_flame.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 16314
+    },
+    "icon/tl_dual_root.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 14008
+    },
+    "icon/tl_heaven_favor.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 14438
+    },
+    "icon/tl_herb_nose.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 13044
+    },
+    "icon/tl_iron_stomach.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 11322
+    },
+    "icon/tl_keen_eye.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 11572
+    },
+    "icon/tl_light_feet.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 15824
+    },
+    "icon/tl_short_sleeper.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 10990
+    },
+    "icon/tl_strong_bones.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 11296
+    },
+    "icon/tl_sweet_tongue.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 13346
+    },
+    "icon/tl_vivid_memory.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 14078
     },
     "icon/ui_lock.webp": {
       "width": 256,
@@ -1490,6 +1615,11 @@
       "width": 1024,
       "height": 1024,
       "bytes": 30864
+    },
+    "ui/ui_card_frame.webp": {
+      "width": 1024,
+      "height": 1536,
+      "bytes": 84874
     },
     "ui/ui_dialog_scroll.webp": {
       "width": 1536,
