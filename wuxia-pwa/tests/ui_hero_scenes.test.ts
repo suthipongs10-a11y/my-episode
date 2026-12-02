@@ -29,11 +29,12 @@ describe("the hero's picture for a scene", () => {
   it("every job a work or duty text names has a picture, and a text without one keeps the usual picture", () => {
     for (const [kind, place] of [["work", "village_square"], ["duty", "sect_yard"]] as const) {
       const view = at(place);
+      const g = view.protagonist === "p_female" ? "f" : "m";
       const jobs = new Set(SCENE_WORDS[kind].sets.map((p) => p[2]).filter((j): j is string => j !== undefined));
       expect(jobs.size, kind).toBe(4);
-      for (const job of jobs) expect(heroSceneArt(kind, view, undefined, job), `${kind} ${job}`).toBe(`cg/cg_act_${kind}_${job}_m.webp`);
-      expect(heroSceneArt(kind, view)).toBe(`cg/cg_act_${kind}_m.webp`);
-      expect(heroSceneArt(kind, view, undefined, "no_such_job")).toBe(`cg/cg_act_${kind}_m.webp`);
+      for (const job of jobs) expect(heroSceneArt(kind, view, undefined, job), `${kind} ${job}`).toBe(`cg/cg_act_${kind}_${job}_${g}.webp`);
+      expect(heroSceneArt(kind, view)).toBe(`cg/cg_act_${kind}_${g}.webp`);
+      expect(heroSceneArt(kind, view, undefined, "no_such_job")).toBe(`cg/cg_act_${kind}_${g}.webp`);
     }
   });
 
@@ -44,7 +45,8 @@ describe("the hero's picture for a scene", () => {
 
   it("a training scene built from the action shows the stat being trained", () => {
     const before = { ...start(), location: "home" } as GameState;
+    const g = before.origin.protagonist === "p_female" ? "f" : "m";
     const plan = buildScene({ type: "train_stat", stat: "mind" }, before, before, data);
-    expect(plan?.art).toBe("cg/cg_act_stat_mind_m.webp");
+    expect(plan?.art).toBe(`cg/cg_act_stat_mind_${g}.webp`);
   });
 });
