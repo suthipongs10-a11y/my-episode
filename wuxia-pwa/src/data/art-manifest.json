@@ -106,10 +106,50 @@
       "height": 1024,
       "bytes": 309718
     },
+    "cg/cg_act_duty_gate_f.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 307000
+    },
+    "cg/cg_act_duty_gate_m.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 348096
+    },
+    "cg/cg_act_duty_kitchen_f.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 272094
+    },
+    "cg/cg_act_duty_kitchen_m.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 309256
+    },
     "cg/cg_act_duty_m.webp": {
       "width": 1536,
       "height": 1024,
       "bytes": 340102
+    },
+    "cg/cg_act_duty_polish_f.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 267828
+    },
+    "cg/cg_act_duty_polish_m.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 308022
+    },
+    "cg/cg_act_duty_scrolls_f.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 226422
+    },
+    "cg/cg_act_duty_scrolls_m.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 217608
     },
     "cg/cg_act_explore_f.webp": {
       "width": 1536,
@@ -166,10 +206,50 @@
       "height": 1024,
       "bytes": 305472
     },
+    "cg/cg_act_stat_luck_f.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 285302
+    },
+    "cg/cg_act_stat_luck_m.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 340910
+    },
     "cg/cg_act_stat_m.webp": {
       "width": 1536,
       "height": 1024,
       "bytes": 370420
+    },
+    "cg/cg_act_stat_mind_f.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 257434
+    },
+    "cg/cg_act_stat_mind_m.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 278176
+    },
+    "cg/cg_act_stat_qi_f.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 271632
+    },
+    "cg/cg_act_stat_qi_m.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 314590
+    },
+    "cg/cg_act_stat_wit_f.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 278916
+    },
+    "cg/cg_act_stat_wit_m.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 298268
     },
     "cg/cg_act_talk_f.webp": {
       "width": 1536,
@@ -201,15 +281,55 @@
       "height": 1024,
       "bytes": 385194
     },
+    "cg/cg_act_work_chop_f.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 316972
+    },
+    "cg/cg_act_work_chop_m.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 378166
+    },
     "cg/cg_act_work_f.webp": {
       "width": 1536,
       "height": 1024,
       "bytes": 333556
     },
+    "cg/cg_act_work_fence_f.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 317058
+    },
+    "cg/cg_act_work_fence_m.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 370828
+    },
+    "cg/cg_act_work_field_f.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 336508
+    },
+    "cg/cg_act_work_field_m.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 385012
+    },
     "cg/cg_act_work_m.webp": {
       "width": 1536,
       "height": 1024,
       "bytes": 392324
+    },
+    "cg/cg_act_work_water_f.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 335118
+    },
+    "cg/cg_act_work_water_m.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 375274
     },
     "cg/cg_alchemy_fail.webp": {
       "width": 1536,
