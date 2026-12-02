@@ -5,7 +5,7 @@ import { DAY_OVER_TEXT as DO } from "../text/thai";
 import { ActionButton } from "../components/ActionButton";
 import { Art } from "../components/Art";
 import { Panel } from "../components/Panel";
-import { sceneArtFor } from "../layout/sceneArt";
+import { heroSceneArt, sceneArtFor } from "../layout/sceneArt";
 import { data } from "../store/instance";
 import { gameActions, useGame } from "../store/useGame";
 
@@ -47,7 +47,8 @@ export function PlayScreen() {
   const atHome = view.location?.id === "home";
   const endDay = () => gameActions().perform(atHome ? { type: "sleep" } : { type: "travel", to: "home" });
 
-  const art = sceneArtFor(view);
+  // At the hut the hero stands in front of it; everywhere else the place alone.
+  const art = heroSceneArt("home", view) ?? sceneArtFor(view);
   const placeName = view.location?.name ?? "";
   const levelName = view.location?.levels ? view.home?.name : null;
 

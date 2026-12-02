@@ -91,6 +91,126 @@
       "height": 1024,
       "bytes": 338494
     },
+    "cg/cg_act_brew_f.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 240460
+    },
+    "cg/cg_act_brew_m.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 275248
+    },
+    "cg/cg_act_duty_f.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 309718
+    },
+    "cg/cg_act_duty_m.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 340102
+    },
+    "cg/cg_act_explore_f.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 208882
+    },
+    "cg/cg_act_explore_m.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 330434
+    },
+    "cg/cg_act_home_f.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 290878
+    },
+    "cg/cg_act_home_m.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 328418
+    },
+    "cg/cg_act_meditate_f.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 287978
+    },
+    "cg/cg_act_meditate_m.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 333766
+    },
+    "cg/cg_act_rumors_f.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 188640
+    },
+    "cg/cg_act_rumors_m.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 195422
+    },
+    "cg/cg_act_sleep_f.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 166370
+    },
+    "cg/cg_act_sleep_m.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 197960
+    },
+    "cg/cg_act_stat_f.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 305472
+    },
+    "cg/cg_act_stat_m.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 370420
+    },
+    "cg/cg_act_talk_f.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 331286
+    },
+    "cg/cg_act_talk_m.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 327386
+    },
+    "cg/cg_act_train_f.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 255768
+    },
+    "cg/cg_act_train_m.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 220282
+    },
+    "cg/cg_act_travel_f.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 346324
+    },
+    "cg/cg_act_travel_m.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 385194
+    },
+    "cg/cg_act_work_f.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 333556
+    },
+    "cg/cg_act_work_m.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 392324
+    },
     "cg/cg_alchemy_fail.webp": {
       "width": 1536,
       "height": 1024,

@@ -3,7 +3,7 @@
 // what the action did; nothing here reads that, so a scene cannot give it away.
 import { type Action, type GameState, type PlayerView, playerView } from "../../engine";
 import type { gameData } from "../../data";
-import { sceneArtFor } from "../layout/sceneArt";
+import { heroSceneArt, sceneArtFor } from "../layout/sceneArt";
 import { type DayPart, SCENE_TEXT, SCENE_WORDS, type SceneKind } from "../text/scenes";
 import { DAY_OVER_NAME, TIME_SLOT_NAME } from "../text/thai";
 
@@ -110,6 +110,8 @@ export function buildScene(action: Action, before: GameState, after: GameState, 
     const depth = was.location?.depths?.find((d) => d.depth === action.depth);
     if (depth?.art) art = depth.art;
   }
+  // With the hero in it, where such a picture was drawn for this place.
+  art = heroSceneArt(kind, kind === "travel" ? now : was, action.type === "explore" ? action.depth : undefined) ?? art;
 
   let to: string;
   if (kind === "sleep") to = SCENE_TEXT.nextDay(now.time.day);
