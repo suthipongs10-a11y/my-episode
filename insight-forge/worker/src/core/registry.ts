@@ -47,10 +47,37 @@ export interface JobGitHub {
   dispatchWorkflow(workflow: string, inputs: Record<string, string>): Promise<void>;
 }
 
+export interface BatchRequest {
+  custom_id: string;
+  params: Record<string, unknown>;
+}
+
+export interface BatchItemResult {
+  custom_id: string;
+  status: "succeeded" | "errored" | "canceled" | "expired";
+  text: string;
+  stop_reason: string | null;
+  error: string | null;
+}
+
 /** Claude access already scoped to one job. Every call is ceiling-checked and ledgered. */
 export interface JobClaude {
   messages(params: Record<string, unknown>): Promise<unknown>;
+  /** Reserves the batch's worst-case cost against the ceilings, then submits it. */
+  submitBatch(stage: string, requests: BatchRequest[]): Promise<{ batchId: string }>;
+  pollBatch(batchId: string): Promise<{ ended: boolean; done: number; total: number }>;
+  /** Records real usage in the ledger, releases the reservation, returns the outputs. */
+  collectBatch(batchId: string): Promise<BatchItemResult[]>;
 }
+
+/**
+ * Convention for job outputs a requester may read back item by item:
+ * one R2 object at results/<job_id>/outputs.json holding this shape.
+ */
+export interface JobOutputs {
+  items: { id: string; status: string; text: string; note?: string }[];
+}
+export const outputsKey = (jobId: string) => `results/${jobId}/outputs.json`;
 
 export interface EstimateContext {
   pricing: Pricing;

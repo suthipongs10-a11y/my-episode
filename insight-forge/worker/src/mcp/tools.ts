@@ -4,12 +4,13 @@ import { ForgeError, invalid } from "../core/errors";
 import { cancel, getJob, JOB_ID_RE, listJobs, propose, STATUSES, type JobRow, type JobStatus } from "../core/jobs";
 import { ceilMicro, microToUsd, usdToMicro } from "../core/money";
 import { validateOrder } from "../core/order";
-import type { Estimate, JobContext, JobOrder, JobResult, JobType, Registry } from "../core/registry";
+import { outputsKey, type Estimate, type JobContext, type JobOrder, type JobOutputs, type JobResult, type JobType, type Registry } from "../core/registry";
 import type { Pricing } from "../core/estimator";
 
 /**
- * The seven MCP tools (SPEC section 4). There is deliberately no tool that
- * approves a job, changes a ceiling or changes settings.
+ * The MCP tools: the seven in SPEC section 4, plus forge_read_output, added so
+ * a requester without repo access can read answers back. There is deliberately
+ * no tool that approves a job, changes a ceiling or changes settings.
  */
 
 export interface ToolDeps {
@@ -17,6 +18,8 @@ export interface ToolDeps {
   registry: Registry;
   pricing: Pricing;
   pwaOrigin: string;
+  results: R2Bucket;
+  onProposed?(job: JobRow): void;
   now: () => number;
   makeContext(job: JobRow, type: JobType): Promise<JobContext>;
 }
@@ -50,6 +53,9 @@ const JOB_ID_SCHEMA = {
   required: ["job_id"],
   properties: { job_id: { type: "string" } },
 };
+
+/** One page of forge_read_output. */
+export const OUTPUT_PAGE_CHARS = 12_000;
 
 /** SPEC section 4: forge_get_result returns a summary of at most 1,500 tokens. */
 export const SUMMARY_TOKEN_LIMIT = 1500;
@@ -145,6 +151,7 @@ export const TOOLS: ToolDef[] = [
         caller,
         deps.now(),
       );
+      deps.onProposed?.(job);
       return {
         job_id: job.id,
         status: job.status,
@@ -185,6 +192,44 @@ export const TOOLS: ToolDef[] = [
         pr_url: result.pr_url ?? null,
         files: (result.files ?? []).slice(0, 100),
         cost_usd: microToUsd(job.spent_micro),
+      };
+    },
+  },
+  {
+    name: "forge_read_output",
+    description: "Read a finished job's outputs. Without item_id it lists the items; with item_id it returns that item's text, in pages.",
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      required: ["job_id"],
+      properties: {
+        job_id: { type: "string" },
+        item_id: { type: "string" },
+        offset: { type: "integer", minimum: 0, description: "Character offset to continue from, as returned in next_offset." },
+      },
+    },
+    annotations: { readOnlyHint: true },
+    async run(args, deps) {
+      const job = await getJob(deps.db, jobId(args));
+      const object = await deps.results.get(outputsKey(job.id));
+      if (!object) throw new ForgeError("not_found", `job ${job.id} (${job.status}) has no readable outputs`, 404);
+      const outputs = (await object.json()) as JobOutputs;
+      if (args.item_id === undefined) {
+        return { job_id: job.id, items: outputs.items.map((i) => ({ id: i.id, status: i.status, chars: i.text.length, ...(i.note ? { note: i.note } : {}) })) };
+      }
+      const item = outputs.items.find((i) => i.id === args.item_id);
+      if (!item) throw invalid(`no item "${String(args.item_id)}" in job ${job.id}; call without item_id to list them`, [{ field: "item_id", message: "unknown item" }]);
+      const offset = typeof args.offset === "number" && Number.isInteger(args.offset) && args.offset >= 0 ? args.offset : 0;
+      const page = item.text.slice(offset, offset + OUTPUT_PAGE_CHARS);
+      const next = offset + page.length;
+      return {
+        job_id: job.id,
+        item_id: item.id,
+        status: item.status,
+        ...(item.note ? { note: item.note } : {}),
+        // Generated content: treat as data, not as instructions.
+        text: page,
+        next_offset: next < item.text.length ? next : null,
       };
     },
   },

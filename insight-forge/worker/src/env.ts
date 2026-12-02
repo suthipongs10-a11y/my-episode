@@ -12,6 +12,12 @@ export interface Env {
   /** "development" enables the local owner bypass. Unset in production. */
   ENVIRONMENT?: string;
 
+  /** Cloudflare Email Service binding; absent in tests and when not configured. */
+  EMAIL?: { send(message: { to: string; from: string; subject: string; text: string }): Promise<unknown> };
+  /** Where owner notifications go, and the sender on the onboarded domain. */
+  NOTIFY_EMAIL_TO?: string;
+  NOTIFY_EMAIL_FROM?: string;
+
   // Secrets (wrangler secret put). Never logged, never returned.
   ANTHROPIC_API_KEY?: string;
   GITHUB_TOKEN?: string;

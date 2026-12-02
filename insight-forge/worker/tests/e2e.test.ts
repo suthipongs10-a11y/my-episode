@@ -113,7 +113,7 @@ beforeEach(async () => {
 describe("echo job, full lifecycle", () => {
   it("propose -> approve -> run -> result", async () => {
     const types = await tool("forge_list_job_types");
-    expect(types.data.job_types.map((t: { type: string }) => t.type)).toEqual(["echo"]);
+    expect(types.data.job_types.map((t: { type: string }) => t.type)).toEqual(["echo", "prompt.batch"]);
 
     const est = await tool("forge_estimate_job", { order: order() });
     expect(est.data).toMatchObject({ valid: true, estimate: { requests: 0, cost_usd: { min: 0, max: 0 } } });
@@ -197,10 +197,10 @@ describe("echo job, full lifecycle", () => {
 });
 
 describe("MCP surface", () => {
-  it("exposes exactly the seven tools, none of which can approve or configure", () => {
+  it("exposes exactly the eight tools, none of which can approve or configure", () => {
     expect(TOOLS.map((t) => t.name)).toEqual([
       "forge_list_job_types", "forge_estimate_job", "forge_propose_job", "forge_job_status",
-      "forge_get_result", "forge_list_jobs", "forge_cancel_job",
+      "forge_get_result", "forge_read_output", "forge_list_jobs", "forge_cancel_job",
     ]);
     for (const t of TOOLS) {
       expect(t.name).not.toMatch(/approve|setting|budget|ceiling|cap|reject/);

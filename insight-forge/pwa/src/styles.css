@@ -89,6 +89,9 @@ pre { background: var(--surface-2); padding: 12px; border-radius: 10px; overflow
 .files { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; }
 .repo-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 
+.outputs { display: flex; flex-direction: column; }
+.outputs summary { gap: 8px; overflow-wrap: anywhere; }
+
 details > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--accent); font-weight: 600; }
 
 .field { display: flex; flex-direction: column; gap: 6px; }

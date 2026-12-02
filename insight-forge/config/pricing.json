@@ -1,36 +1,37 @@
 {
-  "_comment": "ราคาต่อล้านโทเคน (USD) เจ้าของกรอกเองจากหน้าราคาของ Claude แล้วใส่วันที่ใน updated_at (YYYY-MM-DD). ช่องที่ยังเป็น null = ยังไม่กรอก ระบบจะปฏิเสธการเรียกโมเดลนั้น. batch_discount_multiplier คือตัวคูณราคาของ Batch API (เช่น ลด 50% ให้ใส่ 0.5).",
-  "updated_at": "",
+  "_comment": "ราคาต่อล้านโทเคน (USD) จากหน้าราคาของ Claude (platform.claude.com/docs/en/about-claude/pricing) เจ้าของควรตรวจซ้ำและอัปเดต updated_at ทุกครั้งที่ราคาเปลี่ยน. cache_write_per_mtok คือราคาเขียนแคชแบบ 5 นาที. batch_discount_multiplier คือตัวคูณราคาของ Batch API. max_prompt_tokens: Forge ปฏิเสธคำขอที่ยาวกว่านี้ เพราะ Haiku 5.5 คิดราคาสูงขึ้นเมื่อพรอมต์เกิน 100,000 โทเคน.",
+  "updated_at": "2026-12-02",
   "currency": "USD",
-  "batch_discount_multiplier": null,
+  "batch_discount_multiplier": 0.5,
   "models": {
     "fable": {
       "api_id": "claude-fable-5-2",
-      "input_per_mtok": null,
-      "output_per_mtok": null,
-      "cache_write_per_mtok": null,
-      "cache_read_per_mtok": null
+      "input_per_mtok": 8,
+      "output_per_mtok": 40,
+      "cache_write_per_mtok": 10,
+      "cache_read_per_mtok": 0.2
     },
     "opus": {
       "api_id": "claude-opus-5-5",
-      "input_per_mtok": null,
-      "output_per_mtok": null,
-      "cache_write_per_mtok": null,
-      "cache_read_per_mtok": null
+      "input_per_mtok": 4,
+      "output_per_mtok": 20,
+      "cache_write_per_mtok": 5,
+      "cache_read_per_mtok": 0.2
     },
     "sonnet": {
       "api_id": "claude-sonnet-5-5",
-      "input_per_mtok": null,
-      "output_per_mtok": null,
-      "cache_write_per_mtok": null,
-      "cache_read_per_mtok": null
+      "input_per_mtok": 2,
+      "output_per_mtok": 10,
+      "cache_write_per_mtok": 2.5,
+      "cache_read_per_mtok": 0.1
     },
     "haiku": {
       "api_id": "claude-haiku-5-5",
-      "input_per_mtok": null,
-      "output_per_mtok": null,
-      "cache_write_per_mtok": null,
-      "cache_read_per_mtok": null
+      "input_per_mtok": 0.1,
+      "output_per_mtok": 0.5,
+      "cache_write_per_mtok": 0.125,
+      "cache_read_per_mtok": 0.01,
+      "max_prompt_tokens": 100000
     }
   }
 }

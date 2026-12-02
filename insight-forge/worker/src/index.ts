@@ -8,6 +8,7 @@ import { deliverCallback, startJob, tick } from "./core/runner";
 import type { Env } from "./env";
 import { verifyCallback } from "./github/callback";
 import { handleMcp } from "./mcp/server";
+import { notifyProposed } from "./notify/email";
 
 function errorResponse(e: unknown): Response {
   if (e instanceof ForgeError) {
@@ -21,7 +22,8 @@ function errorResponse(e: unknown): Response {
 export function createHandler(overrides: Overrides = {}): ExportedHandler<Env> {
   return {
     async fetch(request, env, ctx): Promise<Response> {
-      const svc = buildServices(env, overrides);
+      const origin = env.PWA_ORIGIN || new URL(request.url).origin;
+      const svc = buildServices(env, overrides, origin);
       const path = new URL(request.url).pathname;
       try {
         if (path === "/healthz") return Response.json({ ok: true, service: "insight-forge" });
@@ -31,7 +33,9 @@ export function createHandler(overrides: Overrides = {}): ExportedHandler<Env> {
             db: svc.db,
             registry: svc.registry,
             pricing: svc.pricing,
-            pwaOrigin: env.PWA_ORIGIN || new URL(request.url).origin,
+            pwaOrigin: origin,
+            results: env.RESULTS,
+            onProposed: (job) => ctx.waitUntil(notifyProposed(env, job, origin)),
             now: svc.now,
             makeContext: svc.makeContext,
             authToken: env.MCP_AUTH_TOKEN,
@@ -57,6 +61,7 @@ export function createHandler(overrides: Overrides = {}): ExportedHandler<Env> {
             registry: svc.registry,
             pricing: svc.pricing,
             monthlyHardCapMicro: parseHardCapMicro(env.MONTHLY_HARD_CAP_USD),
+            results: env.RESULTS,
             now: svc.now,
             startInBackground: (jobId) => ctx.waitUntil(startJob(svc.runner, jobId).catch(() => undefined)),
           });
@@ -69,7 +74,12 @@ export function createHandler(overrides: Overrides = {}): ExportedHandler<Env> {
     },
 
     async scheduled(_controller, env, ctx): Promise<void> {
-      ctx.waitUntil(tick(buildServices(env, overrides).runner).then(() => undefined));
+      const svc = buildServices(env, overrides);
+      ctx.waitUntil(
+        tick(svc.runner)
+          .then(() => svc.batches.settleOrphans())
+          .then(() => undefined),
+      );
     },
   };
 }

@@ -1,8 +1,62 @@
-import { api } from "../api";
+import { useState } from "react";
+import { ApiError, api } from "../api";
 import { timeAgo, usd } from "../format";
 import { usePolling } from "../hooks";
-import type { Job } from "../types";
+import type { Job, JobOutputs } from "../types";
 import { Empty, Loading, Notice, PageTitle, Row } from "../ui";
+
+const ITEM_STATUS: Record<string, string> = {
+  ok: "สมบูรณ์",
+  truncated: "ถูกตัดเพราะยาวเกินกำหนด",
+  refused: "โมเดลปฏิเสธ",
+  errored: "ผิดพลาด",
+  expired: "หมดเวลา",
+  canceled: "ถูกยกเลิก",
+  missing: "ไม่มีผลกลับมา",
+};
+
+function Outputs({ jobId }: { jobId: string }) {
+  const [outputs, setOutputs] = useState<JobOutputs | null>(null);
+  const [state, setState] = useState<"idle" | "loading" | "empty" | "error">("idle");
+  const [error, setError] = useState<string | null>(null);
+
+  const load = async () => {
+    setState("loading");
+    try {
+      const data = await api.outputs(jobId);
+      setOutputs(data);
+      setState(data ? "idle" : "empty");
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : "โหลดคำตอบไม่สำเร็จ ลองใหม่อีกครั้ง");
+      setState("error");
+    }
+  };
+
+  if (outputs) {
+    return (
+      <div className="outputs">
+        {outputs.items.map((item) => (
+          <details key={item.id}>
+            <summary>
+              {item.id}
+              {item.status !== "ok" && <span className="chip chip-warn">{ITEM_STATUS[item.status] ?? item.status}</span>}
+            </summary>
+            {item.text ? <pre>{item.text}</pre> : <p className="hint">ไม่มีข้อความ{item.note ? ` (${item.note})` : ""}</p>}
+          </details>
+        ))}
+      </div>
+    );
+  }
+  if (state === "empty") return <p className="hint">งานนี้ไม่มีคำตอบรายชิ้นให้อ่าน</p>;
+  return (
+    <>
+      {state === "error" && <Notice tone="bad">{error}</Notice>}
+      <div className="actions">
+        <button className="btn" disabled={state === "loading"} onClick={load}>{state === "loading" ? "กำลังโหลด…" : "อ่านคำตอบรายชิ้น"}</button>
+      </div>
+    </>
+  );
+}
 
 function ResultCard({ job, open }: { job: Job; open: boolean }) {
   const r = job.result;
@@ -22,6 +76,7 @@ function ResultCard({ job, open }: { job: Job; open: boolean }) {
           <ul className="files">{r.files.map((f) => <li key={f}><code>{f}</code></li>)}</ul>
         </details>
       )}
+      <Outputs jobId={job.id} />
       {findings.length > 0 && (
         <details open={open}>
           <summary>สิ่งที่พบ ({findings.length})</summary>

@@ -24,7 +24,7 @@ for (const { rel, text } of files) {
   if (/ANTHROPIC_API_KEY/.test(text) && !["env.ts", "context.ts", "claude/client.ts"].includes(rel)) fail(3, rel, "touches ANTHROPIC_API_KEY");
   if (/console\.\w+\([^)]*(apiKey|API_KEY|TOKEN|token\b|secret)/i.test(text)) fail(3, rel, "may log a secret");
   // Rule 5: shared modules contain no job-type-specific branches.
-  if (["core", "mcp", "claude", "github", "api"].includes(dir) && /["'`](echo|content\.events|playtest\.run)["'`]|jobtypes\//.test(text)) {
+  if (["core", "mcp", "claude", "github", "api"].includes(dir) && /["'`](echo|prompt\\.batch|content\.events|playtest\.run)["'`]|jobtypes\//.test(text)) {
     fail(5, rel, "names a specific job type");
   }
 }

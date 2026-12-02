@@ -7,6 +7,8 @@ export interface ModelPrice {
   output_per_mtok: number | null;
   cache_write_per_mtok: number | null;
   cache_read_per_mtok: number | null;
+  /** Requests whose prompt could exceed this are refused (tiered pricing above it). */
+  max_prompt_tokens?: number;
 }
 
 /** Shape of config/pricing.json. Null means "the owner has not filled this in yet". */
@@ -32,6 +34,7 @@ interface Rates {
   output: number;
   cacheWrite: number;
   cacheRead: number;
+  maxPromptTokens: number | null;
 }
 
 const pricingMissing = (what: string) =>
@@ -58,6 +61,7 @@ export function resolveModel(pricing: Pricing, model: string): Rates {
     output: toMicro(p.output_per_mtok),
     cacheWrite: toMicro(p.cache_write_per_mtok),
     cacheRead: toMicro(p.cache_read_per_mtok),
+    maxPromptTokens: typeof p.max_prompt_tokens === "number" && p.max_prompt_tokens > 0 ? p.max_prompt_tokens : null,
   };
 }
 
@@ -66,6 +70,18 @@ function batchMultiplier(pricing: Pricing, batch: boolean): number {
   const m = pricing.batch_discount_multiplier;
   if (typeof m !== "number" || !Number.isFinite(m) || m <= 0 || m > 1) throw pricingMissing("the batch discount");
   return m;
+}
+
+/** Slack on top of the byte count for message framing and tool-use preamble tokens. */
+const INPUT_TOKEN_MARGIN = 1_000;
+
+/**
+ * Upper bound on a request's input tokens: a token is at least one byte of the
+ * serialised request. `body` must be the request exactly as it will be sent,
+ * with the API model id, so estimates and reservations agree.
+ */
+export function inputTokenBound(body: unknown): number {
+  return new TextEncoder().encode(JSON.stringify(body)).byteLength + INPUT_TOKEN_MARGIN;
 }
 
 /** Cost of one request from its actual usage, in micro-USD, rounded up. */

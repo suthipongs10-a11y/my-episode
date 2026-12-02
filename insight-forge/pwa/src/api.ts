@@ -1,4 +1,4 @@
-import type { Job, JobStatus, Settings, SettingsResponse, Summary } from "./types";
+import type { Job, JobOutputs, JobStatus, Settings, SettingsResponse, Summary } from "./types";
 
 const BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? "";
 
@@ -46,6 +46,7 @@ export const api = {
   summary: () => call<Summary>("GET", "/summary"),
   jobs: (status?: JobStatus) => call<{ jobs: Job[] }>("GET", `/jobs${status ? `?status=${status}` : ""}`).then((r) => r.jobs),
   job: (id: string) => call<{ job: Job }>("GET", `/jobs/${encodeURIComponent(id)}`).then((r) => r.job),
+  outputs: (id: string) => call<{ outputs: JobOutputs | null }>("GET", `/jobs/${encodeURIComponent(id)}/outputs`).then((r) => r.outputs),
   approve: (id: string, capUsd: number) => call<{ job: Job }>("POST", `/jobs/${encodeURIComponent(id)}/approve`, { cap_usd: capUsd }).then((r) => r.job),
   reject: (id: string) => call<{ job: Job }>("POST", `/jobs/${encodeURIComponent(id)}/reject`).then((r) => r.job),
   cancel: (id: string) => call<{ job: Job }>("POST", `/jobs/${encodeURIComponent(id)}/cancel`).then((r) => r.job),

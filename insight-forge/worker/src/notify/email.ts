@@ -1,0 +1,74 @@
+import type { JobRow } from "../core/jobs";
+import type { Env } from "../env";
+
+/**
+ * Owner notifications by email, through the Cloudflare Email Service binding.
+ * Best effort: a failed or unconfigured notification never affects a job.
+ * The recipient must be a verified destination address on the account.
+ */
+
+const OUTCOME: Record<string, string> = {
+  succeeded: "สำเร็จ",
+  failed: "ล้มเหลว",
+  budget_stopped: "หยุดเพราะถึงเพดานงบ",
+  cancelled: "ถูกยกเลิก",
+};
+
+const usd = (micro: number) => `$${(micro / 1_000_000).toFixed(micro > 0 && micro < 1_000_000 ? 4 : 2)}`;
+
+/** Titles come from the requester: keep them on one line so they cannot forge headers or layout. */
+function oneLine(s: string): string {
+  let out = "";
+  for (const ch of s) out += ch.charCodeAt(0) < 0x20 || ch.charCodeAt(0) === 0x7f ? " " : ch;
+  return out.slice(0, 150);
+}
+
+async function send(env: Env, subject: string, text: string): Promise<void> {
+  if (!env.EMAIL || !env.NOTIFY_EMAIL_TO || !env.NOTIFY_EMAIL_FROM) return;
+  try {
+    await env.EMAIL.send({ to: env.NOTIFY_EMAIL_TO, from: env.NOTIFY_EMAIL_FROM, subject, text });
+  } catch (e) {
+    const code = (e as { code?: unknown } | null)?.code;
+    console.error("notify email failed", typeof code === "string" ? code : e instanceof Error ? e.name : "error");
+  }
+}
+
+export function notifyProposed(env: Env, job: JobRow, origin: string): Promise<void> {
+  return send(
+    env,
+    `[Forge] รออนุมัติ: ${oneLine(job.title)}`,
+    [
+      "มีงานใหม่รออนุมัติ",
+      "",
+      `ชื่องาน: ${oneLine(job.title)}`,
+      `ประเภท: ${job.type}`,
+      `ผู้เสนอ: ${oneLine(job.requested_by)}`,
+      `ราคาประเมิน: ${usd(job.est_min_micro)} ถึง ${usd(job.est_max_micro)}`,
+      "",
+      `เปิดเพื่ออนุมัติหรือปฏิเสธ: ${origin}/#/pending/${job.id}`,
+      "",
+      "เงินจะไม่ออกจนกว่าจะกดอนุมัติ ข้อเสนอนี้หมดอายุใน 72 ชั่วโมง",
+    ].join("\n"),
+  );
+}
+
+export function notifyFinished(env: Env, job: JobRow, origin: string): Promise<void> {
+  const outcome = OUTCOME[job.status];
+  // Rejected and expired jobs were the owner's own doing: no email.
+  if (!outcome) return Promise.resolve();
+  return send(
+    env,
+    `[Forge] ${outcome}: ${oneLine(job.title)}`,
+    [
+      `งานจบแล้ว: ${outcome}`,
+      "",
+      `ชื่องาน: ${oneLine(job.title)}`,
+      `รหัสงาน: ${job.id}`,
+      `ค่าใช้จ่ายจริง: ${usd(job.spent_micro)} (เพดาน ${usd(job.cap_micro)})`,
+      ...(job.error ? [`สาเหตุ: ${oneLine(job.error)}`] : []),
+      "",
+      job.status === "succeeded" ? `ดูผลลัพธ์: ${origin}/#/results/${job.id}` : `ดูรายละเอียด: ${origin}/#/jobs`,
+      ...(job.status === "succeeded" ? ["", `บอก Claude ให้เรียก forge_get_result ของงาน ${job.id} เพื่อดึงผลไปใช้ต่อ`] : []),
+    ].join("\n"),
+  );
+}

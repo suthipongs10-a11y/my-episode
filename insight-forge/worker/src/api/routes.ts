@@ -4,7 +4,7 @@ import { ForgeError, invalid, notFound } from "../core/errors";
 import { pricingAgeDays, type Pricing } from "../core/estimator";
 import { approve, cancel, countByStatus, getJob, listJobs, reject, STATUSES, type JobRow, type JobStatus } from "../core/jobs";
 import { usdToMicro } from "../core/money";
-import type { JobOrder, JobResult, Registry } from "../core/registry";
+import { outputsKey, type JobOrder, type JobResult, type Registry } from "../core/registry";
 
 /**
  * Owner API for the PWA. Every handler receives a Caller that api/auth.ts has
@@ -17,6 +17,7 @@ export interface ApiDeps {
   registry: Registry;
   pricing: Pricing;
   monthlyHardCapMicro: number;
+  results: R2Bucket;
   now: () => number;
   /** Starts an approved job without holding up the response. */
   startInBackground(jobId: string): void;
@@ -92,6 +93,13 @@ export async function handleApi(request: Request, path: string, owner: Caller, d
     if (status !== null && !STATUSES.includes(status as JobStatus)) throw invalid("unknown status");
     const jobs = await listJobs(db, (status ?? undefined) as JobStatus | undefined, 50);
     return Response.json({ jobs: jobs.map((j) => jobView(j, registry)) });
+  }
+
+  const outputsMatch = path.endsWith("/outputs") ? path.slice("/jobs/".length, -"/outputs".length) : null;
+  if (method === "GET" && path.startsWith("/jobs/") && outputsMatch !== null && !outputsMatch.includes("/")) {
+    const job = await getJob(db, outputsMatch);
+    const object = await deps.results.get(outputsKey(job.id));
+    return Response.json({ outputs: object ? ((await object.json()) as unknown) : null });
   }
 
   const jobMatch = /^\/jobs\/([^/]+)(?:\/(approve|reject|cancel))?$/.exec(path);

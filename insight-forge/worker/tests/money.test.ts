@@ -11,6 +11,11 @@ import { claudeMessage, fakeFetch, MCP, OWNER, PRICING, running, T0 } from "./he
 
 const db = env.DB;
 const KEY = env.JOB_TOKEN_SIGNING_KEY;
+const UNFILLED: Pricing = {
+  ...PRICING,
+  updated_at: "",
+  models: { haiku: { api_id: "claude-haiku-5-5", input_per_mtok: null, output_per_mtok: null, cache_write_per_mtok: null, cache_read_per_mtok: null } },
+};
 const params = (max_tokens = 100, model = "haiku") => ({ model, max_tokens, messages: [{ role: "user", content: "hi" }] });
 
 function gateway(fetchImpl: typeof fetch, pricing: Pricing = PRICING, monthlyHardCapMicro = 1_000_000_000) {
@@ -46,12 +51,23 @@ describe("estimator", () => {
     expect(r.models).toEqual(["haiku", "sonnet"]);
   });
 
-  it("the shipped pricing table is unfilled and therefore refuses to price", () => {
+  it("an unfilled price refuses to price, and the shipped table is complete", () => {
+    expect(() => resolveModel(UNFILLED, "haiku")).toThrow(/pricing is not filled in/);
+    expect(pricingAgeDays(UNFILLED, T0)).toBeNull();
+    expect(pricingAgeDays(PRICING, T0 + 31 * 86_400_000)).toBe(31);
+
     const shipped = pricingFile as Pricing;
     expect(Object.keys(shipped.models).sort()).toEqual(["fable", "haiku", "opus", "sonnet"]);
-    expect(() => resolveModel(shipped, "haiku")).toThrow(/pricing is not filled in/);
-    expect(pricingAgeDays(shipped, T0)).toBeNull();
-    expect(pricingAgeDays(PRICING, T0 + 31 * 86_400_000)).toBe(31);
+    for (const key of Object.keys(shipped.models)) {
+      const r = resolveModel(shipped, key);
+      // Sanity only: output dearer than input, cache reads cheapest.
+      expect(r.output).toBeGreaterThan(r.input);
+      expect(r.cacheRead).toBeLessThan(r.input);
+      expect(r.cacheWrite).toBeGreaterThanOrEqual(r.input);
+    }
+    expect(shipped.batch_discount_multiplier).toBe(0.5);
+    expect(resolveModel(shipped, "haiku").maxPromptTokens).toBe(100_000);
+    expect(Number.isNaN(Date.parse(shipped.updated_at))).toBe(false);
   });
 });
 
@@ -140,7 +156,7 @@ describe("ceiling enforcement", () => {
   it("refuses to call a model whose price the owner has not filled in", async () => {
     const job = await running(1_000_000);
     const { fetch, calls } = fakeFetch(() => claudeMessage({ input_tokens: 1, output_tokens: 1 }));
-    await expect(gateway(fetch, pricingFile as Pricing).messages(job.id, params())).rejects.toMatchObject({ code: "pricing_missing" });
+    await expect(gateway(fetch, UNFILLED).messages(job.id, params())).rejects.toMatchObject({ code: "pricing_missing" });
     expect(calls).toHaveLength(0);
   });
 

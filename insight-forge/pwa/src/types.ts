@@ -44,6 +44,10 @@ export interface Job {
   finished_at: number | null;
 }
 
+export interface JobOutputs {
+  items: { id: string; status: string; text: string; note?: string }[];
+}
+
 export interface Budget {
   month_start: number;
   budget_micro: number;

@@ -1,5 +1,6 @@
 import pricingJson from "../../config/pricing.json";
-import { ClaudeGateway } from "./claude/client";
+import { BatchManager } from "./claude/batch";
+import { ClaudeGateway, type GatewayDeps } from "./claude/client";
 import { revokeJobTokens } from "./claude/tokens";
 import { getSettings, parseHardCapMicro } from "./core/budget";
 import type { Pricing } from "./core/estimator";
@@ -9,6 +10,7 @@ import type { RunnerDeps } from "./core/runner";
 import type { Env } from "./env";
 import { GitHubConnector } from "./github/client";
 import { buildRegistry } from "./jobtypes";
+import { notifyFinished } from "./notify/email";
 
 /** Wiring: turns the Worker's bindings into the services core is given. */
 
@@ -18,6 +20,7 @@ export interface Services {
   registry: Registry;
   pricing: Pricing;
   gateway: ClaudeGateway;
+  batches: BatchManager;
   now: () => number;
   fetch: typeof fetch;
   runner: RunnerDeps;
@@ -31,13 +34,13 @@ export interface Overrides {
   registry?: Registry;
 }
 
-export function buildServices(env: Env, overrides: Overrides = {}): Services {
+export function buildServices(env: Env, overrides: Overrides = {}, origin = env.PWA_ORIGIN ?? ""): Services {
   const now = overrides.now ?? (() => Date.now());
   const fetchImpl = overrides.fetch ?? ((input, init) => fetch(input, init));
   const pricing = overrides.pricing ?? (pricingJson as Pricing);
   const registry = overrides.registry ?? buildRegistry();
   const db = env.DB;
-  const gateway = new ClaudeGateway({
+  const gatewayDeps: GatewayDeps = {
     db,
     pricing,
     monthlyHardCapMicro: parseHardCapMicro(env.MONTHLY_HARD_CAP_USD),
@@ -45,7 +48,9 @@ export function buildServices(env: Env, overrides: Overrides = {}): Services {
     baseURL: env.ANTHROPIC_BASE_URL || undefined,
     fetch: overrides.fetch,
     now,
-  });
+  };
+  const gateway = new ClaudeGateway(gatewayDeps);
+  const batches = new BatchManager(gatewayDeps);
 
   const makeContext = async (job: JobRow, type: JobType): Promise<JobContext> => {
     const settings = await getSettings(db);
@@ -68,7 +73,12 @@ export function buildServices(env: Env, overrides: Overrides = {}): Services {
           github.writeFiles({ repo: job.repo, baseRef: job.ref, jobId: job.id, allowedPaths: type.allowedPaths, files, message, pr }),
         dispatchWorkflow: (workflow, inputs) => github.dispatchWorkflow(job.repo, workflow, job.ref, inputs),
       },
-      claude: { messages: (params) => gateway.messages(job.id, params) },
+      claude: {
+        messages: (params) => gateway.messages(job.id, params),
+        submitBatch: (stage, requests) => batches.submit(job.id, stage, requests),
+        pollBatch: (batchId) => batches.poll(job.id, batchId),
+        collectBatch: (batchId) => batches.collect(job.id, batchId),
+      },
     };
   };
 
@@ -77,7 +87,10 @@ export function buildServices(env: Env, overrides: Overrides = {}): Services {
     registry,
     now,
     makeContext,
-    onFinished: (job) => revokeJobTokens(db, job.id, now()),
+    onFinished: async (job) => {
+      await revokeJobTokens(db, job.id, now());
+      await notifyFinished(env, job, origin);
+    },
   };
-  return { env, db, registry, pricing, gateway, now, fetch: fetchImpl, runner, makeContext };
+  return { env, db, registry, pricing, gateway, batches, now, fetch: fetchImpl, runner, makeContext };
 }
