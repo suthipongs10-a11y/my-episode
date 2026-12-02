@@ -111,7 +111,9 @@ export function buildScene(action: Action, before: GameState, after: GameState, 
     if (depth?.art) art = depth.art;
   }
   // With the hero in it, where such a picture was drawn for this place.
-  art = heroSceneArt(kind, kind === "travel" ? now : was, action.type === "explore" ? action.depth : undefined) ?? art;
+  // A pair that names its job, or the stat being trained, picks the picture of that very thing.
+  const variant = action.type === "train_stat" ? action.stat : pair?.[2];
+  art = heroSceneArt(kind, kind === "travel" ? now : was, action.type === "explore" ? action.depth : undefined, variant) ?? art;
 
   let to: string;
   if (kind === "sleep") to = SCENE_TEXT.nextDay(now.time.day);

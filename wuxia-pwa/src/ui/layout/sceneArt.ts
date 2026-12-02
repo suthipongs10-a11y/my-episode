@@ -44,12 +44,18 @@ const HERO_SCENES: Readonly<Record<string, { place: string | null; depth?: numbe
  * the player is: another place, a deeper part of the forest, or a house that
  * has been rebuilt since the picture of the hut was drawn.
  */
-export function heroSceneArt(kind: string, view: PlayerView, depth?: number): string | null {
+export function heroSceneArt(kind: string, view: PlayerView, depth?: number, variant?: string): string | null {
   const scene = Object.hasOwn(HERO_SCENES, kind) ? HERO_SCENES[kind] : undefined;
   if (!scene) return null;
   if (scene.place !== null && view.location?.id !== scene.place) return null;
   if (scene.depth !== undefined && depth !== scene.depth) return null;
   if (scene.place === "home" && view.home && view.home.level !== 1) return null;
-  const path = `cg/cg_act_${kind}_${view.protagonist === "p_female" ? "f" : "m"}.webp`;
-  return resolveArt(path, registry).kind === "image" ? path : null;
+  const hero = view.protagonist === "p_female" ? "f" : "m";
+  // The picture of the very job or stat when one was drawn, else the activity's usual one.
+  const names = variant ? [`${kind}_${variant}`, kind] : [kind];
+  for (const name of names) {
+    const path = `cg/cg_act_${name}_${hero}.webp`;
+    if (resolveArt(path, registry).kind === "image") return path;
+  }
+  return null;
 }
