@@ -299,7 +299,7 @@
     "price": 1200,
     "story": true,
     "desc": "ใช้ทะลวงสู่ขั้นสร้างฐาน ได้ฐานแกร่ง",
-    "art": "icon/pill_foundation.webp"
+    "art": "icon/pill_foundation_mid.webp"
   },
   {
     "id": "pill_foundation_high",
@@ -309,7 +309,7 @@
     "price": 2500,
     "story": true,
     "desc": "ใช้ทะลวงสู่ขั้นสร้างฐาน ได้ฐานสมบูรณ์",
-    "art": "icon/pill_foundation.webp"
+    "art": "icon/pill_foundation_high.webp"
   },
   {
     "id": "mat_iron_fang",

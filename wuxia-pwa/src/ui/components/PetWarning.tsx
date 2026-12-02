@@ -20,7 +20,7 @@ export function PetWarning() {
   if (!hungry) return null;
   return (
     <button type="button" className="pet-warning" data-part="pet-warning" onClick={() => gameActions().go("pet")}>
-      <Art path="icon/nav_pet.webp" alt="" className="icon icon-28" />
+      <Art path="icon/st_pet_hungry.webp" alt="" className="icon icon-28" />
       <span>{T.hungryWarn}</span>
       <span className="pet-warning-go" aria-hidden="true">
         ›

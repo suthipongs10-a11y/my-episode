@@ -3,7 +3,7 @@
     "id": "t11_senior_water",
     "template": "T11",
     "title": "ถังน้ำของศิษย์พี่",
-    "art": "bg/bg_sect_yard.webp",
+    "art": "cg/cg_ev_senior_water.webp",
     "when": {
       "location": "sect_yard",
       "slots": [
@@ -106,7 +106,7 @@
     "template": "T04",
     "title": "ตำราใต้ม้านั่งหิน",
     "npc": "n05_branch_master",
-    "art": "bg/bg_sect_yard.webp",
+    "art": "cg/cg_ev_dropped_manual.webp",
     "when": {
       "location": "sect_yard",
       "slots": [
@@ -557,7 +557,7 @@
     "id": "t12_night_store_thief",
     "template": "T12",
     "title": "เงาบนกำแพงคลังยา",
-    "art": "bg/bg_sect_yard.webp",
+    "art": "cg/cg_ev_store_thief.webp",
     "when": {
       "location": "sect_yard",
       "slots": [
@@ -874,7 +874,7 @@
     "id": "t13_tournament_notice",
     "template": "T13",
     "title": "แผ่นไม้ประกาศกลางลาน",
-    "art": "bg/bg_arena.webp",
+    "art": "cg/cg_ev_tournament_notice.webp",
     "when": {
       "location": "sect_yard",
       "slots": [
@@ -1085,7 +1085,7 @@
     "template": "T10",
     "title": "ปริศนาของหญิงชุดขาว",
     "npc": "n09_mysterious_lady",
-    "art": "bg/bg_home_lv2.webp",
+    "art": "cg/cg_ev_lady_at_gate.webp",
     "when": {
       "location": "home",
       "slots": [
@@ -1408,7 +1408,7 @@
     "id": "t04_fence_watching",
     "template": "T04",
     "title": "มองลอดช่องรั้วไผ่",
-    "art": "bg/bg_arena.webp",
+    "art": "cg/cg_ev_fence_watching.webp",
     "when": {
       "location": "sect_yard",
       "slots": [
@@ -1500,7 +1500,7 @@
     "id": "t13_pet_first_night",
     "template": "T13",
     "title": "คืนที่ไม่ยอมนอน",
-    "art": "cg/cg_pet_bond.webp",
+    "art": "cg/cg_ev_pet_first_night.webp",
     "when": {
       "location": "home",
       "slots": [
@@ -1836,7 +1836,7 @@
     "id": "t04_wolf_howl",
     "template": "T04",
     "title": "เสียงหอนบนเนินหิน",
-    "art": "bg/bg_forest_night.webp",
+    "art": "cg/cg_ev_wolf_howl.webp",
     "when": {
       "location": "forest",
       "slots": [
@@ -1932,7 +1932,7 @@
     "template": "T10",
     "title": "บ่อน้ำที่แห้งไป",
     "npc": "n01_elder_chief",
-    "art": "bg/bg_village_square.webp",
+    "art": "cg/cg_ev_turtle_well.webp",
     "when": {
       "location": "village_square",
       "slots": [
@@ -2040,7 +2040,7 @@
     "template": "T13",
     "title": "ผ้าม่านที่ไหม้",
     "npc": "n02_innkeeper",
-    "art": "bg/bg_inn.webp",
+    "art": "cg/cg_ev_bird_inn_fire.webp",
     "when": {
       "location": "inn",
       "slots": [
@@ -2337,7 +2337,7 @@
     "id": "t02_smith_rare_materials",
     "template": "T02",
     "title": "ช่างตีเหล็กหน้าเตา",
-    "art": "bg/bg_market.webp",
+    "art": "cg/cg_ev_smith_forge.webp",
     "when": {
       "location": "market",
       "slots": [
@@ -2432,7 +2432,7 @@
     "id": "t07_caravan_raid_offer",
     "template": "T07",
     "title": "ขบวนผ้าไหมที่ไม่มียาม",
-    "art": "bg/bg_inn.webp",
+    "art": "cg/cg_ev_caravan_mist.webp",
     "when": {
       "location": "inn",
       "slots": [
