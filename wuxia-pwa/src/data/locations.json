@@ -81,6 +81,7 @@
         {"item": "pill_heal"},
         {"item": "pill_qi"},
         {"item": "pill_antidote"},
+        {"item": "pill_mind"},
         {"item": "mat_spirit_herb"},
         {"item": "pill_foundation", "requires": {"realmMin": 6}},
         {"item": "acc_spirit_gourd", "requires": {"relationMin": {"n03_old_apothecary": 2}}}
