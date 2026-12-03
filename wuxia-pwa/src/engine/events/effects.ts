@@ -16,6 +16,7 @@
 //   fight     every `fight` of the outcome is one fight, started by the caller
 //             after everything else (the schema puts fight and goto last)
 //   goto      the next event, also started by the caller
+import { slotLearnedSkill } from "../learn";
 import type { EventEffect, GameData } from "../../schema";
 import { findPlayerSkill } from "../combat/numbers";
 import { findMonster } from "../combat/knowledge";
@@ -108,6 +109,8 @@ function applyEffect(draft: GameState, data: GameData, effect: EventEffect, next
         if (findPlayerSkill(data, id) && !draft.skills.includes(id)) {
           draft.skills = [...draft.skills, id];
           ctx.emit({ type: "skill_learned", skill: id });
+          const slotted = slotLearnedSkill(draft, id);
+          if (slotted !== null) ctx.emit({ type: "loadout_set", slot: slotted, skill: id });
         }
         return;
       case "recipe":

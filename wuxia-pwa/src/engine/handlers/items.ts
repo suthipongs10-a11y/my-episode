@@ -5,6 +5,7 @@
 // P3-02 added the training pills: `cultivate` (cultivated qi, at most
 // `dailyLimit` a day) and `statUp` (a core stat for good, at most `maxUses` in
 // a whole game). Both limits are the pill's own data.
+import { slotLearnedSkill } from "../learn";
 import type { GameData, Item, MiscItem, PillItem } from "../../schema";
 import { findPlayerSkill } from "../combat/numbers";
 import type { ActionOf } from "../action";
@@ -90,6 +91,8 @@ export const useItem: ActionHandler<ActionOf<"use_item">> = {
       else if (!draft.skills.includes(u.skill)) {
         draft.skills = [...draft.skills, u.skill];
         ctx.emit({ type: "skill_learned", skill: u.skill });
+        const slotted = slotLearnedSkill(draft, u.skill);
+        if (slotted !== null) ctx.emit({ type: "loadout_set", slot: slotted, skill: u.skill });
       }
       return;
     }

@@ -20,6 +20,7 @@
 // step() calls settleSectFight() whenever a fight ended in a step; it acts only
 // while an exam or a tournament round is being fought, so other fights (an
 // event's, the tester's) never touch the sect.
+import { slotLearnedSkill } from "./learn";
 import type { CoreStat, ExchangeOffer, GameData, Location, Sect, SectRank, TournamentPlace } from "../schema";
 import { SECT_RANKS } from "../schema";
 import type { Action } from "./action";
@@ -83,6 +84,8 @@ function learnSkill(draft: GameState, data: GameData, skill: string, ctx: StepCo
   if (!findPlayerSkill(data, skill) || draft.skills.includes(skill)) return;
   draft.skills = [...draft.skills, skill];
   ctx.emit({ type: "skill_learned", skill });
+  const slotted = slotLearnedSkill(draft, skill);
+  if (slotted !== null) ctx.emit({ type: "loadout_set", slot: slotted, skill: skill });
 }
 
 function addFame(draft: GameState, delta: number, ctx: StepContext): void {

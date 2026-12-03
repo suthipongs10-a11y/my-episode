@@ -245,6 +245,11 @@ export function CharacterScreen() {
 
       <BreakthroughEntry />
 
+      <button type="button" className="btn character-loadout" onClick={() => gameActions().go("loadout")}>
+        <span>{LOADOUT_TEXT.title}</span>
+        <small>{LOADOUT_TEXT.fightNote}</small>
+      </button>
+
       <Statuses view={view} />
 
       <Group id="stats" title="ค่าและพลังต่อสู้">
@@ -293,10 +298,6 @@ export function CharacterScreen() {
         <PetEntry />
       </Group>
 
-      <button type="button" className="btn character-loadout" onClick={() => gameActions().go("loadout")}>
-        <span>{LOADOUT_TEXT.title}</span>
-        <small>{LOADOUT_TEXT.fightNote}</small>
-      </button>
 
       <Group id="equipment" title="ที่สวมอยู่">
         <ul className="equip-list">
