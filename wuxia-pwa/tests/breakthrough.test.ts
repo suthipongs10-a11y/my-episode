@@ -434,7 +434,7 @@ describe("criterion 3: saves", () => {
   });
 
   it("a log with a failed and a successful breakthrough replays to the same state, byte for byte", () => {
-    let s = newGame(data, { seed: 5, protagonist: "p_female" });
+    let s = newGame(data, { seed: 30, protagonist: "p_female" });
     let fails = 0;
     let wins = 0;
     for (let i = 0; i < 400 && (fails === 0 || wins < 2); i++) {
@@ -447,7 +447,13 @@ describe("criterion 3: saves", () => {
       }
       if (r.reason.code === "day_over") s = step(s, data, { type: "sleep" }).state;
       else if (r.reason.code === "realm_locked" || r.reason.code === "realm_max") break;
-      else {
+      else if (r.reason.code === "in_event") {
+        // A daily-life event came up: take the first open way that starts no fight and carry on.
+        const event = r.reason.event;
+        const way = [0, 1, 2, 3].map((choice) => step(s, data, { type: "choose", event, choice })).find((c) => c.ok && c.state.fight === null);
+        if (!way?.ok) break;
+        s = way.state;
+      } else {
         const m = step(s, data, { type: "meditate" });
         s = m.ok ? m.state : step(s, data, { type: "sleep" }).state;
       }
