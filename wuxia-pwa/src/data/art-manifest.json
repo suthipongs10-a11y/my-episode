@@ -96,15 +96,95 @@
       "height": 1024,
       "bytes": 338494
     },
+    "cg/cg_act_brew_done_f.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 224644
+    },
+    "cg/cg_act_brew_done_m.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 263506
+    },
     "cg/cg_act_brew_f.webp": {
       "width": 1536,
       "height": 1024,
       "bytes": 240460
     },
+    "cg/cg_act_brew_fail_f.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 218676
+    },
+    "cg/cg_act_brew_fail_m.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 244714
+    },
+    "cg/cg_act_brew_fire_f.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 248144
+    },
+    "cg/cg_act_brew_fire_m.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 239594
+    },
+    "cg/cg_act_brew_infuse_f.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 225934
+    },
+    "cg/cg_act_brew_infuse_m.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 253906
+    },
     "cg/cg_act_brew_m.webp": {
       "width": 1536,
       "height": 1024,
       "bytes": 275248
+    },
+    "cg/cg_act_brew_prepare_f.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 222398
+    },
+    "cg/cg_act_brew_prepare_m.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 256482
+    },
+    "cg/cg_act_buy_f.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 333480
+    },
+    "cg/cg_act_buy_m.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 390310
+    },
+    "cg/cg_act_camp_f.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 222412
+    },
+    "cg/cg_act_camp_m.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 246932
+    },
+    "cg/cg_act_craft_f.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 322222
+    },
+    "cg/cg_act_craft_m.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 383366
     },
     "cg/cg_act_duty_f.webp": {
       "width": 1536,
@@ -166,6 +246,16 @@
       "height": 1024,
       "bytes": 330434
     },
+    "cg/cg_act_gather_f.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 338828
+    },
+    "cg/cg_act_gather_m.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 379066
+    },
     "cg/cg_act_home_f.webp": {
       "width": 1536,
       "height": 1024,
@@ -175,6 +265,26 @@
       "width": 1536,
       "height": 1024,
       "bytes": 328418
+    },
+    "cg/cg_act_learn_recipe_f.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 208862
+    },
+    "cg/cg_act_learn_recipe_m.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 237100
+    },
+    "cg/cg_act_meal_f.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 225368
+    },
+    "cg/cg_act_meal_m.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 247810
     },
     "cg/cg_act_meditate_f.webp": {
       "width": 1536,
@@ -186,6 +296,16 @@
       "height": 1024,
       "bytes": 333766
     },
+    "cg/cg_act_read_scroll_f.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 182976
+    },
+    "cg/cg_act_read_scroll_m.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 218262
+    },
     "cg/cg_act_rumors_f.webp": {
       "width": 1536,
       "height": 1024,
@@ -195,6 +315,56 @@
       "width": 1536,
       "height": 1024,
       "bytes": 195422
+    },
+    "cg/cg_act_sect_core_f.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 278580
+    },
+    "cg/cg_act_sect_core_m.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 320594
+    },
+    "cg/cg_act_sect_exchange_f.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 223794
+    },
+    "cg/cg_act_sect_exchange_m.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 252104
+    },
+    "cg/cg_act_sect_room_f.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 191612
+    },
+    "cg/cg_act_sect_room_m.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 215708
+    },
+    "cg/cg_act_sect_spar_f.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 270804
+    },
+    "cg/cg_act_sect_spar_m.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 319882
+    },
+    "cg/cg_act_sell_f.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 340680
+    },
+    "cg/cg_act_sell_m.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 387124
     },
     "cg/cg_act_sleep_f.webp": {
       "width": 1536,
@@ -265,6 +435,16 @@
       "width": 1536,
       "height": 1024,
       "bytes": 327386
+    },
+    "cg/cg_act_track_f.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 269702
+    },
+    "cg/cg_act_track_m.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 304668
     },
     "cg/cg_act_train_f.webp": {
       "width": 1536,
