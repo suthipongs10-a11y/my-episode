@@ -33,10 +33,10 @@ function asVersion1(state: GameState): unknown {
 describe("acceptance 5: save versions", () => {
   const s: GameState = { ...fiveDays(), flags: ["met_elder", "saw_tomb"] };
 
-  it("the current version is 12 (A0 split the save into run and legacy; ON-02 added the world; ON-03 the sect token and stigma) and a save of it loads unchanged", () => {
-    expect(SAVE_VERSION).toBe(12); // P4-03 added the companion beast; P4-08 the training points; A0 the split; ON-02 the world (city, sect id); ON-03 the sect token and stigma
+  it("the current version is 13 (A0 split the save into run and legacy; ON-02 added the world; ON-03 the sect token and stigma; ON-08 the stable) and a save of it loads unchanged", () => {
+    expect(SAVE_VERSION).toBe(13); // P4-03 added the companion beast; P4-08 the training points; A0 the split; ON-02 the world (city, sect id); ON-03 the sect token and stigma; ON-08 the stable
     const r = loadGame(serializeGame(s));
-    expect(r).toEqual({ ok: true, state: s, fromVersion: 12 });
+    expect(r).toEqual({ ok: true, state: s, fromVersion: 13 });
   });
 
   it("an older save is migrated one version at a time and loads", () => {

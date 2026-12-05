@@ -54,6 +54,8 @@ const byKind = (kind: Pet["ability"]["kind"]): Pet => {
   return p;
 };
 const WOLF = byKind("strike");
+/** The three P4-03 beasts: no care of their own, so the P4-03 numbers hold for them as written (ON-08 added seven more). */
+const P403_PETS = data.pets.filter((p) => ["pet_wolf", "pet_turtle", "pet_bird"].includes(p.id));
 const TURTLE = byKind("shield");
 const BIRD = byKind("kindle");
 const food = (id: string) => {
@@ -81,6 +83,9 @@ const STRONG = {
   equipment: { weapon: "w_jade_sword", armor: "a_sect_robe", accessory: null as string | null, sectToken: null as string | null },
 };
 
+/** ON-08: the follower (the beast that fights), or null. */
+const petOf = (s: GameState) => s.pets.find((p) => p.key === s.activePet) ?? null;
+
 /** A strong player at home with `petId` at bond `level` (null: no pet), hp and qi full. */
 function withPet(petId: string | null, level = 1, over: Partial<GameState> = {}, seed = 11): GameState {
   const s = startGame(seed);
@@ -94,7 +99,8 @@ function withPet(petId: string | null, level = 1, over: Partial<GameState> = {},
   if (petId !== null) {
     s.unlocked = { ...s.unlocked, pets: [petId] };
     const bond = bondFor(level) ?? 0;
-    s.pet = { id: petId, bond, fedDay: s.day, grown: level >= PET.grownAt, hungry: false };
+    s.pets = [{ key: 1, id: petId, bond, fedDay: s.day, grown: level >= PET.grownAt, hungry: false, sulking: false }];
+    s.activePet = 1;
   }
   Object.assign(s, over);
   const max = combatStats(s, data);
@@ -141,7 +147,8 @@ function actRounds(events: readonly StepEvent[]): number[] {
 
 describe("criterion 1 / task 1: data, schema and the validator", () => {
   it("three pets, one ability mechanism each, a value for every bond level, two images", () => {
-    expect(data.pets.map((p) => p.ability.kind).sort()).toEqual(["kindle", "shield", "strike"]);
+    expect(P403_PETS.map((p) => p.ability.kind).sort()).toEqual(["kindle", "shield", "strike"]);
+    expect(P403_PETS.every((p) => p.care === undefined)).toBe(true);
     for (const p of data.pets) {
       expect(p.ability.levels).toHaveLength(PET_LEVELS);
       expect(p.art).toHaveLength(2);
@@ -170,22 +177,23 @@ describe("criterion 1 / task 1: data, schema and the validator", () => {
 
 describe("criterion 3: saves and replays", () => {
   it("version 8; a version 7 save with pets unlocked gets the first one as its companion, fed that day", () => {
-    expect(SAVE_VERSION).toBe(12); // P4-08 added the training points; A0 split the save; ON-02 the world (city, sect id); ON-03 the sect token and stigma
+    expect(SAVE_VERSION).toBe(13); // P4-08 added the training points; A0 split the save; ON-02 the world (city, sect id); ON-03 the sect token and stigma; ON-08 the stable
     const s = withPet(null);
-    const { pet: _pet, ...v7 } = singleStateOf(s) as ReturnType<typeof singleStateOf> & { unlocked: { pets: string[] } };
-    void _pet;
+    const { pets: _pet, activePet: _a, nest: _n, petArrivals: _w, ...v7 } = singleStateOf(s) as ReturnType<typeof singleStateOf> & { unlocked: { pets: string[] } };
+    void [_pet, _a, _n, _w];
     const r = loadGame(JSON.stringify({ game: "wuxia-pwa", version: 7, state: { ...v7, unlocked: { ...v7.unlocked, pets: [BIRD.id, WOLF.id] } } }));
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    expect(r.state.pet).toEqual({ id: BIRD.id, bond: PET.levelAt[0], fedDay: s.day, grown: false, hungry: false });
+    expect(petOf(r.state)).toEqual({ key: 1, id: BIRD.id, bond: PET.levelAt[0], fedDay: s.day, grown: false, hungry: false, sulking: false });
+    expect(r.state.pets).toHaveLength(1);
     const none = loadGame(JSON.stringify({ game: "wuxia-pwa", version: 7, state: v7 }));
-    expect(none.ok && none.state.pet).toBeNull();
+    expect(none.ok && petOf(none.state)).toBeNull();
   });
 
   it("a version 7 save taken mid-fight loads; the fight goes on without the beast, which fights the next one", () => {
     const s = act(withPet(null), { type: "tester_start_fight", monster: DUMMY }).state;
-    const { pet: _pet, ...v7 } = singleStateOf(s) as ReturnType<typeof singleStateOf> & { unlocked: { pets: string[] } };
-    void _pet;
+    const { pets: _pet, activePet: _a, nest: _n, petArrivals: _w, ...v7 } = singleStateOf(s) as ReturnType<typeof singleStateOf> & { unlocked: { pets: string[] } };
+    void [_pet, _a, _n, _w];
     const fightV7 = { ...(v7.fight as object) } as Record<string, unknown>;
     delete fightV7.pet;
     const migrated = migrateV7toV8({ ...v7, fight: fightV7, unlocked: { ...v7.unlocked, pets: [WOLF.id] } }) as Record<string, unknown>;
@@ -205,12 +213,12 @@ describe("criterion 3: saves and replays", () => {
 
   it("every older version still loads (1 to 7)", () => {
     const s = withPet(null);
-    const { pet: _p, sect: _s, alchemyXp: _a, ...v6 } = singleStateOf(s);
-    void [_p, _s, _a];
+    const { pets: _p, activePet: _ap, nest: _n, petArrivals: _w, sect: _s, alchemyXp: _a, ...v6 } = singleStateOf(s);
+    void [_p, _ap, _n, _w, _s, _a];
     for (const [version, state] of [[7, { ...v6, sect: s.sect, alchemyXp: 0 }], [6, { ...v6, alchemyXp: 0 }], [5, v6]] as const) {
       const r = loadGame(JSON.stringify({ game: "wuxia-pwa", version, state }));
       expect(r.ok, `version ${version}`).toBe(true);
-      expect(r.ok && r.state.pet).toBeNull();
+      expect(r.ok && petOf(r.state)).toBeNull();
     }
   });
 
@@ -581,7 +589,7 @@ describe("criterion 5: the beast and the old fight mechanisms", () => {
     const every = abilityAt(WOLF, PET.grownAt).everyTurns;
     expect(v).toMatchObject({ id: WOLF.id, art: WOLF.art[1], level: PET.grownAt, hungry: false, inFight: true, nextRound: every, roundsLeft: every - 1 });
     const hungry = act(withPet(WOLF.id, 1, {}), { type: "tester_start_fight", monster: DUMMY }).state;
-    const hv = fightView({ ...hungry, pet: hungry.pet ? { ...hungry.pet, hungry: true } : null, fight: hungry.fight ? { ...hungry.fight, pet: null } : null }, data)?.pet;
+    const hv = fightView({ ...hungry, pets: hungry.pets.map((p) => ({ ...p, hungry: true })), fight: hungry.fight ? { ...hungry.fight, pet: null } : null }, data)?.pet;
     expect(hv).toMatchObject({ hungry: true, inFight: false, nextRound: null, roundsLeft: null });
     expect(fightView(act(withPet(null), { type: "tester_start_fight", monster: DUMMY }).state, data)?.pet).toBeNull();
   });
@@ -594,7 +602,7 @@ describe("criterion 6: feeding", () => {
   const liked = (p: Pet, item: string) => p.likes.find((l) => l.item === item);
 
   it("every food is worth its points to every pet, a liked one more, an own-points like its own", () => {
-    for (const p of data.pets) {
+    for (const p of P403_PETS) {
       for (const item of COMMON_FOODS) {
         const base = food(item) ?? 0;
         const want = liked(p, item) ? base + Math.floor(base * PET.likedBonus) : base;
@@ -636,7 +644,7 @@ describe("criterion 6: feeding", () => {
     expect(refused(withPet(WOLF.id), { type: "feed_pet", item: "it_nothing" })).toEqual({ code: "unknown_item", item: "it_nothing" });
     expect(refused(withPet(WOLF.id), { type: "feed_pet", item: "w_jade_sword" })).toEqual({ code: "pet_wont_eat", pet: WOLF.id, item: "w_jade_sword" });
     expect(refused(withPet(WOLF.id, 1, { bag: {} }), { type: "feed_pet", item })).toEqual({ code: "not_enough_items", item, need: 1, have: 0 });
-    expect(refused(withPet(WOLF.id, 1, { bag: { [item]: 1 }, daily: { [PET.feedKey]: PET.feedPerDay } }), { type: "feed_pet", item })).toEqual({ code: "pet_feed_limit", limit: PET.feedPerDay });
+    expect(refused(withPet(WOLF.id, 1, { bag: { [item]: 1 }, daily: { pet_feed_1: PET.feedPerDay } }), { type: "feed_pet", item })).toEqual({ code: "pet_feed_limit", limit: PET.feedPerDay });
   });
 
   it("the pet page lists what it eats, the points, the liked mark, the gain and today's limit", () => {
@@ -667,12 +675,12 @@ describe("criterion 7: levels", () => {
     let s = withPet(BIRD.id);
     const up = act(act(s, { type: "tester_trigger_event", event: ev.id }, d).state, { type: "choose", event: ev.id, choice: 0 }, d);
     s = up.state;
-    expect(s.pet?.bond).toBe(PET.levelAt[PET.levelAt.length - 1]);
-    expect(petLevel(s.pet?.bond ?? 0)).toBe(PET_LEVELS);
+    expect(petOf(s)?.bond).toBe(PET.levelAt[PET.levelAt.length - 1]);
+    expect(petLevel(petOf(s)?.bond ?? 0)).toBe(PET_LEVELS);
     expect(ofType(up.events, "pet_grown")).toHaveLength(1);
     expect(ofType(up.events, "pet_level")).toEqual([{ type: "pet_level", pet: BIRD.id, level: PET_LEVELS, from: 1 }]);
     const dn = act(act(s, { type: "tester_trigger_event", event: down.id }, d).state, { type: "choose", event: down.id, choice: 0 }, d);
-    expect(dn.state.pet).toMatchObject({ bond: PET.levelAt[0], grown: true });
+    expect(petOf(dn.state)).toMatchObject({ bond: PET.levelAt[0], grown: true });
     expect(petView(dn.state, data)?.art).toBe(BIRD.art[1]);
   });
 });
@@ -685,7 +693,7 @@ describe("criterion 8: hunger", () => {
       expect(ofType(night.events, "pet_hungry")).toEqual([]);
       s = night.state;
     }
-    expect(s.pet?.hungry).toBe(false);
+    expect(petOf(s)?.hungry).toBe(false);
     const turn = act(s, { type: "sleep" });
     s = turn.state;
     expect(ofType(turn.events, "pet_hungry")).toEqual([{ type: "pet_hungry", pet: WOLF.id, days: PET.hungryAfterDays }]);
@@ -705,22 +713,22 @@ describe("criterion 8: hunger", () => {
     // never below level 1's points
     let low = withPet(WOLF.id, 1);
     for (let i = 0; i < PET.hungryAfterDays + 3; i++) low = act(low, { type: "sleep" }).state;
-    expect(low.pet?.bond).toBe(PET.levelAt[0]);
+    expect(petOf(low)?.bond).toBe(PET.levelAt[0]);
   });
 });
 
 // ---------------------------------------------------------------------------
-// Criterion 9: one pet, and the real fire chick event
+// Criterion 9: a second beast (ON-08: the stable keeps it), and the real fire chick event
 
-describe("criterion 9: one pet only, and the real event", () => {
-  it("a second beast refuses and changes nothing", () => {
+describe("criterion 9: a second beast goes to the stable, and the real event", () => {
+  it("a second beast joins the stable; the follower stays the one that fights", () => {
     const d = withEvents([effectEvent("t13_second_pet_test", [{ unlock: "pet", id: WOLF.id }])]);
     const s = withPet(BIRD.id);
     const r = act(act(s, { type: "tester_trigger_event", event: "t13_second_pet_test" }, d).state, { type: "choose", event: "t13_second_pet_test", choice: 0 }, d);
-    expect(ofType(r.events, "pet_refused")).toEqual([{ type: "pet_refused", pet: WOLF.id, current: BIRD.id }]);
-    expect(r.state.pet).toEqual(s.pet);
-    expect(r.state.unlocked.pets).toEqual([BIRD.id]);
-    expect(ofType(r.events, "unlocked")).toEqual([]);
+    expect(ofType(r.events, "pet_stabled")).toEqual([{ type: "pet_stabled", pet: WOLF.id, key: 2 }]);
+    expect(petOf(r.state)).toEqual(petOf(s));
+    expect(r.state.pets.map((p) => p.id)).toEqual([BIRD.id, WOLF.id]);
+    expect(r.state.unlocked.pets).toEqual([BIRD.id, WOLF.id]);
   });
 
   it("t13_fire_chick_night from the data file gives the bird, which acts in the next fight", () => {
@@ -736,7 +744,7 @@ describe("criterion 9: one pet only, and the real event", () => {
     };
     run({ type: "tester_trigger_event", event: ev.id });
     const got = run({ type: "choose", event: ev.id, choice });
-    const petId = s.pet?.id ?? "";
+    const petId = petOf(s)?.id ?? "";
     expect(ofType(got, "pet_joined")).toEqual([{ type: "pet_joined", pet: petId }]);
     expect(s.unlocked.pets).toEqual([petId]);
     run({ type: "tester_set_realm", realm: 3 });
@@ -796,7 +804,7 @@ describe("criterion 10: the new conditions and effect", () => {
     const s = act(withPet(null), { type: "tester_trigger_event", event: "t13_bond_nopet_test" }, d).state;
     const r = act(s, { type: "choose", event: "t13_bond_nopet_test", choice: 0 }, d);
     expect(ofType(r.events, "pet_bond")).toEqual([]);
-    expect(r.state.pet).toBeNull();
+    expect(petOf(r.state)).toBeNull();
     expect(problemsWith("realms.json", (x) => (x[1].requires = { petLevelMin: 0 })).length).toBeGreaterThan(0);
   });
 });

@@ -3,6 +3,7 @@
     "id": "pet_wolf",
     "name": "ลูกหมาป่าเงิน",
     "role": "attack",
+    "grade": "common",
     "ability": {
       "kind": "strike",
       "desc": "กระโจนงับคู่ต่อสู้ซ้ำเป็นระยะ ยิ่งผูกพันยิ่งงับแรง",
@@ -25,6 +26,7 @@
     "id": "pet_turtle",
     "name": "เต่าหินน้อย",
     "role": "defense",
+    "grade": "common",
     "ability": {
       "kind": "shield",
       "desc": "ตั้งกระดองเป็นระยะ รับแรงของการโจมตีครั้งถัดไปแทนเจ้าส่วนหนึ่ง",
@@ -47,6 +49,7 @@
     "id": "pet_bird",
     "name": "นกเพลิงน้อย",
     "role": "support",
+    "grade": "rare",
     "ability": {
       "kind": "kindle",
       "desc": "ส่งไออุ่นคืนลมปราณให้เจ้าเป็นระยะ และพ่นไฟใส่คู่ต่อสู้จนติดไหม้",
@@ -64,5 +67,73 @@
     },
     "likes": [{"item": "mat_flame_fur", "points": 8}],
     "art": ["pet/pet_bird_1.webp", "pet/pet_bird_2.webp"]
+  },
+  {
+    "id": "pet_tiger",
+    "name": "ลูกเสือลายเพลิง",
+    "role": "attack",
+    "grade": "rare",
+    "care": {"bondRate": 0.8, "feedPerDay": 15},
+    "ability": {"kind": "strike", "desc": "ตะปบคู่ต่อสู้ซ้ำเป็นระยะ กรงเล็บร้อนดังถ่านแดง", "levels": [{"everyTurns": 5, "mult": 0.35}, {"everyTurns": 5, "mult": 0.4}, {"everyTurns": 5, "mult": 0.45}, {"everyTurns": 4, "mult": 0.45}, {"everyTurns": 4, "mult": 0.5}], "second": {"desc": "กรงเล็บที่ตะปบเข้าเนื้อทิ้งเปลวไฟไว้ ให้คู่ต่อสู้ติดไหม้", "effects": [{"kind": "status", "target": "enemy", "status": "burn", "turns": 2}]}},
+    "likes": [{"item": "mat_flame_fur", "points": 8}, {"item": "mat_beast_core_mid"}],
+    "art": ["pet/pet_tiger_1.webp", "pet/pet_tiger_2.webp"]
+  },
+  {
+    "id": "pet_ram",
+    "name": "แพะเขาเหล็กน้อย",
+    "role": "defense",
+    "grade": "common",
+    "ability": {"kind": "shield", "desc": "ยืนขวางหน้าเจ้าเป็นระยะ รับแรงการโจมตีครั้งถัดไปไว้เต็มเขา", "levels": [{"everyTurns": 6, "absorb": 0.35}, {"everyTurns": 6, "absorb": 0.4}, {"everyTurns": 5, "absorb": 0.4}, {"everyTurns": 5, "absorb": 0.45}, {"everyTurns": 5, "absorb": 0.5}], "second": {"desc": "เขาเหล็กปัดแรงที่รับไว้ออกข้างตัว แทบไม่มีแรงย้อนกลับไปถึงผู้โจมตี", "reflect": 0.05}},
+    "likes": [{"item": "mat_ore_heart", "points": 6}, {"item": "mat_beast_core_low"}],
+    "art": ["pet/pet_ram_1.webp", "pet/pet_ram_2.webp"]
+  },
+  {
+    "id": "pet_snow_leopard",
+    "name": "ลูกเสือดาวหิมะ",
+    "role": "attack",
+    "grade": "superb",
+    "care": {"bondRate": 0.7, "hungryAfterDays": 2, "hungerLoss": 4, "feedPerDay": 12, "onlyLikes": true},
+    "ability": {"kind": "strike", "desc": "พุ่งตะครุบคู่ต่อสู้แรงและถี่ เงียบดังหิมะตก", "levels": [{"everyTurns": 4, "mult": 0.45}, {"everyTurns": 4, "mult": 0.5}, {"everyTurns": 4, "mult": 0.55}, {"everyTurns": 4, "mult": 0.6}, {"everyTurns": 3, "mult": 0.6}], "second": {"desc": "เขี้ยวเย็นจัดทำให้คู่ต่อสู้เยือกแข็งไปชั่วอึดใจ", "effects": [{"kind": "status", "target": "enemy", "status": "frost", "turns": 1}]}},
+    "likes": [{"item": "mat_frost_fur", "points": 6}, {"item": "mat_beast_core_mid"}],
+    "art": ["pet/pet_snow_leopard_1.webp", "pet/pet_snow_leopard_2.webp"]
+  },
+  {
+    "id": "pet_sand_fox",
+    "name": "จิ้งจอกทรายน้อย",
+    "role": "support",
+    "grade": "common",
+    "ability": {"kind": "kindle", "desc": "ส่งไออุ่นจากผืนทรายคืนลมปราณให้เจ้าบ่อย ๆ และพ่นไฟอ่อน ๆ ใส่คู่ต่อสู้", "levels": [{"everyTurns": 4, "qi": 1, "burnTurns": 1}, {"everyTurns": 4, "qi": 2, "burnTurns": 1}, {"everyTurns": 4, "qi": 2, "burnTurns": 1}, {"everyTurns": 4, "qi": 2, "burnTurns": 1}, {"everyTurns": 4, "qi": 2, "burnTurns": 1}], "second": {"desc": "หางพองฟูเก็บไอแดดไว้มากขึ้น ไออุ่นที่ส่งมาคืนลมปราณได้มากกว่าเดิม", "qi": 3}},
+    "likes": [{"item": "mat_sun_shell", "points": 5}, {"item": "mat_beast_core_low"}],
+    "art": ["pet/pet_sand_fox_1.webp", "pet/pet_sand_fox_2.webp"]
+  },
+  {
+    "id": "pet_scorpion",
+    "name": "แมงป่องอำพันน้อย",
+    "role": "attack",
+    "grade": "rare",
+    "care": {"bondRate": 0.8, "feedPerDay": 15},
+    "ability": {"kind": "strike", "desc": "ต่อยหางใส่คู่ต่อสู้ถี่ ๆ แรงไม่มากแต่ไม่หยุด", "levels": [{"everyTurns": 3, "mult": 0.2}, {"everyTurns": 3, "mult": 0.22}, {"everyTurns": 3, "mult": 0.25}, {"everyTurns": 3, "mult": 0.28}, {"everyTurns": 3, "mult": 0.3}], "second": {"desc": "เหล็กในที่โตเต็มที่ฉีดพิษเข้าเนื้อ คู่ต่อสู้เสียเลือดต่อเนื่อง", "effects": [{"kind": "status", "target": "enemy", "status": "poison", "turns": 3}]}},
+    "likes": [{"item": "mat_amber_sting", "points": 7}, {"item": "mat_beast_core_mid"}],
+    "art": ["pet/pet_scorpion_1.webp", "pet/pet_scorpion_2.webp"]
+  },
+  {
+    "id": "pet_marsh_toad",
+    "name": "คางคกหลังหยกน้อย",
+    "role": "defense",
+    "grade": "rare",
+    "care": {"bondRate": 0.8, "feedPerDay": 15},
+    "ability": {"kind": "shield", "desc": "พองตัวขวางหน้าเจ้าบ่อย ๆ รับแรงไว้ได้ไม่มากนัก", "levels": [{"everyTurns": 5, "absorb": 0.15}, {"everyTurns": 5, "absorb": 0.2}, {"everyTurns": 4, "absorb": 0.2}, {"everyTurns": 4, "absorb": 0.25}, {"everyTurns": 4, "absorb": 0.25}], "second": {"desc": "หนังหยกลื่นเมือกดีดแรงที่รับไว้กลับไปหาผู้โจมตีเกือบครึ่ง", "reflect": 0.4}},
+    "likes": [{"item": "mat_marsh_gland", "points": 7}, {"item": "mat_glass_wing", "points": 8}],
+    "art": ["pet/pet_marsh_toad_1.webp", "pet/pet_marsh_toad_2.webp"]
+  },
+  {
+    "id": "pet_cloud_crane",
+    "name": "ลูกกระเรียนเมฆ",
+    "role": "support",
+    "grade": "legend",
+    "care": {"bondRate": 0.5, "hungryAfterDays": 2, "hungerLoss": 5, "feedPerDay": 10, "onlyLikes": true},
+    "ability": {"kind": "kindle", "desc": "กระพือปีกส่งไอเมฆคืนลมปราณให้เจ้าเต็มกำลัง และพ่นไฟเย็นใส่คู่ต่อสู้", "levels": [{"everyTurns": 5, "qi": 4, "burnTurns": 1}, {"everyTurns": 5, "qi": 4, "burnTurns": 1}, {"everyTurns": 5, "qi": 5, "burnTurns": 2}, {"everyTurns": 5, "qi": 5, "burnTurns": 2}, {"everyTurns": 5, "qi": 6, "burnTurns": 2}], "second": {"desc": "ปีกเมฆกางเต็มฟ้า ไอเมฆที่ส่งมาคืนลมปราณได้มากล้น", "qi": 8}},
+    "likes": [{"item": "mat_night_feather", "points": 5}, {"item": "mat_old_bronze", "points": 4}, {"item": "mat_whitemist_fruit", "points": 12}],
+    "art": ["pet/pet_cloud_crane_1.webp", "pet/pet_cloud_crane_2.webp"]
   }
 ]

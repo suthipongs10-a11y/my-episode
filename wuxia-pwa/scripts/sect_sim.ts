@@ -46,7 +46,8 @@ function playerFor(data: GameData, attack: string, guard: string, gear: { weapon
   s.belt = [null, null, null, null];
   s.location = "forest";
   s.slot = 1;
-  s.pet = newPetState("pet_wolf", s.day);
+  s.pets = [newPetState("pet_wolf", s.day)];
+  s.activePet = 1;
   for (const id of FOES) s.legacy.knowledge[id] = spec.knowledge;
   const max = combatStats(s, data);
   return { ...s, hp: max.maxHp, castingQi: max.maxCastingQi };

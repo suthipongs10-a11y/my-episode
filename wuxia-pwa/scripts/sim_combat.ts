@@ -7,6 +7,9 @@
 //                                  companion beast rows (P4-03) in sim_pet.*
 // npm run sim -- <opponent id>     only that opponent's rows, on screen only
 // npm run sim -- --runs 200        fights per row (default 1000)
+// npm run sim -- --city <id>       ON-08: that city's forest beasts against the
+//                                  home city's of the same tier and depth, on
+//                                  screen only; --city all for every city
 //
 // Exits 0 whenever it ran to the end: a row off target is a finding, not an
 // error of the tool. It exits 1 only for bad arguments or broken data.
@@ -21,22 +24,29 @@ import { expandRows, simulateRow } from "./sim/run";
 import { petJson, petMarkdown, simulatePets } from "./sim/pets";
 import { simulateTournament, tournamentJson, tournamentMarkdown } from "./sim/tournament";
 import { DEFAULT_RUNS } from "./sim/tables";
+import { cityIds, cityText, simulateCity } from "./sim/cities";
 
 const OUT_DIR = fileURLToPath(new URL("../docs/balance/", import.meta.url));
 
 interface Args {
   runs: number;
   foe: string | null;
+  /** ON-08: a city id, "all", or null. */
+  city: string | null;
 }
 
 function parseArgs(argv: readonly string[]): Args {
-  const args: Args = { runs: DEFAULT_RUNS, foe: null };
+  const args: Args = { runs: DEFAULT_RUNS, foe: null, city: null };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i] ?? "";
     if (a === "--runs") {
       const n = Number(argv[++i]);
       if (!Number.isInteger(n) || n < 1) throw new Error(`--runs needs a whole number of 1 or more, got "${argv[i] ?? ""}"`);
       args.runs = n;
+    } else if (a === "--city") {
+      const c = argv[++i];
+      if (c === undefined || c.startsWith("--")) throw new Error("--city needs a city id of world/cities.json, or all");
+      args.city = c;
     } else if (a.startsWith("--")) {
       throw new Error(`unknown option ${a}`);
     } else if (args.foe === null) {
@@ -52,6 +62,16 @@ function main(): void {
   const started = performance.now();
   const args = parseArgs(process.argv.slice(2));
   const data = loadGameData();
+  if (args.city !== null) {
+    const all = cityIds(data);
+    const cities = args.city === "all" ? all : [args.city];
+    for (const c of cities) {
+      if (!data.world.cities.some((x) => x.id === c)) throw new Error(`no city "${c}" in world/cities.json`);
+      console.log(`${cityText(data, c, simulateCity(data, c, args.runs))}\n`);
+    }
+    console.error(`${cities.length} เมือง x ${args.runs} รอบ ใช้เวลา ${((performance.now() - started) / 1000).toFixed(1)} วินาที`);
+    return;
+  }
   let rows = expandRows(data);
   if (args.foe !== null) {
     const foe = args.foe;

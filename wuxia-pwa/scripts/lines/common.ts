@@ -210,7 +210,7 @@ export function pillWishes(a: Agent): Wish[] {
 
 /** The pet is fed every second day with the food the market sells. */
 export function feedPet(a: Agent): void {
-  const pet = a.s.pet;
+  const pet = a.s.pets.find((p) => p.key === a.s.activePet);
   if (!pet || a.s.day - pet.fedDay < 2) return;
   if (a.count("it_pet_food") === 0) buyOne(a, { place: "market", item: "it_pet_food", qty: 2, ignoreReserve: true });
   a.tryAct({ type: "feed_pet", item: "it_pet_food" });

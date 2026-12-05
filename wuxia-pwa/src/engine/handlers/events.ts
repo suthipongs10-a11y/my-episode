@@ -9,6 +9,7 @@ import { checkChance, choiceShown, costLacking } from "../events/choices";
 import { applyEffects } from "../events/effects";
 import { beginEvent, drawEvent, drawPool, findEvent, pendingEventOf, storyEvent } from "../events/happen";
 import type { ActionHandler, StepContext } from "../handler";
+import { findEggs } from "../pet";
 import { changeCultivatedQi, changeHp, changeItem, passEventTime } from "../mutate";
 import type { Reason, SeekAction } from "../results";
 import { EVENTS, FOREST, INN, SLOTS_PER_ACTION, VILLAGE_SQUARE } from "../rules";
@@ -104,5 +105,9 @@ export const explore: ActionHandler<ActionOf<"explore">> = {
   at: FOREST,
   slots: SLOTS_PER_ACTION,
   check: (state, data, { depth }) => depthReason(state, data, depth),
-  apply: (draft, data, { depth }, ctx) => seek(draft, data, "explore", depth, ctx),
+  apply(draft, data, { depth }, ctx) {
+    seek(draft, data, "explore", depth, ctx);
+    // ON-08: eggs of this city's ground turn up while exploring, event or not.
+    findEggs(draft, data, ctx);
+  },
 };

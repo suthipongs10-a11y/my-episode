@@ -2,7 +2,7 @@
 // in later phases edits this file and nothing else. Content (monsters, items,
 // prices, house levels) stays in src/data/*.json; what lives here are the
 // rules the data does not carry.
-import type { Element, PillGrade, Slot, Tier } from "../schema";
+import type { Element, PetGrade, PillGrade, Slot, Tier } from "../schema";
 
 // ---------------------------------------------------------------------------
 // Time
@@ -453,6 +453,41 @@ export const PET = {
   hungryAfterDays: 3,
   /** Bond points lost at the start of every day the pet is hungry. */
   hungerLoss: 3,
+} as const;
+
+// ---------------------------------------------------------------------------
+// The stable (ON-08). Several beasts are kept at home; one follows the player
+// and fights. Each beast's own keeping (how fast it bonds, how soon it is
+// hungry) is pets.json `care`, defaulting to PET above.
+
+export const STABLE = {
+  /** Where the follower is changed and an egg is laid. */
+  place: HOME,
+  /** Beasts (an egg in the nest counts as one) the stable holds at each house level, level 1 first; the last entry holds above it. */
+  capacity: [2, 4, 6],
+} as const;
+
+/**
+ * ON-08: what each grade means beyond the beast's own numbers. `sellMult`
+ * multiplies the sale price. `sulkUntil`: a beast of this grade that went
+ * hungry will not fight, even fed, until its bond is back at this level
+ * (null: it fights again as soon as it is fed).
+ */
+export const PET_GRADES: Readonly<Record<PetGrade, { sellMult: number; sulkUntil: number | null }>> = {
+  common: { sellMult: 1, sulkUntil: null },
+  rare: { sellMult: 3, sulkUntil: null },
+  superb: { sellMult: 8, sulkUntil: null },
+  legend: { sellMult: 20, sulkUntil: 2 },
+};
+
+/**
+ * ON-08: selling a beast at the market. Price = floor(base x the grade's
+ * sellMult x (1 + perLevel x (bond level - 1))).
+ */
+export const PET_SALE = {
+  place: MARKET,
+  base: 40,
+  perLevel: 0.25,
 } as const;
 
 // ---------------------------------------------------------------------------

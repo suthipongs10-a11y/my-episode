@@ -57,14 +57,14 @@ function effectValue(c: EventContext, e: EventEffect): number {
   if ("unlock" in e) {
     if (e.unlock === "skill") return c.s.skills.includes(e.id) ? 0 : r.skill;
     if (e.unlock === "recipe") return c.s.legacy.recipes.includes(e.id) ? 0 : r.recipe;
-    if (e.unlock === "pet") return c.s.pet === null ? r.pet : 0;
+    if (e.unlock === "pet") return c.s.activePet === null ? r.pet : 0;
     return 0;
   }
   if ("knowledge" in e) return e.level * r.knowledge;
   if ("status" in e) return -e.days * r.turmoilDay;
   if ("hp" in e) return e.hp * r.hp;
   if ("time" in e) return -e.time * r.slot;
-  if ("petBond" in e) return c.s.pet === null ? 0 : e.petBond * r.bond;
+  if ("petBond" in e) return c.s.activePet === null ? 0 : e.petBond * r.bond;
   if ("fight" in e) return fightValue(c, e.fight, e.count);
   // virtue, flags and goto carry no value of their own.
   return 0;

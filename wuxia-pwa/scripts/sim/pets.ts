@@ -25,7 +25,8 @@ export interface PetResult {
 export function withPet(base: GameState, pet: string, level: number): GameState {
   const s = structuredClone(base);
   s.unlocked.pets = [pet];
-  s.pet = { id: pet, bond: bondFor(level) ?? 0, fedDay: s.day, grown: level >= PET.grownAt, hungry: false };
+  s.pets = [{ key: 1, id: pet, bond: bondFor(level) ?? 0, fedDay: s.day, grown: level >= PET.grownAt, hungry: false, sulking: false }];
+  s.activePet = 1;
   return s;
 }
 

@@ -33,7 +33,7 @@ import { changeCoins, changeCultivatedQi, changeItem } from "../mutate";
 import type { FightOutcome, ItemQty, Side, TurnKind } from "../results";
 import type { Rng } from "../rng";
 import { COMBAT, DAY_SLOTS, HOME, KNOWLEDGE, SECOND_PHASE, STREAK } from "../rules";
-import { abilityAt, fightPetOf, findPet, petLevel, petWonFight } from "../pet";
+import { abilityAt, canFight, fightPetOf, findPet, follower, petLevel, petWonFight } from "../pet";
 import type { GameState } from "../state";
 import type { FightKind, FightState, FoeState, LossRule, SideState } from "./fightState";
 import {
@@ -529,7 +529,7 @@ function foeOut(draft: GameState, data: GameData, how: "defeated" | "escapedWin"
     enterFoe(draft, data, ctx);
     return;
   }
-  endFight(draft, won ? "won" : "foe_fled", monster.id, ctx);
+  endFight(draft, data, won ? "won" : "foe_fled", monster.id, ctx);
 }
 
 /** The player leaves the fight (a run, or a streak fight cut off): nothing gained, nothing lost. */
@@ -537,14 +537,14 @@ export function abandonFight(draft: GameState, data: GameData, ctx: StepContext)
   const f = draft.fight;
   if (!f) return;
   countFight(draft, data, f.foe.id, false, ctx);
-  endFight(draft, "fled", f.foe.id, ctx);
+  endFight(draft, data, "fled", f.foe.id, ctx);
 }
 
-function endFight(draft: GameState, outcome: FightOutcome, foe: string, ctx: StepContext): void {
+function endFight(draft: GameState, data: GameData, outcome: FightOutcome, foe: string, ctx: StepContext): void {
   const petActed = draft.fight?.pet?.acted === true;
   draft.fight = null;
   ctx.emit({ type: "fight_ended", outcome, foe });
-  if (outcome === "won" && petActed) petWonFight(draft, ctx);
+  if (outcome === "won" && petActed) petWonFight(draft, data, ctx);
 }
 
 /**
@@ -556,7 +556,7 @@ function timeUp(draft: GameState, data: GameData, ctx: StepContext): void {
   if (!f || f.roundLimit === null) return;
   ctx.emit({ type: "fight_time_up", rounds: f.roundLimit });
   countFight(draft, data, f.foe.id, false, ctx);
-  endFight(draft, "time_up", f.foe.id, ctx);
+  endFight(draft, data, "time_up", f.foe.id, ctx);
 }
 
 /**
@@ -1144,7 +1144,7 @@ export function skillMultNow(state: GameState, data: GameData, mult: number): nu
 function petOnCommand(draft: GameState, data: GameData, e: Extract<CombatEffect, { kind: "pet" }>, ctx: StepContext): void {
   const f = live(draft);
   const fp = f?.pet;
-  if (!f || !fp || !findPet(data, fp.id) || !draft.pet || draft.pet.hungry) return;
+  if (!f || !fp || !findPet(data, fp.id) || !canFight(data, follower(draft))) return;
   fp.acted = true;
   if (e.act === "guard") fp.guard = true;
   else petStrike(draft, data, fp.id, e.mult ?? COMBAT.attackMult, [], ctx);
@@ -1155,8 +1155,9 @@ function petAct(draft: GameState, data: GameData, round: number, ctx: StepContex
   const f = live(draft);
   const fp = f?.pet;
   const pet = fp ? findPet(data, fp.id) : undefined;
-  if (!f || !fp || !pet || !draft.pet || draft.pet.hungry) return;
-  const ability = abilityAt(pet, petLevel(draft.pet.bond));
+  const ps = follower(draft);
+  if (!f || !fp || !pet || !ps || !canFight(data, ps)) return;
+  const ability = abilityAt(pet, petLevel(ps.bond));
   if (round % ability.everyTurns !== 0) return;
   fp.acted = true;
   ctx.emit({ type: "pet_act", pet: pet.id, ability: ability.kind, round });
@@ -1207,9 +1208,10 @@ function petBlock(draft: GameState, data: GameData, move: string | null, damage:
   const f = live(draft);
   const fp = f?.pet;
   const pet = fp ? findPet(data, fp.id) : undefined;
-  if (!f || !fp || !pet || !draft.pet) return 0;
+  const ps = follower(draft);
+  if (!f || !fp || !pet || !ps) return 0;
   fp.guard = false;
-  const ability = abilityAt(pet, petLevel(draft.pet.bond));
+  const ability = abilityAt(pet, petLevel(ps.bond));
   // ON-03: a beast told to guard by a skill takes COMBAT.petGuardAbsorb unless it shields by nature
   const shield = ability.kind === "shield" ? ability : null;
   const share = shield ? shield.absorb : COMBAT.petGuardAbsorb;

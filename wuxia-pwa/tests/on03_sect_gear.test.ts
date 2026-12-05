@@ -153,7 +153,7 @@ describe("the token: given on passing the exam, worn in its own slot, never take
     text.version = 11;
     const loaded = loadRun(JSON.stringify(text));
     expect(loaded.ok && loaded.fromVersion).toBe(11);
-    expect(RUN_SAVE_VERSION).toBe(12);
+    expect(RUN_SAVE_VERSION).toBe(13);
     if (!loaded.ok) return;
     const slept = act({ ...loaded.run, legacy: s.legacy, location: "home", slot: 5 } as GameState, { type: "sleep" }).state;
     expect(slept.equipment.sectToken).toBe(profile(NINE[0]!.id).signature.token);
@@ -243,7 +243,8 @@ const FIGHT_DATA = dataWith([DUMMY]);
 /** A player who knows `id`, with a beast, in a fight against the dummy; hp at half and every status the skill clears on them. */
 function inFight(id: string): GameState {
   const s0 = player({ realm: 5, stats: { body: 7, qi: 7, mind: 1, wit: 7, luck: 5 }, skills: [id] }, FIGHT_DATA);
-  s0.pet = newPetState("pet_wolf", s0.day);
+  s0.pets = [newPetState("pet_wolf", s0.day)];
+  s0.activePet = 1;
   const f = fightWith(s0, DUMMY.id, seqRng(), FIGHT_DATA).state;
   const clears = skill(id).effects.flatMap((e) => (e.kind === "clearStatus" ? e.statuses : []));
   return withFight({ ...f, hp: Math.floor(f.hp / 2) }, (fs) => {
@@ -438,7 +439,8 @@ describe("the new statuses and effects (at most three statuses: frost and silenc
     const s0 = player({ realm: 5, skills: [fang.signature.attack, fang.signature.guard] }, FIGHT_DATA);
     const alone = fightWith(s0, DUMMY.id, seqRng(), FIGHT_DATA).state;
     expect(ofType(round(alone, { kind: "skill", skill: fang.signature.attack }, seqRng(), FIGHT_DATA).events, "pet_hit")).toHaveLength(0);
-    s0.pet = newPetState("pet_wolf", s0.day);
+    s0.pets = [newPetState("pet_wolf", s0.day)];
+    s0.activePet = 1;
     const withPet = fightWith(s0, DUMMY.id, seqRng(), FIGHT_DATA).state;
     const struck = round(withPet, { kind: "skill", skill: fang.signature.attack }, seqRng(), FIGHT_DATA);
     expect(ofType(struck.events, "pet_hit")).toHaveLength(1);

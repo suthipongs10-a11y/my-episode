@@ -177,8 +177,27 @@ export const actionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("sect_betray") }),
 
   // P4-03: companion beasts
-  /** Feed one `item` to the companion beast. Anywhere, free. */
-  z.object({ type: z.literal("feed_pet"), item: idSchema }),
+  /**
+   * Feed one `item` to a beast of the stable. Anywhere, free. ON-08: `pet` is
+   * its key (PetState.key); absent, the follower (as every log before ON-08).
+   */
+  z.object({ type: z.literal("feed_pet"), item: idSchema, pet: z.int().positive().optional() }),
+
+  // ON-08: the stable and eggs
+  /** Make the kept beast `pet` (its key) the follower, the one that fights. At home, free. */
+  z.object({ type: z.literal("pet_follow"), pet: z.int().positive() }),
+  /** Sell the kept beast `pet` at the market (never the follower). Free; the screen asks first (petSaleView). */
+  z.object({ type: z.literal("pet_sell"), pet: z.int().positive() }),
+  /** Let the kept beast `pet` go, for nothing. At home, free. */
+  z.object({ type: z.literal("pet_release"), pet: z.int().positive() }),
+  /**
+   * The first beast waiting for a place (petArrivals): take it in (`keep`),
+   * letting the kept beast `release` go when there is no room, or let it go.
+   * Anywhere, free.
+   */
+  z.object({ type: z.literal("pet_arrival"), keep: z.boolean(), release: z.int().positive().nullable() }),
+  /** Lay an egg from the bag in the stable's nest. At home, free. */
+  z.object({ type: z.literal("egg_incubate"), item: idSchema }),
 
   // P4-08: training a core stat
   /** One session of training `stat`, at a place whose data has statTraining (home; the sect yard for disciples). One slot. */

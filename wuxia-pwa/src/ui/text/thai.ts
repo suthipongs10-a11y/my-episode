@@ -118,6 +118,7 @@ export const ITEM_KIND_NAME: Record<Data["items"][number]["kind"], string> = {
   pill: "ยา",
   material: "วัตถุดิบ",
   misc: "ของทั่วไป",
+  egg: "ไข่สัตว์",
 };
 
 // ---------------------------------------------------------------------------
@@ -686,6 +687,35 @@ export const REASON_TEXT: { [K in ReasonCode]: ReasonSpec<Extract<Reason, { code
     sentence: () => "วันนี้มันอิ่มจนพุงกาง ป้อนอีกก็ไม่ได้ความผูกพันเพิ่ม รอพรุ่งนี้เถิด",
     short: () => "อิ่มแล้ววันนี้",
   },
+  // ON-08: the stable and eggs
+  unknown_beast: {
+    sentence: () => "ในคอกของเจ้าไม่มีสัตว์ตัวนั้น",
+    short: () => "ไม่มีตัวนี้ในคอก",
+  },
+  already_following: {
+    sentence: () => "สัตว์ตัวนี้เดินตามเจ้าอยู่แล้ว",
+    short: () => "ติดตามอยู่แล้ว",
+  },
+  pet_is_follower: {
+    sentence: () => "ตัวที่ติดตามเจ้าอยู่ขายไม่ได้ ให้ตัวอื่นติดตามที่เรือนก่อน แล้วค่อยพามันมาตลาด",
+    short: () => "ตัวติดตามขายไม่ได้",
+  },
+  stable_full: {
+    sentence: (r) => `คอกของเจ้าเต็มแล้ว ทั้ง ${r.capacity} ช่องมีเจ้าของหมด ไข่ที่กำลังฟักก็นับเป็นหนึ่งช่อง ขยายเรือนหรือปล่อยสัตว์สักตัวเสียก่อน`,
+    short: () => "คอกเต็ม",
+  },
+  nest_taken: {
+    sentence: (r, c) => `รังฟักยังมี${itemName(c, r.egg)}กกอยู่ รังหนึ่งกกได้ครั้งละฟองเดียว`,
+    short: () => "รังไม่ว่าง",
+  },
+  not_an_egg: {
+    sentence: (r, c) => `${itemName(c, r.item)}ไม่ใช่ไข่ เอาไปกกก็ไม่มีวันฟักออกมาเป็นตัว`,
+    short: () => "ไม่ใช่ไข่",
+  },
+  no_arrival: {
+    sentence: () => "ไม่มีสัตว์ตัวใดรอเจ้าตัดสินใจอยู่",
+    short: () => "ไม่มีตัวที่รออยู่",
+  },
   // P4-08: training a core stat
   not_training_place: {
     sentence: (r, c) => `ที่นี่ไม่มีที่ให้ฝึกค่าพลัง เจ้าฝึกได้ที่${r.places.map((p) => placeName(c, p)).join(" หรือ")}`,
@@ -1051,7 +1081,18 @@ export const EVENT_TEXT: { [K in StepEventType]: (e: Extract<StepEvent, { type: 
   tournament_ended: (e) => `การประลองของเจ้าจบลงที่รอบที่ ${e.round} ได้ตำแหน่ง${TOURNAMENT_RESULT_NAME[e.place]}`,
   // P4-03
   pet_joined: (e, c) => `${petName(c, e.pet)}ยอมติดตามเจ้า นับแต่นี้มันเป็นสัตว์คู่กายของเจ้า`,
-  pet_refused: (e, c) => `${petName(c, e.pet)}ขู่ฟ่อใส่${petName(c, e.current)}แล้วหนีหายไป มันไม่ยอมอยู่ร่วมกับตัวที่เจ้าเลี้ยงอยู่`,
+  // ON-08: the stable and eggs
+  pet_stabled: (e, c) => `${petName(c, e.pet)}เข้ามาอยู่ในคอกของเจ้า รอวันที่เจ้าจะพามันออกท่องยุทธภพ`,
+  pet_waiting: (e, c) => `${petName(c, e.pet)}อยากติดตามเจ้า แต่คอกทั้ง ${e.capacity} ช่องเต็มแล้ว เจ้าต้องตัดสินใจว่าจะรับมันไว้หรือปล่อยมันไป`,
+  pet_let_go: (e, c) => `เจ้าปล่อย${petName(c, e.pet)}กลับคืนสู่ป่าเขา มันหันมามองครู่หนึ่งก่อนหายลับไป`,
+  pet_follows: (e, c) => `${petName(c, e.pet)}ก้าวออกจากคอกมายืนข้างเจ้า นับแต่นี้มันจะออกรบเคียงข้างเจ้า`,
+  pet_sold: (e, c) => `เจ้าส่ง${petName(c, e.pet)}ให้เจ้าของใหม่ ได้เงิน ${e.price} อีแปะ`,
+  pet_released: (e, c) => `เจ้าเปิดคอกปล่อย${petName(c, e.pet)}ไป ไม่รับสิ่งใดตอบแทน`,
+  pet_sulking: (e, c) => `${petName(c, e.pet)}หิวจนน้อยใจ มันจะไม่ยอมออกรบอีกจนกว่าความผูกพันจะกลับถึงระดับ ${e.until}`,
+  pet_sulk_over: (e, c) => `${petName(c, e.pet)}หายงอนแล้ว ยอมออกรบเคียงข้างเจ้าอีกครั้ง`,
+  egg_laid: (e, c) => `เจ้าวาง${itemName(c, e.egg)}ลงในรังฟัก ห่มฟางไว้ให้อุ่น มันจะฟักในวันที่ ${e.hatchDay}`,
+  egg_hatched: (e, c) => `เปลือก${itemName(c, e.egg)}ร้าวออกยามรุ่งสาง ${petName(c, e.pet)}ตัวน้อยคลานออกมาหาเจ้า`,
+  egg_found: (e, c) => `ระหว่างสำรวจ เจ้าพบ${itemName(c, e.egg)}ซ่อนอยู่ในซอกเร้น ยังอุ่นอยู่เลย`,
   pet_fed: (e, c) =>
     `เจ้าป้อน${itemName(c, e.item)}ให้${petName(c, e.pet)}${e.liked ? " มันกินอย่างเอร็ดอร่อย" : ""}${e.gained > 0 ? ` ความผูกพันเพิ่ม ${e.gained}` : " มันอิ่มแล้ว ความผูกพันไม่เพิ่ม"}`,
   // What a feeding gave is already in the sentence above; the other sources tell their own.
@@ -1161,6 +1202,12 @@ export const ACTION_LEAD: { [K in ActionType]: string | null } = {
   sect_betray: null,
   // P4-03
   feed_pet: null,
+  // ON-08
+  pet_follow: null,
+  pet_sell: "เจ้าพาสัตว์ในคอกมาเสนอขายที่ตลาด",
+  pet_release: null,
+  pet_arrival: null,
+  egg_incubate: null,
   // P4-08
   train_stat: "เจ้าตั้งใจฝึกฝนตนเองอย่างหนัก",
 };

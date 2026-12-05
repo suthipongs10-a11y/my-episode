@@ -205,6 +205,7 @@ export function validateData(input: Readonly<Record<string, string>>): Validatio
   const recipeIds = idsOf("recipes.json");
   const npcIds = idsOf("npcs.json");
   const petIds = idsOf("pets.json");
+  const cityIdsAll = idsOf("world/cities.json");
   const statusIds = idsOf("statuses.json");
   // A realm's order is its place in the file (checked below), so references
   // are checked against the positions, not against possibly mistyped orders.
@@ -346,6 +347,10 @@ export function validateData(input: Readonly<Record<string, string>>): Validatio
     });
     m.drops.forEach((d, i) => needItem(at(e, "drops", i, "item"), d.item));
     m.habitats.forEach((h, i) => needPlace(at(e, "habitats", i), h.location, h.depth));
+    // ON-08: a habitat kept to one city names a city that exists.
+    m.habitats.forEach((h, i) => {
+      if (h.city !== undefined && !cityIdsAll.has(h.city)) fail(at(e, "habitats", i, "city"), `city "${h.city}" is not in world/cities.json`);
+    });
     const b = m.behavior;
     if (b?.opener !== undefined && !m.skills.includes(b.opener)) {
       fail(at(e, "behavior", "opener"), `opener "${b.opener}" is not one of this monster's skills`);
@@ -467,6 +472,14 @@ export function validateData(input: Readonly<Record<string, string>>): Validatio
   for (const e of items) {
     const it = e.value;
     if (it.kind === "misc" && it.use?.type === "learnSkill") needPlayerSkill(at(e, "use", "skill"), it.use.skill);
+    // ON-08: an egg hatches into real beasts and is found in a real city.
+    if (it.kind === "egg") {
+      // pets.json unreadable: its own problem is reported, not one per egg.
+      if (rawLists.has("pets.json")) it.hatches.forEach((h, i) => {
+        if (!petIds.has(h.pet)) fail(at(e, "hatches", i, "pet"), `pet "${h.pet}" is not in pets.json`);
+      });
+      if (it.find && !cityIdsAll.has(it.find.city)) fail(at(e, "find", "city"), `city "${it.find.city}" is not in world/cities.json`);
+    }
   }
 
   // P4-03: what a pet likes is a real item; an item every pet eats (petFood)

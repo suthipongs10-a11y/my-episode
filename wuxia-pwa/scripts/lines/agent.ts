@@ -445,7 +445,8 @@ export class Agent {
       foundation: s.foundation,
       homeLevel: s.homeLevel,
       alchemyXp: s.alchemyXp,
-      pet: s.pet ? { id: s.pet.id, bond: s.pet.bond } : null,
+      // ON-08: the follower
+      pet: ((p) => (p ? { id: p.id, bond: p.bond } : null))(s.pets.find((x) => x.key === s.activePet)),
       sect: { rank: s.sect.rank, earned: s.sect.earned, contribution: s.contribution, result: s.sect.result, examDay: this.examDay },
       bought: this.bought,
       brewed: this.brewed,

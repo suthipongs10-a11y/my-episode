@@ -64,7 +64,7 @@
         {"item": "it_skill_manual_flow_step", "requires": {"realmMin": 4}},
         {"item": "it_skill_manual_lion_roar", "requires": {"realmMin": 4, "sectRankMax": "none"}}
       ],
-      "buys": ["weapon", "armor", "accessory", "pill", "material", "misc"]
+      "buys": ["weapon", "armor", "accessory", "pill", "material", "misc", "egg"]
     }
   },
   {

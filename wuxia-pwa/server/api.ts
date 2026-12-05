@@ -113,6 +113,12 @@ export const CLIENT_ACTIONS: Readonly<Record<ActionType, boolean>> = {
   sect_betray: true,
   feed_pet: true,
   train_stat: true,
+  // ON-08: the stable and eggs, judged by step() like every other action (a hatch is drawn here)
+  pet_follow: true,
+  pet_sell: true,
+  pet_release: true,
+  pet_arrival: true,
+  egg_incubate: true,
 };
 
 const ENGINE_ACTION_TYPES: ReadonlySet<string> = new Set(actionSchema.options.map((o) => o.shape.type.value));

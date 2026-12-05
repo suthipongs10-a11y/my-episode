@@ -17,9 +17,14 @@ import {
 } from "./common";
 import { combatEffectSchema } from "./skill";
 
-/** Where and when a monster is met. No `depth` means every depth of that place. */
+/**
+ * Where and when a monster is met. No `depth` means every depth of that place.
+ * ON-08: `city` (world/cities.json id) keeps the habitat to the hunting ground
+ * of one city; none means the place in every city.
+ */
 export const habitatSchema = z.strictObject({
   location: idSchema,
+  city: idSchema.optional(),
   depth: positiveInt.optional(),
   slots: slotListSchema,
 });

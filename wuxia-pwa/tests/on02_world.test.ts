@@ -442,7 +442,7 @@ describe("the run migration 10 -> 11", () => {
   const base = newGame(data, { seed: 4, protagonist: "p_male" });
 
   it("the run version is 12 (ON-03 raised it from 11)", () => {
-    expect(RUN_SAVE_VERSION).toBe(12); // ON-03 added the sect token and stigma (migrateRunV11toV12)
+    expect(RUN_SAVE_VERSION).toBe(13); // ON-03 added the sect token and stigma (migrateRunV11toV12)
   });
 
   it("a run of version 10 comes to the home city; a disciple and an exam in progress to the home sect", () => {

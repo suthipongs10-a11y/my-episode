@@ -149,6 +149,14 @@ const REASONS: { [K in ReasonCode]: Extract<Reason, { code: K }> } = {
   no_pet: { code: "no_pet" },
   pet_wont_eat: { code: "pet_wont_eat", pet: "pet_wolf", item: "mat_spirit_herb" },
   pet_feed_limit: { code: "pet_feed_limit", limit: 12 },
+  // ON-08
+  unknown_beast: { code: "unknown_beast", key: 7 },
+  already_following: { code: "already_following", key: 1 },
+  pet_is_follower: { code: "pet_is_follower", key: 1 },
+  stable_full: { code: "stable_full", capacity: 2 },
+  nest_taken: { code: "nest_taken", egg: "egg_forest" },
+  not_an_egg: { code: "not_an_egg", item: "mat_beast_core_low" },
+  no_arrival: { code: "no_arrival" },
   // P4-08
   not_training_place: { code: "not_training_place", places: ["home", "sect_yard"] },
   stat_at_cap: { code: "stat_at_cap", stat: "mind", cap: 9, realm: 3 },
@@ -259,7 +267,6 @@ const EVENTS: { [K in StepEventType]: Extract<StepEvent, { type: K }> } = {
   tournament_ended: { type: "tournament_ended", place: "runner_up", round: 3 },
   // P4-03
   pet_joined: { type: "pet_joined", pet: "pet_bird" },
-  pet_refused: { type: "pet_refused", pet: "pet_wolf", current: "pet_bird" },
   pet_fed: { type: "pet_fed", pet: "pet_wolf", item: "mat_beast_core_low", points: 6, counted: 6, gained: 6, liked: true },
   pet_bond: { type: "pet_bond", pet: "pet_bird", delta: -3, bond: 22, level: 2, source: "hunger" },
   pet_level: { type: "pet_level", pet: "pet_bird", level: 3, from: 2 },
@@ -270,6 +277,18 @@ const EVENTS: { [K in StepEventType]: Extract<StepEvent, { type: K }> } = {
   pet_hit: { type: "pet_hit", pet: "pet_wolf", damage: 14, hp: 60, hpPercent: 70 },
   pet_miss: { type: "pet_miss", pet: "pet_wolf" },
   pet_block: { type: "pet_block", pet: "pet_turtle", move: null, absorbed: 18, reflected: 5, hp: 40, hpPercent: 50 },
+  // ON-08
+  pet_stabled: { type: "pet_stabled", pet: "pet_wolf", key: 2 },
+  pet_waiting: { type: "pet_waiting", pet: "pet_ram", capacity: 2 },
+  pet_let_go: { type: "pet_let_go", pet: "pet_ram" },
+  pet_follows: { type: "pet_follows", pet: "pet_wolf", key: 2, from: 1 },
+  pet_sold: { type: "pet_sold", pet: "pet_turtle", key: 3, price: 52 },
+  pet_released: { type: "pet_released", pet: "pet_turtle", key: 3 },
+  pet_sulking: { type: "pet_sulking", pet: "pet_cloud_crane", until: 2 },
+  pet_sulk_over: { type: "pet_sulk_over", pet: "pet_cloud_crane" },
+  egg_laid: { type: "egg_laid", egg: "egg_forest", hatchDay: 9 },
+  egg_hatched: { type: "egg_hatched", egg: "egg_forest", pet: "pet_tiger" },
+  egg_found: { type: "egg_found", egg: "egg_sand" },
   // P4-08
   train_points: { type: "train_points", stat: "mind", gained: 1, points: 1, need: 2, cap: 9 },
 };
@@ -341,6 +360,8 @@ describe("events and actions", () => {
         "tournament_enter", "tournament_next",
         // P4-03
         "feed_pet",
+        // ON-08
+        "pet_follow", "pet_sell", "pet_release", "pet_arrival", "egg_incubate",
         // P4-08
         "train_stat",
         // ON-03

@@ -22,6 +22,7 @@ import {
   chanceSchema,
   idSchema,
   multSchema,
+  nonNegativeInt,
   positiveInt,
   thaiText,
 } from "./common";
@@ -31,6 +32,31 @@ import { combatEffectSchema } from "./skill";
 export const PET_LEVELS = 5;
 export const PET_ABILITY_KINDS = ["strike", "shield", "kindle"] as const;
 export type PetAbilityKind = (typeof PET_ABILITY_KINDS)[number];
+
+/**
+ * ON-08: how rare a beast is. The grade sets its sale price (rules.ts
+ * PET_GRADES) and, for a legend, the sulk after hunger; how hard it is to
+ * keep is its own `care`.
+ */
+export const PET_GRADES = ["common", "rare", "superb", "legend"] as const;
+export type PetGrade = (typeof PET_GRADES)[number];
+
+/**
+ * ON-08: how a beast is kept. Every key left out is the rules' number
+ * (rules.ts PET), so a beast without `care` is kept exactly as P4-03 kept one.
+ *   bondRate         bond points from food are its points x this, rounded (at least 1)
+ *   hungryAfterDays  whole days unfed before it wakes hungry
+ *   hungerLoss       bond points lost each day it starts hungry
+ *   feedPerDay       bond points from food that count in one day
+ *   onlyLikes        it eats nothing but what its `likes` names
+ */
+export const petCareSchema = z.strictObject({
+  bondRate: z.number().positive().optional(),
+  hungryAfterDays: positiveInt.optional(),
+  hungerLoss: nonNegativeInt.optional(),
+  feedPerDay: positiveInt.optional(),
+  onlyLikes: z.boolean().optional(),
+});
 
 const perLevel = <T extends z.ZodType>(entry: T) =>
   z.array(entry).length(PET_LEVELS, { message: `levels needs one entry per bond level (${PET_LEVELS})` });
@@ -71,6 +97,9 @@ export const petSchema = z
     id: idSchema,
     name: thaiText,
     role: z.enum(["attack", "defense", "support"]),
+    /** ON-08 */
+    grade: z.enum(PET_GRADES),
+    care: petCareSchema.optional(),
     ability: petAbilitySchema,
     likes: z
       .array(petLikeSchema)
@@ -84,3 +113,4 @@ export const petSchema = z
 export type Pet = z.infer<typeof petSchema>;
 export type PetAbility = z.infer<typeof petAbilitySchema>;
 export type PetLike = z.infer<typeof petLikeSchema>;
+export type PetCare = z.infer<typeof petCareSchema>;

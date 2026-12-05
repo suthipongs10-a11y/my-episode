@@ -88,7 +88,7 @@ function examRounds(data: GameData, foe: string): number | null {
   return sect && sect.exam.body.monster === foe ? sect.exam.body.rounds : null;
 }
 
-function makeRow(data: GameData, foe: string, s: Side, kind: RowKind, night: boolean, item: string | null): Row {
+export function makeRow(data: GameData, foe: string, s: Side, kind: RowKind, night: boolean, item: string | null): Row {
   return {
     key: [foe, s.player, s.policy, night ? "night" : "day", item ?? "-"].join("|"),
     foe,

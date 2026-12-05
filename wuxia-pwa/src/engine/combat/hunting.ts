@@ -12,11 +12,17 @@ import type { GameState } from "../state";
 import { findMonster, knowledgeLevel, winsAgainst } from "./knowledge";
 import { carried, findPlayerSkill, hasStatus, isBeltItem } from "./numbers";
 
-/** Whether a habitat covers this place, depth and the current slot. */
+/** ON-08: whether a habitat is in the player's city (a habitat naming no city is in every one). */
+export function inCity(h: Habitat, state: GameState): boolean {
+  return h.city === undefined || h.city === state.city;
+}
+
+/** Whether a habitat covers this place, depth and the current slot, in the player's city. */
 export function habitatFits(h: Habitat, location: string, depth: number, state: GameState): boolean {
   const slot = DAY_SLOTS[state.slot];
   return (
     h.location === location &&
+    inCity(h, state) &&
     (h.depth === undefined || h.depth === depth) &&
     slot !== undefined &&
     (h.slots.includes("any") || h.slots.includes(slot))
@@ -146,7 +152,7 @@ export function setBeltReason(state: GameState, data: GameData, item: string | n
 /** Whether `m` lives in a forest depth the player can enter (any time of day). */
 export function inOpenForest(state: GameState, data: GameData, m: Monster): boolean {
   const open = openDepths(state, data);
-  return m.habitats.some((h) => h.location === FOREST && (h.depth === undefined ? open.length > 0 : open.includes(h.depth)));
+  return m.habitats.some((h) => h.location === FOREST && inCity(h, state) && (h.depth === undefined ? open.length > 0 : open.includes(h.depth)));
 }
 
 /**

@@ -124,7 +124,7 @@ function play(data: GameData, seed: number): Run {
   let s: GameState = newGame(data, { seed: seed * 7919, protagonist: seed % 2 ? "p_male" : "p_female" });
   // A companion from the first day: the same beast for every start value of the run.
   if (PET_KIND !== null) {
-    s = { ...s, pet: { id: PET_KIND, bond: 0, fedDay: 1, grown: false, hungry: false }, unlocked: { ...s.unlocked, pets: [PET_KIND] } };
+    s = { ...s, pets: [{ key: 1, id: PET_KIND, bond: 0, fedDay: 1, grown: false, hungry: false, sulking: false }], activePet: 1, unlocked: { ...s.unlocked, pets: [PET_KIND] } };
   }
   const counts = new Map<string, number>();
   const specials = new Map<string, number>();
@@ -202,7 +202,7 @@ function play(data: GameData, seed: number): Run {
   };
   /** A little food for the beast each morning: two portions of pet food, which is four bond points a day. */
   const feedBeast = (): void => {
-    if (s.pet === null) return;
+    if (s.activePet === null) return;
     s = { ...s, bag: { ...s.bag, it_pet_food: (s.bag["it_pet_food"] ?? 0) + 2 } };
     act({ type: "feed_pet", item: "it_pet_food" });
     act({ type: "feed_pet", item: "it_pet_food" });

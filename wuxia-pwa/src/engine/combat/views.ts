@@ -15,7 +15,7 @@ import type { FightKind } from "./fightState";
 import { findStatus, skillPowerFactor } from "../events/statuses";
 import { decideFoe, playerActsFirst, runChanceNow, skillMultNow } from "./fight";
 import { capDodge, dodgeCommandChance, hpPercent } from "./formulas";
-import { newsOnSale, newsPrice, openDepths, respawnDays } from "./hunting";
+import { inCity, newsOnSale, newsPrice, openDepths, respawnDays } from "./hunting";
 import {
   findMonster,
   knowledgeLevel,
@@ -440,7 +440,7 @@ export function huntView(state: GameState, data: GameData): HuntView {
         (m) =>
           m.tier !== "normal" &&
           m.spawn === "wild" &&
-          m.habitats.some((h) => h.location === FOREST && (h.depth === undefined || h.depth === d.depth)),
+          m.habitats.some((h) => h.location === FOREST && inCity(h, state) && (h.depth === undefined || h.depth === d.depth)),
       );
       return {
         depth: d.depth,
@@ -555,7 +555,7 @@ export function newsView(state: GameState, data: GameData): NewsOffer[] {
     const have = knowledgeLevel(state, data, m.id) ?? 0;
     const level = have + 1;
     if (level > KNOWLEDGE.newsMaxLevel) return [];
-    const lives = open.filter((d) => m.habitats.some((h) => h.location === FOREST && (h.depth === undefined || h.depth === d)));
+    const lives = open.filter((d) => m.habitats.some((h) => h.location === FOREST && inCity(h, state) && (h.depth === undefined || h.depth === d)));
     const depth = lives.length > 0 ? Math.min(...lives) : null;
     return [
       {

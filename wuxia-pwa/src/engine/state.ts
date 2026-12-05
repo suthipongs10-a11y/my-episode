@@ -170,11 +170,14 @@ export function newSectState(): SectState {
 }
 
 /**
- * P4-03: the companion beast. One at most in chapter 1; the first one gained
- * stays. Its bond level follows from `bond` (pet.ts petLevel); today's points
- * from feeding and from wins are counted in `daily` (rules.ts PET.feedKey, winKey).
+ * P4-03: a companion beast; ON-08: one of the beasts of the stable. Its bond
+ * level follows from `bond` (pet.ts petLevel); today's points from feeding
+ * are counted in `daily` per beast (pet.ts feedKeyOf), from wins (the
+ * follower's only) under rules.ts PET.winKey.
  */
 export const petStateSchema = z.strictObject({
+  /** ON-08: tells this beast from the others of the stable (two of a kind may be kept); never reused while it is kept. */
+  key: z.int().positive(),
   /** pets.json id; also in unlocked.pets. */
   id: idSchema,
   /** Bond points, from the points of level 1 up to those of the top level. */
@@ -185,8 +188,23 @@ export const petStateSchema = z.strictObject({
   grown: z.boolean(),
   /** Hungry: it does not fight and loses bond each new day until it is fed. */
   hungry: z.boolean(),
+  /**
+   * ON-08: a beast of a grade that sulks (rules.ts PET_GRADES sulkUntil) went
+   * hungry: it does not fight, even fed, until its bond is back at that level.
+   */
+  sulking: z.boolean(),
 });
 export type PetState = z.infer<typeof petStateSchema>;
+
+/** ON-08: the egg in the stable's nest. */
+export const nestSchema = z.strictObject({
+  /** items.json id of an egg. */
+  egg: idSchema,
+  /** The day it was laid, and the first day it hatches on waking. */
+  laidDay: z.int().min(FIRST_DAY),
+  hatchDay: z.int().min(FIRST_DAY),
+});
+export type Nest = z.infer<typeof nestSchema>;
 
 const runShape = {
   origin: originSchema,
@@ -290,9 +308,19 @@ const runShape = {
   /** Rank, points earned, duty, the exam and the tournament. The current points are `contribution`. */
   sect: sectStateSchema,
 
-  // Phase 4, P4-03 (save version 8)
-  /** The companion beast, or null for none. */
-  pet: petStateSchema.nullable(),
+  // Phase 4, P4-03 (save version 8); ON-08 (save version 13): the stable
+  /** Every beast kept, in the order they came. */
+  pets: z.array(petStateSchema),
+  /** The `key` of the beast that follows the player and fights, or null for none. Changed at home only. */
+  activePet: z.int().positive().nullable(),
+  /** The egg being hatched (it takes one place of the stable), or null. */
+  nest: nestSchema.nullable(),
+  /**
+   * Beasts that came while the stable was full (pets.json ids), first come
+   * first: each waits for the player to take it in (giving up one kept) or
+   * let it go (pet_arrival). None is lost unasked.
+   */
+  petArrivals: z.array(idSchema),
 
   // Phase 4, P4-08 (save version 9)
   /**
@@ -339,8 +367,14 @@ function checkRun(s: RunShape, ctx: z.RefinementCtx): void {
   if (metSorted.length !== s.met.length || metSorted.some((f, i) => f !== s.met[i])) {
     ctx.addIssue({ code: "custom", path: ["met"], message: "met must be sorted and unique" });
   }
-  if (s.pet !== null && !s.unlocked.pets.includes(s.pet.id)) {
-    ctx.addIssue({ code: "custom", path: ["pet", "id"], message: `pet "${s.pet.id}" is not in unlocked.pets` });
+  s.pets.forEach((p, i) => {
+    if (!s.unlocked.pets.includes(p.id)) ctx.addIssue({ code: "custom", path: ["pets", i, "id"], message: `pet "${p.id}" is not in unlocked.pets` });
+  });
+  if (new Set(s.pets.map((p) => p.key)).size !== s.pets.length) {
+    ctx.addIssue({ code: "custom", path: ["pets"], message: "two beasts of the stable share a key" });
+  }
+  if (s.activePet !== null && !s.pets.some((p) => p.key === s.activePet)) {
+    ctx.addIssue({ code: "custom", path: ["activePet"], message: `no beast of the stable has key ${s.activePet}` });
   }
 }
 
@@ -465,7 +499,10 @@ export function newGame(data: GameData, setup: NewGameSetup): GameState {
     met: [],
     alchemyXp: 0,
     sect: newSectState(),
-    pet: null,
+    pets: [],
+    activePet: null,
+    nest: null,
+    petArrivals: [],
     training: { body: 0, qi: 0, mind: 0, wit: 0, luck: 0 },
     stigma: 0,
     legacy: structuredClone(legacy),

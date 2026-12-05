@@ -34,7 +34,7 @@ export const SINGLE_SAVE_LAST_VERSION = 9;
 export const SPLIT_RUN_VERSION = 10;
 export const SPLIT_LEGACY_VERSION = 1;
 /** The run part's version. It goes on from the single save's numbers. */
-export const RUN_SAVE_VERSION = 12;
+export const RUN_SAVE_VERSION = 13;
 /** The legacy part's version. */
 export const LEGACY_SAVE_VERSION = 1;
 /** The run's version, the one the game's saves are known by. */
@@ -229,10 +229,23 @@ export function migrateRunV11toV12(state: unknown): unknown {
   return { stigma: 0, ...state, equipment, sect };
 }
 
+/**
+ * ON-08: version 13 keeps a stable instead of one beast. The beast a run had
+ * becomes the first of the stable (key 1) and its follower, not sulking; no
+ * egg in the nest and no beast waiting. Every other field is unchanged.
+ */
+export function migrateRunV12toV13(state: unknown): unknown {
+  if (!isObject(state)) return state;
+  const { pet, ...rest } = state;
+  const pets = isObject(pet) ? [{ key: 1, ...pet, sulking: false }] : [];
+  return { ...rest, pets, activePet: pets.length > 0 ? 1 : null, nest: null, petArrivals: [] };
+}
+
 /** RUN_MIGRATIONS[n] upgrades a run of version n (10 and up) to n + 1. */
 export const RUN_MIGRATIONS: Readonly<Record<number, Migration>> = {
   10: migrateRunV10toV11,
   11: migrateRunV11toV12,
+  12: migrateRunV12toV13,
 };
 
 /** LEGACY_MIGRATIONS[n] upgrades a legacy of version n to n + 1. */

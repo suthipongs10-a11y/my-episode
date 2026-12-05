@@ -228,6 +228,22 @@ export type Reason =
   /** Today's bond points from feeding (`limit`) are used up: more food would be lost for nothing. */
   | { code: "pet_feed_limit"; limit: number }
 
+  // ON-08: the stable and eggs
+  /** No beast of the stable has this key. */
+  | { code: "unknown_beast"; key: number }
+  /** pet_follow of the beast that already follows. */
+  | { code: "already_following"; key: number }
+  /** The follower is not sold: another must follow first (at home). */
+  | { code: "pet_is_follower"; key: number }
+  /** Every place of the stable (`capacity` at this house level) is taken; an egg in the nest takes one. */
+  | { code: "stable_full"; capacity: number }
+  /** An egg (`egg`) is already in the nest: one at a time. */
+  | { code: "nest_taken"; egg: string }
+  /** egg_incubate of an item that is not an egg. */
+  | { code: "not_an_egg"; item: string }
+  /** pet_arrival with no beast waiting. */
+  | { code: "no_arrival" }
+
   // P4-08: training a core stat
   /** Stats are trained only at these places (ids, data order); the sect yard also needs a disciple (not_disciple). */
   | { code: "not_training_place"; places: string[] }
@@ -496,10 +512,35 @@ export type StepEvent =
   //   nothing more (shield: it stands guard), or fight_qi fight_status (kindle);
   // a guard is used up by the next blow that would land: pet_block, in place of
   // that blow's fight_hit. A won fight it acted in: after fight_ended, pet_bond.
-  /** The companion beast joined the player (after the `unlocked` of the same pet). */
+  /** The companion beast joined the player (after the `unlocked` of the same pet). ON-08: it came into the stable and follows, none following before. */
   | { type: "pet_joined"; pet: string }
-  /** A second beast would not stay beside the first (`current`): nothing changed. */
-  | { type: "pet_refused"; pet: string; current: string }
+  // ON-08: the stable. A new beast while one follows: pet_stabled; while the
+  // stable is full: pet_waiting (it waits in petArrivals). pet_arrival:
+  // [pet_released] pet_joined | pet_stabled, or pet_let_go. A new day may end
+  // with egg_hatched, then what a new beast brings. Exploring may add
+  // egg_found then its item.
+  /** A new beast came into the stable (key `key`) beside the follower. */
+  | { type: "pet_stabled"; pet: string; key: number }
+  /** A new beast came while all `capacity` places were taken: it waits for the player's choice. */
+  | { type: "pet_waiting"; pet: string; capacity: number }
+  /** A waiting beast was let go. */
+  | { type: "pet_let_go"; pet: string }
+  /** The beast `key` follows now, in place of `from` (null: none did). */
+  | { type: "pet_follows"; pet: string; key: number; from: number | null }
+  /** Sold at the market for `price` coins (then a coins event). */
+  | { type: "pet_sold"; pet: string; key: number; price: number }
+  /** Let go from the stable, for nothing. */
+  | { type: "pet_released"; pet: string; key: number }
+  /** A beast of a grade that sulks went hungry: it will not fight until its bond is back at level `until`. */
+  | { type: "pet_sulking"; pet: string; until: number }
+  /** It is fed and its bond is back: it fights again. */
+  | { type: "pet_sulk_over"; pet: string }
+  /** An egg was laid in the nest; it hatches on the first waking from `hatchDay`. */
+  | { type: "egg_laid"; egg: string; hatchDay: number }
+  /** The egg in the nest hatched into `pet` (then pet_joined, pet_stabled or pet_waiting). */
+  | { type: "egg_hatched"; egg: string; pet: string }
+  /** Exploring turned up an egg (then its item event). */
+  | { type: "egg_found"; egg: string }
   /**
    * Fed one `item`, worth `points` to this pet; `counted` of them counted
    * against today's limit, and `gained` went into the bond (less at the top level).

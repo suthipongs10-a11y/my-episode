@@ -367,6 +367,26 @@ export { abilityAt, petLevel, bondFor, foodPoints, petFoods, feedLeft, feedOutco
 export type { PetAbilityNow } from "./pet";
 export { PET } from "./rules";
 export type { PetState } from "./state";
+// ON-08: the stable and eggs
+export { stableView, keptPetView, petSaleView, fedPointsToday } from "./petView";
+export type { StableView, EggView, PetSaleEntry } from "./petView";
+export {
+  follower,
+  keptPet,
+  careOf,
+  canFight,
+  stableCapacity,
+  stableRoom,
+  stableUsed,
+  petPrice,
+  feedPoints,
+  findEgg,
+  eggFinds,
+} from "./pet";
+export { STABLE, PET_GRADES, PET_SALE } from "./rules";
+export type { Nest } from "./state";
+export type { PetGrade, PetCare, EggItem } from "../schema";
+export { PET_GRADES as PET_GRADE_IDS } from "../schema";
 export type { FightPet } from "./combat/fightState";
 export type { PetBondSource } from "./results";
 export type { Pet, PetAbility, PetAbilityKind, PetLike } from "../schema";

@@ -9,10 +9,10 @@
 //   hp        stays within 1..max hp (P3-08): no one dies outside a fight
 //   time      moves the slot on, stopping at the end of the day; never a new
 //             day, never a wayside event (P3-08)
-//   unlock    of something already unlocked does nothing; a pet joins only
-//             when there is none yet, another one refuses (P4-03)
-//   petBond   bond points of the companion beast, within its range; nothing
-//             without one (P4-03)
+//   unlock    of something already unlocked does nothing; a pet joins the
+//             stable, or waits for a place when it is full (ON-08)
+//   petBond   bond points of the follower, within its range; nothing
+//             without one (P4-03, ON-08)
 //   fight     every `fight` of the outcome is one fight, started by the caller
 //             after everything else (the schema puts fight and goto last)
 //   goto      the next event, also started by the caller
@@ -125,7 +125,7 @@ function applyEffect(draft: GameState, data: GameData, effect: EventEffect, next
         }
         return;
       case "pet":
-        // P4-03: one companion in chapter 1; the first stays.
+        // ON-08: into the stable, or waiting for a place.
         gainPet(draft, data, id, ctx);
         return;
     }
@@ -138,7 +138,7 @@ function applyEffect(draft: GameState, data: GameData, effect: EventEffect, next
   } else if ("time" in effect) {
     passEventTime(draft, effect.time, ctx);
   } else if ("petBond" in effect) {
-    eventBond(draft, effect.petBond, ctx);
+    eventBond(draft, data, effect.petBond, ctx);
   } else if ("fight" in effect) {
     if (findMonster(data, effect.fight)) for (let i = 0; i < effect.count; i++) next.fight.push(effect.fight);
   } else if ("goto" in effect) {

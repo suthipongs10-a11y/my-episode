@@ -122,7 +122,7 @@ describe("the item sheet's ways agree with the engine", () => {
     let g = give(atYard());
     const bird = data.pets[0];
     if (!bird) throw new Error("no pet");
-    g = { ...g, sect: { ...g.sect, rank: "outer" }, unlocked: { ...g.unlocked, pets: [bird.id] }, pet: { id: bird.id, bond: 0, fedDay: g.day, grown: false, hungry: false } };
+    g = { ...g, sect: { ...g.sect, rank: "outer" }, unlocked: { ...g.unlocked, pets: [bird.id] }, pets: [{ key: 1, id: bird.id, bond: 0, fedDay: g.day, grown: false, hungry: false, sulking: false }], activePet: 1 };
     const { ways } = waysOf(g, core, 15);
     const sect = ways.find((w) => w.key === "sect");
     expect(sect?.verdict?.ok).toBe(true);
@@ -224,7 +224,7 @@ describe("the beast's turn plays inside the time a turn may take", () => {
       const { autoCommand, canDo } = await import("../src/engine");
       let g = newGame(data, { seed: 5, protagonist: "p_male" });
       g = play(g, { type: "tester_set_realm", realm: 4 }, { type: "tester_learn_skill", skill: "s_iron_palm" }, { type: "set_skill", slot: 0, skill: "s_iron_palm" }).state;
-      g = { ...g, unlocked: { ...g.unlocked, pets: [pet.id] }, pet: { id: pet.id, bond: 70, fedDay: g.day, grown: true, hungry: false } };
+      g = { ...g, unlocked: { ...g.unlocked, pets: [pet.id] }, pets: [{ key: 1, id: pet.id, bond: 70, fedDay: g.day, grown: true, hungry: false, sulking: false }], activePet: 1 };
       g = play(g, { type: "tester_start_fight", monster: "m05_wolf_silverfur" }).state;
       let petEvents = 0;
       for (let n = 0; g.fight && n < 60; n++) {

@@ -154,9 +154,17 @@ function satisfying(e: GameEvent): GameState {
     flags: [...(w.flags ?? [])].sort(),
     bag: { ...s.bag, ...(w.hasItem ? { [w.hasItem]: 1 } : {}) },
     sect: { ...s.sect, rank: w.sectRankMin ?? "none", result: (w.tournament?.[0] as GameState["sect"]["result"] | undefined) ?? "none" },
-    pet: hasBeast ? { id: w.petIs?.[0] ?? "pet_bird", bond: PET.levelAt[level - 1] ?? 0, fedDay: 12, grown: level >= PET.grownAt, hungry: false } : null,
+    pets: hasBeast ? [{ key: 1, id: w.petIs?.[0] ?? "pet_bird", bond: PET.levelAt[level - 1] ?? 0, fedDay: 12, grown: level >= PET.grownAt, hungry: false, sulking: false }] : [],
+    activePet: hasBeast ? 1 : null,
   };
 }
+
+/** ON-08: the follower, and a copy of the state with the follower changed. */
+const beast = (s: GameState) => s.pets.find((p) => p.key === s.activePet) ?? null;
+const reBeast = (s: GameState, change: Partial<GameState["pets"][number]>): GameState => ({
+  ...s,
+  pets: s.pets.map((p) => (p.key === s.activePet ? { ...p, ...change } : p)),
+});
 
 const can = (s: GameState, e: GameEvent) => canHappen(s, data, e, e.when.depth ?? null);
 
@@ -210,15 +218,15 @@ describe("a locked event happens only when its lock holds", () => {
   it("an event of the companion beast does not happen without one, nor with the wrong kind or too little bond", () => {
     for (const e of file.filter((x) => x.when.hasPet || x.when.petIs || x.when.petLevelMin)) {
       const s = satisfying(e);
-      expect(can({ ...s, pet: null }, e), `${e.id} without a beast`).toBe(false);
+      expect(can({ ...s, pets: [], activePet: null }, e), `${e.id} without a beast`).toBe(false);
       for (const id of ["pet_wolf", "pet_turtle", "pet_bird"]) {
-        if (e.when.petIs) expect(can({ ...s, pet: s.pet && { ...s.pet, id } }, e), `${e.id} with ${id}`).toBe(e.when.petIs.includes(id));
-        else expect(can({ ...s, pet: s.pet && { ...s.pet, id } }, e), `${e.id} with ${id}`).toBe(true);
+        if (e.when.petIs) expect(can(reBeast(s, { id }), e), `${e.id} with ${id}`).toBe(e.when.petIs.includes(id));
+        else expect(can(reBeast(s, { id }), e), `${e.id} with ${id}`).toBe(true);
       }
       const level = e.when.petLevelMin ?? 1;
       if (level > 1) {
         const below = (PET.levelAt[level - 2] ?? 0) + 0;
-        expect(can({ ...s, pet: s.pet && { ...s.pet, bond: below } }, e), `${e.id} one level short`).toBe(false);
+        expect(can(reBeast(s, { bond: below }), e), `${e.id} one level short`).toBe(false);
       }
     }
   });
@@ -231,7 +239,7 @@ describe("a locked event happens only when its lock holds", () => {
     ] as const) expect(ev(id).when.petIs).toEqual([kind]);
     for (const e of file.filter((x) => x.when.hasPet && x.when.petIs === undefined)) {
       const s = satisfying(e);
-      for (const id of ["pet_wolf", "pet_turtle", "pet_bird"]) expect(can({ ...s, pet: s.pet && { ...s.pet, id } }, e), `${e.id} for ${id}`).toBe(true);
+      for (const id of ["pet_wolf", "pet_turtle", "pet_bird"]) expect(can(reBeast(s, { id }), e), `${e.id} for ${id}`).toBe(true);
     }
   });
 
@@ -472,13 +480,13 @@ describe("the chains, played", () => {
 
   it("a beast's bond moves as the story says, and never when there is no beast", () => {
     const bonded = play("t13_pet_first_night", 0);
-    expect(bonded.pet?.bond).toBe((ready(ev("t13_pet_first_night")).pet?.bond ?? 0) + 6);
+    expect(beast(bonded)?.bond).toBe((beast(ready(ev("t13_pet_first_night")))?.bond ?? 0) + 6);
     const hurt = play("t13_pet_first_night", 1);
-    expect(hurt.pet?.bond).toBe(Math.max(0, (ready(ev("t13_pet_first_night")).pet?.bond ?? 0) - 3));
+    expect(beast(hurt)?.bond).toBe(Math.max(0, (beast(ready(ev("t13_pet_first_night")))?.bond ?? 0) - 3));
     // the greedy road of the peddler costs bond
     const base = ready(ev("t10_peddler_pet_offer"));
     const greedy = act(base, { type: "choose", event: "t10_peddler_pet_offer", choice: 1 });
-    expect(greedy.pet?.bond).toBeLessThan(base.pet?.bond ?? 0);
+    expect(beast(greedy)?.bond).toBeLessThan(beast(base)?.bond ?? 0);
     expect(greedy.coins).toBe(base.coins + 40);
   });
 

@@ -159,8 +159,29 @@ export const miscUseSchema = z.discriminatedUnion("type", [
 
 export const miscItemSchema = z.strictObject({ ...base, kind: z.literal("misc"), use: miscUseSchema.optional(), petFood });
 
+/**
+ * ON-08: an egg. Found by exploring the hunting ground of `find.city` (chance
+ * `find.explore` each time) and dropped by that ground's elites and kings
+ * (their `drops`). Laid in the stable at home (egg_incubate), it hatches on
+ * the first waking `hatchDays` days later into one of `hatches`, drawn by
+ * `weight`. Bought and sold like any other item.
+ */
+export const eggSchema = z.strictObject({
+  ...base,
+  kind: z.literal("egg"),
+  hatchDays: positiveInt,
+  hatches: z
+    .array(z.strictObject({ pet: idSchema, weight: positiveInt }))
+    .min(1)
+    .refine((a) => new Set(a.map((h) => h.pet)).size === a.length, { message: "hatches must name each pet once" }),
+  find: z
+    .strictObject({ city: idSchema, explore: chanceSchema.refine((c) => c > 0, { message: "a find chance of 0 never finds" }) })
+    .optional(),
+  desc: descText,
+});
+
 export const itemSchema = z
-  .discriminatedUnion("kind", [weaponSchema, armorSchema, accessorySchema, tokenSchema, pillSchema, materialSchema, miscItemSchema])
+  .discriminatedUnion("kind", [weaponSchema, armorSchema, accessorySchema, tokenSchema, pillSchema, materialSchema, miscItemSchema, eggSchema])
   .superRefine((item, ctx) => {
     checkArtPrefix(ctx, item.id, item.art, ["art"]);
     if (
@@ -182,6 +203,7 @@ export type PillItem = z.infer<typeof pillSchema>;
 export type MaterialItem = z.infer<typeof materialSchema>;
 export type MiscItem = z.infer<typeof miscItemSchema>;
 export type MiscUse = z.infer<typeof miscUseSchema>;
+export type EggItem = z.infer<typeof eggSchema>;
 export type Item = z.infer<typeof itemSchema>;
 export type GearSpecial = z.infer<typeof gearSpecialSchema>;
 export type Craft = z.infer<typeof craftSchema>;

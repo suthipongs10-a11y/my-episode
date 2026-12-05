@@ -37,7 +37,7 @@ import {
   tournamentEnter,
   tournamentNext,
 } from "./sect";
-import { feedPet } from "./pet";
+import { eggIncubate, feedPet, petArrival, petFollow, petRelease, petSell } from "./pet";
 import { trainStat } from "./training";
 import { travel } from "./travel";
 import { work } from "./work";
@@ -81,6 +81,11 @@ export const HANDLERS: HandlerTable = {
   tournament_enter: tournamentEnter,
   tournament_next: tournamentNext,
   feed_pet: feedPet,
+  pet_follow: petFollow,
+  pet_sell: petSell,
+  pet_release: petRelease,
+  pet_arrival: petArrival,
+  egg_incubate: eggIncubate,
   train_stat: trainStat,
   tester_add_coins: testerAddCoins,
   tester_set_realm: testerSetRealm,

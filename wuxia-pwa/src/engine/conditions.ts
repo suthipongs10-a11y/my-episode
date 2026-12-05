@@ -7,27 +7,46 @@
 import type { Condition, DefeatCondition, GameData, RelationMin, SectRank, StatMin, TournamentResult } from "../schema";
 import { SECT_RANKS } from "../schema";
 import { countItem, effectiveStats } from "./derived";
-import { bondFor, petLevel } from "./pet";
+import { bondFor, follower, petLevel } from "./pet";
 import { relationLevel, relationValue, valueForLevel } from "./relations";
 import { PET, RELATION } from "./rules";
 import type { CoreStats, GameState } from "./state";
 
-/** The companion beast's bond level; 0 without one (P4-03). */
+/** The follower's bond level; 0 without one (P4-03, ON-08). */
 function petLevelOf(state: GameState): number {
-  return state.pet === null ? 0 : petLevel(state.pet.bond);
+  const p = follower(state);
+  return p === null ? 0 : petLevel(p.bond);
 }
 
 /** Wins counted toward a `defeat` condition. */
 export function defeatProgress(cond: DefeatCondition, state: GameState, data: GameData): number {
-  const matching = data.monsters.filter(
+  const wins = defeatMatching(cond, state, data).map((m) => (Object.hasOwn(state.defeats, m.id) ? (state.defeats[m.id] ?? 0) : 0));
+  return cond.distinct !== undefined ? wins.filter((w) => w > 0).length : wins.reduce((a, b) => a + b, 0);
+}
+
+/** ON-08: the monsters a `defeat` condition counts: only those met there in the player's city. */
+function defeatMatching(cond: DefeatCondition, state: GameState, data: GameData) {
+  return data.monsters.filter(
     (m) =>
       (cond.tier === undefined || m.tier === cond.tier) &&
       m.habitats.some(
-        (h) => h.location === cond.location && (cond.depth === undefined || h.depth === undefined || h.depth === cond.depth),
+        (h) =>
+          h.location === cond.location &&
+          (h.city === undefined || h.city === state.city) &&
+          (cond.depth === undefined || h.depth === undefined || h.depth === cond.depth),
       ),
   );
-  const wins = matching.map((m) => (Object.hasOwn(state.defeats, m.id) ? (state.defeats[m.id] ?? 0) : 0));
-  return cond.distinct !== undefined ? wins.filter((w) => w > 0).length : wins.reduce((a, b) => a + b, 0);
+}
+
+/**
+ * Wins a `defeat` condition needs. ON-08: `distinct` asks at most as many
+ * kinds as roam there wild in the player's city (a city's ground may hold
+ * fewer kinds than the home forest).
+ */
+export function defeatNeed(cond: DefeatCondition, state: GameState, data: GameData): number {
+  if (cond.distinct === undefined) return cond.count ?? 0;
+  const wild = defeatMatching(cond, state, data).filter((m) => m.spawn === "wild").length;
+  return wild > 0 ? Math.min(cond.distinct, wild) : cond.distinct;
 }
 
 /** The parts of `cond` that do not hold for this state; `{}` when all of it holds. */
@@ -54,8 +73,7 @@ export function unmetParts(cond: Condition, state: GameState, data: GameData): C
     if (present.length > 0) out.flagsNot = present;
   }
   if (cond.defeat !== undefined) {
-    const need = cond.defeat.distinct ?? cond.defeat.count ?? 0;
-    if (defeatProgress(cond.defeat, state, data) < need) out.defeat = cond.defeat;
+    if (defeatProgress(cond.defeat, state, data) < defeatNeed(cond.defeat, state, data)) out.defeat = cond.defeat;
   }
   if (cond.relationMin !== undefined) {
     const short: RelationMin = {};
@@ -70,8 +88,10 @@ export function unmetParts(cond: Condition, state: GameState, data: GameData): C
   if (cond.sectRankMax !== undefined && rank > SECT_RANKS.indexOf(cond.sectRankMax)) out.sectRankMax = cond.sectRankMax;
   if (cond.tournament !== undefined && !cond.tournament.includes(state.sect.result)) out.tournament = cond.tournament;
   // P4-03: the companion beast
-  if (cond.hasPet !== undefined && (state.pet !== null) !== cond.hasPet) out.hasPet = cond.hasPet;
-  if (cond.petIs !== undefined && (state.pet === null || !cond.petIs.includes(state.pet.id))) out.petIs = cond.petIs;
+  // ON-08: all of these read the follower
+  const pet = follower(state);
+  if (cond.hasPet !== undefined && (pet !== null) !== cond.hasPet) out.hasPet = cond.hasPet;
+  if (cond.petIs !== undefined && (pet === null || !cond.petIs.includes(pet.id))) out.petIs = cond.petIs;
   if (cond.petLevelMin !== undefined && petLevelOf(state) < cond.petLevelMin) out.petLevelMin = cond.petLevelMin;
   return out;
 }
@@ -133,23 +153,20 @@ const tournamentPart = (state: GameState, allowed: TournamentResult[]): Conditio
 const hasPetPart = (state: GameState, want: boolean): ConditionProgress => ({
   kind: "hasPet",
   want,
-  pet: state.pet?.id ?? null,
-  have: (state.pet !== null) === want ? 1 : 0,
+  pet: follower(state)?.id ?? null,
+  have: (follower(state) !== null) === want ? 1 : 0,
   need: 1,
 });
-const petIsPart = (state: GameState, allowed: string[]): ConditionProgress => ({
-  kind: "petIs",
-  pet: state.pet?.id ?? null,
-  allowed,
-  have: state.pet !== null && allowed.includes(state.pet.id) ? 1 : 0,
-  need: 1,
-});
+const petIsPart = (state: GameState, allowed: string[]): ConditionProgress => {
+  const pet = follower(state);
+  return { kind: "petIs", pet: pet?.id ?? null, allowed, have: pet !== null && allowed.includes(pet.id) ? 1 : 0, need: 1 };
+};
 const petLevelPart = (state: GameState, needLevel: number): ConditionProgress => ({
   kind: "petLevelMin",
-  pet: state.pet?.id ?? null,
+  pet: follower(state)?.id ?? null,
   level: petLevelOf(state),
   needLevel,
-  have: state.pet?.bond ?? 0,
+  have: follower(state)?.bond ?? 0,
   // A level above the top one cannot be reached: one more than its points.
   need: bondFor(needLevel) ?? (PET.levelAt[PET.levelAt.length - 1] ?? 0) + 1,
 });
@@ -173,7 +190,7 @@ export function conditionProgress(cond: Condition, state: GameState, data: GameD
   const out: ConditionProgress[] = [];
   if (unmet.defeat !== undefined) {
     const d = unmet.defeat;
-    out.push({ kind: "defeat", defeat: d, have: defeatProgress(d, state, data), need: d.distinct ?? d.count ?? 0 });
+    out.push({ kind: "defeat", defeat: d, have: defeatProgress(d, state, data), need: defeatNeed(d, state, data) });
   }
   if (unmet.dayMin !== undefined) out.push({ kind: "dayMin", have: state.day, need: unmet.dayMin });
   if (unmet.realmMin !== undefined) out.push({ kind: "realmMin", have: state.realm, need: unmet.realmMin });

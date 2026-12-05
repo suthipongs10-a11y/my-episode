@@ -192,3 +192,26 @@ export const PET_FOES: string[] = ["e01_alpha_silverwolf", "e03_elder_flametiger
 export const PET_ROW_LEVELS: number[] = [1, 3, 5];
 /** A pet at level 5 raising its main row's win rate by more than this (0 to 1) is reported. */
 export const PET_FLAG = 0.25;
+
+// ---------------------------------------------------------------------------
+// Regional beasts (ON-08). `npm run sim -- --city <id>` fights every wild
+// beast of that city's forest, and the home city's of the same depth and tier,
+// with the same player. A city's depth is right when its mean win rate is
+// within CITY_FLAG of the home city's. No target of its own: the home rows
+// above keep theirs.
+
+/** The home city every other city is compared with. */
+export const HOME_CITY = "c_jade_stream";
+/** The player of each tier and forest depth ("tier:depth"), as the home rows above use them. */
+export const CITY_PLAYERS: Record<string, PlayerKey> = {
+  "normal:1": "R2",
+  "normal:2": "R4",
+  "normal:3": "R5",
+  "elite:2": "R4",
+  "elite:3": "R6",
+  "king:3": "R6",
+};
+/** Home opponents met by an event, not a hunt, that still stand for their tier and depth (the white-mist ape is the home king). */
+export const HOME_EXTRA: Record<string, string[]> = { "king:3": ["k01_ape_whitemist"] };
+/** A city's tier and depth whose mean win rate is further than this (0 to 1) from the home city's is reported. */
+export const CITY_FLAG = 0.1;

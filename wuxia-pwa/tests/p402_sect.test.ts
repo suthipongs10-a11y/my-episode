@@ -519,7 +519,7 @@ describe("criterion 8: the tournament", () => {
 
 describe("criterion 3: saves and replays", () => {
   it("the version is 7; a version 6 save (with a fight on) loads with no sect and the old fight rules", () => {
-    expect(SAVE_VERSION).toBe(12); // P4-03 added the companion beast; P4-08 the training points; A0 split the save; ON-02 the world (city, sect id); ON-03 the sect token and stigma
+    expect(SAVE_VERSION).toBe(13); // P4-03 added the companion beast; P4-08 the training points; A0 split the save; ON-02 the world (city, sect id); ON-03 the sect token and stigma; ON-08 the stable
     const s = act(atYard(), { type: "tester_start_fight", monster: "m01_rat_ironfang" }).state;
     const { sect: _sect, ...v6 } = singleStateOf(s);
     const fight = s.fight ? (({ roundLimit: _r, onLoss: _o, ...rest }) => rest)(s.fight) : null;

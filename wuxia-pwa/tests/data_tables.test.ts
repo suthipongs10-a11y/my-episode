@@ -25,7 +25,22 @@ const count = (rows: Row[], key: string): Record<string, number> => {
 
 const realms = load("realms");
 const locations = load("locations");
-const monsters = load("monsters");
+const allMonsters = load("monsters");
+// ON-08: the regional beasts of the four other cities, their skills, materials,
+// eggs and the seven new pets are pinned by their own describe below; the GDD
+// tables keep their own rows (the home forest's roster only gained its city).
+const ON08_CITIES = ["c_iron_cliff", "c_amber_sand", "c_emerald_marsh", "c_dragon_heart"];
+const regional = (m: Row) => (m.habitats as Row[]).some((h) => ON08_CITIES.includes(h.city as string));
+const monsters = allMonsters.filter((m) => !regional(m));
+const regionalMonsters = allMonsters.filter(regional);
+const ON08_ITEMS = new Set([
+  "mat_frost_fur", "mat_ore_heart", "mat_amber_sting", "mat_sun_shell",
+  "mat_marsh_gland", "mat_glass_wing", "mat_old_bronze", "mat_night_feather",
+  "egg_forest", "egg_cliff", "egg_sand", "egg_marsh", "egg_cloud",
+]);
+const ON08_PETS = ["pet_tiger", "pet_ram", "pet_snow_leopard", "pet_sand_fox", "pet_scorpion", "pet_marsh_toad", "pet_cloud_crane"];
+/** A monster's drops as the GDD listed them: without the eggs ON-08 added to the home elites. */
+const gddDrops = (m: Row) => (m.drops as Row[]).filter((d) => !ON08_ITEMS.has(d.item as string));
 // ON-03: each sect's own skills and gear (world/sects.json `signature`) are
 // pinned by their own describe below; the GDD tables above them are unchanged.
 const sects = load("world/sects");
@@ -34,13 +49,18 @@ const SIGNATURE = new Set(
 );
 const allSkills = load("skills");
 const allItems = load("items");
-const skills = allSkills.filter((s) => !SIGNATURE.has(s.id));
-const items = allItems.filter((i) => !SIGNATURE.has(i.id));
+const ON08_SKILLS = new Set(
+  regionalMonsters.flatMap((m) => m.skills as string[]).filter((id) => !allMonsters.some((m) => !regional(m) && (m.skills as string[]).includes(id))),
+);
+const skills = allSkills.filter((s) => !SIGNATURE.has(s.id) && !ON08_SKILLS.has(s.id));
+const items = allItems.filter((i) => !SIGNATURE.has(i.id) && !ON08_ITEMS.has(i.id));
+const gameItems = allItems.filter((i) => !SIGNATURE.has(i.id));
 const sectSkills = allSkills.filter((s) => SIGNATURE.has(s.id));
 const sectItems = allItems.filter((i) => SIGNATURE.has(i.id));
 const recipes = load("recipes");
 const npcs = load("npcs");
-const pets = load("pets");
+const allPets = load("pets");
+const pets = allPets.filter((p) => !ON08_PETS.includes(p.id));
 
 const playerSkills = skills.filter((s) => s.owner === "player");
 const monsterSkills = skills.filter((s) => s.owner === "monster");
@@ -118,7 +138,7 @@ describe("monsters.json", () => {
     expect(sum(monsters.flatMap((m) => m.ultimates as Row[]), (u) => u.hits)).toBe(14);
   });
   it("keeps drop quantities and chances as the work order lists them", () => {
-    const drops = monsters.flatMap((m) => m.drops as Row[]);
+    const drops = monsters.flatMap(gddDrops);
     expect(drops).toHaveLength(26);
     expect(sum(drops, (d) => d.qty)).toBe(31);
     expect(sum(drops, (d) => d.chance)).toBe(17.05);
@@ -196,18 +216,43 @@ describe("npcs.json and pets.json", () => {
 });
 
 describe("references between files", () => {
-  const itemIds = new Set(ids(items));
-  const monsterSkillIds = new Set(ids(monsterSkills));
+  const itemIds = new Set(ids(gameItems));
+  const monsterSkillIds = new Set(ids(allSkills.filter((s) => s.owner === "monster")));
   it("every monster skill id exists in skills.json", () => {
-    const missing = monsters.flatMap((m) => (m.skills as string[]).filter((s) => !monsterSkillIds.has(s)));
+    const missing = allMonsters.flatMap((m) => (m.skills as string[]).filter((s) => !monsterSkillIds.has(s)));
     expect(missing).toEqual([]);
   });
   it("every dropped item and every recipe ingredient exists in items.json", () => {
     const used = [
-      ...monsters.flatMap((m) => (m.drops as Row[]).map((d) => d.item as string)),
+      ...allMonsters.flatMap((m) => (m.drops as Row[]).map((d) => d.item as string)),
       ...recipes.map((r) => r.product as string),
       ...recipes.flatMap((r) => (r.ingredients as Row[]).flatMap((i) => (i.anyOf ?? [i.item]) as string[])),
     ];
     expect(used.filter((id) => !itemIds.has(id))).toEqual([]);
+  });
+});
+
+describe("ON-08: the regional beasts, eggs and new pets", () => {
+  it("each of the four other cities has 9 beasts: 6 normal, 2 elite, 1 king, over three depths", () => {
+    expect(regionalMonsters).toHaveLength(36);
+    for (const city of ON08_CITIES) {
+      const own = regionalMonsters.filter((m) => (m.habitats as Row[]).every((h) => h.city === city));
+      expect(own, city).toHaveLength(9);
+      expect(count(own, "tier"), city).toEqual({ normal: 6, elite: 2, king: 1 });
+      const depths = own.flatMap((m) => (m.habitats as Row[]).map((h) => h.depth as number));
+      expect([...new Set(depths)].sort(), city).toEqual([1, 2, 3]);
+    }
+    expect(regionalMonsters.every((m) => m.spawn === "wild")).toBe(true);
+  });
+  it("the home forest's wild roster is kept to the jade stream; no tomb habitat is", () => {
+    for (const m of monsters.filter((x) => x.spawn === "wild")) {
+      for (const h of m.habitats as Row[]) expect(h.city, `${m.id} ${h.location}`).toBe(h.location === "forest" ? "c_jade_stream" : undefined);
+    }
+  });
+  it("8 materials and 5 eggs; 7 new pets", () => {
+    const on08 = allItems.filter((i) => ON08_ITEMS.has(i.id));
+    expect(count(on08, "kind")).toEqual({ material: 8, egg: 5 });
+    expect(ids(allPets).slice(3)).toEqual(ON08_PETS);
+    expect(count(allPets, "grade")).toEqual({ common: 4, rare: 4, superb: 1, legend: 1 });
   });
 });

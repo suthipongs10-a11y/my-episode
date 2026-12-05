@@ -935,5 +935,116 @@
     "bonus": {"luck": 1},
     "desc": "วาสนา +1 ได้เมื่อสอบเข้าสำนัก ถอดไม่ได้ ขายไม่ได้ คืนสำนักเมื่อออก",
     "art": "icon/token_sect_gilded_gate.webp"
+  },
+  {
+    "id": "mat_frost_fur",
+    "kind": "material",
+    "name": "ขนน้ำแข็ง",
+    "price": 60,
+    "art": "icon/mat_frost_fur.webp"
+  },
+  {
+    "id": "mat_ore_heart",
+    "kind": "material",
+    "name": "ใจแร่",
+    "price": 90,
+    "art": "icon/mat_ore_heart.webp"
+  },
+  {
+    "id": "mat_amber_sting",
+    "kind": "material",
+    "name": "เหล็กในอำพัน",
+    "price": 60,
+    "art": "icon/mat_amber_sting.webp"
+  },
+  {
+    "id": "mat_sun_shell",
+    "kind": "material",
+    "name": "กระดองตะวัน",
+    "price": 70,
+    "art": "icon/mat_sun_shell.webp"
+  },
+  {
+    "id": "mat_marsh_gland",
+    "kind": "material",
+    "name": "ต่อมพิษบึง",
+    "price": 60,
+    "art": "icon/mat_marsh_gland.webp"
+  },
+  {
+    "id": "mat_glass_wing",
+    "kind": "material",
+    "name": "ปีกแก้ว",
+    "price": 70,
+    "art": "icon/mat_glass_wing.webp"
+  },
+  {
+    "id": "mat_old_bronze",
+    "kind": "material",
+    "name": "สำริดเก่า",
+    "price": 80,
+    "art": "icon/mat_old_bronze.webp"
+  },
+  {
+    "id": "mat_night_feather",
+    "kind": "material",
+    "name": "ขนราตรี",
+    "price": 90,
+    "art": "icon/mat_night_feather.webp"
+  },
+  {
+    "id": "egg_forest",
+    "kind": "egg",
+    "name": "ไข่ลายใบไม้",
+    "price": 60,
+    "hatchDays": 3,
+    "hatches": [{"pet": "pet_wolf", "weight": 4}, {"pet": "pet_turtle", "weight": 4}, {"pet": "pet_bird", "weight": 1}, {"pet": "pet_tiger", "weight": 1}],
+    "find": {"city": "c_jade_stream", "explore": 0.05},
+    "desc": "เปลือกลายใบไม้ซ่อนตัวในกองใบไม้ผุ กกไว้ 3 วันจึงฟัก ส่วนมากเป็นลูกหมาป่าหรือลูกเต่า",
+    "art": "icon/egg_forest.webp"
+  },
+  {
+    "id": "egg_cliff",
+    "kind": "egg",
+    "name": "ไข่เปลือกเหล็ก",
+    "price": 80,
+    "hatchDays": 4,
+    "hatches": [{"pet": "pet_ram", "weight": 9}, {"pet": "pet_snow_leopard", "weight": 1}],
+    "find": {"city": "c_iron_cliff", "explore": 0.05},
+    "desc": "เปลือกแข็งดังเหล็กหล่อ เย็นเฉียบแม้กกไว้ข้างเตา 4 วันจึงฟัก",
+    "art": "icon/egg_cliff.webp"
+  },
+  {
+    "id": "egg_sand",
+    "kind": "egg",
+    "name": "ไข่อำพัน",
+    "price": 80,
+    "hatchDays": 4,
+    "hatches": [{"pet": "pet_sand_fox", "weight": 4}, {"pet": "pet_scorpion", "weight": 1}],
+    "find": {"city": "c_amber_sand", "explore": 0.05},
+    "desc": "ไข่สีอำพันที่ฝังอยู่ใต้ทรายร้อน ส่องแดดเห็นเงาบางอย่างขยับอยู่ข้างใน 4 วันจึงฟัก",
+    "art": "icon/egg_sand.webp"
+  },
+  {
+    "id": "egg_marsh",
+    "kind": "egg",
+    "name": "ไข่มรกตชุ่มน้ำ",
+    "price": 80,
+    "hatchDays": 4,
+    "hatches": [{"pet": "pet_marsh_toad", "weight": 4}, {"pet": "pet_turtle", "weight": 1}],
+    "find": {"city": "c_emerald_marsh", "explore": 0.05},
+    "desc": "ไข่เขียวมรกตผิวลื่นชุ่มน้ำอยู่เสมอ 4 วันจึงฟัก",
+    "art": "icon/egg_marsh.webp"
+  },
+  {
+    "id": "egg_cloud",
+    "kind": "egg",
+    "name": "ไข่เมฆขาว",
+    "price": 200,
+    "hatchDays": 7,
+    "hatches": [{"pet": "pet_bird", "weight": 9}, {"pet": "pet_cloud_crane", "weight": 1}],
+    "find": {"city": "c_dragon_heart", "explore": 0.03},
+    "desc": "ไข่ขาวดังปุยเมฆ เบาราวไม่มีน้ำหนัก ต้องกกถึง 7 วัน เล่ากันว่าบางฟองให้กำเนิดสัตว์แห่งฟ้า",
+    "art": "icon/egg_cloud.webp"
   }
 ]

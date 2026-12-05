@@ -34,7 +34,7 @@ import { findPlayerSkill } from "./combat/numbers";
 import { findMonster } from "./combat/knowledge";
 import { type CombatStats, combatStats, findItem, findRealm } from "./derived";
 import { newLegacy } from "./legacy";
-import { petLevel } from "./pet";
+import { follower, petLevel } from "./pet";
 import type { StepEvent, StepResult } from "./results";
 import { createRng, normalizeSeed } from "./rng";
 import { KNOWLEDGE, LOADOUT_SIZE, START_REALM, START_SKILLS } from "./rules";
@@ -157,6 +157,7 @@ export function shadowOf(state: GameState, data: GameData, name: string): Shadow
     loadout
       .map((id) => (id === null ? undefined : findPlayerSkill(data, id)))
       .find((s) => s !== undefined && s.mult !== null && s.element !== "none")?.element ?? "none";
+  const pet = follower(state);
   return {
     v: SHADOW_VERSION,
     name,
@@ -169,7 +170,8 @@ export function shadowOf(state: GameState, data: GameData, name: string): Shadow
     element,
     loadout,
     equipment: { ...state.equipment },
-    pet: state.pet ? { id: state.pet.id, level: petLevel(state.pet.bond), grown: state.pet.grown } : null,
+    // ON-08: the shadow keeps the follower only
+    pet: pet ? { id: pet.id, level: petLevel(pet.bond), grown: pet.grown } : null,
     sect: state.sect.rank === "none" ? null : memberSectId(state, data),
     rank: state.sect.rank,
     stigma: state.stigma,

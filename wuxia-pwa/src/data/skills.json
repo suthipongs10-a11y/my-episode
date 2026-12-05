@@ -700,5 +700,340 @@
     "desc": "ป้องกัน +40% 2 ตา ฟื้นเลือด 10%",
     "source": "วิชาประจำสำนัก แลกที่หอแลกของสำนัก",
     "art": "icon/s_sect_gilded_gate_guard.webp"
+  },
+  {
+    "id": "horn_butt",
+    "owner": "monster",
+    "name": "ขวิดเขาเหล็ก",
+    "note": "× 1.8 ต้องตั้งหลัก 1 ตา",
+    "mult": 1.8,
+    "effects": [],
+    "windup": {"turns": 1, "dodgeBonus": 0.2, "interrupt": "none"}
+  },
+  {
+    "id": "gnaw_stone",
+    "owner": "monster",
+    "name": "แทะหินซ้ำ",
+    "note": "ตี 2 ครั้ง ครั้งละ × 0.6",
+    "mult": 0.6,
+    "hits": 2,
+    "effects": []
+  },
+  {
+    "id": "dive_talon",
+    "owner": "monster",
+    "name": "โฉบกรงเล็บ",
+    "note": "",
+    "mult": 1.3,
+    "effects": []
+  },
+  {
+    "id": "wind_gust",
+    "owner": "monster",
+    "name": "กระพือลมผา",
+    "note": "ลดความแม่น",
+    "mult": null,
+    "effects": [{"kind": "status", "target": "enemy", "status": "blind", "turns": 2}]
+  },
+  {
+    "id": "frost_claw",
+    "owner": "monster",
+    "name": "ตะปบเยือกแข็ง",
+    "note": "เยือกแข็ง 25%",
+    "mult": 1.1,
+    "effects": [{"kind": "status", "target": "enemy", "status": "frost", "turns": 1, "chance": 0.25}]
+  },
+  {
+    "id": "frost_swipe",
+    "owner": "monster",
+    "name": "ปัดอุ้งน้ำแข็ง",
+    "note": "ลดความเร็ว",
+    "mult": 1.3,
+    "effects": [{"kind": "status", "target": "enemy", "status": "slow", "turns": 2}]
+  },
+  {
+    "id": "ice_hide",
+    "owner": "monster",
+    "name": "ขนน้ำแข็งพอกตัว",
+    "note": "ป้องกัน +40%",
+    "mult": null,
+    "effects": [{"kind": "mod", "target": "self", "stat": "def", "value": 0.4, "turns": 2}]
+  },
+  {
+    "id": "ore_shard",
+    "owner": "monster",
+    "name": "สะเก็ดแร่",
+    "note": "",
+    "mult": 1.2,
+    "effects": []
+  },
+  {
+    "id": "snow_veil",
+    "owner": "monster",
+    "name": "ม่านหิมะ",
+    "note": "หลบ +25%",
+    "mult": null,
+    "effects": [{"kind": "mod", "target": "self", "stat": "dodge", "value": 0.25, "turns": 1}]
+  },
+  {
+    "id": "sand_flick",
+    "owner": "monster",
+    "name": "สะบัดทรายเข้าตา",
+    "note": "ลดความแม่น",
+    "mult": 0.6,
+    "effects": [{"kind": "status", "target": "enemy", "status": "blind", "turns": 2}]
+  },
+  {
+    "id": "jackal_snap",
+    "owner": "monster",
+    "name": "งับสองจังหวะ",
+    "note": "ตี 2 ครั้ง ครั้งละ × 0.6",
+    "mult": 0.6,
+    "hits": 2,
+    "effects": []
+  },
+  {
+    "id": "amber_sting",
+    "owner": "monster",
+    "name": "เหล็กในอำพัน",
+    "note": "พิษ 3 ตา",
+    "mult": 1.0,
+    "effects": [{"kind": "status", "target": "enemy", "status": "poison", "turns": 3}]
+  },
+  {
+    "id": "bone_peck",
+    "owner": "monster",
+    "name": "จิกกระดูก",
+    "note": "",
+    "mult": 1.2,
+    "effects": []
+  },
+  {
+    "id": "carrion_feast",
+    "owner": "monster",
+    "name": "จิกซากฟื้นแรง",
+    "note": "ฟื้นเลือด 20% ครั้งเดียว",
+    "mult": null,
+    "effects": [{"kind": "heal", "target": "self", "value": 0.2}],
+    "use": {"hpBelow": 0.5, "oncePerFight": true}
+  },
+  {
+    "id": "sun_ram",
+    "owner": "monster",
+    "name": "พุ่งชนกระดองตะวัน",
+    "note": "ติดไหม้",
+    "mult": 1.3,
+    "effects": [{"kind": "status", "target": "enemy", "status": "burn", "turns": 2}]
+  },
+  {
+    "id": "shell_glare",
+    "owner": "monster",
+    "name": "กระดองสะท้อนแดด",
+    "note": "ป้องกัน +50%",
+    "mult": null,
+    "effects": [{"kind": "mod", "target": "self", "stat": "def", "value": 0.5, "turns": 2}]
+  },
+  {
+    "id": "horn_fang",
+    "owner": "monster",
+    "name": "เขี้ยวเขาทราย",
+    "note": "พิษ",
+    "mult": 1.1,
+    "effects": [{"kind": "status", "target": "enemy", "status": "poison", "turns": 3}]
+  },
+  {
+    "id": "sand_burrow",
+    "owner": "monster",
+    "name": "มุดทราย",
+    "note": "หลบ +30%",
+    "mult": null,
+    "effects": [{"kind": "mod", "target": "self", "stat": "dodge", "value": 0.3, "turns": 2}]
+  },
+  {
+    "id": "pincer_grip",
+    "owner": "monster",
+    "name": "ก้ามหนีบ",
+    "note": "หลบไม่ได้ 2 ตา",
+    "mult": 0.8,
+    "effects": [{"kind": "status", "target": "enemy", "status": "bind", "turns": 2}]
+  },
+  {
+    "id": "sun_roar",
+    "owner": "monster",
+    "name": "คำรามกลางแดด",
+    "note": "ลดโจมตีผู้เล่น",
+    "mult": null,
+    "effects": [{"kind": "mod", "target": "enemy", "stat": "atk", "value": -0.2, "turns": 2}]
+  },
+  {
+    "id": "toad_spit",
+    "owner": "monster",
+    "name": "พ่นเมือกพิษ",
+    "note": "พิษ 3 ตา",
+    "mult": 1.0,
+    "effects": [{"kind": "status", "target": "enemy", "status": "poison", "turns": 3}]
+  },
+  {
+    "id": "wing_slice",
+    "owner": "monster",
+    "name": "ปีกแก้วเฉือน",
+    "note": "ตี 2 ครั้ง ครั้งละ × 0.6",
+    "mult": 0.6,
+    "hits": 2,
+    "effects": []
+  },
+  {
+    "id": "leech_drain",
+    "owner": "monster",
+    "name": "ดูดโลหิต",
+    "note": "ดูดเลือดคืนครึ่งหนึ่ง",
+    "mult": 1.0,
+    "effects": [{"kind": "lifesteal", "value": 0.5, "notWhile": ["burn"]}]
+  },
+  {
+    "id": "reed_stab",
+    "owner": "monster",
+    "name": "จะงอยใบกก",
+    "note": "",
+    "mult": 1.3,
+    "effects": []
+  },
+  {
+    "id": "death_roll",
+    "owner": "monster",
+    "name": "ม้วนตัวบดขยี้",
+    "note": "ตี 3 ครั้ง ครั้งละ × 0.6",
+    "mult": 0.6,
+    "hits": 3,
+    "effects": []
+  },
+  {
+    "id": "mud_hide",
+    "owner": "monster",
+    "name": "พอกโคลน",
+    "note": "ป้องกัน +50%",
+    "mult": null,
+    "effects": [{"kind": "mod", "target": "self", "stat": "def", "value": 0.5, "turns": 2}]
+  },
+  {
+    "id": "lotus_bind",
+    "owner": "monster",
+    "name": "รากบัวรัดข้อ",
+    "note": "หลบไม่ได้ 2 ตา",
+    "mult": 0.8,
+    "effects": [{"kind": "status", "target": "enemy", "status": "bind", "turns": 2}]
+  },
+  {
+    "id": "pollen_haze",
+    "owner": "monster",
+    "name": "ละอองเกสรมึนเมา",
+    "note": "พิษและช้าลง",
+    "mult": null,
+    "effects": [{"kind": "status", "target": "enemy", "status": "poison", "turns": 3}, {"kind": "status", "target": "enemy", "status": "slow", "turns": 1}]
+  },
+  {
+    "id": "toad_croak",
+    "owner": "monster",
+    "name": "ร้องสะเทือนบึง",
+    "note": "ลดโจมตีผู้เล่น",
+    "mult": null,
+    "effects": [{"kind": "mod", "target": "enemy", "stat": "atk", "value": -0.2, "turns": 2}]
+  },
+  {
+    "id": "coil_crush",
+    "owner": "monster",
+    "name": "รัดบดกระดูก",
+    "note": "หลบไม่ได้ 1 ตา",
+    "mult": 1.0,
+    "effects": [{"kind": "status", "target": "enemy", "status": "bind", "turns": 1}]
+  },
+  {
+    "id": "coin_snatch",
+    "owner": "monster",
+    "name": "ฉกของในย่าม",
+    "note": "",
+    "mult": 0.5,
+    "effects": [{"kind": "steal"}]
+  },
+  {
+    "id": "fox_bite",
+    "owner": "monster",
+    "name": "งับเงียบ",
+    "note": "",
+    "mult": 1.1,
+    "effects": []
+  },
+  {
+    "id": "fox_feint",
+    "owner": "monster",
+    "name": "หลอกล่อเงาจันทร์",
+    "note": "หลบ +30%",
+    "mult": null,
+    "effects": [{"kind": "mod", "target": "self", "stat": "dodge", "value": 0.3, "turns": 2}]
+  },
+  {
+    "id": "grave_bite",
+    "owner": "monster",
+    "name": "กัดเฝ้าหลุม",
+    "note": "",
+    "mult": 1.2,
+    "effects": []
+  },
+  {
+    "id": "grave_howl",
+    "owner": "monster",
+    "name": "เห่าปลุกวิญญาณ",
+    "note": "โจมตี +20%",
+    "mult": null,
+    "effects": [{"kind": "mod", "target": "self", "stat": "atk", "value": 0.2, "turns": 3}]
+  },
+  {
+    "id": "bell_hoot",
+    "owner": "monster",
+    "name": "ร้องดังระฆัง",
+    "note": "มึนงง 20%",
+    "mult": 0.8,
+    "effects": [{"kind": "status", "target": "enemy", "status": "stun", "turns": 1, "chance": 0.2}]
+  },
+  {
+    "id": "stone_halberd",
+    "owner": "monster",
+    "name": "ง้าวศิลาฟาด",
+    "note": "",
+    "mult": 1.4,
+    "effects": []
+  },
+  {
+    "id": "guard_stance",
+    "owner": "monster",
+    "name": "ยืนยามไม่ไหวติง",
+    "note": "ป้องกัน +40%",
+    "mult": null,
+    "effects": [{"kind": "mod", "target": "self", "stat": "def", "value": 0.4, "turns": 2}]
+  },
+  {
+    "id": "scale_spray",
+    "owner": "monster",
+    "name": "สะบัดเกล็ดเหล็ก",
+    "note": "ตี 2 ครั้ง ครั้งละ × 0.7",
+    "mult": 0.7,
+    "hits": 2,
+    "effects": []
+  },
+  {
+    "id": "foxfire",
+    "owner": "monster",
+    "name": "ไฟจิ้งจอก",
+    "note": "ติดไหม้",
+    "mult": 1.2,
+    "effects": [{"kind": "status", "target": "enemy", "status": "burn", "turns": 2}]
+  },
+  {
+    "id": "moat_fang",
+    "owner": "monster",
+    "name": "เขี้ยวน้ำเย็น",
+    "note": "ลดลมปราณ",
+    "mult": 1.1,
+    "effects": [{"kind": "drainQi", "value": 5}]
   }
 ]

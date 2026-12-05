@@ -25,8 +25,8 @@ const PLAYERS: Record<string, PlayerSetup> = {
   },
 };
 
-describe("acceptance 5: all 24 opponents (P4-02 added two), 20 seeds, two players", () => {
-  it("has 24 opponents", () => expect(data.monsters).toHaveLength(24)); // P4-02: the training dummy and the new disciple
+describe("acceptance 5: all 60 opponents (P4-02 added two, ON-08 the 36 regional beasts), 20 seeds, two players", () => {
+  it("has 60 opponents", () => expect(data.monsters).toHaveLength(60)); // P4-02: the training dummy and the new disciple; ON-08: 36 regional beasts
 
   for (const [who, setup] of Object.entries(PLAYERS)) {
     it(`${who}: every fight ends without an error within 200 rounds`, () => {
