@@ -14,6 +14,38 @@
     "intro": [
       "ลำธารใสไหลผ่านป่าหมอกทางตะวันออก หยกและสมุนไพรจากที่นี่ส่งไปทั่วจักรวรรดิ",
       "เจ้าเกิดที่หมู่บ้านท้ายหมอก ปลายทางสุดท้ายของถนนที่หมอกไม่เคยจางหมด"
+    ],
+    "places": {
+      "village_square": {
+        "name": "ลานหมู่บ้าน"
+      },
+      "home": {
+        "name": "เรือนพัก"
+      },
+      "inn": {
+        "name": "หอสุรา"
+      },
+      "market": {
+        "name": "ตลาด"
+      },
+      "apothecary": {
+        "name": "เรือนหมอยา"
+      },
+      "sect_yard": {
+        "name": "ลานสำนักสาขา"
+      },
+      "forest": {
+        "name": "ป่าหมอก"
+      },
+      "tomb": {
+        "name": "สุสานโบราณ"
+      }
+    },
+    "map": "ui/ui_map_village.webp",
+    "homeArt": [
+      "bg/bg_home_lv1.webp",
+      "bg/bg_home_lv2.webp",
+      "bg/bg_home_lv3.webp"
     ]
   },
   {
@@ -31,6 +63,40 @@
     "intro": [
       "หน้าผาสีเหล็กตั้งตระหง่านใต้หิมะ เสียงค้อนจากโรงตีเหล็กดังไม่หยุดจนถึงด่านเหนือ",
       "เจ้าเกิดที่หมู่บ้านลมเหนือ ที่ซึ่งเด็กทุกคนเรียนผูกเชือกกันลมก่อนเรียนเดิน"
+    ],
+    "places": {
+      "village_square": {
+        "name": "ลานทั่งหิน",
+        "art": "bg/bg_square_iron_cliff.webp"
+      },
+      "home": {
+        "name": "กระท่อมหินไหล่เขา"
+      },
+      "inn": {
+        "name": "โรงเหล้าเตาถ่าน"
+      },
+      "market": {
+        "name": "ตลาดหนังสัตว์"
+      },
+      "apothecary": {
+        "name": "โรงยาเชิงผา"
+      },
+      "sect_yard": {
+        "name": "ลานสาขาหน้าผา"
+      },
+      "forest": {
+        "name": "ป่าสนหิมะ",
+        "art": "bg/bg_wild_iron_cliff.webp"
+      },
+      "tomb": {
+        "name": "สุสานใต้ผาน้ำแข็ง"
+      }
+    },
+    "map": "ui/ui_map_iron_cliff.webp",
+    "homeArt": [
+      "bg/bg_home_iron_cliff_lv1.webp",
+      "bg/bg_home_iron_cliff_lv2.webp",
+      "bg/bg_home_iron_cliff_lv3.webp"
     ]
   },
   {
@@ -48,6 +114,40 @@
     "intro": [
       "กองคาราวานเดินผ่านเนินทรายสีอำพันทุกฤดู กลิ่นเครื่องเทศลอยไปไกลกว่าเสียงกระดิ่งอูฐ",
       "เจ้าเกิดที่หมู่บ้านบ่อสุดท้าย บ่อน้ำแห่งสุดท้ายก่อนทะเลทรายจะกลืนถนนทั้งสาย"
+    ],
+    "places": {
+      "village_square": {
+        "name": "ลานบ่อลึก",
+        "art": "bg/bg_square_amber_sand.webp"
+      },
+      "home": {
+        "name": "บ้านดินหลังคาแบน"
+      },
+      "inn": {
+        "name": "โรงเตี๊ยมคาราวาน"
+      },
+      "market": {
+        "name": "ตลาดเครื่องเทศ"
+      },
+      "apothecary": {
+        "name": "เพิงยาร่มผ้า"
+      },
+      "sect_yard": {
+        "name": "ลานสาขากลางทราย"
+      },
+      "forest": {
+        "name": "เนินทรายซากเสาหิน",
+        "art": "bg/bg_wild_amber_sand.webp"
+      },
+      "tomb": {
+        "name": "สุสานจมทราย"
+      }
+    },
+    "map": "ui/ui_map_amber_sand.webp",
+    "homeArt": [
+      "bg/bg_home_amber_sand_lv1.webp",
+      "bg/bg_home_amber_sand_lv2.webp",
+      "bg/bg_home_amber_sand_lv3.webp"
     ]
   },
   {
@@ -66,6 +166,40 @@
     "intro": [
       "บึงเขียวมรกตทอดยาวใต้เงาไม้ใหญ่ ยาที่ดีที่สุดกับพิษที่ร้ายที่สุดมาจากโคลนผืนเดียวกัน",
       "เจ้าเกิดที่หมู่บ้านรากไทร บ้านทุกหลังตั้งอยู่บนรากไม้ที่แก่กว่าความทรงจำของใคร"
+    ],
+    "places": {
+      "village_square": {
+        "name": "ชานใต้ไทรใหญ่",
+        "art": "bg/bg_square_emerald_marsh.webp"
+      },
+      "home": {
+        "name": "เรือนเสาเหนือน้ำ"
+      },
+      "inn": {
+        "name": "เรือนสุราริมสะพาน"
+      },
+      "market": {
+        "name": "ตลาดเรือ"
+      },
+      "apothecary": {
+        "name": "เรือนยาริมบึง"
+      },
+      "sect_yard": {
+        "name": "ลานสาขากลางบึง"
+      },
+      "forest": {
+        "name": "ป่าชายเลนเรืองแสง",
+        "art": "bg/bg_wild_emerald_marsh.webp"
+      },
+      "tomb": {
+        "name": "สุสานใต้รากไม้"
+      }
+    },
+    "map": "ui/ui_map_emerald_marsh.webp",
+    "homeArt": [
+      "bg/bg_home_emerald_marsh_lv1.webp",
+      "bg/bg_home_emerald_marsh_lv2.webp",
+      "bg/bg_home_emerald_marsh_lv3.webp"
     ]
   },
   {
@@ -83,6 +217,40 @@
     "intro": [
       "เส้นมังกรทั้งห้ามาบรรจบกันใต้กำแพงเมืองหลวง หอตำราและโรงช่างเรียงรายไม่รู้จบ",
       "เจ้าเกิดที่หมู่บ้านเชิงกำแพง เงากำแพงเมืองทอดยาวมาถึงประตูบ้านเจ้าทุกเย็น"
+    ],
+    "places": {
+      "village_square": {
+        "name": "ลานประตูกำแพง",
+        "art": "bg/bg_square_dragon_heart.webp"
+      },
+      "home": {
+        "name": "ห้องเช่าตรอกคราม"
+      },
+      "inn": {
+        "name": "โรงสุราตรอกแคบ"
+      },
+      "market": {
+        "name": "ตลาดตรอกช่าง"
+      },
+      "apothecary": {
+        "name": "ร้านยาตรอกหลัง"
+      },
+      "sect_yard": {
+        "name": "ลานสาขาใต้กำแพง"
+      },
+      "forest": {
+        "name": "สวนหลวงร้าง",
+        "art": "bg/bg_wild_dragon_heart.webp"
+      },
+      "tomb": {
+        "name": "สุสานขุนนางเก่า"
+      }
+    },
+    "map": "ui/ui_map_dragon_heart.webp",
+    "homeArt": [
+      "bg/bg_home_dragon_heart_lv1.webp",
+      "bg/bg_home_dragon_heart_lv2.webp",
+      "bg/bg_home_dragon_heart_lv3.webp"
     ]
   }
 ]

@@ -30,6 +30,21 @@ export const empireSchema = z.strictObject({
 });
 export type Empire = z.infer<typeof empireSchema>;
 
+/**
+ * ON-02C: how one place of the village looks in a city. The place's workings
+ * (actions, prices, tables) stay those of locations.json; only its name, its
+ * picture and an optional line of description change from city to city.
+ *   name   what the map, the place's page and the story's placeholder say
+ *   art    the place's picture in this city; absent: the place's own (locations.json)
+ *   intro  one line of description; absent: none
+ */
+export const placeFaceSchema = z.strictObject({
+  name: thaiText,
+  art: artPath("bg").optional(),
+  intro: thaiText.optional(),
+});
+export type PlaceFace = z.infer<typeof placeFaceSchema>;
+
 export const citySchema = z.strictObject({
   id: idSchema,
   name: thaiText,
@@ -45,12 +60,32 @@ export const citySchema = z.strictObject({
   art: artPath("bg"),
   /** Two lines for the birth-city scene. */
   intro: z.array(thaiText).length(2),
+  /**
+   * ON-02C: every place of locations.json (by its id) as it looks in this
+   * city. The validator asks for all of them and no other.
+   */
+  places: z.record(idSchema, placeFaceSchema),
+  /** ON-02C: the village map of this city. */
+  map: artPath("ui"),
+  /** ON-02C: the player's house at each of its levels (locations.json home levels, in order). */
+  homeArt: z.array(artPath("bg")).min(1),
 });
 export type City = z.infer<typeof citySchema>;
 
 /** The stat a sect favours: a core stat, or fame. */
 export const sectStatSchema = z.union([coreStatSchema, z.literal("fame")]);
 export type SectStat = z.infer<typeof sectStatSchema>;
+
+/**
+ * ON-02C: where a sect stands in the legend.
+ *   nine    one of the nine sects: no price, the branch exam
+ *   outer   outside the nine: one price, an easier exam
+ *   hidden  outside every rule: unseen until the player has met it (the flag
+ *           WORLD.hiddenFlag), its exam told only in hints, its price sealedLips
+ */
+export const SECT_STANDINGS = ["nine", "outer", "hidden"] as const;
+export const sectStandingSchema = z.enum(SECT_STANDINGS);
+export type SectStanding = z.infer<typeof sectStandingSchema>;
 
 /**
  * The one price a sect outside the nine makes its disciples pay, enforced by
@@ -61,6 +96,9 @@ export type SectStat = z.infer<typeof sectStatSchema>;
  *   breakthroughToll   the training room's breakthrough adds `percent` less (never below 0)
  *   strictDuty         points are lost after `neglectDays` days without duty, instead of the usual
  *   trainingToll       each training-room session costs `hpPercent` of max hp (never the last point)
+ *   sealedLips         (ON-02C, the hidden sect only) a disciple is ranked in the sect under an alias
+ *                      the server gives, and never shows on the city's roll. Kept and shown only;
+ *                      the ladder that honours it is ON-03.
  */
 export const sectPriceSchema = z.union([
   z.strictObject({ examFee: z.strictObject({ coins: positiveInt }) }),
@@ -68,6 +106,7 @@ export const sectPriceSchema = z.union([
   z.strictObject({ breakthroughToll: z.strictObject({ percent: positiveInt }) }),
   z.strictObject({ strictDuty: z.strictObject({ neglectDays: positiveInt }) }),
   z.strictObject({ trainingToll: z.strictObject({ hpPercent: positiveInt }) }),
+  z.strictObject({ sealedLips: z.strictObject({}) }),
 ]);
 export type SectPrice = z.infer<typeof sectPriceSchema>;
 
@@ -76,8 +115,8 @@ export const sectProfileSchema = z.strictObject({
   name: thaiText,
   /** cities.json id. */
   city: idSchema,
-  /** One of the nine sects of the legend. */
-  nine: z.boolean(),
+  /** ON-02C: one of the nine sects of the legend, an outer sect, or the hidden one (replaces `nine`). */
+  standing: sectStandingSchema,
   /** The robe as words, e.g. what `{sectRobe}` says. */
   robe: thaiText,
   /** The sect's seat, e.g. what `{sectSeat}` says. */
@@ -94,7 +133,7 @@ export const sectProfileSchema = z.strictObject({
   examFactor: z.number().positive().max(1),
   /** The sect's own skill in the exchange, after the branch's offers; null while it is still empty. */
   signature: exchangeOfferSchema.nullable(),
-  /** Null for the nine sects; one price for each of the others. */
+  /** Null for the nine sects; one price for each of the others (sealedLips for the hidden one). */
   price: sectPriceSchema.nullable(),
   /**
    * gate: the sect's yard; emblem: its crest. The optional ones are kept for
@@ -109,6 +148,7 @@ export const sectProfileSchema = z.strictObject({
     token: artPath("icon").optional(),
     effect: artPath("ui", "cg", "bg").optional(),
   }),
+  /** For the hidden sect, a hint: never its exam in numbers. */
   intro: thaiText,
 });
 export type SectProfile = z.infer<typeof sectProfileSchema>;
@@ -118,4 +158,22 @@ export interface World {
   empire: Empire;
   cities: City[];
   sects: SectProfile[];
+}
+
+/**
+ * ON-02C: a sect entry as written before `standing` replaced `nine`, moved to
+ * the new shape (nine: true -> "nine", false -> "outer"). An entry that
+ * already has `standing`, or is not an object, comes back as it is. Pure; the
+ * data was moved with it once, and it stays for any copy of the old shape.
+ */
+export function migrateSectStanding(raw: unknown): unknown {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return raw;
+  const entry = raw as Record<string, unknown>;
+  if (!("nine" in entry) || "standing" in entry) return raw;
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(entry)) {
+    if (k === "nine") out.standing = v === true ? "nine" : "outer";
+    else out[k] = v;
+  }
+  return out;
 }

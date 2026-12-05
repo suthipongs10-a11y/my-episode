@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import { gameData } from "../src/data";
-import { citySects, examChoices, newGame, type GameState, sectView, WORLD } from "../src/engine";
+import { citySects, citySectsFor, examChoices, newGame, type GameState, sectView, WORLD } from "../src/engine";
 import { createMemoryStore } from "../src/platform/saveStore";
 import { StatusBar } from "../src/ui/components/StatusBar";
 import { BirthScreen } from "../src/ui/screens/BirthScreen";
@@ -40,7 +40,7 @@ describe("the view logic", () => {
   it("a sect's face is its data: name, colours, crest, gate, stat, style, kind", () => {
     for (const p of world.sects) {
       const f = sectFace(data, p.id, () => true);
-      expect(f, p.id).toMatchObject({ id: p.id, name: p.name, colors: p.colors, robe: p.robe, style: p.style, nine: p.nine, emblem: p.art.emblem, gate: p.art.gate });
+      expect(f, p.id).toMatchObject({ id: p.id, name: p.name, colors: p.colors, robe: p.robe, style: p.style, nine: p.standing === "nine", standing: p.standing, emblem: p.art.emblem, gate: p.art.gate });
       expect(THAI.test(f?.stat ?? ""), p.id).toBe(true);
       expect(THAI.test(f?.kindLabel ?? "")).toBe(true);
       // the price is stated for every sect outside the nine, and for no other
@@ -52,7 +52,8 @@ describe("the view logic", () => {
     for (const p of world.sects.filter((s) => s.price !== null)) {
       const text = priceText(p.price!);
       const numbers = JSON.stringify(p.price!).match(/\d+/g) ?? [];
-      expect(numbers.length, p.id).toBeGreaterThan(0);
+      // ON-02C: sealedLips (the hidden sect's price) is the one kind with no number in it
+      expect(numbers.length > 0, p.id).toBe(!("sealedLips" in p.price!));
       for (const n of numbers) expect(text, p.id).toContain(n);
       expect(THAI.test(text), p.id).toBe(true);
       expect(text, p.id).not.toMatch(/[A-Za-z_{}]/);
@@ -85,14 +86,15 @@ describe("the view logic", () => {
     for (const c of world.cities) {
       const s = atYard(c.id);
       const cards = sectCards(sectView(s, data)!, data);
-      expect(cards.map((x) => x.face.id), c.id).toEqual(citySects(data, c.id).map((p) => p.id));
+      // ON-02C: the sects this life sees (the hidden one only once met)
+      expect(cards.map((x) => x.face.id), c.id).toEqual(citySectsFor(s, data).map((p) => p.id));
       expect(cards.map((x) => x.exam.sect)).toEqual(examChoices(s, data).map((e) => e.sect));
       for (const card of cards) expect(card.exam.fee).toBe(card.face.price && card.face.price.kind === "examFee" ? card.exam.fee : 0);
     }
   });
 
   it("the place is the city for someone in no sect, and city and crest for a disciple", () => {
-    const outsider = world.sects.find((p) => !p.nine)!;
+    const outsider = world.sects.find((p) => p.standing === "outer")!;
     const born = atYard(outsider.city);
     expect(placeView(born, data)).toMatchObject({ city: world.cities.find((c) => c.id === outsider.city)!.name, sect: null });
     expect(memberFace(born, data)).toBeNull();
@@ -131,16 +133,19 @@ describe("the birth scene belongs to a new life", () => {
 describe("the sect choice", () => {
   it("shows every sect of the city as a card with kind, robe, speciality and, for an outer sect, its price", () => {
     for (const c of world.cities) {
-      const html = render(atYard(c.id), () => createElement(SectScreen, { focus: "sect_exam" }));
-      for (const p of citySects(data, c.id)) {
+      const s = atYard(c.id);
+      const html = render(s, () => createElement(SectScreen, { focus: "sect_exam" }));
+      // ON-02C: the sects this life sees; the hidden one is no card before it is met
+      for (const p of citySects(data, c.id).filter((x) => !citySectsFor(s, data).includes(x))) expect(html, p.id).not.toContain(`data-sect="${p.id}"`);
+      for (const p of citySectsFor(s, data)) {
         expect(html, p.id).toContain(`data-sect="${p.id}"`);
         expect(html).toContain(p.name);
         expect(html).toContain(p.robe);
         expect(html).toContain(p.style);
-        expect(html).toContain(p.nine ? 'data-nine="1"' : 'data-nine="0"');
+        expect(html).toContain(p.standing === "nine" ? 'data-nine="1"' : 'data-nine="0"');
         if (p.price) expect(html, p.id).toContain(priceText(p.price));
       }
-      expect(html.match(/data-act="pick-sect"/g)?.length).toBe(citySects(data, c.id).length);
+      expect(html.match(/data-act="pick-sect"/g)?.length).toBe(citySectsFor(s, data).length);
     }
   });
 });
@@ -181,7 +186,7 @@ describe("the sect page of a member", () => {
 
 describe("the status bar and the character page", () => {
   it("shows the crest of the sect, labelled with city and sect, and no taller bar", () => {
-    const p = world.sects.find((s) => !s.nine)!;
+    const p = world.sects.find((s) => s.standing === "outer")!;
     const born = atYard(p.city);
     const city = world.cities.find((c) => c.id === p.city)!;
     const before = render(born, () => createElement(StatusBar));
@@ -195,7 +200,7 @@ describe("the status bar and the character page", () => {
   });
 
   it("the character page names the city, the village and the sect", () => {
-    const p = world.sects.find((s) => !s.nine)!;
+    const p = world.sects.find((s) => s.standing === "outer")!;
     const city = world.cities.find((c) => c.id === p.city)!;
     const s = atYard(p.city);
     const html = render({ ...s, sect: { ...s.sect, id: p.id, rank: "outer" } }, () => createElement(CharacterScreen));

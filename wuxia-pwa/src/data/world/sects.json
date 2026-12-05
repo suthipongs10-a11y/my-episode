@@ -3,7 +3,7 @@
     "id": "f_jade_cloud",
     "name": "สำนักหยกเมฆา",
     "city": "c_jade_stream",
-    "nine": true,
+    "standing": "nine",
     "robe": "ขาวขลิบเขียวหยก",
     "seat": "เขาหยกเมฆา",
     "colors": {
@@ -25,7 +25,7 @@
     "id": "f_clear_stream",
     "name": "สำนักธารใส",
     "city": "c_jade_stream",
-    "nine": true,
+    "standing": "nine",
     "robe": "ฟ้าอ่อนขลิบเงิน",
     "seat": "ศาลาธารใส",
     "colors": {
@@ -47,7 +47,7 @@
     "id": "f_black_flame",
     "name": "สำนักเพลิงทมิฬ",
     "city": "c_jade_stream",
-    "nine": false,
+    "standing": "outer",
     "robe": "ดำขลิบแดง",
     "seat": "หุบเพลิงทมิฬ",
     "colors": {
@@ -73,7 +73,7 @@
     "id": "f_iron_peak",
     "name": "สำนักขุนเขาเหล็ก",
     "city": "c_iron_cliff",
-    "nine": true,
+    "standing": "nine",
     "robe": "เทาเหล็กขลิบน้ำตาล",
     "seat": "ยอดขุนเขาเหล็ก",
     "colors": {
@@ -95,7 +95,7 @@
     "id": "f_silent_snow",
     "name": "สำนักหิมะเงียบ",
     "city": "c_iron_cliff",
-    "nine": true,
+    "standing": "nine",
     "robe": "ขาวขลิบน้ำเงินเข้ม",
     "seat": "ลานหิมะเงียบ",
     "colors": {
@@ -117,7 +117,7 @@
     "id": "f_tiger_banner",
     "name": "สำนักธงพยัคฆ์",
     "city": "c_iron_cliff",
-    "nine": false,
+    "standing": "outer",
     "robe": "แดงเลือดหมูขลิบดำ",
     "seat": "ค่ายธงพยัคฆ์",
     "colors": {
@@ -143,7 +143,7 @@
     "id": "f_amber_sun",
     "name": "สำนักตะวันอำพัน",
     "city": "c_amber_sand",
-    "nine": true,
+    "standing": "nine",
     "robe": "เหลืองอำพันขลิบขาว",
     "seat": "หอตะวันอำพัน",
     "colors": {
@@ -165,7 +165,7 @@
     "id": "f_wind_bell",
     "name": "สำนักระฆังลม",
     "city": "c_amber_sand",
-    "nine": true,
+    "standing": "nine",
     "robe": "ครีมขลิบฟ้า",
     "seat": "หอระฆังลม",
     "colors": {
@@ -187,7 +187,7 @@
     "id": "f_sand_shadow",
     "name": "สำนักเงาทราย",
     "city": "c_amber_sand",
-    "nine": false,
+    "standing": "outer",
     "robe": "น้ำตาลทรายขลิบดำ",
     "seat": "เรือนเงาทราย",
     "colors": {
@@ -213,7 +213,7 @@
     "id": "f_lotus_mist",
     "name": "สำนักบัวหมอก",
     "city": "c_emerald_marsh",
-    "nine": true,
+    "standing": "nine",
     "robe": "ชมพูหม่นขลิบเขียว",
     "seat": "สระบัวหมอก",
     "colors": {
@@ -235,7 +235,7 @@
     "id": "f_hundred_fang",
     "name": "สำนักร้อยเขี้ยว",
     "city": "c_emerald_marsh",
-    "nine": true,
+    "standing": "nine",
     "robe": "เขียวเข้มขลิบกระดูก",
     "seat": "ถ้ำร้อยเขี้ยว",
     "colors": {
@@ -257,7 +257,7 @@
     "id": "f_thousand_serpent",
     "name": "สำนักพันอสรพิษ",
     "city": "c_emerald_marsh",
-    "nine": false,
+    "standing": "outer",
     "robe": "ม่วงเข้มขลิบเขียวพิษ",
     "seat": "หุบพันอสรพิษ",
     "colors": {
@@ -283,7 +283,7 @@
     "id": "f_azure_sword",
     "name": "สำนักกระบี่ฟ้าคราม",
     "city": "c_dragon_heart",
-    "nine": true,
+    "standing": "nine",
     "robe": "ครามขลิบทอง",
     "seat": "ตำหนักกระบี่ฟ้าคราม",
     "colors": {
@@ -305,7 +305,7 @@
     "id": "f_star_wheel",
     "name": "สำนักจักรดารา",
     "city": "c_dragon_heart",
-    "nine": true,
+    "standing": "hidden",
     "robe": "ม่วงครามขลิบเงิน",
     "seat": "หอจักรดารา",
     "colors": {
@@ -316,18 +316,20 @@
     "style": "ค่ายกล วางแผนล่วงหน้า",
     "examFactor": 1,
     "signature": null,
-    "price": null,
+    "price": {
+      "sealedLips": {}
+    },
     "art": {
       "gate": "bg/bg_sect_star_wheel.webp",
       "emblem": "icon/sect_star_wheel.webp"
     },
-    "intro": "ศิษย์จักรดาราอ่านดาวและวางค่ายกล ชนะก่อนที่การต่อสู้จะเริ่ม"
+    "intro": "ไม่มีใครเห็นประตูหอนี้สองครั้งในที่เดิม ว่ากันว่ามันเปิดให้เฉพาะคนที่อ่านทางออกได้ก่อนก้าวเข้ามา"
   },
   {
     "id": "f_gilded_gate",
     "name": "สำนักประตูทอง",
     "city": "c_dragon_heart",
-    "nine": false,
+    "standing": "outer",
     "robe": "ดำขลิบทอง",
     "seat": "คฤหาสน์ประตูทอง",
     "colors": {

@@ -39,7 +39,9 @@ export interface SectFace {
   id: string;
   name: string;
   nine: boolean;
-  /** The kind of sect, in words: one of the nine, or an outer sect. */
+  /** ON-02C: where the sect stands: one of the nine, an outer sect, or the hidden one. */
+  standing: SectProfile["standing"];
+  /** The kind of sect, in words: one of the nine, an outer sect, or the hidden one. */
   kindLabel: string;
   robe: string;
   colors: { main: string; trim: string };
@@ -80,8 +82,9 @@ export function sectFace(data: GameData, id: string, exists: ArtExists = isRegis
   return {
     id: p.id,
     name: p.name,
-    nine: p.nine,
-    kindLabel: p.nine ? WORLD_UI.nine : WORLD_UI.outer,
+    nine: p.standing === "nine",
+    standing: p.standing,
+    kindLabel: WORLD_UI[p.standing],
     robe: p.robe,
     colors: p.colors,
     stat: statName(p.stat),

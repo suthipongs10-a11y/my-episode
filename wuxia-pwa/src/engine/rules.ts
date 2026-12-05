@@ -31,7 +31,35 @@ export const START_LOCATION = "home";
  * is always born here, and a save from before ON-02 is moved here (with its
  * disciples in this sect). The data must agree: tests/on02_world.test.ts.
  */
-export const WORLD = { homeCity: "c_jade_stream", homeSect: "f_jade_cloud" } as const;
+export const WORLD = {
+  homeCity: "c_jade_stream",
+  homeSect: "f_jade_cloud",
+  /**
+   * ON-02C: the story flag a life gets on meeting the hidden sect (set by an
+   * event; the content comes in its own order). Without it the hidden sect is
+   * in no list, its exam cannot be taken and its face shows nothing.
+   */
+  hiddenFlag: "met_hidden_sect",
+  /** ON-02C: what a sect not yet met is called on any screen. */
+  unknownName: "???",
+} as const;
+
+/**
+ * ON-02C: the placeholder in the story's text that stands for each place of
+ * the village (locations.json id -> placeholder), filled with the name the
+ * player's city gives the place (world/cities.json `places`).
+ */
+export const PLACE_WORDS = {
+  village_square: "square",
+  home: "home",
+  inn: "inn",
+  market: "market",
+  apothecary: "apothecary",
+  sect_yard: "sectYard",
+  forest: "forest",
+  tomb: "tomb",
+} as const;
+export type PlaceWord = (typeof PLACE_WORDS)[keyof typeof PLACE_WORDS];
 /** Worn from the start; the GDD lists this robe's source as "the start". */
 export const START_ARMOR = "a_cloth_robe";
 

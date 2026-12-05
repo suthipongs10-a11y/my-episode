@@ -14,23 +14,28 @@ import { KNOWLEDGE, SECT } from "./rules";
 import { daysWithoutDuty, examChance, examRetryDay, examSect, neglectDays, nextRank, playerSect, sectOf, tableOf, trainingHp } from "./sect";
 import type { GameState } from "./state";
 import { canDo } from "./step";
-import { citySects, examFee } from "./world";
+import { citySectsFor, examFee, examOpaque } from "./world";
 
 export interface ExamView {
   /** ON-02: the sect (world/sects.json id) this exam is for. */
   sect: string;
   /** ON-02: coins the exam costs when it starts (a sect whose price is a fee); 0 for none. */
   fee: number;
+  /**
+   * ON-02C: the exam is told in hints only (the hidden sect). Then `qi`, `wit`
+   * and `body` are null: no threshold, chance, foe or round limit is given.
+   */
+  opaque: boolean;
   /** Slots the exam takes. */
   slots: number;
   /** Stages to pass, of the three. */
   passNeed: number;
   /** Qi: passed at once when `have` (cultivated qi) reaches `need`. */
-  qi: { need: number; have: number; passes: boolean };
+  qi: { need: number; have: number; passes: boolean } | null;
   /** Wit: one roll; `chance` (percent) is exactly what the roll uses. */
-  wit: { stat: CheckStat; dc: number; value: number; chance: number };
+  wit: { stat: CheckStat; dc: number; value: number; chance: number } | null;
   /** Body: beat `monster` within `rounds` rounds; `card` as known now (level 0 when never met). */
-  body: { monster: string; rounds: number; card: MonsterCard | null };
+  body: { monster: string; rounds: number; card: MonsterCard | null } | null;
   /** The two stages already decided while the body fight is on; null otherwise. */
   inProgress: { qi: boolean; wit: boolean } | null;
   /** The first day a new exam may be taken after a failure; null when there is no wait. */
@@ -98,7 +103,7 @@ export interface SectView {
   place: string;
   /** ON-02: the player's sect (world/sects.json id), null for someone in none. */
   sect: string | null;
-  /** ON-02: the exam of each sect of the player's city, to choose one before sitting it. */
+  /** ON-02: the exam of each sect of the player's city this life sees, to choose one before sitting it. */
   examChoices: ExamView[];
   rank: SectRank;
   contribution: number;
@@ -135,18 +140,22 @@ export function examView(state: GameState, data: GameData, asked?: string): Exam
   if (!s) return null;
   const e = s.sect.exam;
   const foe = findMonster(data, e.body.monster);
+  const opaque = examOpaque(s.profile);
   return {
     sect: s.profile.id,
     fee: examFee(s.profile),
+    opaque,
     slots: SECT.examSlots,
     passNeed: SECT.examPass,
-    qi: { need: e.qi.cultivatedQi, have: state.cultivatedQi, passes: state.cultivatedQi >= e.qi.cultivatedQi },
-    wit: { stat: e.wit.stat, dc: e.wit.dc, value: checkValue(state, data, e.wit.stat), chance: examChance(state, data, s.sect) },
-    body: {
-      monster: e.body.monster,
-      rounds: e.body.rounds,
-      card: foe ? monsterCard(data, foe, knowledgeLevel(state, data, foe.id) ?? 0) : null,
-    },
+    qi: opaque ? null : { need: e.qi.cultivatedQi, have: state.cultivatedQi, passes: state.cultivatedQi >= e.qi.cultivatedQi },
+    wit: opaque ? null : { stat: e.wit.stat, dc: e.wit.dc, value: checkValue(state, data, e.wit.stat), chance: examChance(state, data, s.sect) },
+    body: opaque
+      ? null
+      : {
+          monster: e.body.monster,
+          rounds: e.body.rounds,
+          card: foe ? monsterCard(data, foe, knowledgeLevel(state, data, foe.id) ?? 0) : null,
+        },
     inProgress: state.sect.exam,
     retryDay: examRetryDay(state),
     reward: { ...e.reward },
@@ -154,9 +163,13 @@ export function examView(state: GameState, data: GameData, asked?: string): Exam
   };
 }
 
-/** ON-02: the exam of every sect of the player's city, in the order of world/sects.json, for choosing one. */
+/**
+ * ON-02: the exam of every sect of the player's city, in the order of
+ * world/sects.json, for choosing one. ON-02C: the hidden sect only once this
+ * life has met it.
+ */
 export function examChoices(state: GameState, data: GameData): ExamView[] {
-  return citySects(data, state.city).flatMap((p) => {
+  return citySectsFor(state, data).flatMap((p) => {
     const v = examView(state, data, p.id);
     return v ? [v] : [];
   });

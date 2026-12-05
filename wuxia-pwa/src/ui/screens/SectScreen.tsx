@@ -83,9 +83,11 @@ function SectChoiceCard({ card, onPick }: { card: SectCard; onPick: (sect: strin
             {W.noPrice}
           </p>
         )}
-        <p className="exam-now" data-part="need">
-          {W.need(exam.qi.have, exam.qi.need, exam.wit.chance)}
-        </p>
+        {exam.qi && exam.wit ? (
+          <p className="exam-now" data-part="need">
+            {W.need(exam.qi.have, exam.qi.need, exam.wit.chance)}
+          </p>
+        ) : null}
         <Why verdict={exam.verdict} />
         <button type="button" className="btn btn-primary sect-card-go" data-act="pick-sect" data-sect={face.id} onClick={() => onPick(face.id)}>
           {W.seeExam}
@@ -194,37 +196,44 @@ function ExamStages({
         <p className="bt-note">{E.slots(e.slots)}</p>
       </Panel>
 
-      <ExamStageCard no={1} title={E.stage.qi} state="pass">
-        <p>{E.qi(e.qi.need)}</p>
-        <p className={`exam-now${e.qi.passes ? " is-ok" : " is-lack"}`} data-part="qi">
-          {E.qiState(e.qi.have, e.qi.need, e.qi.passes)}
-        </p>
-      </ExamStageCard>
+      {/* ON-02C: an opaque exam (the hidden sect) gives no stage numbers. */}
+      {e.qi ? (
+        <ExamStageCard no={1} title={E.stage.qi} state="pass">
+          <p>{E.qi(e.qi.need)}</p>
+          <p className={`exam-now${e.qi.passes ? " is-ok" : " is-lack"}`} data-part="qi">
+            {E.qiState(e.qi.have, e.qi.need, e.qi.passes)}
+          </p>
+        </ExamStageCard>
+      ) : null}
 
-      <ExamStageCard no={2} title={E.stage.wit} state="chance">
-        <p>{E.wit(CHECK_STAT_NAME[e.wit.stat])}</p>
-        <p className="exam-now" data-part="wit">
-          {E.witState(CHECK_STAT_NAME[e.wit.stat], e.wit.value, e.wit.dc, e.wit.chance)}
-        </p>
-      </ExamStageCard>
+      {e.wit ? (
+        <ExamStageCard no={2} title={E.stage.wit} state="chance">
+          <p>{E.wit(CHECK_STAT_NAME[e.wit.stat])}</p>
+          <p className="exam-now" data-part="wit">
+            {E.witState(CHECK_STAT_NAME[e.wit.stat], e.wit.value, e.wit.dc, e.wit.chance)}
+          </p>
+        </ExamStageCard>
+      ) : null}
 
-      <ExamStageCard no={3} title={E.stage.body} state="fight">
-        <p>{E.body(e.body.rounds)}</p>
-        <div className="exam-foe">
-          {e.body.card ? <Art path={e.body.card.art} alt="" className={`exam-foe-img${e.body.card.level === 0 ? " is-shadow" : ""}`} /> : null}
-          <div>
-            <strong>
-              {E.foe}: {e.body.card && e.body.card.level > 0 ? e.body.card.name : "???"}
-            </strong>
-            {e.body.card ? <KnowledgeBar level={e.body.card.level} /> : null}
-            {e.body.card?.element ? <ElementChip element={e.body.card.element} /> : null}
+      {e.body ? (
+        <ExamStageCard no={3} title={E.stage.body} state="fight">
+          <p>{E.body(e.body.rounds)}</p>
+          <div className="exam-foe">
+            {e.body.card ? <Art path={e.body.card.art} alt="" className={`exam-foe-img${e.body.card.level === 0 ? " is-shadow" : ""}`} /> : null}
+            <div>
+              <strong>
+                {E.foe}: {e.body.card && e.body.card.level > 0 ? e.body.card.name : "???"}
+              </strong>
+              {e.body.card ? <KnowledgeBar level={e.body.card.level} /> : null}
+              {e.body.card?.element ? <ElementChip element={e.body.card.element} /> : null}
+            </div>
           </div>
-        </div>
-        <p className="bt-note">{E.bodyNote}</p>
-        <button type="button" className="btn btn-small" onClick={() => gameActions().openMonster(e.body.monster)}>
-          {E.openBook}
-        </button>
-      </ExamStageCard>
+          <p className="bt-note">{E.bodyNote}</p>
+          <button type="button" className="btn btn-small" onClick={() => e.body && gameActions().openMonster(e.body.monster)}>
+            {E.openBook}
+          </button>
+        </ExamStageCard>
+      ) : null}
 
       <Panel className="exam-reward" label={E.rewardTitle}>
         <h3>{E.rewardTitle}</h3>

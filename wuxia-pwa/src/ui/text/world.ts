@@ -11,6 +11,7 @@ export const PRICE_TEXT = {
   breakthroughToll: (percent: number) => `ทะลวงขั้นในห้องฝึกได้โอกาสน้อยลง ${percent}%`,
   strictDuty: (days: number) => `ไม่ทำเวรครบ ${days} วันติดกัน ถูกหักแต้มผลงาน`,
   trainingToll: (percent: number) => `นั่งฝึกในห้องฝึกแต่ละครั้งเสียเลือด ${percent}% ของเลือดสูงสุด`,
+  sealedLips: () => "ปิดปากเรื่องสำนักตลอดชีวิต ในบันไดอันดับของสำนักเจ้าใช้นามแฝงที่ได้รับ และชื่อเจ้าจะไม่ขึ้นทำเนียบของเมือง",
 } as const;
 
 export const WORLD_UI = {
@@ -24,6 +25,7 @@ export const WORLD_UI = {
   chooseIntro: (city: string) => `ใน${city} มีสำนักเปิดรับศิษย์ใหม่หลายแห่ง เลือกดูเกณฑ์ของแต่ละสำนักก่อนลงสนามสอบ`,
   nine: "หนึ่งในเก้าสำนัก",
   outer: "สำนักนอก",
+  hidden: "สำนักนอกตำนาน",
   priceHead: "ราคาของสำนักนี้",
   noPrice: "ไม่มีราคาพิเศษ",
   robe: (robe: string) => `ชุด ${robe}`,
@@ -48,8 +50,9 @@ export const WORLD_UI = {
   barLabel: (city: string, sect: string | null) => (sect ? `${city} · ${sect}` : city),
 } as const;
 
-/** The words of a price; one of the five kinds. */
+/** The words of a price; one of the six kinds. */
 export function priceText(price: SectPrice): string {
+  if ("sealedLips" in price) return PRICE_TEXT.sealedLips();
   if ("examFee" in price) return PRICE_TEXT.examFee(price.examFee.coins);
   if ("exchangeMarkup" in price) return PRICE_TEXT.exchangeMarkup(price.exchangeMarkup.percent);
   if ("breakthroughToll" in price) return PRICE_TEXT.breakthroughToll(price.breakthroughToll.percent);

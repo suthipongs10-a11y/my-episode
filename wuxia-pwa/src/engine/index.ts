@@ -254,10 +254,19 @@ export {
   WORLD_PLACEHOLDERS,
   birthWeights,
   drawBirthCity,
+  // ON-02C
+  sectSeen,
+  citySectsFor,
+  sectFaceView,
+  examOpaque,
+  placeLook,
+  placesFor,
+  mapLook,
 } from "./world";
-export type { WorldWords, PriceKind } from "./world";
-export { WORLD } from "./rules";
-export type { City, Empire, SectProfile, SectPrice, SectStat, World } from "../schema";
+export type { WorldWords, PriceKind, SectFaceView, PlaceLook, MapLook } from "./world";
+export { WORLD, PLACE_WORDS } from "./rules";
+export type { PlaceWord } from "./rules";
+export type { City, Empire, PlaceFace, SectProfile, SectPrice, SectStanding, SectStat, World } from "../schema";
 export { SECT } from "./rules";
 export { newSectState } from "./state";
 export type { SectState } from "./state";

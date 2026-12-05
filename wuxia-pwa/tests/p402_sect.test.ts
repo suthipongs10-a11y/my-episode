@@ -129,7 +129,7 @@ describe("criterion 4: the entrance exam", () => {
       ["wit", wit],
     ]);
     expect(stages[1]?.chance).toBe(chance);
-    expect(sectView(s0, data)?.exam.wit.chance).toBe(chance);
+    expect(sectView(s0, data)?.exam.wit?.chance).toBe(chance);
     const fought = runFight(started.state, data, body ? undefined : guard, 400);
     expect(fought.finished).toBe(true);
     return { before: s0, after: fought.state, events: [...started.events, ...fought.events] };

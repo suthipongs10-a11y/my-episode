@@ -35,6 +35,7 @@ import {
   step,
   type StepEvent,
   WORLD,
+  WORLD_PLACEHOLDERS,
   wordsOf,
   worldWords,
 } from "../src/engine";
@@ -125,12 +126,13 @@ describe("the world's data", () => {
     const home = world.cities.find((c) => c.id === WORLD.homeCity);
     expect(home?.branchSect).toBe(WORLD.homeSect);
     const p = profile(WORLD.homeSect);
-    expect(p).toMatchObject({ city: WORLD.homeCity, nine: true, examFactor: 1, signature: null, price: null });
+    expect(p).toMatchObject({ city: WORLD.homeCity, standing: "nine", examFactor: 1, signature: null, price: null });
     expect(sectTable(BRANCH, p)).toEqual(BRANCH);
   });
 
   it("every sect outside the nine asks one price and has an easier exam; the five kinds of price are all used", () => {
-    for (const s of world.sects.filter((x) => !x.nine)) {
+    // ON-02C: the outer sects (the hidden one has its own rules, tests/on02c_cities.test.ts)
+    for (const s of world.sects.filter((x) => x.standing === "outer")) {
       expect(s.price, s.id).not.toBeNull();
       expect(s.examFactor, s.id).toBeLessThan(1);
     }
@@ -144,7 +146,7 @@ describe("the world's data", () => {
     expect(problemsWith("world/sects.json", (l) => (l[0].price = { examFee: { coins: 5 } })).map((p) => p.message)).toContain(
       "one of the nine sects asks no price",
     );
-    const outsider = JSON.parse(JSON.stringify(world.sects)).findIndex((s: SectProfile) => !s.nine);
+    const outsider = JSON.parse(JSON.stringify(world.sects)).findIndex((s: SectProfile) => s.standing === "outer");
     expect(problemsWith("world/sects.json", (l) => (l[outsider].price = null)).map((p) => p.message)).toContain(
       "a sect outside the nine asks one price",
     );
@@ -161,9 +163,11 @@ describe("a life in every city reaches the exam of every sect of its city", () =
       expect(fresh.city).toBe(city.id);
       expect(fresh.origin.city).toBe(city.id);
       expect(fresh.sect.id).toBeNull();
-      expect(examChoices(atYard(city.id), data).map((e) => e.sect)).toEqual(citySects(data, city.id).map((s) => s.id));
+      // ON-02C: a life that has met the hidden sect sees and may sit every sect of its city
+      const met = { flags: [WORLD.hiddenFlag] };
+      expect(examChoices(atYard(city.id, met), data).map((e) => e.sect)).toEqual(citySects(data, city.id).map((s) => s.id));
       for (const sect of citySects(data, city.id)) {
-        const s = atYard(city.id);
+        const s = atYard(city.id, met);
         expect(canDo(s, data, { type: "sect_exam", sect: sect.id }), sect.id).toEqual({ ok: true });
         const { state, events } = sitExam(s, sect.id);
         expect(events.find((e) => e.type === "sect_exam_ended"), sect.id).toMatchObject({ passed: true });
@@ -199,11 +203,12 @@ describe("a life in every city reaches the exam of every sect of its city", () =
   });
 
   it("an easier exam outside the nine: the qi and wit thresholds are the branch's times the factor, rounded up", () => {
-    const out = world.sects.find((s) => !s.nine)!;
+    const out = world.sects.find((s) => s.standing === "outer")!;
     const v = examChoices(atYard(out.city), data).find((e) => e.sect === out.id)!;
-    expect(v.qi.need).toBe(Math.ceil(BRANCH.exam.qi.cultivatedQi * out.examFactor));
-    expect(v.wit.dc).toBe(Math.ceil(BRANCH.exam.wit.dc * out.examFactor));
-    expect(v.qi.need).toBeLessThan(BRANCH.exam.qi.cultivatedQi);
+    expect(v.opaque).toBe(false);
+    expect(v.qi!.need).toBe(Math.ceil(BRANCH.exam.qi.cultivatedQi * out.examFactor));
+    expect(v.wit!.dc).toBe(Math.ceil(BRANCH.exam.wit.dc * out.examFactor));
+    expect(v.qi!.need).toBeLessThan(BRANCH.exam.qi.cultivatedQi);
   });
 });
 
@@ -310,7 +315,9 @@ describe("the story's placeholders", () => {
 
   it("some text uses them, and every brace in the data is one of the known placeholders", () => {
     expect(texts.length).toBeGreaterThan(0);
-    for (const t of texts) expect(t.replace(/\{(empire|city|village|sect|sectSeat|sectRobe)\}/g, ""), t).not.toMatch(/[{}]/);
+    // ON-02C: the places of the village joined the world's placeholders
+    const known = new RegExp(`\\{(${WORLD_PLACEHOLDERS.join("|")})\\}`, "g");
+    for (const t of texts) expect(t.replace(known, ""), t).not.toMatch(/[{}]/);
   });
 
   it("no text keeps a brace for any city and any of its sects", () => {
@@ -380,6 +387,24 @@ describe("no city, village or sect is named in code", () => {
     for (const f of files) {
       const text = readFileSync(f, "utf8");
       for (const n of names) expect(text.includes(n), `${f} names ${n}`).toBe(false);
+    }
+  });
+
+  it("no name a city gives a place of the village, nor any of its place pictures (ON-02C)", () => {
+    // The places' own names (locations.json, which the home city keeps) are
+    // the data's base names and older than this rule; every name a city gives
+    // in their place, and every picture only a city has, is data only.
+    const base = new Set(gameData.locations.map((l) => l.name));
+    const names = world.cities.flatMap((c) => Object.values(c.places).map((p) => p.name)).filter((n) => !base.has(n));
+    const baseArt = new Set(gameData.locations.flatMap((l) => [l.art, ...(l.levels ?? []).map((x) => x.art)]));
+    const art = world.cities
+      .flatMap((c) => [c.map, ...c.homeArt, ...Object.values(c.places).flatMap((p) => (p.art ? [p.art] : []))])
+      .filter((a) => !baseArt.has(a) && !a.endsWith("ui_map_village.webp"));
+    expect(names.length).toBeGreaterThan(0);
+    expect(art.length).toBeGreaterThan(0);
+    for (const f of files) {
+      const text = readFileSync(f, "utf8");
+      for (const n of [...names, ...art]) expect(text.includes(n), `${f} names ${n}`).toBe(false);
     }
   });
 

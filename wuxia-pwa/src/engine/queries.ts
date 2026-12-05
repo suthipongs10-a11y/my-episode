@@ -28,6 +28,7 @@ import { buyable, saleOpen, shopOf } from "./shop";
 import { canDo } from "./step";
 import { carriedFoundationPills, nextRealmOf, requirementsWith } from "./breakthrough";
 import { evaluateCondition } from "./conditions";
+import { mapLook, type MapLook, placeLook, type PlaceLook } from "./world";
 
 // ---------------------------------------------------------------------------
 // Time
@@ -56,6 +57,11 @@ export interface TravelOption {
   here: boolean;
   /** ok, or why not: already_here, or location_locked with the unmet part of the unlock condition. */
   status: Verdict;
+  /**
+   * ON-02C: the place as the player's city shows it: its name, its picture
+   * and the home city's picture to fall back on. `location` stays the data's.
+   */
+  look: PlaceLook;
 }
 
 /** Every place of the data, in data order, with whether the player can walk there now. */
@@ -64,6 +70,13 @@ export function travelOptions(state: GameState, data: GameData): TravelOption[] 
     location,
     here: location.id === state.location,
     status: canDo(state, data, { type: "travel", to: location.id }),
+    look: placeLook(data, state.city, location.id, state.homeLevel) ?? {
+      location: location.id,
+      name: location.name,
+      art: location.art,
+      fallbackArt: location.art,
+      intro: null,
+    },
   }));
 }
 
@@ -162,6 +175,13 @@ export interface PlayerView {
   time: TimeView;
   /** null only if the state names a place the data does not have. */
   location: Location | null;
+  /**
+   * ON-02C: the current place as the player's city shows it (for the house,
+   * the picture of its current level); null with `location`.
+   */
+  place: PlaceLook | null;
+  /** ON-02C: the village map of the player's city; null when the data has no city. */
+  map: MapLook | null;
   realm: Realm | null;
   /** The next realm, null at the last one. Its qiRequired is the breakthrough target. */
   nextRealm: Realm | null;
@@ -244,6 +264,8 @@ export function playerView(state: GameState, data: GameData): PlayerView {
     protagonist: state.origin.protagonist,
     time: timeOf(state),
     location: findLocation(data, state.location) ?? null,
+    place: placeLook(data, state.city, state.location, state.homeLevel),
+    map: mapLook(data, state.city),
     realm: findRealm(data, state.realm) ?? null,
     nextRealm: findRealm(data, state.realm + 1) ?? null,
     breakthroughReady: readiness(state, data),

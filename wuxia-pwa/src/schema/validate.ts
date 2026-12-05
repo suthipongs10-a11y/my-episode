@@ -577,20 +577,41 @@ export function validateData(input: Readonly<Record<string, string>>): Validatio
   for (const e of worldSects) {
     const w = e.value;
     if (!cityIds.has(w.city)) fail(at(e, "city"), `city "${w.city}" is not in world/cities.json`);
-    if (w.nine && w.price !== null) fail(at(e, "price"), "one of the nine sects asks no price");
-    if (!w.nine && w.price === null) fail(at(e, "price"), "a sect outside the nine asks one price");
-    if (w.nine && w.examFactor !== 1) fail(at(e, "examFactor"), "one of the nine sects keeps the branch exam (factor 1)");
-    if (!w.nine && w.examFactor >= 1) fail(at(e, "examFactor"), "a sect outside the nine has an easier exam (factor below 1)");
+    const nine = w.standing === "nine";
+    const outer = w.standing === "outer";
+    const sealed = w.price !== null && "sealedLips" in w.price;
+    if (nine && w.price !== null) fail(at(e, "price"), "one of the nine sects asks no price");
+    if (outer && w.price === null) fail(at(e, "price"), "a sect outside the nine asks one price");
+    if (outer && sealed) fail(at(e, "price"), "only the hidden sect's price is sealedLips");
+    if (w.standing === "hidden" && !sealed) fail(at(e, "price"), "the hidden sect's price is sealedLips");
+    if (nine && w.examFactor !== 1) fail(at(e, "examFactor"), "one of the nine sects keeps the branch exam (factor 1)");
+    if (outer && w.examFactor >= 1) fail(at(e, "examFactor"), "a sect outside the nine has an easier exam (factor below 1)");
     const o = w.signature;
     if (o) {
       if (o.skill !== undefined) needPlayerSkill(at(e, "signature", "skill"), o.skill);
       if (o.item !== undefined) needItem(at(e, "signature", "item"), o.item);
     }
   }
+  const sectStanding = new Map(rawOf("world/sects.json").filter(isRecord).map((r) => [r.id, r.standing]));
+  // ON-02C: every city names every place of the village (and no other), its
+  // house at every level, and no place name is used twice across cities.
+  const homeLevels = rawOf("locations.json")
+    .filter(isRecord)
+    .flatMap((r) => (Array.isArray(r.levels) ? [r.levels.length] : []));
+  const placeNames = new Map<string, string>();
   for (const e of cities) {
     const c = e.value;
     if (!worldSects.some((w) => w.value.city === c.id)) fail(at(e), `city "${c.id}" has no sect in world/sects.json`);
     if (sectCity.get(c.branchSect) !== c.id) fail(at(e, "branchSect"), `sect "${c.branchSect}" is not a sect of this city in world/sects.json`);
+    else if (sectStanding.get(c.branchSect) === "hidden") fail(at(e, "branchSect"), `sect "${c.branchSect}" is hidden and cannot keep the village's branch`);
+    for (const id of locationIds) if (!Object.hasOwn(c.places, id)) fail(at(e, "places"), `place "${id}" of locations.json has no name in this city`);
+    for (const [id, face] of Object.entries(c.places)) {
+      if (!locationIds.has(id)) fail(at(e, "places", id), `place "${id}" is not in locations.json`);
+      const other = placeNames.get(face.name);
+      if (other !== undefined) fail(at(e, "places", id, "name"), `place name "${face.name}" is already used by ${other}`);
+      else placeNames.set(face.name, `${c.id}/${id}`);
+    }
+    for (const n of homeLevels) if (c.homeArt.length !== n) fail(at(e, "homeArt"), `the house has ${n} levels in locations.json; give one picture for each`);
   }
 
   // ---- summary --------------------------------------------------------------
