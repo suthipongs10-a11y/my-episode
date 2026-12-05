@@ -215,7 +215,7 @@
     ],
     "desc": "× 1.7 ป้องกัน +20% 2 ตา",
     "source": "วิชาประจำสำนัก แลกที่หอแลกของสำนัก",
-    "art": "icon/s_sect_jade_cloud.webp"
+    "art": "icon/s_sect_jade_cloud_attack.webp"
   },
   {
     "id": "s_sect_jade_cloud_guard",
@@ -232,7 +232,7 @@
     ],
     "desc": "โจมตี +25% และป้องกัน +25% 3 ตา",
     "source": "วิชาประจำสำนัก แลกที่หอแลกของสำนัก",
-    "art": "icon/s_sect_jade_cloud.webp"
+    "art": "icon/s_sect_jade_cloud_guard.webp"
   },
   {
     "id": "s_sect_clear_stream_attack",
@@ -248,7 +248,7 @@
     ],
     "desc": "× 1.3 ดูดเลือดคืนครึ่งหนึ่งของความเสียหาย",
     "source": "วิชาประจำสำนัก แลกที่หอแลกของสำนัก",
-    "art": "icon/s_sect_clear_stream.webp"
+    "art": "icon/s_sect_clear_stream_attack.webp"
   },
   {
     "id": "s_sect_clear_stream_guard",
@@ -266,7 +266,7 @@
     ],
     "desc": "ฟื้นเลือด 15% ความเสียหายที่รับ -30% 2 ตา ล้างพิษและไฟไหม้",
     "source": "วิชาประจำสำนัก แลกที่หอแลกของสำนัก",
-    "art": "icon/s_sect_clear_stream.webp"
+    "art": "icon/s_sect_clear_stream_guard.webp"
   },
   {
     "id": "s_sect_black_flame_attack",
@@ -283,7 +283,7 @@
     ],
     "desc": "× 1.9 ไฟไหม้ 3 ตา แต่ป้องกันตนเอง -20% 2 ตา",
     "source": "วิชาประจำสำนัก แลกที่หอแลกของสำนัก",
-    "art": "icon/s_sect_black_flame.webp"
+    "art": "icon/s_sect_black_flame_attack.webp"
   },
   {
     "id": "s_sect_black_flame_guard",
@@ -300,7 +300,7 @@
     ],
     "desc": "ป้องกัน +30% 2 ตา และเผาคู่ต่อสู้ 2 ตา",
     "source": "วิชาประจำสำนัก แลกที่หอแลกของสำนัก",
-    "art": "icon/s_sect_black_flame.webp"
+    "art": "icon/s_sect_black_flame_guard.webp"
   },
   {
     "id": "s_sect_iron_peak_attack",
@@ -316,7 +316,7 @@
     ],
     "desc": "× 2.0 โอกาส 25% ให้มึนงง",
     "source": "วิชาประจำสำนัก แลกที่หอแลกของสำนัก",
-    "art": "icon/s_sect_iron_peak.webp"
+    "art": "icon/s_sect_iron_peak_attack.webp"
   },
   {
     "id": "s_sect_iron_peak_guard",
@@ -333,7 +333,7 @@
     ],
     "desc": "ป้องกัน +60% และความเสียหายที่รับ -15% 3 ตา",
     "source": "วิชาประจำสำนัก แลกที่หอแลกของสำนัก",
-    "art": "icon/s_sect_iron_peak.webp"
+    "art": "icon/s_sect_iron_peak_guard.webp"
   },
   {
     "id": "s_sect_silent_snow_attack",
@@ -349,7 +349,7 @@
     ],
     "desc": "× 1.3 ให้เยือกแข็ง 2 ตา (เวลาของคู่ต่อสู้หยุดเดิน และลงมือหลังเจ้าเสมอ)",
     "source": "วิชาประจำสำนัก แลกที่หอแลกของสำนัก",
-    "art": "icon/s_sect_silent_snow.webp"
+    "art": "icon/s_sect_silent_snow_attack.webp"
   },
   {
     "id": "s_sect_silent_snow_guard",
@@ -366,7 +366,7 @@
     ],
     "desc": "คู่ต่อสู้เชื่องช้า 3 ตา หลบ +20 2 ตา",
     "source": "วิชาประจำสำนัก แลกที่หอแลกของสำนัก",
-    "art": "icon/s_sect_silent_snow.webp"
+    "art": "icon/s_sect_silent_snow_guard.webp"
   },
   {
     "id": "s_sect_tiger_banner_attack",
@@ -380,7 +380,7 @@
     "effects": [],
     "desc": "× 1.5 ไม่สนป้องกัน",
     "source": "วิชาประจำสำนัก แลกที่หอแลกของสำนัก",
-    "art": "icon/s_sect_tiger_banner.webp"
+    "art": "icon/s_sect_tiger_banner_attack.webp"
   },
   {
     "id": "s_sect_tiger_banner_guard",
@@ -397,7 +397,7 @@
     ],
     "desc": "ความเสียหายที่รับ -45% และโจมตี +20% 2 ตา",
     "source": "วิชาประจำสำนัก แลกที่หอแลกของสำนัก",
-    "art": "icon/s_sect_tiger_banner.webp"
+    "art": "icon/s_sect_tiger_banner_guard.webp"
   },
   {
     "id": "s_sect_amber_sun_attack",
@@ -413,7 +413,7 @@
     ],
     "desc": "× 2.4 ไฟไหม้ 2 ตา",
     "source": "วิชาประจำสำนัก แลกที่หอแลกของสำนัก",
-    "art": "icon/s_sect_amber_sun.webp"
+    "art": "icon/s_sect_amber_sun_attack.webp"
   },
   {
     "id": "s_sect_amber_sun_guard",
@@ -430,7 +430,7 @@
     ],
     "desc": "คู่ต่อสู้ตาพร่า 2 ตา ป้องกัน +20% 2 ตา",
     "source": "วิชาประจำสำนัก แลกที่หอแลกของสำนัก",
-    "art": "icon/s_sect_amber_sun.webp"
+    "art": "icon/s_sect_amber_sun_guard.webp"
   },
   {
     "id": "s_sect_wind_bell_attack",
@@ -446,7 +446,7 @@
     ],
     "desc": "× 1.2 ขัดจังหวะ และสะกดลมปราณคู่ต่อสู้ 2 ตา (ใช้ได้แต่โจมตีธรรมดา)",
     "source": "วิชาประจำสำนัก แลกที่หอแลกของสำนัก",
-    "art": "icon/s_sect_wind_bell.webp"
+    "art": "icon/s_sect_wind_bell_attack.webp"
   },
   {
     "id": "s_sect_wind_bell_guard",
@@ -463,7 +463,7 @@
     ],
     "desc": "หลบ +45 และความแม่น +20 2 ตา",
     "source": "วิชาประจำสำนัก แลกที่หอแลกของสำนัก",
-    "art": "icon/s_sect_wind_bell.webp"
+    "art": "icon/s_sect_wind_bell_guard.webp"
   },
   {
     "id": "s_sect_sand_shadow_attack",
@@ -479,7 +479,7 @@
     ],
     "desc": "× 1.7 แล้วหายเข้าเงา หลบ +25 1 ตา",
     "source": "วิชาประจำสำนัก แลกที่หอแลกของสำนัก",
-    "art": "icon/s_sect_sand_shadow.webp"
+    "art": "icon/s_sect_sand_shadow_attack.webp"
   },
   {
     "id": "s_sect_sand_shadow_guard",
@@ -496,7 +496,7 @@
     ],
     "desc": "คู่ต่อสู้พลาดง่ายขึ้น 30 และความเร็ว +30% 2 ตา",
     "source": "วิชาประจำสำนัก แลกที่หอแลกของสำนัก",
-    "art": "icon/s_sect_sand_shadow.webp"
+    "art": "icon/s_sect_sand_shadow_guard.webp"
   },
   {
     "id": "s_sect_lotus_mist_attack",
@@ -513,7 +513,7 @@
     ],
     "desc": "× 1.2 ฟื้นเลือด 10% และล้างพิษ",
     "source": "วิชาประจำสำนัก แลกที่หอแลกของสำนัก",
-    "art": "icon/s_sect_lotus_mist.webp"
+    "art": "icon/s_sect_lotus_mist_attack.webp"
   },
   {
     "id": "s_sect_lotus_mist_guard",
@@ -530,7 +530,7 @@
     ],
     "desc": "ฟื้นเลือด 30% และล้างพิษ ไฟไหม้ ความเชื่องช้า พันธนาการ ตาบอด และเยือกแข็ง",
     "source": "วิชาประจำสำนัก แลกที่หอแลกของสำนัก",
-    "art": "icon/s_sect_lotus_mist.webp"
+    "art": "icon/s_sect_lotus_mist_guard.webp"
   },
   {
     "id": "s_sect_hundred_fang_attack",
@@ -546,7 +546,7 @@
     ],
     "desc": "× 1.2 แล้วสัตว์คู่กายตะปบตามทันที (ถ้ามี)",
     "source": "วิชาประจำสำนัก แลกที่หอแลกของสำนัก",
-    "art": "icon/s_sect_hundred_fang.webp"
+    "art": "icon/s_sect_hundred_fang_attack.webp"
   },
   {
     "id": "s_sect_hundred_fang_guard",
@@ -563,7 +563,7 @@
     ],
     "desc": "สัตว์คู่กายรับการโจมตีครั้งถัดไปแทน (ถ้ามี) ป้องกัน +25% 2 ตา",
     "source": "วิชาประจำสำนัก แลกที่หอแลกของสำนัก",
-    "art": "icon/s_sect_hundred_fang.webp"
+    "art": "icon/s_sect_hundred_fang_guard.webp"
   },
   {
     "id": "s_sect_thousand_serpent_attack",
@@ -579,7 +579,7 @@
     ],
     "desc": "× 1.0 พิษ 3% ของเลือดสูงสุดต่อตา 3 ตา พิษซ้อนได้ถึง 4 ชั้น",
     "source": "วิชาประจำสำนัก แลกที่หอแลกของสำนัก",
-    "art": "icon/s_sect_thousand_serpent.webp"
+    "art": "icon/s_sect_thousand_serpent_attack.webp"
   },
   {
     "id": "s_sect_thousand_serpent_guard",
@@ -597,7 +597,7 @@
     ],
     "desc": "ล้างพิษ เชื่องช้า และพันธนาการ ความเสียหายที่รับ -20% 2 ตา พ่นพิษซ้อนใส่คู่ต่อสู้ 2 ตา",
     "source": "วิชาประจำสำนัก แลกที่หอแลกของสำนัก",
-    "art": "icon/s_sect_thousand_serpent.webp"
+    "art": "icon/s_sect_thousand_serpent_guard.webp"
   },
   {
     "id": "s_sect_azure_sword_attack",
@@ -614,7 +614,7 @@
     ],
     "desc": "× 1.8 คู่ต่อสู้หลบ -30 2 ตา ความเร็ว +25% 2 ตา",
     "source": "วิชาประจำสำนัก แลกที่หอแลกของสำนัก",
-    "art": "icon/s_sect_azure_sword.webp"
+    "art": "icon/s_sect_azure_sword_attack.webp"
   },
   {
     "id": "s_sect_azure_sword_guard",
@@ -631,7 +631,7 @@
     ],
     "desc": "หลบ +25 และโจมตี +30% 2 ตา",
     "source": "วิชาประจำสำนัก แลกที่หอแลกของสำนัก",
-    "art": "icon/s_sect_azure_sword.webp"
+    "art": "icon/s_sect_azure_sword_guard.webp"
   },
   {
     "id": "s_sect_star_wheel_attack",
@@ -648,7 +648,7 @@
     ],
     "desc": "× 1.4 คู่ต่อสู้ความเร็ว -30% และป้องกัน -20% 3 ตา",
     "source": "วิชาประจำสำนัก แลกที่หอแลกของสำนัก",
-    "art": "icon/s_sect_star_wheel.webp"
+    "art": "icon/s_sect_star_wheel_attack.webp"
   },
   {
     "id": "s_sect_star_wheel_guard",
@@ -666,7 +666,7 @@
     ],
     "desc": "วางค่ายกล 3 ตา: ความเสียหายที่รับ -25% ป้องกัน +20% โจมตี +20%",
     "source": "วิชาประจำสำนัก แลกที่หอแลกของสำนัก",
-    "art": "icon/s_sect_star_wheel.webp"
+    "art": "icon/s_sect_star_wheel_guard.webp"
   },
   {
     "id": "s_sect_gilded_gate_attack",
@@ -682,7 +682,7 @@
     ],
     "desc": "× 1.5 ใช้ลมปราณน้อย คู่ต่อสู้โจมตี -20% 2 ตา",
     "source": "วิชาประจำสำนัก แลกที่หอแลกของสำนัก",
-    "art": "icon/s_sect_gilded_gate.webp"
+    "art": "icon/s_sect_gilded_gate_attack.webp"
   },
   {
     "id": "s_sect_gilded_gate_guard",
@@ -699,6 +699,6 @@
     ],
     "desc": "ป้องกัน +40% 2 ตา ฟื้นเลือด 10%",
     "source": "วิชาประจำสำนัก แลกที่หอแลกของสำนัก",
-    "art": "icon/s_sect_gilded_gate.webp"
+    "art": "icon/s_sect_gilded_gate_guard.webp"
   }
 ]

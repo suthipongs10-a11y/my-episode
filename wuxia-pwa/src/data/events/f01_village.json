@@ -1777,7 +1777,7 @@
   "id": "t13_pet_afraid_of_thunder",
   "template": "T13",
   "title": "คืนฟ้าคำรามของเจ้าตัวเล็ก",
-  "art": "bg/bg_home_lv1.webp",
+  "art": "cg/cg_ev_pet_afraid_of_thunder.webp",
   "when": {
    "location": "home",
    "slots": [
@@ -2322,7 +2322,7 @@
   "template": "T13",
   "title": "แพะหลงทางยามพลบค่ำ",
   "npc": "n10_beast_kid",
-  "art": "bg/bg_village_square.webp",
+  "art": "cg/cg_ev_stray_goat.webp",
   "when": {
    "location": "village_square",
    "slots": [
@@ -2626,7 +2626,7 @@
   "template": "T10",
   "title": "เต่ากระดองหินในบ่อเก่า",
   "npc": "n10_beast_kid",
-  "art": "bg/bg_village_square.webp",
+  "art": "cg/cg_ev_stone_turtle_in_well.webp",
   "when": {
    "location": "village_square",
    "slots": [

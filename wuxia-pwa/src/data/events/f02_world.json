@@ -2,6 +2,7 @@
   {
     "id": "t13_dragon_edict_board",
     "template": "T13",
+    "art": "cg/cg_ev_dragon_edict_board.webp",
     "title": "ประกาศหลวงเรื่องภาษีประตู",
     "when": {
       "location": "village_square",
@@ -64,6 +65,7 @@
   {
     "id": "t01_dragon_copied_manual",
     "template": "T01",
+    "art": "cg/cg_ev_dragon_copied_manual.webp",
     "title": "ตำราคัดมือราคาถูก",
     "when": {
       "location": "market",
@@ -127,6 +129,7 @@
   {
     "id": "t10_dragon_noble_carriage",
     "template": "T10",
+    "art": "cg/cg_ev_dragon_noble_carriage.webp",
     "title": "รถม้าชนแผงเต้าหู้",
     "when": {
       "location": "village_square",
@@ -196,6 +199,7 @@
   {
     "id": "t07_dragon_scribe_job",
     "template": "T07",
+    "art": "cg/cg_ev_dragon_scribe_job.webp",
     "title": "จดหมายผนึกก่อนประตูปิด",
     "when": {
       "location": "inn",
@@ -261,6 +265,7 @@
   {
     "id": "t13_dragon_rent_due",
     "template": "T13",
+    "art": "cg/cg_ev_dragon_rent_due.webp",
     "title": "ค่าเช่ามาก่อนกำหนด",
     "when": {
       "location": "home",
@@ -327,6 +332,7 @@
   {
     "id": "t04_dragon_ruined_pavilion",
     "template": "T04",
+    "art": "cg/cg_ev_dragon_ruined_pavilion.webp",
     "title": "กล่องไม้ใต้ศาลาพัง",
     "when": {
       "location": "forest",
@@ -388,6 +394,7 @@
   {
     "id": "t03_dragon_chess_stall",
     "template": "T03",
+    "art": "cg/cg_ev_dragon_chess_stall.webp",
     "title": "กระดานหมากชายชราตรอกช่าง",
     "when": {
       "location": "market",
@@ -450,6 +457,7 @@
   {
     "id": "t09_dragon_court_physician",
     "template": "T09",
+    "art": "cg/cg_ev_dragon_court_physician.webp",
     "title": "อดีตผู้ช่วยหมอหลวง",
     "when": {
       "location": "apothecary",
@@ -517,6 +525,7 @@
   {
     "id": "t13_iron_frozen_well",
     "template": "T13",
+    "art": "cg/cg_ev_iron_frozen_well.webp",
     "title": "บ่อน้ำแข็งตัวยามเช้า",
     "when": {
       "location": "village_square",
@@ -585,6 +594,7 @@
   {
     "id": "t01_iron_smith_scrap",
     "template": "T01",
+    "art": "cg/cg_ev_iron_smith_scrap.webp",
     "title": "เศษเหล็กในกระบะช่างตี",
     "when": {
       "location": "market",
@@ -653,6 +663,7 @@
   {
     "id": "t10_iron_lost_sled",
     "template": "T10",
+    "art": "cg/cg_ev_iron_lost_sled.webp",
     "title": "เลื่อนฟืนติดหิมะ",
     "when": {
       "location": "forest",
@@ -718,6 +729,7 @@
   {
     "id": "t03_iron_arm_wrestle",
     "template": "T03",
+    "art": "cg/cg_ev_iron_arm_wrestle.webp",
     "title": "งัดข้อพนันที่โรงเหล้าเตาถ่าน",
     "when": {
       "location": "inn",
@@ -784,6 +796,7 @@
   {
     "id": "t13_iron_roof_snow",
     "template": "T13",
+    "art": "cg/cg_ev_iron_roof_snow.webp",
     "title": "หิมะหนักจนหลังคาแอ่น",
     "when": {
       "location": "home",
@@ -846,6 +859,7 @@
   {
     "id": "t07_iron_border_patrol",
     "template": "T07",
+    "art": "cg/cg_ev_iron_border_patrol.webp",
     "title": "ทหารด่านเหนือมาเกณฑ์คน",
     "when": {
       "location": "village_square",
@@ -914,6 +928,7 @@
   {
     "id": "t04_iron_ice_herb",
     "template": "T04",
+    "art": "cg/cg_ev_iron_ice_herb.webp",
     "title": "สมุนไพรบนชะง่อนน้ำแข็ง",
     "when": {
       "location": "forest",
@@ -980,6 +995,7 @@
   {
     "id": "t09_iron_frostbite_cure",
     "template": "T09",
+    "art": "cg/cg_ev_iron_frostbite_cure.webp",
     "title": "ขี้ผึ้งกันหิมะกัดสูตรใหม่",
     "when": {
       "location": "apothecary",
@@ -1041,6 +1057,7 @@
   {
     "id": "t13_marsh_bridge_rot",
     "template": "T13",
+    "art": "cg/cg_ev_marsh_bridge_rot.webp",
     "title": "ไม้สะพานผุแผ่นเดียว",
     "when": {
       "location": "village_square",
@@ -1112,6 +1129,7 @@
   {
     "id": "t01_marsh_boat_trader",
     "template": "T01",
+    "art": "cg/cg_ev_marsh_boat_trader.webp",
     "title": "ปลาสดก่อนน้ำลง",
     "when": {
       "location": "market",
@@ -1181,6 +1199,7 @@
   {
     "id": "t10_marsh_stuck_boat",
     "template": "T10",
+    "art": "cg/cg_ev_marsh_stuck_boat.webp",
     "title": "เรือติดรากไม้ น้ำกำลังขึ้น",
     "when": {
       "location": "forest",
@@ -1250,6 +1269,7 @@
   {
     "id": "t04_marsh_glow_mushroom",
     "template": "T04",
+    "art": "cg/cg_ev_marsh_glow_mushroom.webp",
     "title": "เห็ดเรืองแสงกอใหญ่",
     "when": {
       "location": "forest",
@@ -1314,6 +1334,7 @@
   {
     "id": "t13_marsh_leech_night",
     "template": "T13",
+    "art": "cg/cg_ev_marsh_leech_night.webp",
     "title": "ปลิงไต่เสาเรือนยามฝน",
     "when": {
       "location": "home",
@@ -1379,6 +1400,7 @@
   {
     "id": "t09_marsh_antidote_seller",
     "template": "T09",
+    "art": "cg/cg_ev_marsh_antidote_seller.webp",
     "title": "ยาแก้พิษสองขวด",
     "when": {
       "location": "apothecary",
@@ -1444,6 +1466,7 @@
   {
     "id": "t03_marsh_frog_race",
     "template": "T03",
+    "art": "cg/cg_ev_marsh_frog_race.webp",
     "title": "แข่งกบริมสะพาน",
     "when": {
       "location": "inn",
@@ -1512,6 +1535,7 @@
   {
     "id": "t07_marsh_beast_tamer",
     "template": "T07",
+    "art": "cg/cg_ev_marsh_beast_tamer.webp",
     "title": "กรงไม้ไผ่ใต้ต้นไทร",
     "when": {
       "location": "village_square",
@@ -1577,6 +1601,7 @@
   {
     "id": "t13_sand_well_queue",
     "template": "T13",
+    "art": "cg/cg_ev_sand_well_queue.webp",
     "title": "แถวยาวที่ปากบ่อลึก",
     "when": {
       "location": "village_square",
@@ -1642,6 +1667,7 @@
   {
     "id": "t01_sand_spice_scale",
     "template": "T01",
+    "art": "cg/cg_ev_sand_spice_scale.webp",
     "title": "ตาชั่งเอียงในตลาดเครื่องเทศ",
     "when": {
       "location": "market",
@@ -1707,6 +1733,7 @@
   {
     "id": "t10_sand_lost_camel",
     "template": "T10",
+    "art": "cg/cg_ev_sand_lost_camel.webp",
     "title": "อูฐหลงฝูงบนเนินเสาหิน",
     "when": {
       "location": "forest",
@@ -1779,6 +1806,7 @@
   {
     "id": "t07_sand_caravan_guard",
     "template": "T07",
+    "art": "cg/cg_ev_sand_caravan_guard.webp",
     "title": "ค่าจ้างเฝ้าลังที่สูงเกินไป",
     "when": {
       "location": "inn",
@@ -1846,6 +1874,7 @@
   {
     "id": "t13_sand_storm_night",
     "template": "T13",
+    "art": "cg/cg_ev_sand_storm_night.webp",
     "title": "พายุทรายกลางดึก",
     "when": {
       "location": "home",
@@ -1907,6 +1936,7 @@
   {
     "id": "t04_sand_amber_shard",
     "template": "T04",
+    "art": "cg/cg_ev_sand_amber_shard.webp",
     "title": "เศษอำพันใต้เสาเอียง",
     "when": {
       "location": "forest",
@@ -1972,6 +2002,7 @@
   {
     "id": "t03_sand_dice_game",
     "template": "T03",
+    "art": "cg/cg_ev_sand_dice_game.webp",
     "title": "ลูกเต๋ากระดูกใต้โคมทราย",
     "when": {
       "location": "inn",
@@ -2038,6 +2069,7 @@
   {
     "id": "t09_sand_heat_tonic",
     "template": "T09",
+    "art": "cg/cg_ev_sand_heat_tonic.webp",
     "title": "น้ำยาแก้แดดแลกคำบอกต่อ",
     "when": {
       "location": "apothecary",
@@ -2103,6 +2135,7 @@
   {
     "id": "t13_sect_amber_sun_noon",
     "template": "T13",
+    "art": "cg/cg_ev_sect_amber_sun_noon.webp",
     "title": "ฝึกกลางแดดเที่ยง",
     "when": {
       "location": "sect_yard",
@@ -2173,6 +2206,7 @@
   {
     "id": "t13_sect_azure_sword_thousand",
     "template": "T13",
+    "art": "cg/cg_ev_sect_azure_sword_thousand.webp",
     "title": "แทงท่าเดียวพันครั้ง",
     "when": {
       "location": "sect_yard",
@@ -2234,6 +2268,7 @@
   {
     "id": "t13_sect_black_flame_shortcut",
     "template": "T13",
+    "art": "cg/cg_ev_sect_black_flame_shortcut.webp",
     "title": "ไอร้อนทางลัดของศิษย์พี่",
     "when": {
       "location": "sect_yard",
@@ -2301,6 +2336,7 @@
   {
     "id": "t13_sect_clear_stream_still",
     "template": "T13",
+    "art": "cg/cg_ev_sect_clear_stream_still.webp",
     "title": "ยืนนิ่งกลางลำธาร",
     "when": {
       "location": "sect_yard",
@@ -2366,6 +2402,7 @@
   {
     "id": "t13_sect_gilded_gate_gift",
     "template": "T13",
+    "art": "cg/cg_ev_sect_gilded_gate_gift.webp",
     "title": "ของกำนัลก่อนวันจัดอันดับ",
     "when": {
       "location": "sect_yard",
@@ -2430,6 +2467,7 @@
   {
     "id": "t13_sect_hundred_fang_feed",
     "template": "T13",
+    "art": "cg/cg_ev_sect_hundred_fang_feed.webp",
     "title": "เวรป้อนอาหารสัตว์อสูร",
     "when": {
       "location": "sect_yard",
@@ -2501,6 +2539,7 @@
   {
     "id": "t13_sect_iron_peak_pillar",
     "template": "T13",
+    "art": "cg/cg_ev_sect_iron_peak_pillar.webp",
     "title": "ต่อยเสาหินจนหมดแรง",
     "when": {
       "location": "sect_yard",
@@ -2570,6 +2609,7 @@
   {
     "id": "t13_sect_lotus_mist_patient",
     "template": "T13",
+    "art": "cg/cg_ev_sect_lotus_mist_patient.webp",
     "title": "คนเจ็บไม่มีเงินค่ายา",
     "when": {
       "location": "sect_yard",
@@ -2638,6 +2678,7 @@
   {
     "id": "t13_sect_sand_shadow_errand",
     "template": "T13",
+    "art": "cg/cg_ev_sect_sand_shadow_errand.webp",
     "title": "ห่อผ้าของคนต้อนอูฐ",
     "when": {
       "location": "sect_yard",
@@ -2699,6 +2740,7 @@
   {
     "id": "t13_sect_silent_snow_vow",
     "template": "T13",
+    "art": "cg/cg_ev_sect_silent_snow_vow.webp",
     "title": "วันถือความเงียบ",
     "when": {
       "location": "sect_yard",
@@ -2771,6 +2813,7 @@
   {
     "id": "t13_sect_star_wheel_chart",
     "template": "T13",
+    "art": "cg/cg_ev_sect_star_wheel_chart.webp",
     "title": "แผ่นแผนดาวก่อนรุ่งสาง",
     "when": {
       "location": "sect_yard",
@@ -2832,6 +2875,7 @@
   {
     "id": "t13_sect_thousand_serpent_dose",
     "template": "T13",
+    "art": "cg/cg_ev_sect_thousand_serpent_dose.webp",
     "title": "ถ้วยที่เข้มกว่าปกติ",
     "when": {
       "location": "sect_yard",
@@ -2901,6 +2945,7 @@
   {
     "id": "t13_sect_tiger_banner_drill",
     "template": "T13",
+    "art": "cg/cg_ev_sect_tiger_banner_drill.webp",
     "title": "แถวหอกโล่ขาดหนึ่งใบ",
     "when": {
       "location": "sect_yard",
@@ -2972,6 +3017,7 @@
   {
     "id": "t13_sect_wind_bell_listen",
     "template": "T13",
+    "art": "cg/cg_ev_sect_wind_bell_listen.webp",
     "title": "บทฝึกปิดตาฟังเสียงระฆัง",
     "when": {
       "location": "sect_yard",
@@ -3040,6 +3086,7 @@
   {
     "id": "t13_sect_jade_cloud_rule",
     "template": "T13",
+    "art": "cg/cg_ev_sect_jade_cloud_rule.webp",
     "title": "ฝึกนอกเวลาใต้แสงจันทร์",
     "when": {
       "location": "sect_yard",
@@ -3104,6 +3151,7 @@
   {
     "id": "t12_hidden_star_marks_1",
     "template": "T12",
+    "art": "cg/cg_ev_hidden_star_marks_1.webp",
     "title": "รอยวงล้อบนเสาไม้",
     "when": {
       "location": "village_square",
@@ -3170,6 +3218,7 @@
   {
     "id": "t12_hidden_star_marks_2",
     "template": "T12",
+    "art": "cg/cg_ev_hidden_star_marks_2.webp",
     "title": "แปดเหรียญกับคำถามถึงดาว",
     "when": {
       "location": "inn",
@@ -3241,6 +3290,7 @@
   {
     "id": "t12_hidden_star_marks_3",
     "template": "T12",
+    "art": "cg/cg_ev_hidden_star_marks_3.webp",
     "title": "ประตูที่ไม่มีป้าย",
     "when": {
       "location": "forest",
@@ -3309,6 +3359,7 @@
   {
     "id": "t03_stigma_old_brother",
     "template": "T03",
+    "art": "cg/cg_ev_stigma_old_brother.webp",
     "title": "ศิษย์พี่เก่ากลางตลาด",
     "when": {
       "location": "market",
@@ -3371,6 +3422,7 @@
   {
     "id": "t13_stigma_closed_door",
     "template": "T13",
+    "art": "cg/cg_ev_stigma_closed_door.webp",
     "title": "โต๊ะเต็มทั้งที่ว่าง",
     "when": {
       "location": "inn",
@@ -3436,6 +3488,7 @@
   {
     "id": "t10_stigma_child_asks",
     "template": "T10",
+    "art": "cg/cg_ev_stigma_child_asks.webp",
     "title": "เด็กถามตรง ๆ",
     "when": {
       "location": "village_square",
@@ -3501,6 +3554,7 @@
   {
     "id": "t08_stigma_outlaw_offer",
     "template": "T08",
+    "art": "cg/cg_ev_stigma_outlaw_offer.webp",
     "title": "งานของคนไร้สำนัก",
     "when": {
       "location": "forest",
@@ -3568,6 +3622,7 @@
   {
     "id": "t13_stigma_atonement",
     "template": "T13",
+    "art": "cg/cg_ev_stigma_atonement.webp",
     "title": "แรงสามวันไม่รับค่าจ้าง",
     "when": {
       "location": "apothecary",
@@ -3638,6 +3693,7 @@
   {
     "id": "t03_leave_farewell",
     "template": "T03",
+    "art": "cg/cg_ev_leave_farewell.webp",
     "title": "คำถามก่อนก้าวออกประตู",
     "when": {
       "location": "sect_yard",
