@@ -26,6 +26,18 @@ export const SCHEMA_STATEMENTS: readonly string[] = [
   rev INTEGER NOT NULL,
   updated_at INTEGER NOT NULL
 )`,
+  // ON-02: where each player lives in the world. One row per account with a
+  // life: its birth city (drawn by the server when the life began) and the sect
+  // it is a disciple of (null before joining one). The run holds the same
+  // values; this table is what the server counts and ranks by. An account whose
+  // life began before ON-02 gets its row the next time it is loaded (api.ts).
+  `CREATE TABLE IF NOT EXISTS world_members (
+  account_id TEXT PRIMARY KEY REFERENCES accounts(id),
+  city TEXT NOT NULL,
+  sect TEXT,
+  joined_at INTEGER NOT NULL
+)`,
+  `CREATE INDEX IF NOT EXISTS world_members_city ON world_members (city)`,
 ];
 
 /** The statements as one SQL file, as server/schema.sql holds them. */

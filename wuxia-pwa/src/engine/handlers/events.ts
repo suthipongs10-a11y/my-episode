@@ -13,6 +13,7 @@ import { changeCultivatedQi, changeHp, changeItem, passEventTime } from "../muta
 import type { Reason, SeekAction } from "../results";
 import { EVENTS, FOREST, INN, SLOTS_PER_ACTION, VILLAGE_SQUARE } from "../rules";
 import type { GameState } from "../state";
+import { fillWorld, worldWords } from "../world";
 
 export const choose: ActionHandler<ActionOf<"choose">> = {
   at: null,
@@ -60,7 +61,7 @@ export const choose: ActionHandler<ActionOf<"choose">> = {
       ctx.emit({ type: "event_check", event: ev.id, choice: index, stat: c.check.stat, chance, success });
     }
     const outcome = "check" in c ? (success ? c.onSuccess : c.onFail) : c.result;
-    ctx.emit({ type: "event_outcome", event: ev.id, choice: index, success, text: outcome.text });
+    ctx.emit({ type: "event_outcome", event: ev.id, choice: index, success, text: fillWorld(outcome.text, worldWords(draft, data)) });
 
     draft.pendingEvent = null;
     const next = applyEffects(draft, data, outcome.effects, ctx);

@@ -19,6 +19,9 @@ import type {
   Recipe,
   Skill,
   Status,
+  City,
+  Empire,
+  SectProfile,
 } from "../src/schema";
 import artManifest from "../src/data/art-manifest.json";
 import f01Village from "../src/data/events/f01_village.json";
@@ -35,6 +38,9 @@ import realms from "../src/data/realms.json";
 import recipes from "../src/data/recipes.json";
 import skills from "../src/data/skills.json";
 import statuses from "../src/data/statuses.json";
+import cities from "../src/data/world/cities.json";
+import empire from "../src/data/world/empire.json";
+import sects from "../src/data/world/sects.json";
 
 /** src/data/events/*.json by file name, sorted. */
 export const EVENT_FILES: Readonly<Record<string, unknown[]>> = {
@@ -59,4 +65,9 @@ export const serverGameData: GameData = {
     .sort()
     .flatMap((file) => EVENT_FILES[file] as GameEvent[]),
   artManifest: artManifest as unknown as ArtManifest,
+  world: {
+    empire: empire as unknown as Empire,
+    cities: cities as unknown as City[],
+    sects: sects as unknown as SectProfile[],
+  },
 };

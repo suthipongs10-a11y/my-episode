@@ -19,6 +19,9 @@ import type {
   Recipe,
   Skill,
   Status,
+  City,
+  Empire,
+  SectProfile,
 } from "../schema";
 import artManifest from "./art-manifest.json";
 import items from "./items.json";
@@ -30,6 +33,9 @@ import realms from "./realms.json";
 import recipes from "./recipes.json";
 import skills from "./skills.json";
 import statuses from "./statuses.json";
+import cities from "./world/cities.json";
+import empire from "./world/empire.json";
+import sects from "./world/sects.json";
 
 /** src/data/events/*.json, each an array of events. Empty until phase 3. */
 const eventFiles = import.meta.glob<unknown[]>("./events/*.json", { eager: true, import: "default" });
@@ -48,4 +54,9 @@ export const gameData: GameData = {
     .sort()
     .flatMap((file) => eventFiles[file] as GameEvent[]),
   artManifest: artManifest as unknown as ArtManifest,
+  world: {
+    empire: empire as unknown as Empire,
+    cities: cities as unknown as City[],
+    sects: sects as unknown as SectProfile[],
+  },
 };

@@ -16,6 +16,7 @@ import type { ActionType, EquipSlot, TesterActionType, LoadErrorCode, Reason, Re
 import type { BrewSize, CheckStat, CostLack, CostPart, Fire, SeekAction } from "../../engine";
 import type { Action, ConditionPart, CoreStats, MonsterCard, PlayerView, TimeSlot } from "../../engine";
 import type { ContributionSource, ExamStage, PetAbilityKind, PetAbilityNow, SectRank, TournamentResult } from "../../engine";
+import { fillWorld, homeWorldWords, type WorldWords } from "../../engine";
 import type { gameData } from "../../data";
 import type { ElementName } from "../battle/fx";
 import type { ReportKind } from "../store/fightReport";
@@ -28,6 +29,8 @@ export interface TextCtx {
   foe?: string;
   /** The hit being told is one of an ultimate's (its own wording). */
   ultimateHit?: boolean;
+  /** ON-02: what the world's placeholders stand for (engine worldWords); the home city's when absent. */
+  world?: WorldWords | null;
 }
 
 type Condition = Extract<Reason, { code: "location_locked" }>["unmet"];
@@ -137,7 +140,8 @@ const moveName = (c: TextCtx, id: string | null) =>
 export const moveNameOf = (data: Data, id: string | null): string => moveName({ data }, id);
 const depthName = (c: TextCtx, location: string, depth: number) =>
   c.data.locations.find((l) => l.id === location)?.depths?.find((d) => d.depth === depth)?.name ?? "ชั้นนั้น";
-const eventTitle = (c: TextCtx, id: string) => c.data.events.find((e) => e.id === id)?.title ?? "เหตุการณ์หนึ่ง";
+const eventTitle = (c: TextCtx, id: string) =>
+  fillWorld(c.data.events.find((e) => e.id === id)?.title ?? "เหตุการณ์หนึ่ง", c.world ?? homeWorldWords(c.data));
 const npcName = (c: TextCtx, id: string) => c.data.npcs.find((n) => n.id === id)?.name ?? "ผู้หนึ่ง";
 const statusName = (c: TextCtx, id: string) => c.data.statuses.find((s) => s.id === id)?.name ?? "อาการหนึ่ง";
 const qualityName = (c: TextCtx, id: string) =>
@@ -600,6 +604,11 @@ export const REASON_TEXT: { [K in ReasonCode]: ReasonSpec<Extract<Reason, { code
   exam_wait: {
     sentence: (r) => `ผู้คุมสอบให้เจ้ากลับมาสอบใหม่ในวันที่ ${r.day}`,
     short: (r) => `สอบใหม่วันที่ ${r.day}`,
+  },
+  // ON-02
+  unknown_sect: {
+    sentence: () => "สำนักนี้ไม่มีสาขาในเมืองของเจ้า เจ้าสอบเข้าได้เฉพาะสำนักที่เปิดลานอยู่ที่นี่",
+    short: () => "ไม่มีสาขาที่นี่",
   },
   rank_max: {
     sentence: (r) => `เจ้าเป็น${SECT_RANK_NAME[r.rank]} สูงสุดที่สำนักสาขาจะให้ได้แล้ว`,

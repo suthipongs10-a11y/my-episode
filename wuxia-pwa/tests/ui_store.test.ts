@@ -89,7 +89,7 @@ describe("a new game", () => {
     expect(g?.day).toBe(1);
     expect(g?.slot).toBe(0);
     expect(g?.coins).toBe(20);
-    expect(g?.origin).toEqual({ seed: 42, protagonist: "p_male", legacy: newLegacy() });
+    expect(g?.origin).toEqual({ seed: 42, protagonist: "p_male", city: "c_jade_stream", legacy: newLegacy() }); // ON-02: a local game is born in the home city
     expect(store.getState().screen).toBe("play");
   });
 

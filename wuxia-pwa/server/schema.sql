@@ -19,3 +19,12 @@ CREATE TABLE IF NOT EXISTS runs (
   rev INTEGER NOT NULL,
   updated_at INTEGER NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS world_members (
+  account_id TEXT PRIMARY KEY REFERENCES accounts(id),
+  city TEXT NOT NULL,
+  sect TEXT,
+  joined_at INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS world_members_city ON world_members (city);

@@ -28,8 +28,8 @@ import {
 export const sectExam: ActionHandler<ActionOf<"sect_exam">> = {
   at: null,
   slots: SECT.examSlots,
-  check: (state, data) => examReason(state, data),
-  apply: (draft, data, _a, ctx) => startExam(draft, data, ctx),
+  check: (state, data, { sect }) => examReason(state, data, sect),
+  apply: (draft, data, { sect }, ctx) => startExam(draft, data, sect, ctx),
 };
 
 export const sectPromote: ActionHandler<ActionOf<"sect_promote">> = {

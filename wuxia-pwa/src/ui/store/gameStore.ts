@@ -28,6 +28,7 @@ import {
   serializeGame,
   step,
   type StepEvent,
+  worldWords,
 } from "../../engine";
 import type { SaveStore } from "../../platform/saveStore";
 import { SECT_UI, TOURNAMENT_UI } from "../text/phase4";
@@ -380,7 +381,7 @@ function recallOutcome(game: GameState, data: typeof gameData): string[] {
     const before = replay(data, game.origin, game.log.slice(0, -1));
     if (!before.ok) return [];
     const r = step(before.state, data, last);
-    return r.ok ? narrate(last, r.events, { data }) : [];
+    return r.ok ? narrate(last, r.events, { data, world: worldWords(game, data) }) : [];
   } catch {
     return [];
   }
@@ -465,18 +466,18 @@ export function createGameStore(deps: GameStoreDeps) {
           patch.fightEvents = [];
           patch.lastStep = null;
           patch.ended = report ? { report, stage: null } : null;
-          patch.narration = { tone: "ok", lines: narrate(action, result.events, ctx) };
+          patch.narration = { tone: "ok", lines: narrate(action, result.events, { ...ctx, world: worldWords(game, deps.data) }) };
         } else if (FIGHT_STARTERS.includes(action.type) || (game.fight === null && next.fight !== null)) {
           // A fight can also begin from an event's outcome (P3-01).
           patch.fightNo = get().fightNo + 1;
           patch.fightEvents = result.events;
           patch.lastStep = null;
           patch.ended = null;
-          patch.narration = { tone: "ok", lines: narrate(action, result.events, ctx) };
+          patch.narration = { tone: "ok", lines: narrate(action, result.events, { ...ctx, world: worldWords(game, deps.data) }) };
           // P4-04: the entrance exam tells its first two stages before its fight.
           if (action.type === "sect_exam") patch.examIntro = { seq: (get().examIntro?.seq ?? 0) + 1, events: result.events };
         } else {
-          patch.narration = { tone: "ok", lines: narrate(action, result.events, ctx) };
+          patch.narration = { tone: "ok", lines: narrate(action, result.events, { ...ctx, world: worldWords(game, deps.data) }) };
           if (action.type === "buy_news" || action.type === "use_hunter_notes") {
             const items = result.events.flatMap((e) => (e.type === "knowledge" ? [{ monster: e.monster, level: e.level }] : []));
             if (items.length > 0) patch.toast = { seq: (get().toast?.seq ?? 0) + 1, items };

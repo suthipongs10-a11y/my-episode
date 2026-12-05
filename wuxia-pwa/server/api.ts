@@ -18,7 +18,9 @@ import {
   type Protagonist,
   PROTAGONISTS,
   RUN_SAVE_VERSION,
+  drawBirthCity,
   joinGame,
+  memberSectId,
   loadLegacy,
   loadRun,
   newGame,
@@ -30,7 +32,7 @@ import {
   withoutSecrets,
 } from "../src/engine";
 import type { GameData } from "../src/schema";
-import type { Store } from "./store";
+import type { MemberRow, Store } from "./store";
 
 export interface Deps {
   store: Store;
@@ -111,6 +113,8 @@ export function clientState(state: GameState): ClientState {
 export interface ClientGame {
   rev: number;
   protagonist: Protagonist;
+  /** ON-02: the birth city (world/cities.json id); the same as `state.city`. */
+  city: string;
   state: ClientState;
 }
 
@@ -205,6 +209,14 @@ async function authed(request: Request, deps: Deps): Promise<Loaded> {
   return loadAccount(account.id, account.name, deps);
 }
 
+/**
+ * ON-02: where a game stands in the world, as world_members keeps it: its
+ * birth city, and the sect it is a disciple of (null before it joins one).
+ */
+export function memberOf(state: GameState, data: Deps["data"]): MemberRow {
+  return { city: state.city, sect: state.sect.rank === "none" ? null : memberSectId(state, data) };
+}
+
 async function loadAccount(accountId: string, name: string | null, deps: Deps): Promise<Loaded> {
   const stored = await deps.store.loadGame(accountId);
   if (!stored.legacy) throw new Error(`account ${accountId} has no legacy row`);
@@ -215,12 +227,16 @@ async function loadAccount(accountId: string, name: string | null, deps: Deps): 
     const r = loadRun(stored.run.stateJson);
     if (!r.ok) throw new Error(`stored run of ${accountId} does not load: ${r.error.code}`);
     run = { state: joinGame(r.run, legacy.legacy), rev: stored.run.rev };
+    // ON-02: a life that began before the world has no row in it yet. Its run
+    // was moved to the home city by the save migration; it gets that row now,
+    // the first time it is loaded, and keeps it from then on.
+    if (!stored.member) await deps.store.ensureMember(accountId, memberOf(run.state, deps.data), deps.now());
   }
   return { accountId, name, legacy: { state: legacy.legacy, rev: stored.legacy.rev }, run };
 }
 
 function gameOf(run: { state: GameState; rev: number }): ClientGame {
-  return { rev: run.rev, protagonist: run.state.origin.protagonist, state: clientState(run.state) };
+  return { rev: run.rev, protagonist: run.state.origin.protagonist, city: run.state.city, state: clientState(run.state) };
 }
 
 function seedFrom(deps: Deps): number {
@@ -279,7 +295,13 @@ async function runNew(request: Request, deps: Deps): Promise<Response> {
   // ON-01 has no way for a life to end, so a run row is never removed and an
   // account without one has never begun a life: newGame on its (first) legacy.
   // Once phase 6B can end a life, a new one here comes from startNewRun.
-  const state = withoutHistory(newGame(deps.data, { seed: seedFrom(deps), protagonist: body.data.protagonist, legacy: loaded.legacy.state }));
+  //
+  // ON-02: the birth city is drawn here too, weighted toward the cities with
+  // fewer players, from random bytes drawn after the seed. The client cannot
+  // name it (the body's other keys are dropped) and never sees the draw.
+  const seed = seedFrom(deps);
+  const city = drawBirthCity(deps.data, await deps.store.cityCounts(), seedFrom(deps));
+  const state = withoutHistory(newGame(deps.data, { seed, protagonist: body.data.protagonist, city, legacy: loaded.legacy.state }));
   const rev = loaded.legacy.rev + 1;
   const saved = await deps.store.createRun(loaded.accountId, {
     name,
@@ -288,6 +310,7 @@ async function runNew(request: Request, deps: Deps): Promise<Response> {
     expectedRev: loaded.legacy.rev,
     rev,
     now: deps.now(),
+    member: { city, sect: null },
   });
   if (!saved) {
     const now = await loadAccount(loaded.accountId, loaded.name, deps);
@@ -321,12 +344,16 @@ async function act(request: Request, deps: Deps): Promise<Response> {
 
   const next = withoutHistory(result.state);
   const rev = run.rev + 1;
+  // ON-02: joining a sect (or anything else that changes it) moves the world row with the step.
+  const before = memberOf(run.state, deps.data);
+  const after = memberOf(next, deps.data);
   const saved = await deps.store.saveStep(loaded.accountId, {
     run: { version: RUN_SAVE_VERSION, stateJson: serializeRun(next) },
     legacy: { version: LEGACY_SAVE_VERSION, stateJson: serializeLegacy(next.legacy) },
     expectedRev: run.rev,
     rev,
     now: deps.now(),
+    ...(after.sect !== before.sect ? { member: after } : {}),
   });
   if (!saved) {
     // Another request from the same rev was saved first.

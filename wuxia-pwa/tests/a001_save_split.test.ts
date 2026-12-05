@@ -154,7 +154,7 @@ describe("startNewRun: a new life on the same legacy", () => {
   it("keeps knowledge, recipes and events seen; counts one more life; changes nothing it was given", () => {
     expect(two.legacy).toEqual({ ...one.legacy, lives: 2 });
     expect(one.legacy.lives).toBe(1);
-    expect(two.origin).toEqual({ seed: 5, protagonist: "p_female", legacy: two.legacy });
+    expect(two.origin).toEqual({ seed: 5, protagonist: "p_female", city: "c_jade_stream", legacy: two.legacy }); // ON-02: the birth city
     expect(knowledgeLevel(two, D, RAT)).toBe(knowledgeLevel(one, D, RAT));
     expect(knowledgeLevel(two, D, WOLF)).toBe(2);
     expect(bestiaryView(two, D).map((e) => e.card.id)).toEqual(bestiaryView(one, D).map((e) => e.card.id));

@@ -33,6 +33,7 @@ import {
   START_STAT,
   VIRTUE_MAX,
   VIRTUE_MIN,
+  WORLD,
 } from "./rules";
 
 export const PROTAGONISTS = ["p_male", "p_female"] as const;
@@ -74,6 +75,8 @@ const legacySchema = z.lazy(() => legacyStateSchema);
 export const originSchema = z.strictObject({
   seed: uint32,
   protagonist: protagonistSchema,
+  /** ON-02: the birth city (world/cities.json id). */
+  city: idSchema,
   legacy: legacySchema,
 });
 export type Origin = z.infer<typeof originSchema>;
@@ -105,6 +108,12 @@ export type Unlocked = z.infer<typeof unlockedSchema>;
 
 /** P4-02: the player and the branch sect. */
 export const sectStateSchema = z.strictObject({
+  /**
+   * ON-02: the sect (world/sects.json id) the player is a disciple of, or
+   * whose exam is being taken. null otherwise. A disciple whose id is null (a
+   * state made by hand) belongs to the branch sect of their city.
+   */
+  id: idSchema.nullable(),
   rank: sectRankSchema,
   /** Points ever earned (handed-in items, duty, tournament wins); spending and penalties do not lower it. Promotion reads it. */
   earned: count,
@@ -126,7 +135,7 @@ export type SectState = z.infer<typeof sectStateSchema>;
 
 /** The sect state of a new game (and of an older save). */
 export function newSectState(): SectState {
-  return { rank: "none", earned: 0, servedDay: null, examFailedDay: null, exam: null, tournament: null, result: "none" };
+  return { id: null, rank: "none", earned: 0, servedDay: null, examFailedDay: null, exam: null, tournament: null, result: "none" };
 }
 
 /**
@@ -160,6 +169,11 @@ const runShape = {
    */
   slot: z.int().min(0).max(DAY_SLOTS.length),
   location: idSchema,
+  /**
+   * ON-02 (save version 11): the birth city (world/cities.json id). The
+   * village's sect yard is the branch of this city's sects. Never changes in a life.
+   */
+  city: idSchema,
 
   /** Realm `order` in realms.json. */
   realm: z.int().min(1),
@@ -332,7 +346,7 @@ export function joinGame(run: RunState, legacy: LegacyState): GameState {
 export function withoutHistory(state: GameState): GameState {
   return {
     ...state,
-    origin: { seed: state.origin.seed, protagonist: state.origin.protagonist, legacy: newLegacy() },
+    origin: { seed: state.origin.seed, protagonist: state.origin.protagonist, city: state.origin.city, legacy: newLegacy() },
     log: [],
   };
 }
@@ -355,6 +369,11 @@ export interface NewGameSetup {
   /** Any number; its low 32 bits are used. The screen chooses it, not the engine. */
   seed: number;
   protagonist: Protagonist;
+  /**
+   * ON-02: the birth city (world/cities.json id); WORLD.homeCity when absent.
+   * The server draws it for an online life; a local game never sets it.
+   */
+  city?: string;
   /** The legacy this life starts with (A0); a first life's (newLegacy) when absent. */
   legacy?: LegacyState;
 }
@@ -366,12 +385,14 @@ export interface NewGameSetup {
 export function newGame(data: GameData, setup: NewGameSetup): GameState {
   const seed = normalizeSeed(setup.seed);
   const legacy = setup.legacy ?? newLegacy();
+  const city = setup.city ?? WORLD.homeCity;
   const state: GameState = {
-    origin: { seed, protagonist: setup.protagonist, legacy: structuredClone(legacy) },
+    origin: { seed, protagonist: setup.protagonist, city, legacy: structuredClone(legacy) },
     rng: seed,
     day: FIRST_DAY,
     slot: 0,
     location: START_LOCATION,
+    city,
     realm: START_REALM,
     stats: { body: START_STAT, qi: START_STAT, mind: START_STAT, wit: START_STAT, luck: START_STAT },
     hp: 0,

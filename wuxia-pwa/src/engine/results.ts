@@ -193,6 +193,8 @@ export type Reason =
   | { code: "already_disciple"; rank: SectRank }
   /** A failed exam can be taken again from day `day`. */
   | { code: "exam_wait"; day: number }
+  /** ON-02: the exam was asked for a sect that is not one of the player's city. */
+  | { code: "unknown_sect"; sect: string }
   /** Promotion at the top rank. */
   | { code: "rank_max"; rank: SectRank }
   /** Promotion before its two conditions hold: points ever earned, and the realm. */

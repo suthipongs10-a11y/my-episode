@@ -11,11 +11,16 @@ import { checkValue } from "./events/choices";
 import { doneToday } from "./mutate";
 import type { CheckStat, TimeSlot, Verdict } from "./results";
 import { KNOWLEDGE, SECT } from "./rules";
-import { daysWithoutDuty, examChance, examRetryDay, nextRank, sectOf } from "./sect";
+import { daysWithoutDuty, examChance, examRetryDay, examSect, neglectDays, nextRank, playerSect, sectOf, tableOf, trainingHp } from "./sect";
 import type { GameState } from "./state";
 import { canDo } from "./step";
+import { citySects, examFee } from "./world";
 
 export interface ExamView {
+  /** ON-02: the sect (world/sects.json id) this exam is for. */
+  sect: string;
+  /** ON-02: coins the exam costs when it starts (a sect whose price is a fee); 0 for none. */
+  fee: number;
   /** Slots the exam takes. */
   slots: number;
   /** Stages to pass, of the three. */
@@ -91,6 +96,10 @@ export interface ExchangeView {
 
 export interface SectView {
   place: string;
+  /** ON-02: the player's sect (world/sects.json id), null for someone in none. */
+  sect: string | null;
+  /** ON-02: the exam of each sect of the player's city, to choose one before sitting it. */
+  examChoices: ExamView[];
   rank: SectRank;
   contribution: number;
   earned: number;
@@ -109,7 +118,8 @@ export interface SectView {
   };
   offerings: { item: string; points: number; have: number; verdict: Verdict }[];
   exchange: ExchangeView[];
-  training: { cost: number; qi: number; slots: number; verdict: Verdict };
+  /** `hp`: what a session costs in hp now (ON-02, a sect whose price is a training toll); 0 for none. */
+  training: { cost: number; qi: number; hp: number; slots: number; verdict: Verdict };
   /** The training room's breakthrough: its price and percent, and the breakthrough screen's view with the room's part in it. */
   breakthrough: { cost: number; percent: number; view: BreakthroughView | null; verdict: Verdict };
   exam: ExamView;
@@ -118,12 +128,16 @@ export interface SectView {
 
 const ANY_STAT: CoreStat = "body";
 
-function examView(state: GameState, data: GameData): ExamView | null {
-  const s = sectOf(data);
+/** The exam of one sect of the player's city (`asked`; the branch sect when absent); null when it is not one of them. */
+export function examView(state: GameState, data: GameData, asked?: string): ExamView | null {
+  // While an exam is on, it is the exam of the sect it was started for.
+  const s = (state.sect.exam !== null ? playerSect(state, data) : null) ?? examSect(state, data, asked);
   if (!s) return null;
   const e = s.sect.exam;
   const foe = findMonster(data, e.body.monster);
   return {
+    sect: s.profile.id,
+    fee: examFee(s.profile),
     slots: SECT.examSlots,
     passNeed: SECT.examPass,
     qi: { need: e.qi.cultivatedQi, have: state.cultivatedQi, passes: state.cultivatedQi >= e.qi.cultivatedQi },
@@ -136,14 +150,22 @@ function examView(state: GameState, data: GameData): ExamView | null {
     inProgress: state.sect.exam,
     retryDay: examRetryDay(state),
     reward: { ...e.reward },
-    verdict: canDo(state, data, { type: "sect_exam" }),
+    verdict: canDo(state, data, { type: "sect_exam", sect: s.profile.id }),
   };
 }
 
+/** ON-02: the exam of every sect of the player's city, in the order of world/sects.json, for choosing one. */
+export function examChoices(state: GameState, data: GameData): ExamView[] {
+  return citySects(data, state.city).flatMap((p) => {
+    const v = examView(state, data, p.id);
+    return v ? [v] : [];
+  });
+}
+
 function tournamentView(state: GameState, data: GameData): TournamentView | null {
-  const s = sectOf(data);
+  const s = tableOf(state, data);
   if (!s) return null;
-  const t = s.sect.tournament;
+  const t = s.tournament;
   const on = state.sect.tournament;
   const enter = canDo(state, data, { type: "tournament_enter" });
   const status: TournamentView["status"] =
@@ -207,15 +229,20 @@ function tournamentView(state: GameState, data: GameData): TournamentView | null
 
 /** Everything the sect's screens show; null when the data has no sect. */
 export function sectView(state: GameState, data: GameData): SectView | null {
-  const s = sectOf(data);
+  const branch = sectOf(data);
+  const own = playerSect(state, data);
+  const table = tableOf(state, data);
   const exam = examView(state, data);
   const tournament = tournamentView(state, data);
-  if (!s || !exam || !tournament) return null;
+  if (!branch || !table || !exam || !tournament) return null;
+  const s = { place: branch.place, sect: table };
   const to = state.sect.rank === "none" ? null : nextRank(state.sect.rank);
   const p = s.sect.promote;
   const bt = breakthroughView(state, data, "sect");
   return {
     place: s.place.id,
+    sect: state.sect.rank === "none" ? null : (own?.profile.id ?? null),
+    examChoices: examChoices(state, data),
     rank: state.sect.rank,
     contribution: state.contribution,
     earned: state.sect.earned,
@@ -234,7 +261,7 @@ export function sectView(state: GameState, data: GameData): SectView | null {
       doneToday: doneToday(state, SECT.dutyKey) >= SECT.dutyPerDay,
       verdict: canDo(state, data, { type: "sect_duty" }),
       idleDays: daysWithoutDuty(state),
-      neglectDays: SECT.neglectDays,
+      neglectDays: neglectDays(state, data),
       penalty: SECT.neglectPenalty,
     },
     offerings: s.sect.offerings.map((o) => ({
@@ -259,6 +286,7 @@ export function sectView(state: GameState, data: GameData): SectView | null {
     training: {
       cost: s.sect.training.cost,
       qi: s.sect.training.qi,
+      hp: trainingHp(state, data),
       slots: SECT.trainSlots,
       verdict: canDo(state, data, { type: "sect_train" }),
     },

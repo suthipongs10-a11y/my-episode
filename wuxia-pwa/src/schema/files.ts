@@ -12,10 +12,11 @@ import { realmSchema, type Realm } from "./realm";
 import { recipeSchema, type Recipe } from "./recipe";
 import { skillSchema, type Skill } from "./skill";
 import { statusSchema, type Status } from "./status";
+import { citySchema, empireSchema, type World, sectProfileSchema } from "./world";
 
 /**
  * The data files under src/data/ and the schema of one entry of each. Every
- * one must exist. Each is a top-level array except the art manifest.
+ * one must exist. Each is a top-level array except the art manifest and the empire.
  */
 export const LIST_FILES = {
   "realms.json": realmSchema,
@@ -27,10 +28,17 @@ export const LIST_FILES = {
   "npcs.json": npcSchema,
   "pets.json": petSchema,
   "statuses.json": statusSchema,
+  // ON-02: the world's cities and sects.
+  "world/cities.json": citySchema,
+  "world/sects.json": sectProfileSchema,
 } as const satisfies Record<string, z.ZodType>;
 
 export const ART_MANIFEST_FILE = "art-manifest.json";
 export const ART_MANIFEST_SCHEMA = artManifestSchema;
+
+/** ON-02: the empire, one object. */
+export const EMPIRE_FILE = "world/empire.json";
+export const EMPIRE_SCHEMA = empireSchema;
 
 /** Event files: src/data/events/<name>.json, each an array of events. */
 export const EVENT_FILE_PATTERN = /^events\/[^/]+\.json$/;
@@ -50,4 +58,6 @@ export interface GameData {
   statuses: Status[];
   events: GameEvent[];
   artManifest: ArtManifest;
+  /** ON-02: the empire, its cities and their sects. */
+  world: World;
 }

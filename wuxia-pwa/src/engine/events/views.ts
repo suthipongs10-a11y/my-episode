@@ -11,6 +11,7 @@ import { canDo } from "../step";
 import { checkChance, checkValue, choiceShown } from "./choices";
 import { pendingEventOf } from "./happen";
 import { findNpc, relationInfo } from "../relations";
+import { fillWorld, worldWords } from "../world";
 
 /** One part of what a cost choice takes. */
 export type CostPart =
@@ -79,15 +80,21 @@ function npcOf(state: GameState, data: GameData, id: string | undefined): EventN
   return { id: npc.id, name: npc.name, art: npc.art, relation: { value, level } };
 }
 
-/** The event waiting for a choice, ready to draw; null when none waits. */
+/**
+ * The event waiting for a choice, ready to draw; null when none waits.
+ * ON-02: its title, text and labels have the world's placeholders filled in
+ * for this player (world.ts fillWorld).
+ */
 export function eventView(state: GameState, data: GameData): EventView | null {
   const ev = pendingEventOf(state, data);
   if (!ev || !state.pendingEvent) return null;
+  const words = worldWords(state, data);
+  const fill = (text: string) => fillWorld(text, words);
   return {
     id: ev.id,
     template: ev.template,
-    title: ev.title,
-    text: ev.text,
+    title: fill(ev.title),
+    text: fill(ev.text),
     art: ev.art ?? null,
     via: state.pendingEvent.via,
     npc: npcOf(state, data, ev.npc),
@@ -100,7 +107,7 @@ export function eventView(state: GameState, data: GameData): EventView | null {
           {
             index,
             kind: "check",
-            label: c.label,
+            label: fill(c.label),
             special,
             cost: [],
             check: { stat: c.check.stat, value: checkValue(state, data, c.check.stat), chance: checkChance(state, data, c.check) },
@@ -116,9 +123,9 @@ export function eventView(state: GameState, data: GameData): EventView | null {
         if (c.cost.qiCost !== undefined) cost.push({ kind: "qiCost", amount: c.cost.qiCost });
         if (c.cost.hp !== undefined) cost.push({ kind: "hp", amount: c.cost.hp });
         if (c.cost.time !== undefined) cost.push({ kind: "time", amount: c.cost.time });
-        return [{ index, kind: "cost", label: c.label, special, cost, check: null, verdict }];
+        return [{ index, kind: "cost", label: fill(c.label), special, cost, check: null, verdict }];
       }
-      return [{ index, kind: "result", label: c.label, special, cost: [], check: null, verdict }];
+      return [{ index, kind: "result", label: fill(c.label), special, cost: [], check: null, verdict }];
     }),
   };
 }

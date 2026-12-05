@@ -9,7 +9,8 @@
 import type { z } from "zod";
 import type { Condition } from "./conditions";
 import type { EventEffect, GameEvent, Outcome } from "./event";
-import { ART_MANIFEST_FILE, ART_MANIFEST_SCHEMA, EVENT_FILE_PATTERN, EVENT_SCHEMA, LIST_FILES } from "./files";
+import { ART_MANIFEST_FILE, ART_MANIFEST_SCHEMA, EMPIRE_FILE, EMPIRE_SCHEMA, EVENT_FILE_PATTERN, EVENT_SCHEMA, LIST_FILES } from "./files";
+import type { City, SectProfile } from "./world";
 import type { Item } from "./item";
 import type { Location } from "./location";
 import type { Monster } from "./monster";
@@ -42,7 +43,7 @@ export interface ValidationReport {
   problems: Problem[];
 }
 
-export const REQUIRED_FILES: readonly string[] = [...Object.keys(LIST_FILES), ART_MANIFEST_FILE];
+export const REQUIRED_FILES: readonly string[] = [...Object.keys(LIST_FILES), ART_MANIFEST_FILE, EMPIRE_FILE];
 
 type Segment = PropertyKey;
 
@@ -94,11 +95,12 @@ export function validateData(input: Readonly<Record<string, string>>): Validatio
   const rawLists = new Map<string, unknown[]>();
   const rawEvents: { file: string; list: unknown[] }[] = [];
   let rawManifest: unknown;
+  let rawEmpire: unknown;
 
   for (const name of Object.keys(input).sort()) {
     const isList = Object.hasOwn(LIST_FILES, name);
     const isEvents = EVENT_FILE_PATTERN.test(name);
-    if (!isList && !isEvents && name !== ART_MANIFEST_FILE) {
+    if (!isList && !isEvents && name !== ART_MANIFEST_FILE && name !== EMPIRE_FILE) {
       add(name, [], "no schema covers this file; every .json file under src/data/ must have one, so move or delete it");
       continue;
     }
@@ -107,6 +109,11 @@ export function validateData(input: Readonly<Record<string, string>>): Validatio
       data = JSON.parse(input[name] ?? "");
     } catch (err) {
       add(name, [], `not valid JSON: ${err instanceof Error ? err.message : String(err)}`);
+      continue;
+    }
+    if (name === EMPIRE_FILE) {
+      rawEmpire = data;
+      counts.set(name, 1);
       continue;
     }
     if (name === ART_MANIFEST_FILE) {
@@ -150,6 +157,12 @@ export function validateData(input: Readonly<Record<string, string>>): Validatio
   const items: Entry<Item>[] = list("items.json");
   const pets: Entry<Pet>[] = list("pets.json");
   list("statuses.json");
+  const cities: Entry<City>[] = list("world/cities.json");
+  const worldSects: Entry<SectProfile>[] = list("world/sects.json");
+  if (rawEmpire !== undefined) {
+    const result = EMPIRE_SCHEMA.safeParse(rawEmpire);
+    if (!result.success) for (const issue of result.error.issues) add(EMPIRE_FILE, issue.path, issue.message);
+  }
   const events: Entry<GameEvent>[] = rawEvents.flatMap(({ file, list: l }) => parseList(file, l, EVENT_SCHEMA));
   if (rawManifest !== undefined) {
     const result = ART_MANIFEST_SCHEMA.safeParse(rawManifest);
@@ -553,6 +566,32 @@ export function validateData(input: Readonly<Record<string, string>>): Validatio
     color.set(id, "done");
   };
   for (const id of gotos.keys()) if (!color.has(id)) visit(id);
+
+  // ---- ON-02: the world ----------------------------------------------------
+  // Every sect is in a city that exists; every city has a sect, and its branch
+  // sect is one of its own. The nine sects ask no price and keep the branch's
+  // exam; every other sect asks exactly one price and an easier exam. A
+  // signature offer names a real skill or item.
+  const cityIds = idsOf("world/cities.json");
+  const sectCity = new Map(rawOf("world/sects.json").filter(isRecord).map((r) => [r.id, r.city]));
+  for (const e of worldSects) {
+    const w = e.value;
+    if (!cityIds.has(w.city)) fail(at(e, "city"), `city "${w.city}" is not in world/cities.json`);
+    if (w.nine && w.price !== null) fail(at(e, "price"), "one of the nine sects asks no price");
+    if (!w.nine && w.price === null) fail(at(e, "price"), "a sect outside the nine asks one price");
+    if (w.nine && w.examFactor !== 1) fail(at(e, "examFactor"), "one of the nine sects keeps the branch exam (factor 1)");
+    if (!w.nine && w.examFactor >= 1) fail(at(e, "examFactor"), "a sect outside the nine has an easier exam (factor below 1)");
+    const o = w.signature;
+    if (o) {
+      if (o.skill !== undefined) needPlayerSkill(at(e, "signature", "skill"), o.skill);
+      if (o.item !== undefined) needItem(at(e, "signature", "item"), o.item);
+    }
+  }
+  for (const e of cities) {
+    const c = e.value;
+    if (!worldSects.some((w) => w.value.city === c.id)) fail(at(e), `city "${c.id}" has no sect in world/sects.json`);
+    if (sectCity.get(c.branchSect) !== c.id) fail(at(e, "branchSect"), `sect "${c.branchSect}" is not a sect of this city in world/sects.json`);
+  }
 
   // ---- summary --------------------------------------------------------------
   const files: FileSummary[] = [...counts.keys()].sort().map((file) => ({

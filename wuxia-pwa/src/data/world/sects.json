@@ -1,0 +1,352 @@
+[
+  {
+    "id": "f_jade_cloud",
+    "name": "สำนักหยกเมฆา",
+    "city": "c_jade_stream",
+    "nine": true,
+    "robe": "ขาวขลิบเขียวหยก",
+    "seat": "เขาหยกเมฆา",
+    "colors": {
+      "main": "#f4f4ee",
+      "trim": "#3f9b74"
+    },
+    "stat": "qi",
+    "style": "สมดุล มีระเบียบ",
+    "examFactor": 1,
+    "signature": null,
+    "price": null,
+    "art": {
+      "gate": "bg/bg_sect_yard.webp",
+      "emblem": "icon/sect_jade_cloud.webp"
+    },
+    "intro": "สำนักเก่าแก่บนเขาหมอก สอนให้ลมปราณกับกายเดินไปพร้อมกัน ไม่เร่งและไม่หยุด"
+  },
+  {
+    "id": "f_clear_stream",
+    "name": "สำนักธารใส",
+    "city": "c_jade_stream",
+    "nine": true,
+    "robe": "ฟ้าอ่อนขลิบเงิน",
+    "seat": "ศาลาธารใส",
+    "colors": {
+      "main": "#a9cfe8",
+      "trim": "#c0c6cc"
+    },
+    "stat": "mind",
+    "style": "ตั้งรับ ฟื้นตัว",
+    "examFactor": 1,
+    "signature": null,
+    "price": null,
+    "art": {
+      "gate": "bg/bg_sect_clear_stream.webp",
+      "emblem": "icon/sect_clear_stream.webp"
+    },
+    "intro": "ศิษย์ธารใสฝึกจิตให้นิ่งเหมือนน้ำ ล้มแล้วลุกได้เร็วกว่าใคร"
+  },
+  {
+    "id": "f_black_flame",
+    "name": "สำนักเพลิงทมิฬ",
+    "city": "c_jade_stream",
+    "nine": false,
+    "robe": "ดำขลิบแดง",
+    "seat": "หุบเพลิงทมิฬ",
+    "colors": {
+      "main": "#1e1b1b",
+      "trim": "#b3261e"
+    },
+    "stat": "body",
+    "style": "เร่งผลเร็ว บั่นรากฐาน",
+    "examFactor": 0.8,
+    "signature": null,
+    "price": {
+      "breakthroughToll": {
+        "percent": 5
+      }
+    },
+    "art": {
+      "gate": "bg/bg_sect_black_flame.webp",
+      "emblem": "icon/sect_black_flame.webp"
+    },
+    "intro": "รับคนที่สำนักอื่นไม่เอา วิชาเห็นผลเร็ว แต่กัดกินรากฐานของผู้ฝึกไปทีละน้อย"
+  },
+  {
+    "id": "f_iron_peak",
+    "name": "สำนักขุนเขาเหล็ก",
+    "city": "c_iron_cliff",
+    "nine": true,
+    "robe": "เทาเหล็กขลิบน้ำตาล",
+    "seat": "ยอดขุนเขาเหล็ก",
+    "colors": {
+      "main": "#6b6f74",
+      "trim": "#7a5332"
+    },
+    "stat": "body",
+    "style": "ทนทาน หมัดหนัก",
+    "examFactor": 1,
+    "signature": null,
+    "price": null,
+    "art": {
+      "gate": "bg/bg_sect_iron_peak.webp",
+      "emblem": "icon/sect_iron_peak.webp"
+    },
+    "intro": "ศิษย์ขุนเขาเหล็กยืนรับลมหนาวบนยอดผาทุกเช้า กายแกร่งจนหมัดหนักเหมือนหินถล่ม"
+  },
+  {
+    "id": "f_silent_snow",
+    "name": "สำนักหิมะเงียบ",
+    "city": "c_iron_cliff",
+    "nine": true,
+    "robe": "ขาวขลิบน้ำเงินเข้ม",
+    "seat": "ลานหิมะเงียบ",
+    "colors": {
+      "main": "#f2f4f7",
+      "trim": "#1f2f5c"
+    },
+    "stat": "mind",
+    "style": "นิ่ง แช่แข็งจังหวะศัตรู",
+    "examFactor": 1,
+    "signature": null,
+    "price": null,
+    "art": {
+      "gate": "bg/bg_sect_silent_snow.webp",
+      "emblem": "icon/sect_silent_snow.webp"
+    },
+    "intro": "ไม่มีเสียงในลานหิมะเงียบ ศิษย์ที่นี่รอจนศัตรูพลาดก่อนเสมอ"
+  },
+  {
+    "id": "f_tiger_banner",
+    "name": "สำนักธงพยัคฆ์",
+    "city": "c_iron_cliff",
+    "nine": false,
+    "robe": "แดงเลือดหมูขลิบดำ",
+    "seat": "ค่ายธงพยัคฆ์",
+    "colors": {
+      "main": "#7b2230",
+      "trim": "#1a1a1a"
+    },
+    "stat": "body",
+    "style": "วิชาทหาร หอกและโล่",
+    "examFactor": 0.8,
+    "signature": null,
+    "price": {
+      "strictDuty": {
+        "neglectDays": 3
+      }
+    },
+    "art": {
+      "gate": "bg/bg_sect_tiger_banner.webp",
+      "emblem": "icon/sect_tiger_banner.webp"
+    },
+    "intro": "สำนักที่ตั้งขึ้นจากค่ายทหารชายแดน รับทุกคนที่ถือหอกได้ แต่เวรยามไม่เคยรอใคร"
+  },
+  {
+    "id": "f_amber_sun",
+    "name": "สำนักตะวันอำพัน",
+    "city": "c_amber_sand",
+    "nine": true,
+    "robe": "เหลืองอำพันขลิบขาว",
+    "seat": "หอตะวันอำพัน",
+    "colors": {
+      "main": "#e3a12f",
+      "trim": "#fbfaf5"
+    },
+    "stat": "qi",
+    "style": "ธาตุไฟ โจมตีแรง",
+    "examFactor": 1,
+    "signature": null,
+    "price": null,
+    "art": {
+      "gate": "bg/bg_sect_amber_sun.webp",
+      "emblem": "icon/sect_amber_sun.webp"
+    },
+    "intro": "ลมปราณของศิษย์ตะวันอำพันร้อนแรงเหมือนแดดกลางทะเลทราย"
+  },
+  {
+    "id": "f_wind_bell",
+    "name": "สำนักระฆังลม",
+    "city": "c_amber_sand",
+    "nine": true,
+    "robe": "ครีมขลิบฟ้า",
+    "seat": "หอระฆังลม",
+    "colors": {
+      "main": "#efe6cf",
+      "trim": "#8cc2e6"
+    },
+    "stat": "wit",
+    "style": "ขัดจังหวะ อ่านท่า",
+    "examFactor": 1,
+    "signature": null,
+    "price": null,
+    "art": {
+      "gate": "bg/bg_sect_wind_bell.webp",
+      "emblem": "icon/sect_wind_bell.webp"
+    },
+    "intro": "ศิษย์ระฆังลมฟังเสียงลมจนอ่านท่าคู่ต่อสู้ออกก่อนที่มันจะขยับ"
+  },
+  {
+    "id": "f_sand_shadow",
+    "name": "สำนักเงาทราย",
+    "city": "c_amber_sand",
+    "nine": false,
+    "robe": "น้ำตาลทรายขลิบดำ",
+    "seat": "เรือนเงาทราย",
+    "colors": {
+      "main": "#b08a5a",
+      "trim": "#161412"
+    },
+    "stat": "luck",
+    "style": "ว่องไว หลบหลีก ลอบโจมตี",
+    "examFactor": 0.8,
+    "signature": null,
+    "price": {
+      "exchangeMarkup": {
+        "percent": 25
+      }
+    },
+    "art": {
+      "gate": "bg/bg_sect_sand_shadow.webp",
+      "emblem": "icon/sect_sand_shadow.webp"
+    },
+    "intro": "สำนักของคนเดินทางในเงาเนินทราย รับคนง่าย แต่ทุกอย่างในเรือนเงาทรายมีราคาสูงกว่าที่อื่น"
+  },
+  {
+    "id": "f_lotus_mist",
+    "name": "สำนักบัวหมอก",
+    "city": "c_emerald_marsh",
+    "nine": true,
+    "robe": "ชมพูหม่นขลิบเขียว",
+    "seat": "สระบัวหมอก",
+    "colors": {
+      "main": "#c9979f",
+      "trim": "#4f8a5b"
+    },
+    "stat": "mind",
+    "style": "รักษา ล้างพิษ",
+    "examFactor": 1,
+    "signature": null,
+    "price": null,
+    "art": {
+      "gate": "bg/bg_sect_lotus_mist.webp",
+      "emblem": "icon/sect_lotus_mist.webp"
+    },
+    "intro": "ศิษย์บัวหมอกเรียนแยกยากับพิษก่อนเรียนจับกระบี่"
+  },
+  {
+    "id": "f_hundred_fang",
+    "name": "สำนักร้อยเขี้ยว",
+    "city": "c_emerald_marsh",
+    "nine": true,
+    "robe": "เขียวเข้มขลิบกระดูก",
+    "seat": "ถ้ำร้อยเขี้ยว",
+    "colors": {
+      "main": "#24442d",
+      "trim": "#e6dcc3"
+    },
+    "stat": "luck",
+    "style": "สู้ร่วมกับสัตว์คู่กาย",
+    "examFactor": 1,
+    "signature": null,
+    "price": null,
+    "art": {
+      "gate": "bg/bg_sect_hundred_fang.webp",
+      "emblem": "icon/sect_hundred_fang.webp"
+    },
+    "intro": "ศิษย์ร้อยเขี้ยวไม่เคยสู้ตามลำพัง สัตว์คู่กายคือพี่น้องร่วมสำนัก"
+  },
+  {
+    "id": "f_thousand_serpent",
+    "name": "สำนักพันอสรพิษ",
+    "city": "c_emerald_marsh",
+    "nine": false,
+    "robe": "ม่วงเข้มขลิบเขียวพิษ",
+    "seat": "หุบพันอสรพิษ",
+    "colors": {
+      "main": "#3d1f4e",
+      "trim": "#7fbf3a"
+    },
+    "stat": "wit",
+    "style": "พิษและสถานะสะสม",
+    "examFactor": 0.8,
+    "signature": null,
+    "price": {
+      "trainingToll": {
+        "hpPercent": 10
+      }
+    },
+    "art": {
+      "gate": "bg/bg_sect_thousand_serpent.webp",
+      "emblem": "icon/sect_thousand_serpent.webp"
+    },
+    "intro": "ศิษย์พันอสรพิษฝึกลมปราณกลางควันพิษ ทุกครั้งที่ฝึกต้องจ่ายด้วยเลือดของตน"
+  },
+  {
+    "id": "f_azure_sword",
+    "name": "สำนักกระบี่ฟ้าคราม",
+    "city": "c_dragon_heart",
+    "nine": true,
+    "robe": "ครามขลิบทอง",
+    "seat": "ตำหนักกระบี่ฟ้าคราม",
+    "colors": {
+      "main": "#2a4b8d",
+      "trim": "#c9a227"
+    },
+    "stat": "qi",
+    "style": "กระบี่ เร็วและแม่น",
+    "examFactor": 1,
+    "signature": null,
+    "price": null,
+    "art": {
+      "gate": "bg/bg_sect_azure_sword.webp",
+      "emblem": "icon/sect_azure_sword.webp"
+    },
+    "intro": "สำนักกระบี่ใต้กำแพงเมืองหลวง ศิษย์ฝึกชักกระบี่ให้เร็วกว่าเสียงลม"
+  },
+  {
+    "id": "f_star_wheel",
+    "name": "สำนักจักรดารา",
+    "city": "c_dragon_heart",
+    "nine": true,
+    "robe": "ม่วงครามขลิบเงิน",
+    "seat": "หอจักรดารา",
+    "colors": {
+      "main": "#4b3f86",
+      "trim": "#bfc5cc"
+    },
+    "stat": "wit",
+    "style": "ค่ายกล วางแผนล่วงหน้า",
+    "examFactor": 1,
+    "signature": null,
+    "price": null,
+    "art": {
+      "gate": "bg/bg_sect_star_wheel.webp",
+      "emblem": "icon/sect_star_wheel.webp"
+    },
+    "intro": "ศิษย์จักรดาราอ่านดาวและวางค่ายกล ชนะก่อนที่การต่อสู้จะเริ่ม"
+  },
+  {
+    "id": "f_gilded_gate",
+    "name": "สำนักประตูทอง",
+    "city": "c_dragon_heart",
+    "nine": false,
+    "robe": "ดำขลิบทอง",
+    "seat": "คฤหาสน์ประตูทอง",
+    "colors": {
+      "main": "#151515",
+      "trim": "#c9a227"
+    },
+    "stat": "fame",
+    "style": "รับลูกผู้มีฐานะ ซื้อทางลัดได้ด้วยเงิน",
+    "examFactor": 0.8,
+    "signature": null,
+    "price": {
+      "examFee": {
+        "coins": 60
+      }
+    },
+    "art": {
+      "gate": "bg/bg_sect_gilded_gate.webp",
+      "emblem": "icon/sect_gilded_gate.webp"
+    },
+    "intro": "ประตูทองเปิดให้ทุกคนที่จ่ายไหว ชื่อเสียงของสำนักซื้อได้ด้วยเงิน และเงินก็ซื้อทางลัดได้เช่นกัน"
+  }
+]

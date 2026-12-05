@@ -2,8 +2,12 @@
 // training room, a disciple's burden and the new disciples' tournament.
 //
 // Every number a player pays or earns is the `sect` table of the place that
-// carries one (locations.json, the sect yard); the rules around it are SECT in
-// rules.ts. Nothing here names an opponent, a skill or an item: the exam's
+// carries one (locations.json, the sect yard), as the player's own sect lays
+// its changes over it (ON-02, world.ts sectTable); the rules around it are
+// SECT in rules.ts. ON-02: the yard is the branch of every sect of the
+// player's city. The exam is taken for one of them (the action names it; the
+// city's branch sect when it does not), and from then on every table read
+// here is that sect's. Nothing here names an opponent, a skill or an item: the exam's
 // opponent, its reward, the offerings, the exchange, the tournament's rounds
 // and prizes all come from that table.
 //
@@ -31,18 +35,51 @@ import { findPlayerSkill } from "./combat/numbers";
 import { bagCapacity, bagUsed, combatStats, countItem, findItem } from "./derived";
 import { checkChance } from "./events/choices";
 import type { StepContext } from "./handler";
-import { changeCultivatedQi, changeHp, changeItem, countToday, doneToday } from "./mutate";
+import { changeCoins, changeCultivatedQi, changeHp, changeItem, countToday, doneToday } from "./mutate";
 import type { ContributionSource, FightOutcome, Reason } from "./results";
 import { COMBAT, DAY_SLOTS, SECT } from "./rules";
 import type { GameState } from "./state";
+import {
+  branchOf,
+  examFee,
+  examSectOf,
+  findSectProfile,
+  memberSectId,
+  neglectDaysOf,
+  sectTable,
+  trainingHpCost,
+} from "./world";
+import type { SectProfile } from "../schema";
 
 // ---------------------------------------------------------------------------
 // Where the sect is, and ranks
 
-/** The place that keeps the sect, and its table; null when the data has none. */
+/** The place that keeps the sect, and its branch table (every sect's starting point); null when the data has none. */
 export function sectOf(data: GameData): { place: Location; sect: Sect } | null {
-  const place = data.locations.find((l) => l.sect !== undefined);
-  return place?.sect ? { place, sect: place.sect } : null;
+  return branchOf(data);
+}
+
+/** A sect at the yard: the place, the sect's profile and the table it works by. */
+export interface SectAt {
+  place: Location;
+  profile: SectProfile;
+  sect: Sect;
+}
+
+function sectAt(data: GameData, profile: SectProfile | undefined): SectAt | null {
+  const branch = branchOf(data);
+  return branch && profile ? { place: branch.place, profile, sect: sectTable(branch.sect, profile) } : null;
+}
+
+/** The player's sect (a disciple's, or the one whose exam is on) with its table; null for anyone else. */
+export function playerSect(state: GameState, data: GameData): SectAt | null {
+  const id = memberSectId(state, data);
+  return id === null ? null : sectAt(data, findSectProfile(data, id));
+}
+
+/** The sect an exam would be taken for (`asked`, or the city's branch sect); null when it is not one of the city's. */
+export function examSect(state: GameState, data: GameData, asked?: string): SectAt | null {
+  return sectAt(data, examSectOf(state, data, asked));
 }
 
 export const rankIndex = (rank: SectRank): number => SECT_RANKS.indexOf(rank);
@@ -51,6 +88,11 @@ export const isDisciple = (state: GameState): boolean => state.sect.rank !== "no
 /** The rank after `rank`, null at the top. */
 export function nextRank(rank: SectRank): SectRank | null {
   return SECT_RANKS[rankIndex(rank) + 1] ?? null;
+}
+
+/** The table the player works by: their sect's, or the branch table for someone in no sect. */
+export function tableOf(state: GameState, data: GameData): Sect | null {
+  return playerSect(state, data)?.sect ?? sectOf(data)?.sect ?? null;
 }
 
 /** At the sect's place, or why not. */
@@ -112,21 +154,28 @@ export function examRetryDay(state: GameState): number | null {
   return state.sect.examFailedDay === null ? null : state.sect.examFailedDay + SECT.examRetryDays;
 }
 
-export function examReason(state: GameState, data: GameData): Reason | null {
+export function examReason(state: GameState, data: GameData, asked?: string): Reason | null {
   const r = placeReason(state, data);
   if (r) return r;
-  const s = sectOf(data);
-  if (!s) return { code: "not_open_yet", phase: SECT.phase };
+  if (!sectOf(data)) return { code: "not_open_yet", phase: SECT.phase };
   if (isDisciple(state)) return { code: "already_disciple", rank: state.sect.rank };
   const retry = examRetryDay(state);
   if (retry !== null && state.day < retry) return { code: "exam_wait", day: retry };
+  const s = examSect(state, data, asked);
+  if (!s) return { code: "unknown_sect", sect: asked ?? "" };
+  const fee = examFee(s.profile);
+  if (state.coins < fee) return { code: "not_enough_coins", need: fee, have: state.coins };
   if (!findMonster(data, s.sect.exam.body.monster)) return { code: "unknown_monster", monster: s.sect.exam.body.monster };
   return null;
 }
 
-export function startExam(draft: GameState, data: GameData, ctx: StepContext): void {
-  const s = sectOf(data);
+/** The exam begins: the fee (a sect that asks one), then the qi and wit stages, then the body fight. */
+export function startExam(draft: GameState, data: GameData, asked: string | undefined, ctx: StepContext): void {
+  const s = examSect(draft, data, asked);
   if (!s) return;
+  const fee = examFee(s.profile);
+  if (fee > 0) changeCoins(draft, -fee, ctx);
+  draft.sect.id = s.profile.id;
   const exam = s.sect.exam;
   const qi = draft.cultivatedQi >= exam.qi.cultivatedQi;
   ctx.emit({ type: "sect_exam_stage", stage: "qi", passed: qi, chance: null });
@@ -138,7 +187,7 @@ export function startExam(draft: GameState, data: GameData, ctx: StepContext): v
 }
 
 function settleExam(draft: GameState, data: GameData, outcome: FightOutcome, ctx: StepContext): void {
-  const s = sectOf(data);
+  const s = playerSect(draft, data);
   const held = draft.sect.exam;
   draft.sect.exam = null;
   if (!s || !held) return;
@@ -147,6 +196,8 @@ function settleExam(draft: GameState, data: GameData, outcome: FightOutcome, ctx
   const stages = [held.qi, held.wit, body].filter(Boolean).length;
   const passed = stages >= SECT.examPass;
   if (!passed) {
+    // ON-02: failing leaves the player free to sit any sect of the city next time.
+    draft.sect.id = null;
     draft.sect.examFailedDay = draft.day;
     ctx.emit({ type: "sect_exam_ended", passed, qi: held.qi, wit: held.wit, body, retryDay: examRetryDay(draft) });
     return;
@@ -168,7 +219,7 @@ function settleExam(draft: GameState, data: GameData, outcome: FightOutcome, ctx
 export function promoteReason(state: GameState, data: GameData): Reason | null {
   const r = discipleReason(state, data);
   if (r) return r;
-  const s = sectOf(data);
+  const s = playerSect(state, data);
   if (!s) return { code: "not_open_yet", phase: SECT.phase };
   if (nextRank(state.sect.rank) === null) return { code: "rank_max", rank: state.sect.rank };
   const p = s.sect.promote;
@@ -187,22 +238,22 @@ export function promote(draft: GameState, ctx: StepContext): void {
   if (rank) setRank(draft, rank, ctx);
 }
 
-/** Points one item of `id` is worth handed in; null when the sect does not take it. */
-export function offeringPoints(data: GameData, id: string): number | null {
-  return sectOf(data)?.sect.offerings.find((o) => o.item === id)?.points ?? null;
+/** Points one item of `id` is worth handed in to the player's sect; null when it does not take it. */
+export function offeringPoints(state: GameState, data: GameData, id: string): number | null {
+  return playerSect(state, data)?.sect.offerings.find((o) => o.item === id)?.points ?? null;
 }
 
 export function offerReason(state: GameState, data: GameData, item: string, qty: number): Reason | null {
   const r = discipleReason(state, data);
   if (r) return r;
   if (!findItem(data, item)) return { code: "unknown_item", item };
-  if (offeringPoints(data, item) === null) return { code: "not_offering", item };
+  if (offeringPoints(state, data, item) === null) return { code: "not_offering", item };
   const have = countItem(state, item);
   return have < qty ? { code: "not_enough_items", item, need: qty, have } : null;
 }
 
 export function offer(draft: GameState, data: GameData, item: string, qty: number, ctx: StepContext): void {
-  const points = offeringPoints(data, item) ?? 0;
+  const points = offeringPoints(draft, data, item) ?? 0;
   changeItem(draft, item, -qty, ctx);
   changeContribution(draft, points * qty, "offering", ctx);
 }
@@ -214,22 +265,22 @@ export function dutyReason(state: GameState, data: GameData): Reason | null {
 }
 
 export function doDuty(draft: GameState, data: GameData, ctx: StepContext): void {
-  const s = sectOf(data);
+  const s = playerSect(draft, data);
   if (!s) return;
   countToday(draft, SECT.dutyKey);
   draft.sect.servedDay = draft.day;
   changeContribution(draft, s.sect.duty.points, "duty", ctx);
 }
 
-/** The exchange offer of a skill or item id. */
-export function findOffer(data: GameData, id: string): ExchangeOffer | undefined {
-  return sectOf(data)?.sect.exchange.find((o) => o.skill === id || o.item === id);
+/** The exchange offer of a skill or item id, at the player's sect's price. */
+export function findOffer(state: GameState, data: GameData, id: string): ExchangeOffer | undefined {
+  return playerSect(state, data)?.sect.exchange.find((o) => o.skill === id || o.item === id);
 }
 
 export function exchangeReason(state: GameState, data: GameData, id: string): Reason | null {
   const r = discipleReason(state, data);
   if (r) return r;
-  const o = findOffer(data, id);
+  const o = findOffer(state, data, id);
   if (!o) return { code: "unknown_offer", offer: id };
   if (rankIndex(state.sect.rank) < rankIndex(o.rank)) return { code: "rank_too_low", need: o.rank, have: state.sect.rank };
   if (o.skill !== undefined) {
@@ -245,7 +296,7 @@ export function exchangeReason(state: GameState, data: GameData, id: string): Re
 }
 
 export function exchange(draft: GameState, data: GameData, id: string, ctx: StepContext): void {
-  const o = findOffer(data, id);
+  const o = findOffer(draft, data, id);
   if (!o) return;
   changeContribution(draft, -o.cost, "exchange", ctx);
   if (o.skill !== undefined) learnSkill(draft, data, o.skill, ctx);
@@ -260,20 +311,28 @@ function payReason(state: GameState, data: GameData, cost: number): Reason | nul
 }
 
 export function trainReason(state: GameState, data: GameData): Reason | null {
-  const s = sectOf(data);
+  const s = playerSect(state, data);
   return payReason(state, data, s?.sect.training.cost ?? 0);
 }
 
+/** Hp a training-room session costs now (a sect whose price is a training toll); never the last point. */
+export function trainingHp(state: GameState, data: GameData): number {
+  const cost = trainingHpCost(playerSect(state, data)?.profile, combatStats(state, data).maxHp);
+  return Math.min(cost, Math.max(0, state.hp - 1));
+}
+
 export function train(draft: GameState, data: GameData, ctx: StepContext): void {
-  const s = sectOf(data);
+  const s = playerSect(draft, data);
   if (!s) return;
+  const hp = trainingHp(draft, data);
   changeContribution(draft, -s.sect.training.cost, "training", ctx);
+  if (hp > 0) changeHp(draft, data, -hp, ctx);
   changeCultivatedQi(draft, s.sect.training.qi, ctx);
 }
 
-/** The parts the training room adds to a breakthrough chance. */
-export function sectChanceParts(data: GameData): ChancePart[] {
-  const s = sectOf(data);
+/** The parts the player's training room adds to a breakthrough chance. */
+export function sectChanceParts(state: GameState, data: GameData): ChancePart[] {
+  const s = playerSect(state, data);
   return s ? [{ source: "sect", percent: s.sect.breakthrough.percent }] : [];
 }
 
@@ -284,16 +343,16 @@ export interface SectAttempt {
 }
 
 export function sectBreakthroughReason(state: GameState, data: GameData, a: SectAttempt): Reason | null {
-  const s = sectOf(data);
+  const s = playerSect(state, data);
   return payReason(state, data, s?.sect.breakthrough.cost ?? 0) ?? breakthroughReason(state, data, a);
 }
 
 /** Points first (they are spent whether the attempt succeeds or fails), then the attempt as at home. */
 export function sectBreakthrough(draft: GameState, data: GameData, a: SectAttempt, ctx: StepContext): void {
-  const s = sectOf(data);
+  const s = playerSect(draft, data);
   if (!s) return;
   changeContribution(draft, -s.sect.breakthrough.cost, "breakthrough", ctx);
-  attemptBreakthrough(draft, data, { ...a, extra: sectChanceParts(data) }, ctx);
+  attemptBreakthrough(draft, data, { ...a, extra: sectChanceParts(draft, data) }, ctx);
 }
 
 // ---------------------------------------------------------------------------
@@ -305,14 +364,20 @@ export function daysWithoutDuty(state: GameState): number | null {
   return Math.max(0, state.day - state.sect.servedDay - 1);
 }
 
-/** A new day began (state.day is the new day). A disciple idle for SECT.neglectDays whole days loses points. */
-export function passSectDay(draft: GameState, ctx: StepContext): void {
+/** Whole days without duty that cost a disciple points: SECT.neglectDays, or fewer for a sect whose price is strict duty. */
+export function neglectDays(state: GameState, data: GameData): number {
+  return neglectDaysOf(playerSect(state, data)?.profile);
+}
+
+/** A new day began (state.day is the new day). A disciple idle for neglectDays() whole days loses points. */
+export function passSectDay(draft: GameState, data: GameData, ctx: StepContext): void {
   const idle = daysWithoutDuty(draft);
-  if (idle === null || idle < SECT.neglectDays) return;
+  const days = neglectDays(draft, data);
+  if (idle === null || idle < days) return;
   const before = draft.contribution;
   changeContribution(draft, -SECT.neglectPenalty, "neglect", ctx);
   draft.sect.servedDay = draft.day - 1;
-  ctx.emit({ type: "sect_neglect", days: SECT.neglectDays, lost: before - draft.contribution, total: draft.contribution });
+  ctx.emit({ type: "sect_neglect", days, lost: before - draft.contribution, total: draft.contribution });
 }
 
 // ---------------------------------------------------------------------------
@@ -323,9 +388,9 @@ const lastSlotIndex = (): number => DAY_SLOTS.indexOf(SECT.tournamentLastSlot);
 export function tournamentReason(state: GameState, data: GameData): Reason | null {
   const r = placeReason(state, data);
   if (r) return r;
-  const s = sectOf(data);
+  const s = tableOf(state, data);
   if (!s) return { code: "not_open_yet", phase: SECT.phase };
-  const t = s.sect.tournament;
+  const t = s.tournament;
   if (!isDisciple(state)) return { code: "not_disciple" };
   if (rankIndex(state.sect.rank) < rankIndex(t.rank)) return { code: "rank_too_low", need: t.rank, have: state.sect.rank };
   if (state.realm < t.realmMin) return { code: "realm_too_low", need: t.realmMin, have: state.realm };
@@ -336,7 +401,7 @@ export function tournamentReason(state: GameState, data: GameData): Reason | nul
 }
 
 function fightRound(draft: GameState, data: GameData, round: number, ctx: StepContext): void {
-  const foe = sectOf(data)?.sect.tournament.rounds[round - 1];
+  const foe = tableOf(draft, data)?.tournament.rounds[round - 1];
   if (foe === undefined) return;
   draft.sect.tournament = { round, fighting: true };
   ctx.emit({ type: "tournament_round", round, foe });
@@ -344,9 +409,9 @@ function fightRound(draft: GameState, data: GameData, round: number, ctx: StepCo
 }
 
 export function enterTournament(draft: GameState, data: GameData, ctx: StepContext): void {
-  const s = sectOf(data);
+  const s = tableOf(draft, data);
   if (!s) return;
-  ctx.emit({ type: "tournament_started", rounds: [...s.sect.tournament.rounds] });
+  ctx.emit({ type: "tournament_started", rounds: [...s.tournament.rounds] });
   fightRound(draft, data, 1, ctx);
 }
 
@@ -364,7 +429,7 @@ function finishTournament(draft: GameState, data: GameData, place: TournamentPla
   draft.sect.tournament = null;
   draft.sect.result = place;
   ctx.emit({ type: "tournament_ended", place, round });
-  const prize = sectOf(data)?.sect.tournament.prizes[place];
+  const prize = tableOf(draft, data)?.tournament.prizes[place];
   if (prize) {
     for (const { item, qty } of prize.items) if (findItem(data, item)) changeItem(draft, item, qty, ctx);
     addFame(draft, prize.fame, ctx);
@@ -378,10 +443,10 @@ function finishTournament(draft: GameState, data: GameData, place: TournamentPla
 }
 
 function settleRound(draft: GameState, data: GameData, outcome: FightOutcome, ctx: StepContext): void {
-  const s = sectOf(data);
+  const s = tableOf(draft, data);
   const t = draft.sect.tournament;
   if (!s || !t) return;
-  const rounds = s.sect.tournament.rounds;
+  const rounds = s.tournament.rounds;
   const foe = rounds[t.round - 1] ?? "";
   const won = outcome === "won" || outcome === "foe_fled";
   if (!won) {
@@ -389,7 +454,7 @@ function settleRound(draft: GameState, data: GameData, outcome: FightOutcome, ct
     return;
   }
   ctx.emit({ type: "tournament_round_won", round: t.round, foe });
-  changeContribution(draft, s.sect.tournament.winPoints, "tournament", ctx);
+  changeContribution(draft, s.tournament.winPoints, "tournament", ctx);
   if (t.round >= rounds.length) {
     finishTournament(draft, data, "champion", t.round, ctx);
     return;

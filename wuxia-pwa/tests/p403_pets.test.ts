@@ -170,7 +170,7 @@ describe("criterion 1 / task 1: data, schema and the validator", () => {
 
 describe("criterion 3: saves and replays", () => {
   it("version 8; a version 7 save with pets unlocked gets the first one as its companion, fed that day", () => {
-    expect(SAVE_VERSION).toBe(10); // P4-08 added the training points; A0 split the save
+    expect(SAVE_VERSION).toBe(11); // P4-08 added the training points; A0 split the save; ON-02 the world (city, sect id)
     const s = withPet(null);
     const { pet: _pet, ...v7 } = singleStateOf(s) as ReturnType<typeof singleStateOf> & { unlocked: { pets: string[] } };
     void _pet;

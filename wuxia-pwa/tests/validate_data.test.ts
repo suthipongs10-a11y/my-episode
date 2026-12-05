@@ -26,6 +26,10 @@ describe("validateData on the real data", () => {
       "recipes.json": 8,
       "skills.json": 47,
       "statuses.json": 1,
+      // ON-02: the empire, five cities, fifteen sects
+      "world/cities.json": 5,
+      "world/empire.json": 1,
+      "world/sects.json": 15,
     });
   });
 });

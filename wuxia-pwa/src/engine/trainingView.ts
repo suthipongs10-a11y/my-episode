@@ -12,7 +12,7 @@ import { checkChance } from "./events/choices";
 import { pillUses } from "./handlers/items";
 import type { Verdict } from "./results";
 import { TRAINING } from "./rules";
-import { sectOf } from "./sect";
+import { sectOf, tableOf } from "./sect";
 import { saleOf, saleOpen } from "./shop";
 import type { GameState } from "./state";
 import { canDo } from "./step";
@@ -235,7 +235,7 @@ export function itemWays(state: GameState, data: GameData, id: string): Requirem
   }
   if ("craft" in item && item.craft !== undefined) out.push({ kind: "craft", item: id });
   const sect = sectOf(data);
-  for (const o of sect?.sect.exchange ?? []) {
+  for (const o of tableOf(state, data)?.exchange ?? []) {
     if (o.item === id) out.push({ kind: "exchange", item: id, place: sect?.place.id ?? "", rank: o.rank });
   }
   for (const m of data.monsters) if (m.drops.some((d) => d.item === id)) out.push({ kind: "drop", item: id, monster: m.id });

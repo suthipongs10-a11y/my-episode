@@ -228,7 +228,36 @@ export {
   findOffer,
   offeringPoints,
   sectChanceParts,
+  playerSect,
+  examSect,
+  tableOf,
+  neglectDays,
+  trainingHp,
 } from "./sect";
+export type { SectAt } from "./sect";
+export { examView, examChoices } from "./sectView";
+
+// ON-02: the world
+export {
+  findCity,
+  findSectProfile,
+  citySects,
+  cityOf,
+  memberSectId,
+  priceKind,
+  examFee,
+  sectTable,
+  worldWords,
+  homeWorldWords,
+  wordsOf,
+  fillWorld,
+  WORLD_PLACEHOLDERS,
+  birthWeights,
+  drawBirthCity,
+} from "./world";
+export type { WorldWords, PriceKind } from "./world";
+export { WORLD } from "./rules";
+export type { City, Empire, SectProfile, SectPrice, SectStat, World } from "../schema";
 export { SECT } from "./rules";
 export { newSectState } from "./state";
 export type { SectState } from "./state";

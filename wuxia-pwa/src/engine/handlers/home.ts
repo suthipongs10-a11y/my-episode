@@ -29,7 +29,7 @@ export const sleep: ActionHandler<ActionOf<"sleep">> = {
     draft.daily = {};
     ctx.emit({ type: "new_day", day: draft.day });
     passDayStatuses(draft, ctx);
-    passSectDay(draft, ctx);
+    passSectDay(draft, data, ctx);
     passPetDay(draft, ctx);
     const max = combatStats(draft, data);
     draft.hp = max.maxHp;

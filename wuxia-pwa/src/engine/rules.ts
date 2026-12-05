@@ -26,6 +26,12 @@ export const START_REALM = 1;
 export const START_HOME_LEVEL = 1;
 /** Where a new game wakes up. */
 export const START_LOCATION = "home";
+/**
+ * ON-02: the home city (world/cities.json) and its branch sect. A local game
+ * is always born here, and a save from before ON-02 is moved here (with its
+ * disciples in this sect). The data must agree: tests/on02_world.test.ts.
+ */
+export const WORLD = { homeCity: "c_jade_stream", homeSect: "f_jade_cloud" } as const;
 /** Worn from the start; the GDD lists this robe's source as "the start". */
 export const START_ARMOR = "a_cloth_robe";
 

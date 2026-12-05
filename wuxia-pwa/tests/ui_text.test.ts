@@ -131,6 +131,8 @@ const REASONS: { [K in ReasonCode]: Extract<Reason, { code: K }> } = {
   not_disciple: { code: "not_disciple" },
   already_disciple: { code: "already_disciple", rank: "outer" },
   exam_wait: { code: "exam_wait", day: 14 },
+  // ON-02
+  unknown_sect: { code: "unknown_sect", sect: "f_iron_peak" },
   rank_max: { code: "rank_max", rank: "inner" },
   promotion_locked: { code: "promotion_locked", earned: { need: 150, have: 42 }, realm: { need: 5, have: 4 } },
   not_enough_contribution: { code: "not_enough_contribution", need: 40, have: 12 },

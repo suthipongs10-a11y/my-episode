@@ -40,7 +40,7 @@ describe("the simulated players play the real game", () => {
 
   it("a starting value picks the protagonist and the random state, nothing else", () => {
     const a = playLine(data, safety, "warrior", 3, 1);
-    expect(a.s.origin).toEqual({ seed: 3 * 7919, protagonist: "p_male", legacy: newLegacy() });
+    expect(a.s.origin).toEqual({ seed: 3 * 7919, protagonist: "p_male", city: "c_jade_stream", legacy: newLegacy() }); // ON-02: the home city
     const b = playLine(data, safety, "warrior", 4, 1);
     expect(b.s.origin.protagonist).toBe("p_female");
   });

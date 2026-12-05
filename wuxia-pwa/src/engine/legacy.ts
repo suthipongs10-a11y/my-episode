@@ -133,6 +133,8 @@ export interface NewRunOptions {
   /** Any number; its low 32 bits are used. The screen chooses it, not the engine. */
   seed: number;
   protagonist: Protagonist;
+  /** ON-02: the birth city; the home city when absent (see NewGameSetup.city). */
+  city?: string;
 }
 
 /**
@@ -142,5 +144,10 @@ export interface NewRunOptions {
  */
 export function startNewRun(legacy: LegacyState, data: GameData, options: NewRunOptions): GameState {
   const next: LegacyState = { ...structuredClone(legacy), lives: legacy.lives + 1 };
-  return newGame(data, { seed: options.seed, protagonist: options.protagonist, legacy: next });
+  return newGame(data, {
+    seed: options.seed,
+    protagonist: options.protagonist,
+    ...(options.city !== undefined ? { city: options.city } : {}),
+    legacy: next,
+  });
 }

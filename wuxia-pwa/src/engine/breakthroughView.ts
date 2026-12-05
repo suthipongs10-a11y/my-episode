@@ -173,7 +173,7 @@ export function breakthroughView(
   where: "home" | "sect" = "home",
   foundation: string | null = null,
 ): BreakthroughView | null {
-  const extra = where === "sect" ? sectChanceParts(data) : [];
+  const extra = where === "sect" ? sectChanceParts(state, data) : [];
   const ask = (pill: string | null, stat: CoreStat | null, foundation?: string | null) =>
     where === "sect"
       ? canDo(state, data, { type: "sect_breakthrough", pill, stat, foundation })

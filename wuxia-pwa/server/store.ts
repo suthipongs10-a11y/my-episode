@@ -6,6 +6,10 @@
 //     run, the legacy and the name together or not at all;
 //   - saveStep succeeds only when the run's rev is still `expectedRev`, and
 //     writes the run and the legacy together or not at all.
+//   - ON-02: createRun also places the account in the world (its birth city,
+//     no sect yet), and saveStep changes its sect when asked, each only when
+//     the rest of the write succeeded. ensureMember gives an account whose
+//     life began before ON-02 its row, once.
 //
 // State is stored as the engine's save text (serializeRun / serializeLegacy),
 // so the engine's migrations apply to what the server keeps too.
@@ -29,9 +33,18 @@ export interface PartText {
   stateJson: string;
 }
 
+/** ON-02: where an account lives in the world. */
+export interface MemberRow {
+  city: string;
+  /** The sect it is a disciple of; null before joining one. */
+  sect: string | null;
+}
+
 export interface StoredGame {
   run: PartRow | null;
   legacy: PartRow | null;
+  /** ON-02: null for an account with no life yet, or one whose life began before ON-02 and has not been loaded since. */
+  member: MemberRow | null;
 }
 
 export interface Store {
@@ -41,13 +54,28 @@ export interface Store {
   createAccount(account: { id: string; tokenHash: string; createdAt: number; legacy: PartText }): Promise<void>;
   accountByTokenHash(tokenHash: string): Promise<AccountRow | null>;
   loadGame(accountId: string): Promise<StoredGame>;
-  /** A new run at `rev`; false when the account already has a run or the legacy moved past `expectedRev`. */
+  /**
+   * A new run at `rev`, and the account's place in the world (`member.city`,
+   * no sect); false when the account already has a run or the legacy moved
+   * past `expectedRev`.
+   */
   createRun(
     accountId: string,
-    w: { name: string; run: PartText; legacy: PartText; expectedRev: number; rev: number; now: number },
+    w: { name: string; run: PartText; legacy: PartText; expectedRev: number; rev: number; now: number; member: MemberRow },
   ): Promise<boolean>;
-  /** The run and legacy after an action; false when the run is no longer at `expectedRev`. */
-  saveStep(accountId: string, w: { run: PartText; legacy: PartText; expectedRev: number; rev: number; now: number }): Promise<boolean>;
+  /**
+   * The run and legacy after an action; false when the run is no longer at
+   * `expectedRev`. ON-02: with `member`, the account's sect becomes
+   * `member.sect` in the same write.
+   */
+  saveStep(
+    accountId: string,
+    w: { run: PartText; legacy: PartText; expectedRev: number; rev: number; now: number; member?: MemberRow },
+  ): Promise<boolean>;
+  /** ON-02: the account's row in the world when it has none yet (a life from before ON-02); an existing row is left as it is. */
+  ensureMember(accountId: string, member: MemberRow, now: number): Promise<void>;
+  /** ON-02: how many accounts live in each city (cities with none are absent). */
+  cityCounts(): Promise<Record<string, number>>;
 }
 
 // ---------------------------------------------------------------------------
@@ -62,6 +90,7 @@ export interface D1PreparedStatement {
   bind(...values: unknown[]): D1PreparedStatement;
   first<T = Record<string, unknown>>(): Promise<T | null>;
   run(): Promise<D1Result>;
+  all<T = Record<string, unknown>>(): Promise<{ results: T[] }>;
 }
 
 export interface D1Database {
@@ -101,7 +130,7 @@ export function d1Store(db: D1Database): Store {
     },
 
     async loadGame(accountId) {
-      const [run, legacy] = await Promise.all([
+      const [run, legacy, member] = await Promise.all([
         db
           .prepare("SELECT version, state_json, rev FROM runs WHERE account_id = ?")
           .bind(accountId)
@@ -110,9 +139,13 @@ export function d1Store(db: D1Database): Store {
           .prepare("SELECT version, state_json, rev FROM legacy WHERE account_id = ?")
           .bind(accountId)
           .first<{ version: number; state_json: string; rev: number }>(),
+        db
+          .prepare("SELECT city, sect FROM world_members WHERE account_id = ?")
+          .bind(accountId)
+          .first<{ city: string; sect: string | null }>(),
       ]);
       const part = (r: typeof run): PartRow | null => (r ? { version: r.version, stateJson: r.state_json, rev: r.rev } : null);
-      return { run: part(run), legacy: part(legacy) };
+      return { run: part(run), legacy: part(legacy), member: member ? { city: member.city, sect: member.sect } : null };
     },
 
     async createRun(accountId, w) {
@@ -123,12 +156,21 @@ export function d1Store(db: D1Database): Store {
           db
             .prepare("INSERT INTO runs (account_id, version, state_json, rev, updated_at) VALUES (?, ?, ?, ?, ?)")
             .bind(accountId, w.run.version, w.run.stateJson, w.rev, w.now),
+          // ON-02: the world row, only when the legacy is still at the rev this
+          // request started from (checked before the UPDATE below moves it).
+          db
+            .prepare(
+              `INSERT INTO world_members (account_id, city, sect, joined_at)
+               SELECT ?, ?, NULL, ? WHERE EXISTS (SELECT 1 FROM legacy WHERE account_id = ? AND rev = ?)
+               ON CONFLICT (account_id) DO UPDATE SET city = excluded.city, sect = NULL, joined_at = excluded.joined_at`,
+            )
+            .bind(accountId, w.member.city, w.now, accountId, w.expectedRev),
           db
             .prepare("UPDATE legacy SET version = ?, state_json = ?, rev = ? WHERE account_id = ? AND rev = ?")
             .bind(w.legacy.version, w.legacy.stateJson, w.rev, accountId, w.expectedRev),
           db.prepare("UPDATE accounts SET name = ? WHERE id = ?").bind(w.name, accountId),
         ]);
-        return (results[1]?.meta.changes ?? 0) === 1;
+        return (results[2]?.meta.changes ?? 0) === 1;
       } catch (err) {
         const existing = await db.prepare("SELECT 1 AS x FROM runs WHERE account_id = ?").bind(accountId).first();
         if (existing) return false;
@@ -137,16 +179,44 @@ export function d1Store(db: D1Database): Store {
     },
 
     async saveStep(accountId, w) {
-      const results = await db.batch([
+      const statements: D1PreparedStatement[] = [];
+      if (w.member) {
+        // ON-02: first, and only while the run is still at the rev this
+        // request started from, i.e. exactly when the UPDATE below succeeds.
+        statements.push(
+          db
+            .prepare(
+              "UPDATE world_members SET sect = ? WHERE account_id = ? AND EXISTS (SELECT 1 FROM runs WHERE account_id = ? AND rev = ?)",
+            )
+            .bind(w.member.sect, accountId, accountId, w.expectedRev),
+        );
+      }
+      const runAt = statements.length;
+      statements.push(
         db
           .prepare("UPDATE runs SET version = ?, state_json = ?, rev = ?, updated_at = ? WHERE account_id = ? AND rev = ?")
           .bind(w.run.version, w.run.stateJson, w.rev, w.now, accountId, w.expectedRev),
         db
           .prepare("UPDATE legacy SET version = ?, state_json = ?, rev = ? WHERE account_id = ? AND rev = ?")
           .bind(w.legacy.version, w.legacy.stateJson, w.rev, accountId, w.expectedRev),
-      ]);
+      );
+      const results = await db.batch(statements);
       // Both rows move in lockstep (schema.ts), so both changed or neither did.
-      return (results[0]?.meta.changes ?? 0) === 1;
+      return (results[runAt]?.meta.changes ?? 0) === 1;
+    },
+
+    async ensureMember(accountId, member, now) {
+      await db
+        .prepare("INSERT OR IGNORE INTO world_members (account_id, city, sect, joined_at) VALUES (?, ?, ?, ?)")
+        .bind(accountId, member.city, member.sect, now)
+        .run();
+    },
+
+    async cityCounts() {
+      const { results } = await db
+        .prepare("SELECT city, COUNT(*) AS n FROM world_members GROUP BY city")
+        .all<{ city: string; n: number }>();
+      return Object.fromEntries(results.map((r) => [r.city, Number(r.n)]));
     },
   };
 }
@@ -161,6 +231,7 @@ export interface MemoryStore extends Store {
     accounts: { id: string; tokenHash: string; createdAt: number; name: string | null }[];
     runs: (PartRow & { accountId: string; updatedAt: number })[];
     legacies: (PartRow & { accountId: string })[];
+    members: (MemberRow & { accountId: string; joinedAt: number })[];
   };
 }
 
@@ -168,6 +239,7 @@ export function memoryStore(): MemoryStore {
   const accounts = new Map<string, { id: string; tokenHash: string; createdAt: number; name: string | null }>();
   const runs = new Map<string, PartRow & { updatedAt: number }>();
   const legacies = new Map<string, PartRow>();
+  const members = new Map<string, MemberRow & { joinedAt: number }>();
 
   return {
     async ensureSchema() {},
@@ -190,9 +262,11 @@ export function memoryStore(): MemoryStore {
     async loadGame(accountId) {
       const run = runs.get(accountId);
       const legacy = legacies.get(accountId);
+      const member = members.get(accountId);
       return {
         run: run ? { version: run.version, stateJson: run.stateJson, rev: run.rev } : null,
         legacy: legacy ? { ...legacy } : null,
+        member: member ? { city: member.city, sect: member.sect } : null,
       };
     },
 
@@ -203,6 +277,7 @@ export function memoryStore(): MemoryStore {
       runs.set(accountId, { ...w.run, rev: w.rev, updatedAt: w.now });
       legacies.set(accountId, { ...w.legacy, rev: w.rev });
       account.name = w.name;
+      members.set(accountId, { city: w.member.city, sect: null, joinedAt: w.now });
       return true;
     },
 
@@ -212,7 +287,19 @@ export function memoryStore(): MemoryStore {
       if (!run || run.rev !== w.expectedRev || !legacy || legacy.rev !== w.expectedRev) return false;
       runs.set(accountId, { ...w.run, rev: w.rev, updatedAt: w.now });
       legacies.set(accountId, { ...w.legacy, rev: w.rev });
+      const member = members.get(accountId);
+      if (w.member && member) member.sect = w.member.sect;
       return true;
+    },
+
+    async ensureMember(accountId, member, now) {
+      if (!members.has(accountId)) members.set(accountId, { ...member, joinedAt: now });
+    },
+
+    async cityCounts() {
+      const out: Record<string, number> = {};
+      for (const m of members.values()) out[m.city] = (out[m.city] ?? 0) + 1;
+      return out;
     },
 
     dump() {
@@ -220,6 +307,7 @@ export function memoryStore(): MemoryStore {
         accounts: [...accounts.values()].map((a) => ({ ...a })),
         runs: [...runs.entries()].map(([accountId, r]) => ({ accountId, ...r })),
         legacies: [...legacies.entries()].map(([accountId, l]) => ({ accountId, ...l })),
+        members: [...members.entries()].map(([accountId, m]) => ({ accountId, ...m })),
       };
     },
   };

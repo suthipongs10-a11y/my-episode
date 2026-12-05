@@ -409,7 +409,7 @@ describe("criterion 10: the training pills", () => {
 
 describe("criterion 3: saves", () => {
   it("a version 3 save (and through it a version 2 one) loads and plays on (P3-08 raised the version to 5)", () => {
-    expect(SAVE_VERSION).toBe(10); // P4-03 added the companion beast; P4-08 the training points; A0 split the save
+    expect(SAVE_VERSION).toBe(11); // P4-03 added the companion beast; P4-08 the training points; A0 split the save; ON-02 the world (city, sect id)
     const s = at(1);
     const { breakthroughFails, foundation, pillUses, met, ...v3 } = singleStateOf(s);
     void [breakthroughFails, foundation, pillUses, met];

@@ -10,6 +10,8 @@ import {
   ART_MANIFEST_FILE,
   ART_MANIFEST_SCHEMA,
   EVENT_FILE_PATTERN,
+  EMPIRE_FILE,
+  EMPIRE_SCHEMA,
   EVENT_SCHEMA,
   formatProblem,
   type GameData,
@@ -59,6 +61,11 @@ export function buildGameData(input: Readonly<Record<string, string>>): GameData
     statuses: list("statuses.json"),
     events: eventFiles.flatMap((f) => (JSON.parse(input[f] ?? "[]") as unknown[]).map((raw) => EVENT_SCHEMA.parse(raw))),
     artManifest: ART_MANIFEST_SCHEMA.parse(JSON.parse(input[ART_MANIFEST_FILE] ?? "{}")),
+    world: {
+      empire: EMPIRE_SCHEMA.parse(JSON.parse(input[EMPIRE_FILE] ?? "{}")),
+      cities: list("world/cities.json"),
+      sects: list("world/sects.json"),
+    },
   };
 }
 

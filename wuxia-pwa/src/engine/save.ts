@@ -23,15 +23,18 @@
 // and add RUN_MIGRATIONS[old]. The legacy likewise, with LEGACY_SAVE_VERSION
 // and LEGACY_MIGRATIONS. Chains run one step at a time, so every old save
 // still loads.
-import { BELT_SIZE, LOADOUT_SIZE, PET, RELATION, START_SKILLS } from "./rules";
+import { BELT_SIZE, LOADOUT_SIZE, PET, RELATION, START_SKILLS, WORLD } from "./rules";
 import { type LegacyState, legacyStateSchema, newLegacy } from "./legacy";
 import { type GameState, joinGame, newSectState, type RunState, runOf, runStateSchema } from "./state";
 
 export const SAVE_GAME_ID = "wuxia-pwa";
 /** The last version of the single-state save, before A0 split it. */
 export const SINGLE_SAVE_LAST_VERSION = 9;
+/** The versions splitV9 gives: the run and legacy parts as A0 first wrote them. */
+export const SPLIT_RUN_VERSION = 10;
+export const SPLIT_LEGACY_VERSION = 1;
 /** The run part's version. It goes on from the single save's numbers. */
-export const RUN_SAVE_VERSION = 10;
+export const RUN_SAVE_VERSION = 11;
 /** The legacy part's version. */
 export const LEGACY_SAVE_VERSION = 1;
 /** The run's version, the one the game's saves are known by. */
@@ -198,8 +201,26 @@ export function splitV9(state: unknown): { run: unknown; legacy: unknown } {
   return { run: { ...rest, origin, unlocked }, legacy };
 }
 
+/**
+ * run 10 -> 11 (ON-02, the world): every life before the world was born in
+ * the home city, and every disciple (or exam in progress) belongs to its
+ * branch sect. `city` goes into the run and its origin; `sect.id` is the home
+ * sect for a disciple or an exam in progress, null for anyone else. Parts
+ * that are not objects are passed on for the shape check to report.
+ */
+export function migrateRunV10toV11(state: unknown): unknown {
+  if (!isObject(state)) return state;
+  const origin = isObject(state.origin) ? { ...state.origin, city: WORLD.homeCity } : state.origin;
+  const sect = isObject(state.sect)
+    ? { id: state.sect.rank !== "none" || isObject(state.sect.exam) ? WORLD.homeSect : null, ...state.sect }
+    : state.sect;
+  return { ...state, origin, city: WORLD.homeCity, sect };
+}
+
 /** RUN_MIGRATIONS[n] upgrades a run of version n (10 and up) to n + 1. */
-export const RUN_MIGRATIONS: Readonly<Record<number, Migration>> = {};
+export const RUN_MIGRATIONS: Readonly<Record<number, Migration>> = {
+  10: migrateRunV10toV11,
+};
 
 /** LEGACY_MIGRATIONS[n] upgrades a legacy of version n to n + 1. */
 export const LEGACY_MIGRATIONS: Readonly<Record<number, Migration>> = {};
@@ -326,9 +347,9 @@ function upgradeSingle(version: unknown, state: unknown, formats: SaveFormats): 
   } catch (err) {
     return corrupt(`splitting the version 9 save failed: ${err instanceof Error ? err.message : String(err)}`);
   }
-  const run = migrate(split.run, RUN_SAVE_VERSION, formats.run.version, formats.run.migrations, "run ");
+  const run = migrate(split.run, SPLIT_RUN_VERSION, formats.run.version, formats.run.migrations, "run ");
   if (!run.ok) return run;
-  const legacy = migrate(split.legacy, LEGACY_SAVE_VERSION, formats.legacy.version, formats.legacy.migrations, "legacy ");
+  const legacy = migrate(split.legacy, SPLIT_LEGACY_VERSION, formats.legacy.version, formats.legacy.migrations, "legacy ");
   if (!legacy.ok) return legacy;
   return { ok: true, value: { run: run.value, legacy: legacy.value, version } };
 }

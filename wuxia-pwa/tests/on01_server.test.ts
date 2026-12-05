@@ -80,7 +80,9 @@ async function newPlayer(deps: Deps & { store: MemoryStore }) {
   expect(r.status, JSON.stringify(r.body)).toBe(201);
   const stored = deps.store.dump().runs.find((x) => x.accountId === acc.accountId);
   const seed = (JSON.parse(stored!.stateJson) as { state: GameState }).state.origin.seed;
-  return { ...acc, rev: r.body.rev as number, state: r.body.state, seed };
+  // ON-02: the server draws the birth city too; playing directly needs it.
+  const city = (JSON.parse(stored!.stateJson) as { state: GameState }).state.city;
+  return { ...acc, rev: r.body.rev as number, state: r.body.state, seed, city };
 }
 
 // ---------------------------------------------------------------------------
@@ -103,8 +105,8 @@ function botAction(state: GameState, data = serverGameData): Action {
 }
 
 /** Plays directly with the engine until `days` days have passed; returns the actions. */
-function playDirect(seed: number, days: number): { actions: Action[]; state: GameState } {
-  let s = newGame(serverGameData, { seed, protagonist: "p_female" });
+function playDirect(seed: number, city: string, days: number): { actions: Action[]; state: GameState } {
+  let s = newGame(serverGameData, { seed, city, protagonist: "p_female" });
   const actions: Action[] = [];
   const until = s.day + days;
   while (s.day < until) {
@@ -148,7 +150,7 @@ describe("the client action allowlist", () => {
 
 describe("withoutHistory", () => {
   it("empties log and the origin's legacy and still passes the schema", () => {
-    const { state } = playDirect(5, 1);
+    const { state } = playDirect(5, "c_jade_stream", 1);
     expect(state.log.length).toBeGreaterThan(0);
     const w = withoutHistory(state);
     expect(w.log).toEqual([]);
@@ -253,11 +255,11 @@ describe("POST /api/act", () => {
   it("three days through the API equal step() run directly with the same seed", async () => {
     const deps = makeDeps();
     const p = await newPlayer(deps);
-    const direct = playDirect(p.seed, 3);
+    const direct = playDirect(p.seed, p.city, 3);
     expect(direct.state.day).toBe(4);
 
     let rev = p.rev;
-    let s = newGame(serverGameData, { seed: p.seed, protagonist: "p_female" });
+    let s = newGame(serverGameData, { seed: p.seed, city: p.city, protagonist: "p_female" });
     expect(p.state).toEqual(stripped(s));
     for (const action of direct.actions) {
       const r = await call(deps, "act", { token: p.token, body: { rev, action } });
@@ -352,7 +354,7 @@ describe("POST /api/act", () => {
     const deps = makeDeps();
     const p = await newPlayer(deps);
     let rev = p.rev;
-    let s = newGame(serverGameData, { seed: p.seed, protagonist: "p_female" });
+    let s = newGame(serverGameData, { seed: p.seed, city: p.city, protagonist: "p_female" });
     for (let i = 0; i < 400 && s.pendingEvent === null; i++) {
       const action = botAction(s);
       const r = await call(deps, "act", { token: p.token, body: { rev, action } });
@@ -377,7 +379,7 @@ describe("POST /api/act", () => {
     const rngs = [storedRng()];
     replies.push(await call(deps, "session", { token: p.token }));
     let rev = p.rev;
-    let s = newGame(serverGameData, { seed: p.seed, protagonist: "p_female" });
+    let s = newGame(serverGameData, { seed: p.seed, city: p.city, protagonist: "p_female" });
     for (let i = 0; i < 40; i++) {
       const action = botAction(s);
       const r = await call(deps, "act", { token: p.token, body: { rev, action } });
@@ -415,7 +417,7 @@ describe("POST /api/act", () => {
     const p = await newPlayer(deps);
     let rev = p.rev;
     let client: GameState = p.state;
-    let s = newGame(serverGameData, { seed: p.seed, protagonist: "p_female" });
+    let s = newGame(serverGameData, { seed: p.seed, city: p.city, protagonist: "p_female" });
     let compared = 0;
     let missed = 0;
     // Hunting draws the opponent and every blow from the rng.
@@ -466,7 +468,7 @@ describe("size and speed over 30 days", () => {
       const deps = makeDeps(memoryStore(), start);
       const p = await newPlayer(deps);
       let rev = p.rev;
-      let s = newGame(serverGameData, { seed: p.seed, protagonist: "p_female" });
+      let s = newGame(serverGameData, { seed: p.seed, city: p.city, protagonist: "p_female" });
       while (s.day < 31) {
         const action = botAction(s);
         const t0 = performance.now();

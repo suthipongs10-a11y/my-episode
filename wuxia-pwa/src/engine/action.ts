@@ -145,7 +145,8 @@ export const actionSchema = z.discriminatedUnion("type", [
 
   // P4-02: the branch sect, at the place whose data has a `sect` (the sect yard)
   /** The entrance exam: qi and wit decided at once, then the body stage is a fight the player plays. Two slots. */
-  z.object({ type: z.literal("sect_exam") }),
+  /** ON-02: `sect` is the sect of the player's city the exam is for; the city's branch sect when absent. */
+  z.object({ type: z.literal("sect_exam"), sect: idSchema.optional() }),
   /** Outer to inner disciple, once its conditions hold. Free. */
   z.object({ type: z.literal("sect_promote") }),
   /** Hand in `qty` of an offering item (a beast core) for points. Free. */
