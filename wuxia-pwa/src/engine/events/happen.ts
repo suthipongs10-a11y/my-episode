@@ -10,7 +10,7 @@
 // None happens during a fight or while another event waits for a choice. Every
 // draw uses the step's random generator, and none is drawn when nothing could
 // happen, so a game with no events draws exactly what it drew before P3-01.
-import type { GameData, GameEvent } from "../../schema";
+import type { EventWorldCondition, GameData, GameEvent } from "../../schema";
 import { evaluateCondition } from "../conditions";
 import type { StepContext } from "../handler";
 import { markEventSeen } from "../legacy";
@@ -18,6 +18,7 @@ import { countToday, doneToday } from "../mutate";
 import { meet } from "../relations";
 import { DAY_SLOTS, EVENTS } from "../rules";
 import type { EventVia, GameState } from "../state";
+import { memberSectId } from "../world";
 
 export function findEvent(data: GameData, id: string): GameEvent | undefined {
   return data.events.find((e) => e.id === id);
@@ -43,9 +44,34 @@ export function repeatWait(state: GameState, ev: GameEvent): number {
 }
 
 /**
+ * F02: the sect the player is a disciple of now (rank above "none"); null for
+ * someone who is not one, including someone only taking an exam.
+ */
+export function discipleSectId(state: GameState, data: GameData): string | null {
+  return state.sect.rank === "none" ? null : memberSectId(state, data);
+}
+
+/**
+ * F02: whether the world keys of an event's `when` hold: the birth city, the
+ * sect the player is a disciple of, being a disciple at all, and the stigma.
+ * Absent keys hold, so every event written before F02 behaves as it did.
+ */
+export function worldConditionHolds(w: EventWorldCondition, state: GameState, data: GameData): boolean {
+  if (w.city !== undefined && state.city !== w.city) return false;
+  if (w.sect !== undefined || w.sectMember !== undefined) {
+    const sect = discipleSectId(state, data);
+    if (w.sect !== undefined && sect !== w.sect) return false;
+    if (w.sectMember !== undefined && (sect !== null) !== w.sectMember) return false;
+  }
+  if (w.stigmaMin !== undefined && state.stigma < w.stigmaMin) return false;
+  return true;
+}
+
+/**
  * Whether `ev` may happen now: the player is at its place (and at its depth,
  * when it names one; `depth` is the forest depth of what the player just did,
- * null for anything else), in one of its slots, every condition holds, and it
+ * null for anything else), in one of its slots, every condition holds (the
+ * F02 world keys included), and it
  * did not happen in the last EVENTS.repeatDays days. Nothing happens once the
  * day is over.
  */
@@ -57,6 +83,7 @@ export function canHappen(state: GameState, data: GameData, ev: GameEvent, depth
   if (w.depth !== undefined && w.depth !== depth) return false;
   if (!w.slots.includes("any") && !w.slots.includes(slot)) return false;
   if (repeatWait(state, ev) > 0) return false;
+  if (!worldConditionHolds(w, state, data)) return false;
   return evaluateCondition(w, state, data);
 }
 

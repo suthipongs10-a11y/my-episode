@@ -1,0 +1,178 @@
+[
+  {
+    "kind": "breakthrough",
+    "text": "ข่าวด่วน! {name} แห่ง{sect} ทะลวงสู่{realm} ทั่วยุทธภพสะเทือน"
+  },
+  {
+    "kind": "breakthrough",
+    "text": "ได้ยินหรือไม่ {name} ก้าวสู่{realm} แล้ว {city}ลือกันทั้งเมือง"
+  },
+  {
+    "kind": "breakthrough",
+    "text": "ฟ้าร้องที่{city} ผู้คนรู้ทันที {name} ทะลวงสู่{realm}"
+  },
+  {
+    "kind": "breakthrough",
+    "text": "{sect}ฉลอง {name} ผ่านด่านสู่{realm} ข้ามคืน"
+  },
+  {
+    "kind": "breakthrough",
+    "text": "{name} นั่งสมาธิสามวัน ตื่นมาก็ถึง{realm} ยุทธภพจดชื่อไว้"
+  },
+  {
+    "kind": "breakthrough",
+    "text": "ลมปราณพุ่งขึ้นฟ้า! {name} ผู้เปิดทางสู่{realm} คนต่อไปคือใคร"
+  },
+  {
+    "kind": "boss_first",
+    "text": "{name} ผู้แรกที่ล้ม{boss} ได้ ชื่อนี้จะถูกเล่าขานไปอีกนาน"
+  },
+  {
+    "kind": "boss_first",
+    "text": "ฟังให้ดี! {boss}ล้มลงแล้ว ด้วยมือ{name}แห่ง{sect}"
+  },
+  {
+    "kind": "boss_first",
+    "text": "ข่าวใหญ่! {name} ปราบ{boss}เป็นคนแรกของแผ่นดิน"
+  },
+  {
+    "kind": "boss_first",
+    "text": "{boss}ที่ไม่มีใครเอาชนะ บัดนี้พ่ายต่อ{name} {city}เฮลั่น"
+  },
+  {
+    "kind": "boss_first",
+    "text": "{sect}ได้หน้า {name} เป็นคนแรกที่ตัดหัว{boss}"
+  },
+  {
+    "kind": "boss_first",
+    "text": "จดไว้ในตำนาน {name}ผู้ล้ม{boss} ก่อนผู้ใดในยุทธภพ"
+  },
+  {
+    "kind": "ladder_top",
+    "text": "{name} ขึ้นนั่งอันดับ{rank} ของลานประลอง ผู้ใดกล้าท้า"
+  },
+  {
+    "kind": "ladder_top",
+    "text": "ลานประลองเปลี่ยนเจ้า! {name}แห่ง{sect} ยึดอันดับ{rank}"
+  },
+  {
+    "kind": "ladder_top",
+    "text": "ได้ยินหรือไม่ {name} ก้าวสู่อันดับ{rank} ทั้ง{city}จับตา"
+  },
+  {
+    "kind": "ladder_top",
+    "text": "อันดับ{rank}มีเจ้าของใหม่ {name} ผู้ไม่เคยปราชัยในลาน"
+  },
+  {
+    "kind": "ladder_top",
+    "text": "{name} ล้มเจ้าเก่าลงกลางลาน ขึ้นอันดับ{rank} ท่ามกลางเสียงเชียร์"
+  },
+  {
+    "kind": "ladder_top",
+    "text": "ชื่อ{name}ขึ้นป้ายอันดับ{rank} {sect}ยืดอกได้แล้ว"
+  },
+  {
+    "kind": "tournament_sect",
+    "text": "ศึกประลอง{sect}จบลง {name}คว้าตำแหน่ง{rank}ไปครอง"
+  },
+  {
+    "kind": "tournament_sect",
+    "text": "ลาน{sect}ฟังเสียงสุดท้าย {name}เป็นผู้ชนะ"
+  },
+  {
+    "kind": "tournament_sect",
+    "text": "{name}ชนะทุกคู่ในศึกประลอง{sect} ศิษย์พี่น้องยกย่อง"
+  },
+  {
+    "kind": "tournament_sect",
+    "text": "ศึกใน{sect}ได้ผู้เด่น {name}ผงาดขึ้นเหนือศิษย์ทั้งปวง"
+  },
+  {
+    "kind": "tournament_city",
+    "text": "ศึกประลอง{city}จบแล้ว {name}ผู้ชนะคือเจ้าแห่งเมือง"
+  },
+  {
+    "kind": "tournament_city",
+    "text": "{city}มีผู้ชนะคนใหม่ {name}แห่ง{sect} ชนะทุกคู่"
+  },
+  {
+    "kind": "tournament_city",
+    "text": "ชาว{city}ตะโกนก้อง {name}ผงาดเหนือผู้กล้าทั้งเมือง"
+  },
+  {
+    "kind": "tournament_city",
+    "text": "ป้ายศึก{city}จารชื่อ{name} ผู้ชนะอันดับ{rank}"
+  },
+  {
+    "kind": "tournament_empire",
+    "text": "ศึกประลองทั่วแผ่นดินจบสิ้น {name}แห่ง{sect} คือผู้ยืนหนึ่ง"
+  },
+  {
+    "kind": "tournament_empire",
+    "text": "แผ่นดินโค้งคำนับ {name}ชนะศึกใหญ่ ชื่อกึกก้องถึง{city}"
+  },
+  {
+    "kind": "tournament_empire",
+    "text": "ผู้กล้าทั่วหล้าพ่ายสิ้น {name}ยืนเหนือทุกสำนัก {realm}"
+  },
+  {
+    "kind": "tournament_empire",
+    "text": "ข่าวใหญ่ที่สุดแห่งปี {name}ครองศึกประลองทั้งแผ่นดิน"
+  },
+  {
+    "kind": "betray",
+    "text": "น่าอับอาย! {name}ทรยศ{sect}ไปแล้ว ผู้ใดพบจงระวัง"
+  },
+  {
+    "kind": "betray",
+    "text": "{name}หักหลัง{sect} ยุทธภพไม่ต้อนรับคนเนรคุณ"
+  },
+  {
+    "kind": "betray",
+    "text": "ประณามให้ทั่ว! {name}ทิ้ง{sect}ในยามคับขัน"
+  },
+  {
+    "kind": "betray",
+    "text": "{name}ผู้ทรยศ ปากว่ารัก{sect} มือกลับถือมีดหลัง"
+  },
+  {
+    "kind": "betray",
+    "text": "จดชื่อ{name}ไว้ในบัญชีคนเนรคุณ{sect}จะไม่ลืม"
+  },
+  {
+    "kind": "join_sect",
+    "text": "{name}เข้า{sect}แล้ว ยุทธภพจับตาผู้มาใหม่คนนี้"
+  },
+  {
+    "kind": "join_sect",
+    "text": "{sect}เปิดประตูรับ{name} ศิษย์ใหม่ลมปราณไม่ธรรมดา"
+  },
+  {
+    "kind": "join_sect",
+    "text": "{name}สวมชุด{sect}วันนี้ {city}ลือกันทั่ว"
+  },
+  {
+    "kind": "join_sect",
+    "text": "ศิษย์ใหม่แห่ง{sect} ชื่อ{name} จงเอ็นดูและอย่าดูแคลน"
+  },
+  {
+    "kind": "join_sect",
+    "text": "{name}ก้มคำนับอาจารย์ {sect}มีศิษย์เพิ่มอีกหนึ่งคน"
+  },
+  {
+    "kind": "rare_pill",
+    "text": "{name}ปรุงโอสถหายากสำเร็จที่{city} ราคาพุ่งขึ้นทันที"
+  },
+  {
+    "kind": "rare_pill",
+    "text": "ข่าวลือจริง! {name}แห่ง{sect} ได้โอสถล้ำค่าสำหรับ{realm}มาครอง"
+  },
+  {
+    "kind": "rare_pill",
+    "text": "โอสถหายากปรากฏที่{city} ผู้ได้ไปคือ{name}"
+  },
+  {
+    "kind": "rare_pill",
+    "text": "เตาโอสถเปล่งแสง {name}ได้ยาวิเศษที่ไม่มีใครเคยเห็น"
+  }
+]

@@ -16,5 +16,6 @@ export * from "./status";
 export * from "./event";
 export * from "./artManifest";
 export * from "./world";
+export * from "./pool";
 export * from "./files";
 export * from "./validate";

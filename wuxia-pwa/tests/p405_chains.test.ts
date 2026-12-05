@@ -86,7 +86,7 @@ describe("the file and its outline", () => {
     expect(new Set(file.map((e) => e.id)).size).toBe(26);
     for (const e of file) expect(e.id.slice(0, 3), e.id).toBe(e.template.toLowerCase());
     expect(data.events.filter((e) => byId.has(e.id))).toHaveLength(26);
-    expect(data.events).toHaveLength(107);
+    expect(data.events).toHaveLength(163); // F01 brought 36 more, F02 56
   });
 
   it.each(Object.entries(OUTLINE))("%s has the conditions of the outline", (id, lock) => {

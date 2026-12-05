@@ -10,7 +10,7 @@ const only = (problems: { file: string; path: string; message: string }[]) => {
 };
 
 describe("validateData on the real data", () => {
-  it("passes, with an entry count for all 10 data files", () => {
+  it("passes, with an entry count for every required data file", () => {
     const report = validateData(realData);
     expect(report.problems).toEqual([]);
     // The image count is not pinned: it changes every time an art pack is
@@ -30,6 +30,11 @@ describe("validateData on the real data", () => {
       "world/cities.json": 5,
       "world/empire.json": 1,
       "world/sects.json": 15,
+      // F02: the text pools (the place intros count every line of the four cities that have them)
+      "pools/announce.json": 44,
+      "pools/challenge.json": 52,
+      "pools/names_f.json": 120,
+      "pools/place_intros.json": 32,
     });
   });
 });

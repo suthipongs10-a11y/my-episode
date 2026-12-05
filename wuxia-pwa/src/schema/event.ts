@@ -200,10 +200,33 @@ export const choiceSchema = pickUnion(
   },
 );
 
-/** When an event may happen. Shares every condition key with conditionSchema. */
+/**
+ * F02: conditions only an event's `when` can name, about where the life is
+ * lived and what it carries. They are not part of conditionSchema (realm
+ * requirements, place unlocks and choice `requires` do not take them), so the
+ * screens that phrase a condition need no new words. The engine checks them
+ * in events/happen.ts, next to the place and the hour.
+ */
+export const eventWorldConditionShape = {
+  /** The birth city (world/cities.json id) is this one. */
+  city: idSchema.optional(),
+  /** The player is a disciple (rank above "none") of this sect (world/sects.json id). Taking its exam is not enough. */
+  sect: idSchema.optional(),
+  /** The player is a disciple of some sect (true), or of none (false). */
+  sectMember: z.boolean().optional(),
+  /** The stigma of betrayal is at least this (ON-03, GameState.stigma). */
+  stigmaMin: positiveInt.optional(),
+};
+
+const sectMemberOk = (w: { sect?: string | undefined; sectMember?: boolean | undefined }) =>
+  !(w.sect !== undefined && w.sectMember === false);
+const sectMemberMessage = { message: "sect already asks for a disciple of that sect; sectMember false can never hold with it", path: ["sectMember"] };
+
+/** When an event may happen. Shares every condition key with conditionSchema, plus the F02 world keys. */
 export const eventWhenSchema = z
   .strictObject({
     ...conditionShape,
+    ...eventWorldConditionShape,
     location: idSchema,
     /** Depth of the location; absent means every depth. */
     depth: positiveInt.optional(),
@@ -212,7 +235,8 @@ export const eventWhenSchema = z
     weight: positiveInt,
   })
   .refine(realmOrderOk, realmOrderMessage)
-  .refine(sectRankOrderOk, sectRankOrderMessage);
+  .refine(sectRankOrderOk, sectRankOrderMessage)
+  .refine(sectMemberOk, sectMemberMessage);
 
 export const eventSchema = z.strictObject({
   id: idSchema,
@@ -268,4 +292,5 @@ export type ResultChoice = z.infer<typeof resultChoiceSchema>;
 export type EventChoice = z.infer<typeof choiceSchema>;
 export type ChoiceRequires = z.infer<typeof choiceRequiresSchema>;
 export type EventWhen = z.infer<typeof eventWhenSchema>;
+export type EventWorldCondition = Pick<EventWhen, keyof typeof eventWorldConditionShape>;
 export type GameEvent = z.infer<typeof eventSchema>;

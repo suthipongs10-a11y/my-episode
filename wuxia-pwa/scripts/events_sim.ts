@@ -282,6 +282,11 @@ function whenText(data: GameData, id: string): string {
   if (w.dayMin !== undefined) bits.push(`day>=${w.dayMin}`);
   for (const f of w.flags ?? []) bits.push(`+${f}`);
   if (w.hasItem !== undefined) bits.push(`has ${w.hasItem}`);
+  // F02: the world keys (the simulated life is born in the home city and joins its branch sect)
+  if (w.city !== undefined) bits.push(`in ${w.city}`);
+  if (w.sect !== undefined) bits.push(`of ${w.sect}`);
+  if (w.sectMember !== undefined) bits.push(w.sectMember ? "disciple" : "no sect");
+  if (w.stigmaMin !== undefined) bits.push(`stigma>=${w.stigmaMin}`);
   return bits.join(" ");
 }
 
