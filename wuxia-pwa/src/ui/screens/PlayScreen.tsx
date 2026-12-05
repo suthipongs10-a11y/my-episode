@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { alchemyView, canDo, placeActions, playerView, sectView, WORLD, type PlaceAction } from "../../engine";
 import { SECT_UI } from "../text/phase4";
 import { DAY_OVER_TEXT as DO } from "../text/thai";
+import { InboxButton } from "../arena/Inbox";
 import { ActionButton } from "../components/ActionButton";
 import { Art } from "../components/Art";
 import { Panel } from "../components/Panel";
@@ -73,6 +74,8 @@ export function PlayScreen() {
           </button>
         </Panel>
       ) : null}
+
+      <InboxButton />
 
       <Panel className={`narration narration-${narration?.tone ?? "info"}`} label="เหตุการณ์ล่าสุด" live>
         {(narration?.lines ?? []).map((line, i) => (

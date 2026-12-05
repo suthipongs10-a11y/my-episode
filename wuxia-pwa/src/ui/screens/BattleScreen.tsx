@@ -1,5 +1,6 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { type ChargeView, type FightCommand, fightView, type FightView, playerView, type StepEvent } from "../../engine";
+import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { gameData } from "../../data";
+import { type ChargeView, type FightCommand, fightView, type FightView, playerView, type Protagonist, type StepEvent } from "../../engine";
 import { type BannerModel, bannerModel } from "../battle/banner";
 import { Banner, CardTray, CommandBar, type CommandKind, Dock, type DockContent, FoeStage, LogPanel, LogLine, PlayerRow, TopBar } from "../battle/BattleParts";
 import { EndSheet } from "../battle/EndSheet";
@@ -10,10 +11,10 @@ import { markTipSeen, tipSeen, useOneTap, useReducedMotion, useTipVersion } from
 import { stageFor } from "../battle/scene";
 import { type Shown, shownFromView } from "../battle/shown";
 import { buildLog, type LogEntry, type PlanEnv } from "../battle/timeline";
-import { usePlayback } from "../battle/usePlayback";
+import { type PlaybackStep, usePlayback } from "../battle/usePlayback";
 import { Art } from "../components/Art";
 import { Sheet } from "../components/Sheet";
-import type { StepRecord } from "../store/gameStore";
+import type { ReportKind } from "../store/fightReport";
 import { data } from "../store/instance";
 import { gameActions, useGame } from "../store/useGame";
 import { BATTLE_P4 } from "../text/phase4";
@@ -21,8 +22,40 @@ import { BATTLE_TEXT as T, TIP_TEXT, moveNameOf, reasonSentence, reasonShort } f
 import "../styles/battle.css";
 
 /** What a foe's gathered move looks like when the engine's own view of it is gone (it was cancelled in the same command). */
-function fallbackCharge(move: string, ultimate: boolean): ChargeView {
+function fallbackCharge(data: typeof gameData, move: string, ultimate: boolean): ChargeView {
   return { move, name: moveNameOf(data, move), ultimate, landsNext: true, interruptible: true, need: 0, copied: null };
+}
+
+/**
+ * Where a fight on the battle board comes from. The player's own fights read it
+ * from the game store; a duel (ON-03) reads it from the arena store, where the
+ * server holds the fight and the client only draws the views it sends.
+ */
+export interface BattleSource {
+  /** The data names and moves are looked up in (a duel adds the shadow as an opponent). */
+  data: typeof data;
+  /** The engine's view now; null when the fight is over. */
+  view: FightView | null;
+  step: PlaybackStep | null;
+  /** Every event of the fight so far, for its log. */
+  events: StepEvent[];
+  /** Set once the fight is over: how it ended and the stage as it was for the last command. */
+  ended: { kind: ReportKind; stage: FightView | null } | null;
+  protagonist: Protagonist;
+  armed: boolean;
+  location: string;
+  city: string;
+  /** A command is on its way to the server and unanswered. */
+  waiting: boolean;
+  /** Sends a command; `say` tells the player why it was not done. */
+  send(command: FightCommand, say: (text: string | null) => void): void;
+  stepDone(seq: number): void;
+  /** The sheet drawn when the fight is over and its ending has been played. */
+  sheet: ReactNode;
+  /** Anything else drawn over the board (a duel's way to give up). */
+  extra?: ReactNode;
+  /** A button in the top bar where the knowledge chip stands (a duel has none to show). */
+  topAction?: ReactNode;
 }
 
 /** The screen of a fight in progress, and of the sheet that ends it. Drawn by App whenever there is a fight. */
@@ -31,6 +64,34 @@ export function BattleScreen() {
   const lastStep = useGame((s) => s.lastStep);
   const ended = useGame((s) => s.ended);
   const fightEvents = useGame((s) => s.fightEvents);
+  const view = useMemo(() => (game ? fightView(game, data) : null), [game]);
+  const me = useMemo(() => (game ? playerView(game, data) : null), [game]);
+  const src: BattleSource | null =
+    game && me
+      ? {
+          data,
+          view,
+          step: lastStep,
+          events: fightEvents,
+          ended: ended ? { kind: ended.report.kind, stage: ended.stage } : null,
+          protagonist: game.origin.protagonist,
+          armed: me.equipment.weapon != null,
+          location: game.location,
+          city: game.city,
+          waiting: false,
+          send: (command, say) => {
+            if (!gameActions().perform({ type: "fight", command })) say(gameActions().narration?.lines[0] ?? null);
+          },
+          stepDone: (seq) => gameActions().finishStep(seq),
+          sheet: <EndSheet />,
+        }
+      : null;
+  return src ? <BattleBoard src={src} /> : null;
+}
+
+/** The fight's stage, cards and commands, drawn from `src` and from nothing else. */
+export function BattleBoard({ src }: { src: BattleSource }) {
+  const { data, view, step: lastStep, ended, events: fightEvents } = src;
   const reduced = useReducedMotion();
   const [oneTap, setOneTap] = useOneTap();
   const [selected, setSelected] = useState<number | null>(null);
@@ -42,8 +103,6 @@ export function BattleScreen() {
   const lastBanner = useRef<BannerModel | null>(null);
   const tipVersion = useTipVersion();
 
-  const view = useMemo(() => (game ? fightView(game, data) : null), [game]);
-  const me = useMemo(() => (game ? playerView(game, data) : null), [game]);
 
   const env = (before: FightView | null): PlanEnv => ({
     text: { data, foe: before?.foe.card.name ?? view?.foe.card.name },
@@ -58,7 +117,7 @@ export function BattleScreen() {
       const effect = sectEffectOf(data.world.sects, move);
       return { element: s.element, interrupt: s.interrupt, ...(effect ? { effect } : {}) };
     },
-    armed: me?.equipment.weapon != null,
+    armed: src.armed,
   });
   void tipVersion;
 
@@ -68,11 +127,11 @@ export function BattleScreen() {
     data,
     env,
     reduced,
-    onDone: (seq) => gameActions().finishStep(seq),
+    onDone: (seq) => src.stepDone(seq),
     // The first time the opponent gathers an ultimate the playback waits for the player to read the hint.
     owed: (gate) => gate === "ultimate" && !tipSeen("ultimate"),
   });
-  const finale = useFinale(ended ? ended.report.kind : null, pb.playing, reduced);
+  const finale = useFinale(ended ? ended.kind : null, pb.playing, reduced);
 
   // What the cards and buttons show: the state before the command while it plays, the engine's view after.
   const base: FightView | null = pb.playing ? (pb.before ?? view) : (view ?? ended?.stage ?? null);
@@ -154,14 +213,14 @@ export function BattleScreen() {
   const past = useLogEntries(fightEvents, lastStep, pb.playing, env(base));
   const entries: LogEntry[] = [...past, ...pb.entries];
 
-  if (!game || !base || !shown || !me) return null;
+  if (!base || !shown) return null;
   // The opponent's name and picture come from the view the command ended in once a new one stepped in.
   const idView = shown.foe.replaced && view ? view : base;
   const foeId = idView.foe.card.id;
   const monster = data.monsters.find((m) => m.id === foeId);
   const art = shown.foe.phase >= 2 && monster?.phase2 ? monster.phase2.art : idView.foe.card.art;
-  const stage = stageFor(base, data, game.location, game.city);
-  const busy = pb.playing;
+  const stage = stageFor(base, data, src.location, src.city);
+  const busy = pb.playing || src.waiting;
   const finished = !busy && view === null;
   // The entrance exam's body stage has a round limit: how many rounds are left, counting this one (P4-08: the engine's count).
   const roundsLeftText = idView.roundsLeft === null ? null : BATTLE_P4.roundsLeft(idView.roundsLeft);
@@ -170,7 +229,7 @@ export function BattleScreen() {
   const gathered = shown.foe.charging;
   let model: BannerModel | null = null;
   if (gathered) {
-    const live = [view?.foe.charging, base.foe.charging].find((c) => c && c.move === gathered.move) ?? fallbackCharge(gathered.move, gathered.ultimate);
+    const live = [view?.foe.charging, base.foe.charging].find((c) => c && c.move === gathered.move) ?? fallbackCharge(data, gathered.move, gathered.ultimate);
     // The cards that interrupt are the engine's view with the move already gathered.
     const src = [view, base].find((v) => v?.foe.charging?.move === gathered.move) ?? view ?? base;
     model = bannerModel(live, src.skills, idView.foe.card);
@@ -185,9 +244,7 @@ export function BattleScreen() {
     setSelected(null);
     setNotice(null);
     setShowBelt(false);
-    if (!gameActions().perform({ type: "fight", command })) {
-      setNotice(gameActions().narration?.lines[0] ?? null);
-    }
+    src.send(command, setNotice);
   };
 
   const pressCard = (slot: number) => {
@@ -246,14 +303,14 @@ export function BattleScreen() {
   const casting = flags.cast && flags.cast.cue.slot !== null ? { id: flags.cast.id, slot: flags.cast.cue.slot } : null;
   const attacking = flags.cast && flags.cast.cue.slot === null ? flags.cast.id : null;
 
-  const portrait = `char/${game.origin.protagonist}.webp`;
+  const portrait = `char/${src.protagonist}.webp`;
 
   // The hints. The first fight's is told before the first command; the ultimate's is a gate in the playback.
   const toldFirst = fightEvents.some((e) => e.type === "fight_turn");
   const firstTip = !tipSeen("fight") && view !== null && !busy && !ended && !toldFirst && !lastStep;
   const hasInterrupt = (view ?? base).skills.some((c) => c.skill?.interrupt === true);
   const ultimateTip = pb.gated === "ultimate";
-  const won = ended?.report.kind === "won";
+  const won = ended?.kind === "won";
   const stamp =
     won && (finale.phase === "stamp" || finale.phase === "done")
       ? { text: T.victory, slam: finale.phase === "stamp" && !reduced }
@@ -269,13 +326,13 @@ export function BattleScreen() {
       data-finale={finale.phase}
     >
       <div className="b-shake" ref={shakeRef}>
-        <TopBar place={stage.place} round={shown.round} level={idView.foe.level} extra={roundsLeftText} />
+        <TopBar place={stage.place} round={shown.round} level={idView.foe.level} extra={roundsLeftText} action={src.topAction} />
         <FoeStage view={idView} shown={shown} art={art} scene={stage.art} flags={flags} cues={pb.cues} banner={bannerNode} stamp={stamp} reduced={reduced} />
         <div className="mid">
           <LogPanel entries={entries} onOpen={() => setShowLog(true)} />
           <PlayerRow
             portrait={portrait}
-            alt={me.protagonist}
+            alt={src.protagonist}
             shown={shown}
             maxHp={base.player.maxHp}
             maxQi={base.player.maxCastingQi}
@@ -293,8 +350,8 @@ export function BattleScreen() {
       {flags.edge ? <div className="edge-flash" key={flags.edge.id} /> : null}
       {flags.playerDown || shown.player.down ? <div className="down-shade" /> : null}
       {finale.phase === "dark" ? <div className="finale-dark" /> : null}
-      {(busy && !ultimateTip) || finaleBusy ? (
-        <button type="button" className="skip-layer" aria-label={T.skip} onClick={busy ? pb.skip : finale.skip} />
+      {(pb.playing && !ultimateTip) || finaleBusy ? (
+        <button type="button" className="skip-layer" aria-label={T.skip} onClick={pb.playing ? pb.skip : finale.skip} />
       ) : null}
       {ultimateTip ? (
         <UltimateTip
@@ -366,7 +423,8 @@ export function BattleScreen() {
           </div>
         </Sheet>
       ) : null}
-      {sheetReady ? <EndSheet /> : null}
+      {src.extra}
+      {sheetReady ? src.sheet : null}
     </div>
   );
 }
@@ -418,7 +476,7 @@ function UltimateTip({ hasInterrupt, onClose }: { hasInterrupt: boolean; onClose
 }
 
 /** The sentences of the fight before the command that is playing (all of it when none is). */
-function useLogEntries(events: StepEvent[], step: StepRecord | null, playing: boolean, env: PlanEnv): LogEntry[] {
+function useLogEntries(events: StepEvent[], step: PlaybackStep | null, playing: boolean, env: PlanEnv): LogEntry[] {
   return useMemo(() => {
     if (events.length === 0) return [{ text: T.logResumed, side: "world" as const }];
     const upTo = playing && step ? events.length - step.events.length : events.length;

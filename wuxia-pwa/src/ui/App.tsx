@@ -3,6 +3,8 @@ import { BottomNav } from "./components/BottomNav";
 import { DaySheet } from "./components/DaySheet";
 import { KnowledgeToast } from "./components/KnowledgeToast";
 import { StatusBar } from "./components/StatusBar";
+import { InboxSheet } from "./arena/Inbox";
+import { DuelScreen } from "./screens/DuelScreen";
 import { EndSheet } from "./battle/EndSheet";
 import { SceneScreen } from "./scene/SceneScreen";
 import { OnlineNotice } from "./online/OnlineNotice";
@@ -10,6 +12,7 @@ import { BirthScreen } from "./screens/BirthScreen";
 import { EventScreen } from "./screens/EventScreen";
 import { ExamIntroScreen } from "./screens/ExamIntroScreen";
 import { SCREENS } from "./screens/registry";
+import { arenaActions, useArena } from "./store/useArena";
 import { gameActions, useGame } from "./store/useGame";
 
 // Reads the save once, then draws the screen the store names. The game shell
@@ -46,9 +49,28 @@ export function App() {
     void gameActions().boot();
   }, []);
 
+  // ON-03: in the online world, a duel left half-played is picked up and the inbox is read once on entering.
+  const inWorld = useGame((s) => s.mode === "online" && s.game !== null);
+  const inDuel = useArena((s) => s.duel !== null);
+  useEffect(() => {
+    if (inWorld) void arenaActions().enter();
+    else arenaActions().reset();
+  }, [inWorld]);
+
   const def = SCREENS[hasGame ? (inFight ? "battle" : screen) : screen === "newGame" ? "newGame" : "title"];
   const Screen = def.component;
 
+  // A duel holds the whole game as a fight does: the board is the server's, the way out is its end.
+  if (inDuel && hasGame) {
+    return (
+      <div className={appClass}>
+        <div className="app-main" key="duel">
+          <DuelScreen />
+        </div>
+        <OnlineNotice />
+      </div>
+    );
+  }
   if (birth && hasGame) {
     return (
       <div className={appClass}>
@@ -100,6 +122,7 @@ export function App() {
       <DaySheet />
       <KnowledgeToast />
       {streakSheet ? <EndSheet /> : null}
+      <InboxSheet />
       <OnlineNotice />
     </div>
   );

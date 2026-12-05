@@ -12,11 +12,22 @@
 //   - A beat marked `gate` stops the playback after it has been drawn when the
 //     screen says a hint is owed there, until `resume` is called.
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { type FightView, fightView } from "../../engine";
+import { type FightView, fightView, type GameState, type StepEvent } from "../../engine";
 import type { gameData } from "../../data";
-import type { StepRecord } from "../store/gameStore";
 import { applyEvent, type Shown, shownFromView } from "./shown";
 import { type Beat, buildLog, calmBeats, type Cue, type LogEntry, type PlanEnv, planBeats } from "./timeline";
+
+/**
+ * One command to play: the events, and the screen before them either as the
+ * game state they began in (a fight of the player's own) or as the view the
+ * server last sent (a duel, whose state the client never holds).
+ */
+export interface PlaybackStep {
+  seq: number;
+  events: StepEvent[];
+  before?: GameState;
+  beforeView?: FightView;
+}
 
 export interface ActiveCue {
   id: number;
@@ -53,7 +64,7 @@ interface Run {
 }
 
 export function usePlayback(opts: {
-  step: StepRecord | null;
+  step: PlaybackStep | null;
   /** The engine's view now (the end of the command); null when the fight is over. */
   after: FightView | null;
   data: typeof gameData;
@@ -68,7 +79,7 @@ export function usePlayback(opts: {
 
   const prepared = useMemo(() => {
     if (!step) return null;
-    const before = fightView(step.before, data);
+    const before = step.beforeView ?? (step.before ? fightView(step.before, data) : null);
     const plan = planBeats(step.events, env(before));
     const beats: Beat[] = reduced ? calmBeats(plan.beats) : plan.beats;
     return { before, beats, entries: plan.entries };

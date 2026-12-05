@@ -19,6 +19,7 @@ import { sectView } from "../../engine";
 import { Crest, RobeSwatch } from "../components/Crest";
 import { DepartureEntry, DepartureSheet } from "../components/DepartureSheet";
 import { SectPieceStrip, SignatureSection } from "../components/SectGear";
+import { LADDER_UI } from "../text/arena";
 import { GEAR_UI, LEAVE_UI } from "../text/sectgear";
 import { WORLD_UI as W } from "../text/world";
 import { memberFace, sectCardsFor, type SectCard, type SectFace } from "../world/worldView";
@@ -446,6 +447,13 @@ function DiscipleHub({ view, note, say, focus }: { view: SectView; note: ReturnT
             onPress={() => run(d.verdict.ok, d.verdict.ok ? null : d.verdict.reason, { type: "sect_duty" })}
           />
         </div>
+      </Panel>
+
+      <Panel className="ladder-entry" label={LADDER_UI.entry}>
+        <button type="button" className="btn btn-big btn-primary" data-act="open-ladder" onClick={() => gameActions().go("ladder")}>
+          <span>{LADDER_UI.entry}</span>
+          <small>{LADDER_UI.entryNote}</small>
+        </button>
       </Panel>
 
       <Section id="status" title={T.sections.status} open={openSecs.status ?? false} onToggle={toggle}>

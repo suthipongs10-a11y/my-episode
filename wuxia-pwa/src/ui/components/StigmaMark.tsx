@@ -23,7 +23,7 @@ function redeemLine(v: StigmaView): string {
 }
 
 /** The red seal: the word "บาป" on a stamp, so the mark never rests on colour alone. */
-function Seal({ n }: { n: number }) {
+export function Seal({ n }: { n: number }) {
   return (
     <span className="stigma-seal" aria-hidden="true">
       <b>บาป</b>

@@ -1,7 +1,9 @@
 // The store the app runs on: the real data, the real save slot, a random seed.
 import { gameData } from "../../data";
+import { createArenaApi } from "../../platform/arenaApi";
 import { createSaveStore } from "../../platform/saveStore";
 import { readDevMode } from "../dev";
+import { createArenaStore } from "./arena";
 import { createGameStore } from "./gameStore";
 import { trackWorld } from "../world/places";
 import { createHttpApi } from "./online";
@@ -30,7 +32,33 @@ const testEvents: GameEvent[] =
     : [];
 
 export const data = testEvents.length === 0 ? gameData : { ...gameData, events: [...gameData.events, ...testEvents] };
-export const gameStore = createGameStore({ data, saves: createSaveStore(), newSeed: randomSeed, dev: readDevMode(), online: createHttpApi() });
+const onlineApi = createHttpApi();
+export const gameStore = createGameStore({ data, saves: createSaveStore(), newSeed: randomSeed, dev: readDevMode(), online: onlineApi });
+
+/** ON-03: the duel and the inbox. Their requests carry the same token as the game's. */
+const SEEN_KEY = "wuxia.arena.seen";
+const seenKey = (): string => `${SEEN_KEY}.${gameStore.getState().account?.accountId ?? "none"}`;
+export const arenaApi = createArenaApi({ token: () => onlineApi.recoveryCode() });
+export const arenaStore = createArenaStore({
+  api: arenaApi,
+  data,
+  seen: {
+    read: () => {
+      try {
+        return Number(globalThis.localStorage?.getItem(seenKey()) ?? 0) || 0;
+      } catch {
+        return 0;
+      }
+    },
+    write: (id) => {
+      try {
+        globalThis.localStorage?.setItem(seenKey(), String(id));
+      } catch {
+        // blocked storage: the badge comes back next visit
+      }
+    },
+  },
+});
 
 // Keep the place words of the life on screen where the text layer can read them.
 gameStore.subscribe((s) => trackWorld(s.game, data));

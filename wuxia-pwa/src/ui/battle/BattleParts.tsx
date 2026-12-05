@@ -32,7 +32,7 @@ export type Motion = { reduced: boolean };
 // ---------------------------------------------------------------------------
 // Top bar
 
-export function TopBar({ place, round, level, extra }: { place: string; round: number; level: number; extra?: string | null }) {
+export function TopBar({ place, round, level, extra, action }: { place: string; round: number; level: number; extra?: string | null; action?: ReactNode }) {
   return (
     <div className="b-top">
       {/* A fight with a limit on its rounds says how many are left where the place is named: the scene names the place. */}
@@ -44,7 +44,7 @@ export function TopBar({ place, round, level, extra }: { place: string; round: n
         <span className="b-chip b-chip-place">{place}</span>
       )}
       <h2 className="b-round">{T.round(round)}</h2>
-      <span className="b-chip b-chip-know">{T.knowledge(level)}</span>
+      {action ?? <span className="b-chip b-chip-know">{T.knowledge(level)}</span>}
     </div>
   );
 }

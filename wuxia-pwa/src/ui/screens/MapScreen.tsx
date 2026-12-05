@@ -6,6 +6,7 @@ import { ScreenHeader } from "../components/ScreenHeader";
 import { type LabelBox, type LabelPlace, MAP_ASPECT, MAP_PICTURE, MAP_SPOTS, placeLabels } from "../layout/mapLayout";
 import { data } from "../store/instance";
 import { gameActions, useGame } from "../store/useGame";
+import { HALL_UI } from "../text/arena";
 import { describeCondition, reasonSentence } from "../text/thai";
 import { artOrHome } from "../world/worldView";
 
@@ -141,6 +142,11 @@ export function MapScreen() {
           );
         })}
       </ul>
+
+      <button type="button" className="btn btn-big hall-entry" data-act="open-hall" onClick={() => gameActions().go("boards")}>
+        <span>{HALL_UI.entry}</span>
+        <small>{HALL_UI.entryNote}</small>
+      </button>
     </div>
   );
 }

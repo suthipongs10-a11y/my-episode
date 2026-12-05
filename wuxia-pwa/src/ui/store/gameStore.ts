@@ -60,6 +60,9 @@ export type ScreenId =
   | "pet"
   /** P4-08: training the core stats. */
   | "training"
+  /** ON-03: a sect's ladder, and the hall of boards. */
+  | "ladder"
+  | "boards"
   /** Drawn whenever a fight is on (App.tsx), whatever screen the store names. */
   | "battle";
 
