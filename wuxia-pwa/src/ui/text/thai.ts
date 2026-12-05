@@ -1037,7 +1037,8 @@ export const EVENT_TEXT: { [K in StepEventType]: (e: Extract<StepEvent, { type: 
     e.passed
       ? "ผู้คุมสอบพยักหน้า เจ้าสอบเข้าสำนักสาขาได้"
       : `เจ้าสอบเข้าไม่ผ่าน กลับมาสอบใหม่ได้ในวันที่ ${e.retryDay ?? 0}`,
-  sect_rank: (e) => `บัดนี้เจ้าเป็น${SECT_RANK_NAME[e.rank]}ของสำนักสาขา`,
+  // ON-03: rank "none" is leaving a sect; the old wording reads "เป็นยังไม่ใช่ศิษย์".
+  sect_rank: (e) => (e.rank === "none" ? "เจ้าไม่ใช่ศิษย์สำนักใดอีกแล้ว" : `บัดนี้เจ้าเป็น${SECT_RANK_NAME[e.rank]}ของสำนักสาขา`),
   sect_neglect: (e) => `เจ้าไม่ได้ทำเวรของสำนักมา ${e.days} วัน ศิษย์พี่ตักเตือนและหักแต้มผลงาน ${e.lost} เหลือ ${e.total}`,
   // ON-03
   sect_token: (e, c) => (e.given ? `เจ้าได้รับ${itemName(c, e.item)} ห้อยติดตัวไว้เป็นเครื่องหมายของศิษย์` : `เจ้าคืน${itemName(c, e.item)}ให้สำนัก`),

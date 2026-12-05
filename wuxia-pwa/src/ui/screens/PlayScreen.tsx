@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { alchemyView, canDo, placeActions, playerView, sectView, type PlaceAction } from "../../engine";
+import { alchemyView, canDo, placeActions, playerView, sectView, WORLD, type PlaceAction } from "../../engine";
 import { SECT_UI } from "../text/phase4";
 import { DAY_OVER_TEXT as DO } from "../text/thai";
 import { ActionButton } from "../components/ActionButton";
@@ -51,7 +51,8 @@ export function PlayScreen() {
   // At the hut the hero stands in front of it; everywhere else the place alone.
   const art = placeHeroArt(view, (game?.bag[SCROLL_ITEM] ?? 0) > 0) ?? heroSceneArt("home", view) ?? sceneArtFor(view);
   const placeName = view.place?.name ?? "";
-  const levelName = view.location?.levels ? view.home?.name : null;
+  // The house's level names are the home city's own words (a ruined hut); another city names its house itself, so no subtitle there.
+  const levelName = view.location?.levels && game?.city === WORLD.homeCity ? view.home?.name : null;
 
   return (
     <div className="play">

@@ -1,7 +1,9 @@
 import { useMemo } from "react";
-import { alchemyView, breakthroughView, EQUIP_SLOTS, petView, playerView, sectView, type CoreStats } from "../../engine";
+import { alchemyView, breakthroughView, EQUIP_SLOTS, petView, playerView, sectView, wornToken, type CoreStats } from "../../engine";
 import { Art } from "../components/Art";
 import { Crest } from "../components/Crest";
+import { StigmaPanel } from "../components/StigmaMark";
+import { bonusLine, TOKEN_UI } from "../text/sectgear";
 import { WORLD_UI } from "../text/world";
 import { placeView } from "../world/worldView";
 import { Meter } from "../components/Meter";
@@ -244,6 +246,8 @@ export function CharacterScreen() {
   if (!view) return null;
   const next = view.nextRealm;
   const place = game ? placeView(game, data) : null;
+  // ON-03: the sect's token has a slot of its own that cannot be emptied by hand.
+  const token = game ? wornToken(game, data) : undefined;
 
   return (
     <div className="info-screen character-page">
@@ -271,6 +275,8 @@ export function CharacterScreen() {
           {next ? <small>ขั้นถัดไป: {next.name}</small> : null}
         </div>
       </Panel>
+
+      {game ? <StigmaPanel game={game} /> : null}
 
       <BreakthroughEntry />
 
@@ -344,6 +350,20 @@ export function CharacterScreen() {
               </li>
             );
           })}
+          {token ? (
+            <li className="equip-token" data-part="sect-token" data-item={token.id}>
+              <span className="equip-slot">{TOKEN_UI.slot}</span>
+              <Art path={token.art} alt="" className="icon icon-32" />
+              <span className="equip-name">
+                {token.name}
+                <small className="equip-special">{bonusLine(token.bonus)}</small>
+                <small className="equip-fixed" data-part="token-fixed">
+                  <Art path="icon/ui_lock.webp" alt="" className="icon icon-22" />
+                  {TOKEN_UI.fixed}
+                </small>
+              </span>
+            </li>
+          ) : null}
         </ul>
       </Group>
 

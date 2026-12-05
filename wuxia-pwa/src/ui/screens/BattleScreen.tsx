@@ -4,6 +4,7 @@ import { type BannerModel, bannerModel } from "../battle/banner";
 import { Banner, CardTray, CommandBar, type CommandKind, Dock, type DockContent, FoeStage, LogPanel, LogLine, PlayerRow, TopBar } from "../battle/BattleParts";
 import { EndSheet } from "../battle/EndSheet";
 import { deriveFlags } from "../battle/flags";
+import { sectEffectOf } from "../battle/fx";
 import { useFinale } from "../battle/finale";
 import { markTipSeen, tipSeen, useOneTap, useReducedMotion, useTipVersion } from "../battle/prefs";
 import { stageFor } from "../battle/scene";
@@ -52,7 +53,10 @@ export function BattleScreen() {
     },
     skillOf: (move) => {
       const s = data.skills.find((x) => x.id === move);
-      return s && s.owner === "player" ? { element: s.element, interrupt: s.interrupt } : null;
+      if (!s || s.owner !== "player") return null;
+      // ON-03: a sect's own skill throws the sect's own effect picture.
+      const effect = sectEffectOf(data.world.sects, move);
+      return { element: s.element, interrupt: s.interrupt, ...(effect ? { effect } : {}) };
     },
     armed: me?.equipment.weapon != null,
   });

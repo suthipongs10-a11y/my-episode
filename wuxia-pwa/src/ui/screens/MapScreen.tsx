@@ -1,5 +1,5 @@
 import { type CSSProperties, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { playerView, travelOptions, type TravelOption } from "../../engine";
+import { playerView, travelOptions, type TravelOption, worldWords } from "../../engine";
 import { Art } from "../components/Art";
 import { Panel } from "../components/Panel";
 import { ScreenHeader } from "../components/ScreenHeader";
@@ -24,6 +24,11 @@ export function MapScreen() {
   const mapArt = useMemo(() => {
     const map = game ? playerView(game, data).map : null;
     return map ? artOrHome(map.art, map.fallbackArt) : MAP_PICTURE;
+  }, [game]);
+  // The player's own village by name (the birth city's), not the home city's wording for every city.
+  const title = useMemo(() => {
+    const village = game ? worldWords(game, data)?.village : undefined;
+    return village ? `แผนที่${village}` : "แผนที่หมู่บ้าน";
   }, [game]);
   const mapRef = useRef<HTMLDivElement>(null);
   const [labelPlaces, setLabelPlaces] = useState<Record<string, LabelPlace>>({});
@@ -68,10 +73,10 @@ export function MapScreen() {
 
   return (
     <div className="map-screen">
-      <ScreenHeader title="แผนที่หมู่บ้าน" backLabel="กลับ" onBack={() => gameActions().go("play")} />
+      <ScreenHeader title={title} backLabel="กลับ" onBack={() => gameActions().go("play")} />
 
       <div className="map" ref={mapRef} style={{ aspectRatio: MAP_ASPECT }}>
-        <Art path={mapArt} alt="แผนที่หมู่บ้าน" />
+        <Art path={mapArt} alt={title} />
         {options.map((option) => {
           const spot = MAP_SPOTS[option.location.id];
           if (!spot) return null;

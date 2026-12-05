@@ -20,10 +20,13 @@ export function CueLayer({ target, cues }: CueLayerProps) {
         if (!("target" in cue) || cue.target !== target) return null;
         const dx = ((id % 3) - 1) * (target === "player" ? 36 : 26);
         switch (cue.kind) {
-          case "fx":
-            return isRegisteredArt(FX_PATH[cue.fx]) ? (
-              <Art key={id} path={FX_PATH[cue.fx]} alt="" className={`fx fx-${cue.fx}${cue.big ? " fx-big" : ""}${cue.hit ? " fx-hit" : ""}`} />
+          case "fx": {
+            // A sect skill's own picture when it is drawn; else the stock picture of the beat.
+            const path = cue.art !== undefined && isRegisteredArt(cue.art) ? cue.art : FX_PATH[cue.fx];
+            return isRegisteredArt(path) ? (
+              <Art key={id} path={path} alt="" className={`fx fx-${cue.fx}${cue.big ? " fx-big" : ""}${cue.hit ? " fx-hit" : ""}`} />
             ) : null;
+          }
           case "number":
             return (
               <span

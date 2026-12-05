@@ -60,7 +60,8 @@ export type Cue =
   /** The opponent lunges at the player. */
   | { kind: "lunge" }
   /** `hit`: the picture is on the stage from its first frame, so the frozen impact shows it. */
-  | { kind: "fx"; target: Target; fx: FxId; big?: boolean; hit?: boolean }
+  /** `art`: a picture of the move's own (a sect skill's effect) drawn in place of the stock one while it is registered. */
+  | { kind: "fx"; target: Target; fx: FxId; big?: boolean; hit?: boolean; art?: string }
   | { kind: "number"; target: Target; text: string; tone: Tone; crit?: boolean; tags?: string[] }
   /** A word in place of a number: a miss, a dodge, a resisted status. */
   | { kind: "word"; target: Target; text: string; tone: Tone; big?: boolean }
@@ -115,7 +116,7 @@ export interface PlanEnv {
   /** The slot of the loadout holding this skill; null when it is in none. */
   slotOf: (move: string) => number | null;
   /** The element and interrupt flag of a player skill, from the data. */
-  skillOf: (move: string) => { element: ElementName; interrupt: boolean } | null;
+  skillOf: (move: string) => { element: ElementName; interrupt: boolean; effect?: string } | null;
   /** A weapon is worn. */
   armed: boolean;
 }
@@ -357,7 +358,10 @@ export function planBeats(events: readonly StepEvent[], env: PlanEnv): { beats: 
           const tags = [e.crit ? "คริติคอล!" : "", e.advantage === "strong" ? "ได้เปรียบธาตุ" : e.advantage === "weak" ? "เสียเปรียบธาตุ" : ""].filter(
             (t) => t !== "",
           );
-          impact(at, heavy ? STOP_MS.heavy : STOP_MS.plain, [{ kind: "fx", target: "foe", fx, hit: true }, { kind: "flash" }]);
+          impact(at, heavy ? STOP_MS.heavy : STOP_MS.plain, [
+            { kind: "fx", target: "foe", fx, hit: true, ...(skill?.effect ? { art: skill.effect } : {}) },
+            { kind: "flash" },
+          ]);
           beat(
             at,
             heavy ? 460 : 380,

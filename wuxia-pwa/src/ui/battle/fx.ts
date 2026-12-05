@@ -74,6 +74,14 @@ export function fxForPlayerHit(m: PlayerMove): FxId {
   return BY_ELEMENT[m.element] ?? (m.interrupt ? "roar" : "strike");
 }
 
+/**
+ * ON-03: the effect picture of a sect's own skill (world/sects.json `signature.effect`), or undefined
+ * for any other skill. The screen draws it while it is registered, and the element's picture otherwise.
+ */
+export function sectEffectOf(sects: readonly { signature: { attack: string; guard: string; effect: string } }[], move: string): string | undefined {
+  return sects.find((s) => s.signature.attack === move || s.signature.guard === move)?.signature.effect;
+}
+
 /** The opponent's blow: by element, and the claw for a move with none. */
 export function fxForFoeHit(element: ElementName): FxId {
   return BY_ELEMENT[element] ?? "claw";

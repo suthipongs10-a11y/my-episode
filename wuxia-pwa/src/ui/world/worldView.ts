@@ -163,5 +163,28 @@ export function placeView(state: GameState, data: GameData): { city: string; vil
   return { city: c.name, village: c.village, sect: memberFace(state, data) };
 }
 
+export interface SectPiece {
+  kind: "weapon" | "robe" | "token";
+  item: string;
+  name: string;
+  art: string;
+}
+
+/**
+ * ON-03: the weapon, robe and token of sect `id`, for its card before anyone
+ * joins. A piece whose picture is not registered shows the sect's own piece
+ * art (sects.json `art`), then its crest; the game plays without new art.
+ */
+export function sectPieces(data: GameData, id: string, exists: ArtExists = isRegisteredArt): SectPiece[] {
+  const p = findSectProfile(data, id);
+  if (!p) return [];
+  const sig = p.signature;
+  const piece = (kind: SectPiece["kind"], item: string, own: string | undefined): SectPiece => {
+    const found = data.items.find((i) => i.id === item);
+    return { kind, item, name: found?.name ?? "", art: artOrHome(found?.art ?? "", own ?? p.art.emblem, exists) };
+  };
+  return [piece("weapon", sig.weapon, p.art.weapon), piece("robe", sig.robe, p.art.robe), piece("token", sig.token, p.art.token)];
+}
+
 /** A two-colour stripe for a sect's robe and trim, as a CSS value. */
 export const robeStripe = (c: { main: string; trim: string }): string => `linear-gradient(90deg, ${c.main} 0 62%, ${c.trim} 62% 100%)`;

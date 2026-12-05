@@ -273,3 +273,364 @@
 .place-village {
   opacity: 0.85;
 }
+
+/* ---- ON-03: a sect's own pieces, leaving a sect, the stigma ------------------------------------ */
+
+/* On a sect's card: weapon, robe and token, three small pictures with their names. */
+.gear-trio {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 8px;
+  border: 1px dashed rgba(184, 137, 58, 0.5);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.18);
+}
+
+.gear-trio-head {
+  font-size: 12.5px;
+  color: var(--color-gold-light);
+}
+
+.gear-trio ul {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gear-trio li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  text-align: center;
+}
+
+.gear-trio li small {
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.gear-trio li b {
+  display: block;
+  color: var(--color-gold-light);
+  font-weight: 600;
+}
+
+/* The sect page's own section. */
+.gear-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gear-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gear-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px;
+  border: 1px solid rgba(184, 137, 58, 0.45);
+  border-left: 5px solid var(--sect-trim, var(--color-gold));
+  border-radius: 8px;
+  background: rgba(46, 32, 18, 0.65);
+  color: var(--color-text);
+}
+
+.gear-row.is-lock {
+  border-left-color: var(--color-lacquer);
+}
+
+.gear-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  line-height: 1.5;
+}
+
+.gear-kind {
+  font-size: 12.5px;
+  color: var(--color-gold-light);
+}
+
+.gear-desc {
+  font-size: 14px;
+  opacity: 0.88;
+}
+
+.gear-state {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.gear-state.is-ok {
+  color: #9be29f;
+}
+
+.gear-state.is-wait {
+  color: #e6d6b4;
+}
+
+.gear-state.is-lock {
+  color: #ff9a8f;
+}
+
+.gear-set h4 {
+  margin: 0;
+}
+
+.gear-set p {
+  margin: 2px 0;
+}
+
+.gear-set-state {
+  font-weight: 700;
+  color: var(--color-ink-soft);
+}
+
+.gear-set-state.is-on {
+  color: #2f6b34;
+}
+
+.gear-go {
+  align-self: flex-start;
+}
+
+/* Leaving the sect. */
+.leave-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.leave-option {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid rgba(184, 137, 58, 0.45);
+  border-radius: 8px;
+  background: rgba(46, 32, 18, 0.5);
+}
+
+.leave-option.is-grave {
+  border: 2px solid #c4372c;
+  background: rgba(140, 31, 23, 0.25);
+}
+
+.leave-note {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.leave-option .trade-why {
+  color: #ff9a8f;
+}
+
+.grave-tag {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 8px;
+  border: 1px solid var(--color-lacquer);
+  border-radius: 9px;
+  background: var(--color-lacquer);
+  color: #fff4dc;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+.btn.is-grave {
+  border-color: #5a0f0a;
+  background: linear-gradient(to bottom, #7d1710, #4a0b07);
+  color: #fff4dc;
+}
+
+.btn.is-leave {
+  background: linear-gradient(to bottom, var(--color-wood-light), var(--color-wood));
+  border-color: var(--color-gold);
+}
+
+.leave-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.leave-sheet.is-grave {
+  padding: 8px;
+  border: 2px solid var(--color-lacquer);
+  border-radius: 8px;
+  background: rgba(168, 40, 30, 0.1);
+}
+
+.leave-sheet.is-grave .grave-tag {
+  align-self: flex-start;
+}
+
+.leave-warn {
+  color: var(--color-lacquer);
+  font-weight: 600;
+}
+
+.leave-sub {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-ink);
+}
+
+.leave-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0 0 0 20px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--color-ink);
+}
+
+.leave-tick {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 6px 4px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+
+.leave-tick input {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  accent-color: var(--color-lacquer);
+}
+
+/* The stigma: a red seal, the costs, and the chip in the header. */
+.stigma-seal {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border: 2px solid #fff4dc;
+  border-radius: 6px;
+  background: linear-gradient(to bottom, #a8281e, #5a0f0a);
+  box-shadow: 0 0 0 2px #5a0f0a;
+  color: #fff4dc;
+  line-height: 1.1;
+  transform: rotate(-4deg);
+}
+
+.stigma-seal b {
+  font-size: 15px;
+}
+
+.stigma-seal i {
+  font-size: 15px;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.stigma-panel {
+  border-color: var(--color-lacquer);
+}
+
+.stigma-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.stigma-head h3 {
+  margin: 0;
+}
+
+.stigma-panel h4 {
+  margin: 6px 0 2px;
+  color: var(--color-lacquer);
+}
+
+.stigma-costs {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0 0 0 20px;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.stigma-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.status-chip.is-stigma {
+  min-width: 48px;
+  color: #ffd6cf;
+  font-weight: 700;
+}
+
+.status-chip.is-stigma .stigma-badge-text {
+  padding: 1px 7px;
+  border: 1px solid #ff9a8f;
+  border-radius: 9px;
+  background: rgba(168, 40, 30, 0.7);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+/* The character page: the token slot that cannot be emptied. */
+.equip-list .equip-token {
+  align-items: flex-start;
+  padding-top: 4px;
+  border-top: 1px dashed rgba(100, 70, 40, 0.5);
+}
+
+.equip-fixed {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--color-text);
+  opacity: 0.85;
+}
+
+.stigma-sheet,
+.stigma-sheet * {
+  white-space: normal;
+}
+
+/* The confirm buttons stay in view while a long list of consequences scrolls under them. */
+.leave-sheet .sheet-buttons {
+  position: sticky;
+  bottom: -8px;
+  z-index: 1;
+  padding: 8px 0 4px;
+  background: linear-gradient(to bottom, rgba(236, 204, 140, 0), #ecd08e 14px);
+}

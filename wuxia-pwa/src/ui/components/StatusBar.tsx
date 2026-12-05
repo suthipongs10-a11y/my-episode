@@ -11,6 +11,7 @@ import { Art } from "./Art";
 import { Crest } from "./Crest";
 import { Meter } from "./Meter";
 import { Sheet } from "./Sheet";
+import { StigmaBadge } from "./StigmaMark";
 
 // Always on top of the game screens: day, time of day, realm, hp, qi, coins.
 // Two rows and no more than 72px tall at 360px, so it can stay put.
@@ -74,6 +75,7 @@ export function StatusBar() {
             <span>{PET_UI.hungryShort}</span>
           </button>
         ) : null}
+        <StigmaBadge game={game} />
         {view.statuses.map((s) => (
           <button
             key={s.id}

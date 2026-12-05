@@ -17,6 +17,9 @@ import { ACT_CAPTION, EXAM_UI as E, gearSpecialLine, SECT_UI as T } from "../tex
 import { CHECK_STAT_NAME, reasonSentence, SECT_RANK_NAME, TOURNAMENT_RESULT_NAME } from "../text/thai";
 import { sectView } from "../../engine";
 import { Crest, RobeSwatch } from "../components/Crest";
+import { DepartureEntry, DepartureSheet } from "../components/DepartureSheet";
+import { SectPieceStrip, SignatureSection } from "../components/SectGear";
+import { GEAR_UI, LEAVE_UI } from "../text/sectgear";
 import { WORLD_UI as W } from "../text/world";
 import { memberFace, sectCardsFor, type SectCard, type SectFace } from "../world/worldView";
 import "../styles/world.css";
@@ -70,6 +73,7 @@ function SectChoiceCard({ card, onPick }: { card: SectCard; onPick: (sect: strin
     <li>
       <section className="sect-card" data-sect={face.id} data-nine={face.nine ? "1" : "0"} aria-label={face.name}>
         <SectStrip face={face} part="card-head" />
+        <SectPieceStrip sect={face.id} />
         <p className="sect-card-strong" data-part="strong">
           {W.strong(face.stat, face.style)}
         </p>
@@ -356,7 +360,11 @@ function DiscipleHub({ view, note, say, focus }: { view: SectView; note: ReturnT
     train: focus === "sect_train",
     exchange: focus === "sect_exchange",
     tournament: false,
+    gear: true,
+    leave: false,
   });
+  // ON-03: which way out of the sect is being asked about (a confirmation sheet), if any.
+  const [leaving, setLeaving] = useState<"left" | "betrayed" | null>(null);
   const toggle = (id: string, open: boolean) => setOpenSecs((s) => (s[id] === open ? s : { ...s, [id]: open }));
   const trainRef = useRef<HTMLDivElement>(null);
   const exchangeRef = useRef<HTMLDivElement>(null);
@@ -452,6 +460,17 @@ function DiscipleHub({ view, note, say, focus }: { view: SectView; note: ReturnT
         ) : (
           <p>{T.topRank}</p>
         )}
+      </Section>
+
+      <Section id="gear" title={GEAR_UI.title} open={openSecs.gear ?? false} onToggle={toggle}>
+        <SignatureSection
+          view={view}
+          onExchange={() => {
+            toggle("exchange", true);
+            // The section opens on the next paint; scroll once it has its height.
+            setTimeout(() => exchangeRef.current?.scrollIntoView?.({ block: "start" }), 0);
+          }}
+        />
       </Section>
 
       <Section id="offer" title={T.sections.offer} open={openSecs.offer ?? false} onToggle={toggle}>
@@ -572,6 +591,28 @@ function DiscipleHub({ view, note, say, focus }: { view: SectView; note: ReturnT
           {T.tournamentOpen}
         </button>
       </Section>
+
+      {view.departure ? (
+        <Section id="leave" title={LEAVE_UI.title} open={openSecs.leave ?? false} onToggle={toggle}>
+          <DepartureEntry view={view.departure} onOpen={setLeaving} />
+        </Section>
+      ) : null}
+      {view.departure && leaving ? (
+        (() => {
+          const option = view.departure.options.find((o) => o.how === leaving);
+          return option ? (
+            <DepartureSheet
+              sect={view.departure.sect}
+              option={option}
+              onClose={() => setLeaving(null)}
+              onDone={() => {
+                setLeaving(null);
+                say();
+              }}
+            />
+          ) : null;
+        })()
+      ) : null}
     </div>
   );
 }
