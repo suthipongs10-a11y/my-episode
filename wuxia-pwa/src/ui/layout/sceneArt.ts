@@ -37,6 +37,35 @@ const HERO_SCENES: Readonly<Record<string, { place: string | null; depth?: numbe
   travel: { place: null },
   duty: { place: "sect_yard" },
   train: { place: "sect_yard" },
+  // Art pack 15: alchemy and everyday life. A null place means the page that shows it decides.
+  brew_prepare: { place: null },
+  brew_fire: { place: null },
+  brew_infuse: { place: null },
+  brew_done: { place: null },
+  brew_fail: { place: null },
+  learn_recipe: { place: null },
+  gather: { place: "forest" },
+  track: { place: "forest" },
+  camp: { place: "forest" },
+  buy: { place: null },
+  sell: { place: null },
+  craft: { place: null },
+  meal: { place: "inn" },
+  sect_room: { place: "sect_yard" },
+  sect_exchange: { place: "sect_yard" },
+  sect_core: { place: "sect_yard" },
+  sect_spar: { place: "sect_yard" },
+  read_scroll: { place: "home" },
+};
+
+/** A pair of lines may name another picture of the same scene kind (art pack 15), e.g. a forest walk that is really gathering. */
+const SCENE_VARIANT_KIND: Readonly<Record<string, string>> = { "explore:gather": "gather", "explore:track": "track" };
+
+/** The older, plainer picture a beat falls back to when its own file is missing. */
+const SCENE_FALLBACK: Readonly<Record<string, string>> = {
+  brew_prepare: "brew",
+  brew_fire: "brew",
+  brew_infuse: "brew",
 };
 
 /**
@@ -45,6 +74,11 @@ const HERO_SCENES: Readonly<Record<string, { place: string | null; depth?: numbe
  * has been rebuilt since the picture of the hut was drawn.
  */
 export function heroSceneArt(kind: string, view: PlayerView, depth?: number, variant?: string): string | null {
+  const aliased = variant !== undefined ? SCENE_VARIANT_KIND[`${kind}:${variant}`] : undefined;
+  if (aliased !== undefined) {
+    const own = heroSceneArt(aliased, view, depth);
+    if (own) return own;
+  }
   const scene = Object.hasOwn(HERO_SCENES, kind) ? HERO_SCENES[kind] : undefined;
   if (!scene) return null;
   if (scene.place !== null && view.location?.id !== scene.place) return null;
@@ -53,9 +87,34 @@ export function heroSceneArt(kind: string, view: PlayerView, depth?: number, var
   const hero = view.protagonist === "p_female" ? "f" : "m";
   // The picture of the very job or stat when one was drawn, else the activity's usual one.
   const names = variant ? [`${kind}_${variant}`, kind] : [kind];
+  const older = Object.hasOwn(SCENE_FALLBACK, kind) ? SCENE_FALLBACK[kind] : undefined;
+  if (older) names.push(older);
   for (const name of names) {
     const path = `cg/cg_act_${name}_${hero}.webp`;
     if (resolveArt(path, registry).kind === "image") return path;
   }
+  return null;
+}
+
+// ---------------------------------------------------------------------------
+// Art pack 15 for the page of a place, where no action of its own tells them.
+
+/** Below this share of max hp the forest shows the camp (a look, not a rule). */
+export const CAMP_HP_RATIO = 0.5;
+/** The item that makes the hut's evening the reading of a scroll. */
+export const SCROLL_ITEM = "it_ancient_scroll";
+
+/**
+ * The picture that heads the page of the place the player stands in, with the
+ * hero in it, or null. The forest after a hard fight is the camp; the inn at
+ * noon and in the evening is a meal; the hut at night, for someone who carries
+ * the old scroll, is reading it. `hasScroll` is whether the bag holds it.
+ */
+export function placeHeroArt(view: PlayerView, hasScroll: boolean): string | null {
+  const id = view.location?.id;
+  const slot = view.time.slot;
+  if (id === "forest" && view.hp < view.combat.maxHp * CAMP_HP_RATIO) return heroSceneArt("camp", view);
+  if (id === "inn" && (slot === "noon" || slot === "evening")) return heroSceneArt("meal", view);
+  if (id === "home" && hasScroll && (view.time.dayOver || slot === "evening" || slot === "night")) return heroSceneArt("read_scroll", view);
   return null;
 }

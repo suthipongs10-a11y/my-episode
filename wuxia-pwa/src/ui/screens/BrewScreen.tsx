@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import { alchemyView, type AlchemyView, type BrewOption, type BrewSize, canDo, type Fire, type RecipeView, type StepEvent } from "../../engine";
+import { alchemyView, type AlchemyView, type BrewOption, type BrewSize, canDo, type Fire, playerView, type RecipeView, type StepEvent } from "../../engine";
 import { useReducedMotion } from "../battle/prefs";
 import { Art } from "../components/Art";
 import { itemInfo } from "../components/Parts";
 import { Meter } from "../components/Meter";
 import { Panel } from "../components/Panel";
+import { heroSceneArt } from "../layout/sceneArt";
 import { ScreenHeader } from "../components/ScreenHeader";
 import { Sheet } from "../components/Sheet";
 import { useReveal } from "../events/useReveal";
@@ -284,6 +285,9 @@ function NoFurnace() {
   );
 }
 
+/** The three beats a brew is told in, before the verdict. */
+const BEATS = ["prepare", "fire", "infuse"] as const;
+
 /** The brew told: the fire catches, then the result, then what went in and what came out. */
 function Result({ step }: { step: BrewStep }) {
   const reduced = useReducedMotion();
@@ -294,15 +298,20 @@ function Result({ step }: { step: BrewStep }) {
   for (const e of events) {
     if (e.type === "item" && e.delta < 0) lines.push({ key: `lost-${e.item}`, kind: `lost:${e.item}`, text: T.lostOne(itemNameOf(data, e.item), -e.delta), tone: "loss" });
     else if (e.type === "item" && e.delta > 0) lines.push({ key: `got-${e.item}`, kind: `got:${e.item}`, text: T.got(itemNameOf(data, e.item), e.delta), tone: "gain" });
+    else if (e.type === "cultivated_qi" && e.delta > 0) lines.push({ key: "qi", kind: "qi", text: T.qiGot(e.delta, e.total), tone: "gain" });
     else if (e.type === "alchemy_xp") lines.push({ key: "xp", kind: "xp", text: T.xpGot(e.delta), tone: "gain" });
     else if (e.type === "alchemy_level") lines.push({ key: `lv-${e.level}`, kind: `level:${e.level}`, text: T.levelUp(e.level, alchemyLevelName(e.level)), tone: "gain" });
   }
   if (!success) lines.push({ key: "noxp", kind: "noxp", text: T.noXp, tone: "note" });
-  // gather (about 1.2 s), the verdict, then one step per line
+  // Three beats of the work (prepare, fire, infuse), the verdict, then one step per line.
   const [speed] = useSceneSpeed();
-  const paced = fitDelays([1200, 500, ...lines.map(() => 300)], speed, reduced);
+  const paced = fitDelays([...BEATS.map(() => 450), 500, ...lines.map(() => 300)], speed, reduced);
   const reveal = useReveal(step.seq, paced.delays, reduced || paced.instant);
   const stage = reveal.stage;
+  const beat = stage < BEATS.length ? BEATS[stage] : null;
+  const view = playerView(step.before, data);
+  // The picture of the hero at each beat; the result's picture is chosen only now that the engine has decided.
+  const pictureOf = (kind: string, older: string) => heroSceneArt(kind, view) ?? older;
   const telling = !reveal.done;
   useEffect(() => {
     gameActions().setTelling(telling);
@@ -313,20 +322,20 @@ function Result({ step }: { step: BrewStep }) {
   return (
     <div className="bt-result brew-result" data-playing={!reveal.done} data-success={success} onClick={reveal.done ? undefined : reveal.skip}>
       <div className="ev-scroll">
-        {stage === 0 ? (
-          <div className="bt-gather" data-part="gather">
-            <span className="bt-rings furnace-rings" aria-hidden="true">
-              <i />
-              <i />
-              <i />
-            </span>
-            <h2>{T.gather}</h2>
-            <p>{T.gatherLine}</p>
+        {beat ? (
+          <div className="brew-beat" data-part="gather" data-beat={beat}>
+            <figure className="ev-art bt-art brew-art">
+              <Art path={pictureOf(`brew_${beat}`, "cg/cg_alchemy_success.webp")} alt="" />
+            </figure>
+            <div className="bt-gather">
+              <h2>{T.beat[beat].title}</h2>
+              <p>{T.beat[beat].line}</p>
+            </div>
           </div>
         ) : (
           <>
-            <figure className="ev-art bt-art">
-              <Art path={success ? "cg/cg_alchemy_success.webp" : "cg/cg_alchemy_fail.webp"} alt="" />
+            <figure className="ev-art bt-art brew-art is-short" data-part="result-art">
+              <Art path={success ? pictureOf("brew_done", "cg/cg_alchemy_success.webp") : pictureOf("brew_fail", "cg/cg_alchemy_fail.webp")} alt="" />
             </figure>
             <div className="ev-body">
               <Panel className="ev-story bt-tale" live label={success ? T.success : T.failed}>
@@ -336,7 +345,7 @@ function Result({ step }: { step: BrewStep }) {
                 {rolled ? <p className="bt-note">{T.rolled(rolled.chance)}</p> : null}
                 <ul className="ev-ledger">
                   {lines.map((l, i) =>
-                    stage >= 2 + i ? (
+                    stage >= BEATS.length + 1 + i ? (
                       <li key={l.key} className={`ev-line tone-${l.tone}`} data-kind={l.kind}>
                         <span className="ev-dot" aria-hidden="true" />
                         <span className="ev-line-label">{l.text}</span>

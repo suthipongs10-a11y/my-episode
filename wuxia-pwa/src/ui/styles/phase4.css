@@ -1438,3 +1438,56 @@
 .bt-next-major p { margin: 0; }
 .speed-pick { display: flex; gap: 6px; flex-wrap: wrap; }
 .speed-pick .pick { min-height: 44px; min-width: 64px; }
+
+/* ---- Art pack 15: the furnace beats and the hero's pictures ------------------- */
+
+/* The pictures with the hero in them are 3:2; the beat shows all of one, not a strip. */
+.ev-art.brew-art {
+  height: auto;
+  aspect-ratio: 3 / 2;
+}
+
+.brew-beat .bt-gather {
+  padding-top: 14px;
+}
+
+/* A picture heading a screen: the whole picture, caption underneath. */
+.act-banner {
+  position: relative;
+  margin: 0;
+  overflow: hidden;
+  aspect-ratio: 2 / 1;
+  border-bottom: 2px solid var(--color-gold);
+  background: #0d0907;
+}
+
+.act-banner > .art {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 30%;
+}
+
+.act-banner > .art-placeholder {
+  aspect-ratio: auto !important;
+}
+
+.act-banner figcaption {
+  position: absolute;
+  inset: auto 0 0 0;
+  padding: 18px var(--gutter) 6px;
+  background: linear-gradient(to bottom, transparent, rgba(20, 16, 12, 0.85));
+  color: var(--color-gold-light);
+  font-size: 14px;
+  text-align: right;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.9);
+}
+
+/* The result keeps the picture shorter so the ledger of what was gained shows beneath it. */
+.ev-art.brew-art.is-short {
+  aspect-ratio: 2 / 1;
+}
+
+.ev-art.brew-art.is-short > .art {
+  object-position: 50% 25%;
+}

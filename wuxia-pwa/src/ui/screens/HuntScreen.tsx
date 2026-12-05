@@ -2,7 +2,9 @@ import { useMemo, useState } from "react";
 import { type Action, type DepthEntry, huntView, playerView, type Reason, STREAK, type Verdict } from "../../engine";
 import { AtRisk } from "../battle/EndSheet";
 import { LOW_HP_RATIO } from "../battle/constants";
+import { ActBanner } from "../components/ActBanner";
 import { Art } from "../components/Art";
+import { CAMP_HP_RATIO, heroSceneArt } from "../layout/sceneArt";
 import { Meter } from "../components/Meter";
 import { PetWarning } from "../components/PetWarning";
 import { Panel } from "../components/Panel";
@@ -11,6 +13,7 @@ import { ConfirmSheet } from "../components/Sheet";
 import { data } from "../store/instance";
 import { slotNote } from "../store/slots";
 import { gameActions, useGame } from "../store/useGame";
+import { ACT_CAPTION } from "../text/phase4";
 import { BESTIARY_TEXT, depthLockText, HUNT_TEXT as T, reasonSentence, reasonShort } from "../text/thai";
 
 /** How far a locked depth's kill count is, as the engine reports it (DepthEntry.progress); the screen counts nothing. */
@@ -49,6 +52,9 @@ export function HuntScreen() {
 
   const low = me.hp < me.combat.maxHp * LOW_HP_RATIO;
   const store = gameActions();
+  // Hurt, the forest page is the camp; otherwise it is the moment before the hunt: following the tracks.
+  const camped = me.hp < me.combat.maxHp * CAMP_HP_RATIO;
+  const banner = camped ? heroSceneArt("camp", me) : heroSceneArt("track", me);
 
   const start = (action: Action) => {
     setNote(null);
@@ -61,6 +67,7 @@ export function HuntScreen() {
     <div className="info-screen hunt">
       <ScreenHeader title={T.title} backLabel="กลับ" onBack={() => store.go("play")} />
 
+      <ActBanner art={banner} caption={camped ? ACT_CAPTION.camp : ACT_CAPTION.track} part={camped ? "camp-art" : "track-art"} />
       <Panel className="hunt-state" label={T.yourState}>
         <p className="hunt-now">
           <strong>{T.yourState}</strong> {T.hpNow(me.hp, me.combat.maxHp, me.castingQi, me.combat.maxCastingQi)}

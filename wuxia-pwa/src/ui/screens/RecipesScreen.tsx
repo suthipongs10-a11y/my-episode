@@ -1,12 +1,14 @@
 import { useMemo } from "react";
-import { alchemyView, type RecipeView } from "../../engine";
+import { alchemyView, playerView, type RecipeView } from "../../engine";
+import { ActBanner } from "../components/ActBanner";
 import { Art } from "../components/Art";
+import { heroSceneArt } from "../layout/sceneArt";
 import { itemInfo, NoteBox, Purse, useNote, VerdictButton } from "../components/Parts";
 import { Meter } from "../components/Meter";
 import { Panel } from "../components/Panel";
 import { data } from "../store/instance";
 import { gameActions, useGame } from "../store/useGame";
-import { RECIPES_UI as T } from "../text/phase4";
+import { ACT_CAPTION, RECIPES_UI as T } from "../text/phase4";
 import { alchemyLevelName, itemNameOf, reasonSentence, requirementLine } from "../text/thai";
 
 /** What one recipe takes, as words: each ingredient, and which of two it may be. */
@@ -101,6 +103,7 @@ export function RecipesScreen() {
           กลับ
         </button>
       </div>
+      <ActBanner art={heroSceneArt("learn_recipe", playerView(game, data))} caption={ACT_CAPTION.learnRecipe} part="learn-art" />
       <Panel className="craft-skill" label={T.skill}>
         <div className="skill-head">
           <strong>{T.skill}</strong>

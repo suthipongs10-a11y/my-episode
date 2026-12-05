@@ -1,13 +1,15 @@
 import { useMemo, useState } from "react";
 import { craftView, type CraftOffer, playerView } from "../../engine";
+import { ActBanner } from "../components/ActBanner";
 import { Art } from "../components/Art";
+import { heroSceneArt } from "../layout/sceneArt";
 import { DiffTable, diffAfter } from "../components/Diff";
 import { NoteBox, Purse, useNote, VerdictButton } from "../components/Parts";
 import { Panel } from "../components/Panel";
 import { Sheet } from "../components/Sheet";
 import { data } from "../store/instance";
 import { gameActions, useGame } from "../store/useGame";
-import { CRAFT_UI as T, GEAR_TEXT, gearSpecialLine } from "../text/phase4";
+import { ACT_CAPTION, CRAFT_UI as T, GEAR_TEXT, gearSpecialLine } from "../text/phase4";
 import { EQUIP_SLOT_NAME, itemNameOf } from "../text/thai";
 
 type StatKey = keyof typeof T.stat;
@@ -120,6 +122,7 @@ export function CraftScreen() {
           กลับ
         </button>
       </div>
+      <ActBanner art={heroSceneArt("craft", playerView(game, data))} caption={ACT_CAPTION.craft} part="craft-art" />
       {note ? <NoteBox note={note} /> : null}
       {view.offers.length === 0 ? <p className="empty-note">{T.empty}</p> : null}
       <ul className="bag-list">

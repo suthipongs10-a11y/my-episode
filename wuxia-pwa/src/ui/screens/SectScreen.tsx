@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { canDo, type ExamView, type ExchangeView, type SectView } from "../../engine";
+import { canDo, playerView, type ExamView, type ExchangeView, type SectView } from "../../engine";
 import { ElementChip, KnowledgeBar } from "../bestiary/parts";
+import { ActBanner } from "../components/ActBanner";
 import { Art } from "../components/Art";
+import { heroSceneArt } from "../layout/sceneArt";
 import { itemInfo, NoteBox, playerSkill, useNote, VerdictButton, Why } from "../components/Parts";
 import { Meter } from "../components/Meter";
 import { Panel } from "../components/Panel";
@@ -11,7 +13,7 @@ import { slotNote } from "../store/slots";
 import { data } from "../store/instance";
 import { TRAINING_UI } from "../text/training";
 import { gameActions, useGame } from "../store/useGame";
-import { EXAM_UI as E, gearSpecialLine, SECT_UI as T } from "../text/phase4";
+import { ACT_CAPTION, EXAM_UI as E, gearSpecialLine, SECT_UI as T } from "../text/phase4";
 import { CHECK_STAT_NAME, reasonSentence, SECT_RANK_NAME, TOURNAMENT_RESULT_NAME } from "../text/thai";
 import { sectView } from "../../engine";
 import "../styles/phase4.css";
@@ -43,12 +45,18 @@ function ExamPage({ view, note, act }: { view: SectView; note: ReturnType<typeof
   const e: ExamView = view.exam;
   const reward = skillOf(e.reward.skill);
   const goNote = game ? slotNote(game, data, { type: "sect_exam" }) : null;
+  // The sparring picture heads the page before the fight; without it, the yard as before.
+  const sparArt = game ? heroSceneArt("sect_spar", playerView(game, data)) : null;
   return (
     <div className="info-screen sect-screen exam-page">
       <ScreenHeader title={E.title} backLabel="กลับ" onBack={() => gameActions().go("play")} />
-      <figure className="sect-scene">
-        <Art path="bg/bg_sect_yard.webp" alt="" />
-      </figure>
+      {sparArt ? (
+        <ActBanner art={sparArt} caption={ACT_CAPTION.sectSpar} part="spar-art" />
+      ) : (
+        <figure className="sect-scene">
+          <Art path="bg/bg_sect_yard.webp" alt="" />
+        </figure>
+      )}
       <Panel className="exam-intro" label={E.title}>
         <p>{E.intro}</p>
       </Panel>
@@ -211,6 +219,7 @@ function DiscipleHub({ view, note, say, focus }: { view: SectView; note: ReturnT
     else store.perform(action);
     say();
   };
+  const me = playerView(game, data);
   const p = view.promotion;
   const d = view.duty;
   const bt = view.breakthrough;
@@ -273,6 +282,7 @@ function DiscipleHub({ view, note, say, focus }: { view: SectView; note: ReturnT
       </Section>
 
       <Section id="offer" title={T.sections.offer} open={openSecs.offer ?? false} onToggle={toggle}>
+        <ActBanner art={heroSceneArt("sect_core", me)} caption={ACT_CAPTION.sectCore} part="core-art" />
         <p className="bt-note">{T.offerNote}</p>
         <ul className="bag-list">
           {view.offerings.map((o) => {
@@ -304,6 +314,7 @@ function DiscipleHub({ view, note, say, focus }: { view: SectView; note: ReturnT
 
       <div ref={trainRef} className="sect-wrap">
         <Section id="train" title={T.sections.train} open={openSecs.train ?? false} onToggle={toggle}>
+          <ActBanner art={heroSceneArt("sect_room", me)} caption={ACT_CAPTION.sectRoom} part="room-art" />
           <Panel className="trade-row" label={T.trainTitle}>
             <div className="trade-text">
               <small>{T.trainLine(view.training.cost, view.training.qi, view.training.slots)}</small>
@@ -359,6 +370,7 @@ function DiscipleHub({ view, note, say, focus }: { view: SectView; note: ReturnT
 
       <div ref={exchangeRef} className="sect-wrap">
         <Section id="exchange" title={T.sections.exchange} open={openSecs.exchange ?? false} onToggle={toggle}>
+          <ActBanner art={heroSceneArt("sect_exchange", me)} caption={ACT_CAPTION.sectExchange} part="exchange-art" />
           <p className="bt-note">{T.exchangeNote}</p>
           <ul className="bag-list">
             {view.exchange.map((o) => (

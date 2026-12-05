@@ -5,7 +5,7 @@
 import type { gameData } from "../../data";
 import type { CostPart, StepEvent } from "../../engine";
 import type { EventStep } from "../store/gameStore";
-import { bondLevelName, CHECK_STAT_NAME, CORE_STAT_NAME, EVENT_UI as T, itemNameOf, monsterNameOf } from "../text/thai";
+import { bondLevelName, skillLearnedLine, slotOfLearned, CHECK_STAT_NAME, CORE_STAT_NAME, EVENT_UI as T, itemNameOf, monsterNameOf } from "../text/thai";
 
 export type Tone = "gain" | "loss" | "note";
 
@@ -141,7 +141,7 @@ export function buildTale(step: EventStep, data: typeof gameData): Tale {
       }
       case "skill_learned": {
         const sk = data.skills.find((x) => x.id === e.skill);
-        add({ kind: `skill:${e.skill}`, tone: "gain", icon: `icon/${e.skill}.webp`, label: T.skill(sk?.name ?? "วิชานั้น"), amount: null, data: e.skill });
+        add({ kind: `skill:${e.skill}`, tone: "gain", icon: `icon/${e.skill}.webp`, label: skillLearnedLine(sk?.name ?? "วิชานั้น", slotOfLearned(step.events as StepEvent[], e.skill)), amount: null, data: e.skill });
         break;
       }
       case "unlocked": {

@@ -1137,6 +1137,26 @@ export const TESTER_LEAD: { [K in TesterActionType]: string } = {
   tester_set_foundation: "ผู้ทดสอบตั้งคุณภาพฐาน",
 };
 
+/**
+ * One sentence for a skill just learned: where the engine put it (the slot of the
+ * `loadout_set` that followed), or that the slots were full and where to arrange them.
+ */
+export function skillLearnedLine(name: string, slot: number | null): string {
+  return slot === null
+    ? `เจ้าเรียนรู้${name} แต่ช่องวิชาเต็มหมดแล้ว ไปจัดวิชาได้ที่หน้าตัวละคร`
+    : `เจ้าเรียนรู้${name} และตั้งไว้ในช่องวิชาที่ ${slot + 1} ให้เลย`;
+}
+
+/** The slot the engine put a skill that was just learned in (the `loadout_set` after its `skill_learned`), or null when none was free. */
+export function slotOfLearned(events: readonly StepEvent[], skill: string): number | null {
+  const at = events.findIndex((e) => e.type === "skill_learned" && e.skill === skill);
+  for (let i = at + 1; at >= 0 && i < events.length; i++) {
+    const e = events[i];
+    if (e?.type === "loadout_set" && e.skill === skill) return e.slot;
+  }
+  return null;
+}
+
 /** The lines that tell the player what an action did. */
 export function narrate(action: Action, events: readonly StepEvent[], c: TextCtx): string[] {
   const lines: string[] = [];
@@ -1144,7 +1164,17 @@ export function narrate(action: Action, events: readonly StepEvent[], c: TextCtx
     ? TESTER_LEAD[action.type as TesterActionType]
     : ACTION_LEAD[action.type as ActionType];
   if (lead !== null) lines.push(lead);
+  // A skill learned and put in a slot by the engine is one sentence, not two.
+  const merged = new Set<string>();
   for (const e of events) {
+    if (e.type === "skill_learned") merged.add(e.skill);
+  }
+  for (const e of events) {
+    if (e.type === "skill_learned") {
+      lines.push(skillLearnedLine(skillName(c, e.skill), slotOfLearned(events, e.skill)));
+      continue;
+    }
+    if (e.type === "loadout_set" && e.skill !== null && merged.has(e.skill)) continue;
     const line = (EVENT_TEXT[e.type] as (e: StepEvent, c: TextCtx) => string)(e, c);
     if (line !== "") lines.push(line);
   }

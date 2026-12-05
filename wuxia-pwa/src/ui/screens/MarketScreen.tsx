@@ -1,13 +1,15 @@
 import { useMemo, useState } from "react";
 import { bagView, canDo, playerView, type Reason, type SellOffer, type ShopOffer, shopView } from "../../engine";
 import { DiffTable, diffAfter } from "../components/Diff";
+import { ActBanner } from "../components/ActBanner";
 import { Art } from "../components/Art";
+import { heroSceneArt } from "../layout/sceneArt";
 import { Panel } from "../components/Panel";
 import { ConfirmSheet, Sheet } from "../components/Sheet";
 import type { Narration } from "../store/gameStore";
 import { data } from "../store/instance";
 import { gameActions, useGame } from "../store/useGame";
-import { CRAFT_UI, GEAR_TEXT, gearSpecialLine, SHOP_UI } from "../text/phase4";
+import { ACT_CAPTION, CRAFT_UI, GEAR_TEXT, gearSpecialLine, SHOP_UI } from "../text/phase4";
 import { ITEM_KIND_NAME, MARKET_TEXT as T, reasonSentence } from "../text/thai";
 
 type Tab = "buy" | "sell";
@@ -130,6 +132,8 @@ export function MarketScreen() {
           ))}
         </div>
       </div>
+
+      <ActBanner art={heroSceneArt(tab, playerView(game, data))} caption={tab === "buy" ? ACT_CAPTION.buy : ACT_CAPTION.sell} part={`${tab}-art`} />
 
       <Panel className={`narration narration-${note.tone} market-note`} label="ผลล่าสุด" live>
         {note.lines.map((line, i) => (
