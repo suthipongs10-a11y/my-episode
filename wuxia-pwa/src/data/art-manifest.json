@@ -11,10 +11,50 @@
       "height": 1024,
       "bytes": 380370
     },
+    "bg/bg_arena_city.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 373122
+    },
+    "bg/bg_arena_empire.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 381674
+    },
+    "bg/bg_arena_sect.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 323774
+    },
     "bg/bg_auction_house.webp": {
       "width": 1536,
       "height": 1024,
       "bytes": 343712
+    },
+    "bg/bg_city_amber_sand.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 314152
+    },
+    "bg/bg_city_dragon_heart.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 358198
+    },
+    "bg/bg_city_emerald_marsh.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 314540
+    },
+    "bg/bg_city_iron_cliff.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 227982
+    },
+    "bg/bg_city_jade_stream.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 384642
     },
     "bg/bg_forest_deep.webp": {
       "width": 1536,
@@ -60,6 +100,76 @@
       "width": 1536,
       "height": 1024,
       "bytes": 396876
+    },
+    "bg/bg_sect_amber_sun.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 334130
+    },
+    "bg/bg_sect_azure_sword.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 346504
+    },
+    "bg/bg_sect_black_flame.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 338060
+    },
+    "bg/bg_sect_clear_stream.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 377926
+    },
+    "bg/bg_sect_gilded_gate.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 384596
+    },
+    "bg/bg_sect_hundred_fang.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 373772
+    },
+    "bg/bg_sect_iron_peak.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 372904
+    },
+    "bg/bg_sect_lotus_mist.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 349444
+    },
+    "bg/bg_sect_sand_shadow.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 320014
+    },
+    "bg/bg_sect_silent_snow.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 353536
+    },
+    "bg/bg_sect_star_wheel.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 357446
+    },
+    "bg/bg_sect_thousand_serpent.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 382296
+    },
+    "bg/bg_sect_tiger_banner.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 361142
+    },
+    "bg/bg_sect_wind_bell.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 354406
     },
     "bg/bg_sect_yard.webp": {
       "width": 1536,
@@ -1490,6 +1600,81 @@
       "width": 256,
       "height": 256,
       "bytes": 6290
+    },
+    "icon/sect_amber_sun.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 22628
+    },
+    "icon/sect_azure_sword.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 22322
+    },
+    "icon/sect_black_flame.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 21816
+    },
+    "icon/sect_clear_stream.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 21140
+    },
+    "icon/sect_gilded_gate.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 22152
+    },
+    "icon/sect_hundred_fang.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 20244
+    },
+    "icon/sect_iron_peak.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 21294
+    },
+    "icon/sect_jade_cloud.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 21560
+    },
+    "icon/sect_lotus_mist.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 22260
+    },
+    "icon/sect_sand_shadow.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 20908
+    },
+    "icon/sect_silent_snow.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 21756
+    },
+    "icon/sect_star_wheel.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 21292
+    },
+    "icon/sect_thousand_serpent.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 21446
+    },
+    "icon/sect_tiger_banner.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 21608
+    },
+    "icon/sect_wind_bell.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 21224
     },
     "icon/st_atk_down.webp": {
       "width": 256,
