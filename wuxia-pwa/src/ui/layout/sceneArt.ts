@@ -1,22 +1,30 @@
 // Which picture shows the player's current place. Pure, no React.
 import registryJson from "../../data/art-manifest.json";
 import type { PlayerView } from "../../engine";
-import { type ArtRegistry, resolveArt } from "../art";
+import { type ArtExists, type ArtRegistry, pickArt, resolveArt } from "../art";
 
 const registry: ArtRegistry = registryJson;
+/** Whether a picture is in the art registry (pure; no React). */
+export const isDrawn: ArtExists = (path) => resolveArt(path, registry).kind === "image";
 
 /** The scene for the place the player is in, at the time of day they are in it. */
 
-export function sceneArtFor(view: PlayerView): string | null {
-  const place = view.location;
-  if (!place) return null;
-  // The house shows the picture of its current level.
-  if (place.levels && view.home) return view.home.art;
-  // Dusk and after use the night picture where the place has one.
+export function sceneArtFor(view: PlayerView, exists: ArtExists = isDrawn): string | null {
+  const place = view.place;
+  if (!place || !view.location) return null;
+  // ON-02C: the player's city's picture of the place (the house at its current level), or the home city's while it is not drawn.
+  const art = pickArt(place.art, place.fallbackArt, exists);
+  // Dusk and after use the night picture where the place has one; it was drawn for the home city's picture only.
   const slot = view.time.slot;
   const late = view.time.dayOver || slot === "evening" || slot === "night";
-  if (late && place.nightArt) return place.nightArt;
-  return place.art;
+  if (late && view.location.nightArt && art === place.fallbackArt) return view.location.nightArt;
+  return art;
+}
+
+/** Whether the player's city has drawn its own picture of the place they stand in. */
+function ownArtDrawn(view: PlayerView): boolean {
+  const place = view.place;
+  return !!place && place.art !== place.fallbackArt && isDrawn(place.art);
 }
 
 // ---------------------------------------------------------------------------
@@ -82,6 +90,8 @@ export function heroSceneArt(kind: string, view: PlayerView, depth?: number, var
   const scene = Object.hasOwn(HERO_SCENES, kind) ? HERO_SCENES[kind] : undefined;
   if (!scene) return null;
   if (scene.place !== null && view.location?.id !== scene.place) return null;
+  // The pictures with the hero were drawn at the home city's places; where the city has drawn its own, they would show another city.
+  if (ownArtDrawn(view)) return null;
   if (scene.depth !== undefined && depth !== scene.depth) return null;
   if (scene.place === "home" && view.home && view.home.level !== 1) return null;
   const hero = view.protagonist === "p_female" ? "f" : "m";

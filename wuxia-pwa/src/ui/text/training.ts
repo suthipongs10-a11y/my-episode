@@ -3,11 +3,12 @@
 // from the engine's views; these only put it into a sentence.
 import type { gameData } from "../../data";
 import type { RequirementWay, StatEffect, StatEffectKind } from "../../engine";
+import { P, placeNameOf } from "../world/places";
 import { CORE_STAT_NAME, SECT_RANK_NAME } from "./thai";
 
 type Data = typeof gameData;
 
-const place = (data: Data, id: string | null) => (id === null ? "" : (data.locations.find((l) => l.id === id)?.name ?? "ที่แห่งหนึ่ง"));
+const place = (data: Data, id: string | null) => (id === null ? "" : placeNameOf(id, data) || "ที่แห่งหนึ่ง");
 const item = (data: Data, id: string) => data.items.find((i) => i.id === id)?.name ?? "ของชิ้นนั้น";
 const monster = (data: Data, id: string) => data.monsters.find((m) => m.id === id)?.name ?? "อสูรตัวหนึ่ง";
 
@@ -53,6 +54,10 @@ export const statEffectLine = (e: StatEffect): string => STAT_EFFECT_TEXT[e.kind
 
 /** A way to meet a missing requirement, as the tail of a "still missing" line. */
 export function wayLine(w: RequirementWay, data: Data): string {
+  return P(wayText(w, data), undefined, data);
+}
+
+function wayText(w: RequirementWay, data: Data): string {
   switch (w.kind) {
     case "train":
       return w.capped

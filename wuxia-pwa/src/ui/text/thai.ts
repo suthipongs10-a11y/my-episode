@@ -18,6 +18,7 @@ import type { Action, ConditionPart, CoreStats, MonsterCard, PlayerView, TimeSlo
 import type { ContributionSource, ExamStage, PetAbilityKind, PetAbilityNow, SectRank, TournamentResult } from "../../engine";
 import { fillWorld, homeWorldWords, type WorldWords } from "../../engine";
 import type { gameData } from "../../data";
+import { P, placeNameOf } from "../world/places";
 import type { ElementName } from "../battle/fx";
 import type { ReportKind } from "../store/fightReport";
 
@@ -121,7 +122,10 @@ export const ITEM_KIND_NAME: Record<Data["items"][number]["kind"], string> = {
 // ---------------------------------------------------------------------------
 // Lookups that never show an id
 
-const placeName = (c: TextCtx, id: string) => c.data.locations.find((l) => l.id === id)?.name ?? "ที่แห่งนั้น";
+/** The name the player's city gives place `id`. */
+const placeName = (c: TextCtx, id: string) => placeNameOf(id, c.data, c.world) || "ที่แห่งนั้น";
+/** `text` with the place placeholders filled: for this context's world, else the life on screen. */
+const W = (c: TextCtx, text: string) => P(text, c.world, c.data);
 const itemName = (c: TextCtx, id: string) => c.data.items.find((i) => i.id === id)?.name ?? "ของชิ้นหนึ่ง";
 const realmName = (c: TextCtx, order: number) => c.data.realms.find((r) => r.order === order)?.name ?? "ขั้นถัดไป";
 const monsterName = (c: TextCtx, id: string) => c.data.monsters.find((m) => m.id === id)?.name ?? "คู่ต่อสู้";
@@ -560,7 +564,7 @@ export const REASON_TEXT: { [K in ReasonCode]: ReasonSpec<Extract<Reason, { code
     sentence: (r, c) => {
       const home = c.data.locations.find((l) => l.id === "home")?.levels?.find((l) => l.furnace === true)?.name;
       const places = r.places.map((id) => placeName(c, id)).join(" ");
-      return `ที่นี่ไม่มีเตาปรุงยา${places ? ` เจ้าปรุงได้ที่${places}` : ""}${home ? `${places ? " หรือ" : " เจ้าปรุงได้"}ที่เรือนพักเมื่ออัปเกรดเป็น${home}` : ""}`;
+      return `ที่นี่ไม่มีเตาปรุงยา${places ? ` เจ้าปรุงได้ที่${places}` : ""}${home ? `${places ? " หรือ" : " เจ้าปรุงได้"}ที่เรือนพักเมื่ออัปเกรดเป็น$เรือนพัก` : ""}`;
     },
     short: () => "ไม่มีเตา",
   },
@@ -691,7 +695,7 @@ export const REASON_TEXT: { [K in ReasonCode]: ReasonSpec<Extract<Reason, { code
 type AnySpec = ReasonSpec<Reason>;
 const reasonSpec = (r: Reason): AnySpec => REASON_TEXT[r.code] as unknown as AnySpec;
 
-export const reasonSentence = (r: Reason, c: TextCtx): string => reasonSpec(r).sentence(r, c);
+export const reasonSentence = (r: Reason, c: TextCtx): string => W(c, reasonSpec(r).sentence(r, c));
 export const reasonShort = (r: Reason, c: TextCtx): string => reasonSpec(r).short(r, c);
 
 
@@ -1187,7 +1191,7 @@ export function narrate(action: Action, events: readonly StepEvent[], c: TextCtx
     const line = (EVENT_TEXT[e.type] as (e: StepEvent, c: TextCtx) => string)(e, c);
     if (line !== "") lines.push(line);
   }
-  return lines;
+  return lines.map((l) => W(c, l));
 }
 
 // ---------------------------------------------------------------------------

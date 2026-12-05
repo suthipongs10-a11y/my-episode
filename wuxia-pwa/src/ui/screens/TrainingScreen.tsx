@@ -5,6 +5,7 @@ import { Meter } from "../components/Meter";
 import { Panel } from "../components/Panel";
 import { ScreenHeader } from "../components/ScreenHeader";
 import { data } from "../store/instance";
+import { placeNameOf as placeName } from "../world/places";
 import { slotNote } from "../store/slots";
 import { gameActions, useGame } from "../store/useGame";
 import { CORE_STAT_NAME, reasonSentence, reasonShort, STAT_GIVES } from "../text/thai";
@@ -13,7 +14,7 @@ import "../styles/events.css";
 import "../styles/phase4.css";
 
 const realmNameOf = (order: number) => data.realms.find((r) => r.order === order)?.name ?? "";
-const placeNameOf = (id: string) => data.locations.find((l) => l.id === id)?.name ?? "";
+const placeNameOf = (id: string) => placeName(id, data);
 
 /** One stat: where it stands, the bar of training points, what the next +1 gives, and its button. */
 function StatCard({ s }: { s: TrainingStatView }) {

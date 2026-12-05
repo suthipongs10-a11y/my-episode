@@ -33,6 +33,7 @@ import {
 import type { SaveStore } from "../../platform/saveStore";
 import { SECT_UI, TOURNAMENT_UI } from "../text/phase4";
 import { ONLINE_TEXT } from "../text/online";
+import { P } from "../world/places";
 import { ENDED_LINE, HUNT_TITLE, narrate, OPENING_LINE, reasonSentence, RESUME_LINE } from "../text/thai";
 import { readSceneSpeed } from "../scene/pace";
 import { sceneKindOf } from "../scene/plan";
@@ -625,7 +626,7 @@ export function createGameStore(deps: GameStoreDeps) {
           ...FRESH_FIGHT,
           ...LOCAL_MODE,
           birthReveal: true,
-          narration: { tone: "info", lines: [OPENING_LINE] },
+          narration: { tone: "info", lines: [P(OPENING_LINE, worldWords(game, deps.data), deps.data)] },
         });
         await persist(game);
         return "started";
@@ -720,7 +721,7 @@ export function createGameStore(deps: GameStoreDeps) {
           ...FRESH_FIGHT,
           // Only a life the server has just made is shown its birth city; one that already existed is resumed.
           birthReveal: r.ok,
-          narration: { tone: "info", lines: [r.ok ? OPENING_LINE : ONLINE_TEXT.resumeOnline] },
+          narration: { tone: "info", lines: [r.ok ? P(OPENING_LINE, worldWords(game.state, deps.data), deps.data) : ONLINE_TEXT.resumeOnline] },
         });
         return "started";
       },
@@ -866,7 +867,7 @@ export function createGameStore(deps: GameStoreDeps) {
           ended: null,
           fightEvents: [],
           lastStep: null,
-          narration: { tone: "info", lines: [ENDED_LINE[ended.report.kind]] },
+          narration: { tone: "info", lines: [P(ENDED_LINE[ended.report.kind], game ? worldWords(game, deps.data) : null, deps.data)] },
           ...back,
         });
       },

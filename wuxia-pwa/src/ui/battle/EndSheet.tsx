@@ -3,6 +3,7 @@ import { canDo, huntView, playerView } from "../../engine";
 import { Art } from "../components/Art";
 import { ConfirmSheet, Sheet } from "../components/Sheet";
 import { data } from "../store/instance";
+import { P } from "../world/places";
 import { slotNote } from "../store/slots";
 import { gameActions, useGame } from "../store/useGame";
 import type { FightReport, ItemTotal } from "../store/fightReport";
@@ -144,7 +145,7 @@ export function EndSheet() {
         <Art path="cg/cg_defeat_rescue.webp" alt="" className="defeat-art" />
         <div className="defeat-body">
           <h2>{T.lost.title}</h2>
-          <p>{T.lost.body}</p>
+          <p>{P(T.lost.body)}</p>
           {report.streak ? <p className="defeat-streak">{T.streak.rounds(report.streak.fought, report.streak.won)}</p> : null}
           <section className="defeat-lost" aria-label={T.lost.title}>
             <ul>
@@ -163,9 +164,9 @@ export function EndSheet() {
             </ul>
           </section>
           <p className="defeat-note">{T.lost.dayOver}</p>
-          {tellWay ? <p className="defeat-way">{T.lost.way}</p> : null}
+          {tellWay ? <p className="defeat-way">{P(T.lost.way)}</p> : null}
           <button type="button" className="btn btn-primary" onClick={() => store.closeEnded()}>
-            {T.lost.button}
+            {P(T.lost.button)}
           </button>
         </div>
       </div>

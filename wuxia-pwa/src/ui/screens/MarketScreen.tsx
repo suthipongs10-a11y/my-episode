@@ -8,6 +8,7 @@ import { Panel } from "../components/Panel";
 import { ConfirmSheet, Sheet } from "../components/Sheet";
 import type { Narration } from "../store/gameStore";
 import { data } from "../store/instance";
+import { P, placeNameOf } from "../world/places";
 import { gameActions, useGame } from "../store/useGame";
 import { ACT_CAPTION, CRAFT_UI, GEAR_TEXT, gearSpecialLine, SHOP_UI } from "../text/phase4";
 import { ITEM_KIND_NAME, MARKET_TEXT as T, reasonSentence } from "../text/thai";
@@ -16,7 +17,7 @@ type Tab = "buy" | "sell";
 
 /** Why a shop will not take a thing: where it can be sold instead, or that nobody buys it. */
 function sellWhy(reason: Reason): string {
-  if (reason.code === "wrong_location") return SHOP_UI.sellElsewhere(data.locations.find((l) => l.id === reason.need)?.name ?? "");
+  if (reason.code === "wrong_location") return SHOP_UI.sellElsewhere(placeNameOf(reason.need, data));
   if (reason.code === "cannot_sell") return SHOP_UI.sellNowhere;
   return reasonSentence(reason, { data });
 }
@@ -108,7 +109,7 @@ export function MarketScreen() {
     <div className="info-screen market">
       <div className="market-top">
         <div className="screen-header market-header">
-          <h2>{data.locations.find((l) => l.id === game.location)?.name ?? T.title}</h2>
+          <h2>{placeNameOf(game.location, data) || P(T.title)}</h2>
           <span className="market-purse" role="status" aria-label={`${T.coinsLabel} ${game.coins}`}>
             <Art path="icon/it_coin_pouch.webp" alt="" className="icon icon-28" />
             <strong>{game.coins}</strong>
@@ -144,7 +145,7 @@ export function MarketScreen() {
       {tab === "buy" ? (
         shop.buy.length === 0 ? (
           <Panel>
-            <p className="empty-note">{T.noBuy}</p>
+            <p className="empty-note">{P(T.noBuy)}</p>
           </Panel>
         ) : (
           <ul className="bag-list">

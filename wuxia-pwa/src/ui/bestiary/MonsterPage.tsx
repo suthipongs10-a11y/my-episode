@@ -4,6 +4,7 @@ import { Art } from "../components/Art";
 import { Panel } from "../components/Panel";
 import { ScreenHeader } from "../components/ScreenHeader";
 import { data } from "../store/instance";
+import { P } from "../world/places";
 import { gameActions, useGame } from "../store/useGame";
 import { BESTIARY_TEXT as T, reasonSentence, reasonShort } from "../text/thai";
 import { CardSections, ElementChip, KnowledgeBar, TierTag } from "./parts";
@@ -49,7 +50,7 @@ export function MonsterPage({ id }: { id: string }) {
       <div className="info-screen bestiary">
         <ScreenHeader title={T.title} backLabel={T.back} onBack={back} />
         <Panel className="bestiary-empty">
-          <p>{T.emptyBody}</p>
+          <p>{P(T.emptyBody)}</p>
         </Panel>
       </div>
     );

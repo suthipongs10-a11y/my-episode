@@ -53,7 +53,7 @@ function SceneWaiting({ step }: { step: NonNullable<GameStoreState["scene"]> }) 
       <div className="scene-shade" aria-hidden="true" />
       <div className="scene-head">
         <strong>{kind ? SCENE_WORDS[kind].title : ""}</strong>
-        <span>{view.location?.name ?? ""}</span>
+        <span>{view.place?.name ?? ""}</span>
       </div>
       <div className="scene-foot">
         <p className="scene-skip">{ONLINE_TEXT.waiting}</p>

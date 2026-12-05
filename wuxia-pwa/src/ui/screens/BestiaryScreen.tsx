@@ -6,6 +6,7 @@ import { Art } from "../components/Art";
 import { Panel } from "../components/Panel";
 import { ScreenHeader } from "../components/ScreenHeader";
 import { data } from "../store/instance";
+import { P } from "../world/places";
 import { gameActions, useGame } from "../store/useGame";
 import { BESTIARY_TEXT as T } from "../text/thai";
 import "../styles/bestiary.css";
@@ -41,7 +42,7 @@ export function BestiaryScreen() {
       {entries.length === 0 ? (
         <Panel className="bestiary-empty" label={T.emptyTitle}>
           <h3>{T.emptyTitle}</h3>
-          <p>{T.emptyBody}</p>
+          <p>{P(T.emptyBody)}</p>
         </Panel>
       ) : (
         <>

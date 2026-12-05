@@ -156,7 +156,7 @@ export function BattleScreen() {
   const foeId = idView.foe.card.id;
   const monster = data.monsters.find((m) => m.id === foeId);
   const art = shown.foe.phase >= 2 && monster?.phase2 ? monster.phase2.art : idView.foe.card.art;
-  const stage = stageFor(base, data, game.location);
+  const stage = stageFor(base, data, game.location, game.city);
   const busy = pb.playing;
   const finished = !busy && view === null;
   // The entrance exam's body stage has a round limit: how many rounds are left, counting this one (P4-08: the engine's count).

@@ -9,6 +9,7 @@ import { PetWarning } from "../components/PetWarning";
 import { ScreenHeader } from "../components/ScreenHeader";
 import { ConfirmSheet } from "../components/Sheet";
 import { data } from "../store/instance";
+import { P, placeNameOf } from "../world/places";
 import { gameActions, useGame } from "../store/useGame";
 import { SECT_UI, TOURNAMENT_UI as T } from "../text/phase4";
 import { itemNameOf, SECT_RANK_NAME, TIME_SLOT_NAME, TOURNAMENT_RESULT_NAME } from "../text/thai";
@@ -48,8 +49,8 @@ function FoeCard({ r, withNews }: { r: TournamentRoundView; withNews: boolean })
       {withNews ? (
         r.news ? (
           <p className="bracket-news" data-part="news">
-            {T.newsLine(r.news.level, r.news.price)}
-            {!r.news.verdict.ok ? <em> · {T.newsWhere(data.locations.find((l) => l.id === "inn")?.name ?? "")}</em> : null}
+            {P(T.newsLine(r.news.level, r.news.price))}
+            {!r.news.verdict.ok ? <em> · {T.newsWhere(placeNameOf("inn", data))}</em> : null}
           </p>
         ) : (
           <p className="bracket-news is-none">{T.newsNone}</p>

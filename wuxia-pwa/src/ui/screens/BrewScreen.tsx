@@ -12,6 +12,7 @@ import { useReveal } from "../events/useReveal";
 import { fitDelays, useSceneSpeed } from "../scene/pace";
 import type { BrewPick, BrewStep } from "../store/gameStore";
 import { data } from "../store/instance";
+import { P } from "../world/places";
 import { slotNote } from "../store/slots";
 import { gameActions, useGame } from "../store/useGame";
 import { FURNACE_UI as T } from "../text/phase4";
@@ -43,7 +44,7 @@ function Planning({ view, start }: { view: AlchemyView; start: BrewPick | null }
       <div className="bt-body">
         <Panel className="bt-card">
           <h3>{T.title}</h3>
-          <p className="bt-note">{T.noKnown}</p>
+          <p className="bt-note">{P(T.noKnown)}</p>
         </Panel>
       </div>
     );

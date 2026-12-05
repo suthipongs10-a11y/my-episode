@@ -125,3 +125,11 @@ export function resolveArt(
     color: artColor(clean),
   };
 }
+
+/** Whether a picture can be drawn. */
+export type ArtExists = (path: string) => boolean;
+
+/** `path` if it can be drawn, else `fallback` (the home city's picture of the same thing): the game plays without art not yet drawn. */
+export function pickArt(path: string, fallback: string | undefined, exists: ArtExists): string {
+  return exists(path) || fallback === undefined ? path : fallback;
+}

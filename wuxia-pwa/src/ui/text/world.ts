@@ -28,6 +28,8 @@ export const WORLD_UI = {
   hidden: "สำนักนอกตำนาน",
   priceHead: "ราคาของสำนักนี้",
   noPrice: "ไม่มีราคาพิเศษ",
+  hintHead: "คำใบ้",
+  opaqueExam: "สำนักนี้ไม่บอกเกณฑ์การสอบเป็นตัวเลข ผู้ที่หาทางมาถึงได้เท่านั้นจึงจะรู้เองเมื่อถึงเวลา",
   robe: (robe: string) => `ชุด ${robe}`,
   strong: (stat: string, style: string) => `ถนัด${stat} · ${style}`,
   need: (have: number, need: number, chance: number) => `ปราณสะสม ${have}/${need} · โอกาสผ่านด่านไหวพริบ ${chance}%`,

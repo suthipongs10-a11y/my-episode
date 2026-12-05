@@ -3,6 +3,7 @@ import { gameData } from "../../data";
 import { createSaveStore } from "../../platform/saveStore";
 import { readDevMode } from "../dev";
 import { createGameStore } from "./gameStore";
+import { trackWorld } from "../world/places";
 import { createHttpApi } from "./online";
 
 /** A seed for a new game. Made here, in the screens, never in the engine. */
@@ -30,3 +31,6 @@ const testEvents: GameEvent[] =
 
 export const data = testEvents.length === 0 ? gameData : { ...gameData, events: [...gameData.events, ...testEvents] };
 export const gameStore = createGameStore({ data, saves: createSaveStore(), newSeed: randomSeed, dev: readDevMode(), online: createHttpApi() });
+
+// Keep the place words of the life on screen where the text layer can read them.
+gameStore.subscribe((s) => trackWorld(s.game, data));

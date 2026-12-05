@@ -7,6 +7,7 @@ import { Art } from "../components/Art";
 import { Panel } from "../components/Panel";
 import { heroSceneArt, placeHeroArt, sceneArtFor, SCROLL_ITEM } from "../layout/sceneArt";
 import { data } from "../store/instance";
+import { P } from "../world/places";
 import { gameActions, useGame } from "../store/useGame";
 
 export function PlayScreen() {
@@ -49,7 +50,7 @@ export function PlayScreen() {
 
   // At the hut the hero stands in front of it; everywhere else the place alone.
   const art = placeHeroArt(view, (game?.bag[SCROLL_ITEM] ?? 0) > 0) ?? heroSceneArt("home", view) ?? sceneArtFor(view);
-  const placeName = view.location?.name ?? "";
+  const placeName = view.place?.name ?? "";
   const levelName = view.location?.levels ? view.home?.name : null;
 
   return (
@@ -67,7 +68,7 @@ export function PlayScreen() {
           <h3>{DO.title}</h3>
           <p>{DO.body}</p>
           <button type="button" className="btn btn-primary" onClick={endDay}>
-            {atHome ? DO.sleep : DO.goHome}
+            {atHome ? DO.sleep : P(DO.goHome)}
           </button>
         </Panel>
       ) : null}

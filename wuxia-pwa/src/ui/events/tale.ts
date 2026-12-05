@@ -4,6 +4,7 @@
 // it happened, and the flag lines only when the flag really changed.
 import type { gameData } from "../../data";
 import type { CostPart, StepEvent } from "../../engine";
+import { placeNameOf } from "../world/places";
 import type { EventStep } from "../store/gameStore";
 import { bondLevelName, skillLearnedLine, slotOfLearned, CHECK_STAT_NAME, CORE_STAT_NAME, EVENT_UI as T, itemNameOf, monsterNameOf } from "../text/thai";
 
@@ -149,7 +150,7 @@ export function buildTale(step: EventStep, data: typeof gameData): Tale {
           e.kind === "recipe"
             ? T.recipe(itemNameOf(data, e.id))
             : e.kind === "location"
-              ? T.location(data.locations.find((l) => l.id === e.id)?.name ?? "ที่แห่งหนึ่ง")
+              ? T.location(placeNameOf(e.id, data) || "ที่แห่งหนึ่ง")
               : T.pet(data.pets.find((p) => p.id === e.id)?.name ?? "สัตว์ตัวหนึ่ง");
         add({ kind: `unlock:${e.kind}`, tone: "gain", icon: null, label, amount: null, data: e.id });
         break;

@@ -1,9 +1,10 @@
 // What a told scene shows, worked out from the action and the two states either
 // side of it (P4-07). Pure: no React, no timers. The engine has already decided
 // what the action did; nothing here reads that, so a scene cannot give it away.
-import { type Action, type GameState, type PlayerView, playerView } from "../../engine";
+import { type Action, type GameState, type PlayerView, playerView, worldWords } from "../../engine";
 import type { gameData } from "../../data";
-import { heroSceneArt, sceneArtFor } from "../layout/sceneArt";
+import { heroSceneArt, isDrawn, sceneArtFor } from "../layout/sceneArt";
+import { P } from "../world/places";
 import { type DayPart, SCENE_TEXT, SCENE_WORDS, type SceneKind } from "../text/scenes";
 import { DAY_OVER_NAME, TIME_SLOT_NAME } from "../text/thai";
 
@@ -90,7 +91,9 @@ export function buildScene(action: Action, before: GameState, after: GameState, 
   const now = playerView(after, data);
   const part = dayPartOf(was);
 
-  const placeOf = (view: PlayerView) => view.location?.name ?? "";
+  const placeOf = (view: PlayerView) => view.place?.name ?? "";
+  // The places read by the player's own city's names.
+  const placeWords = worldWords(after, data);
   const fromName = placeOf(was);
   const toName = placeOf(now);
 
@@ -103,13 +106,14 @@ export function buildScene(action: Action, before: GameState, after: GameState, 
   const sets = (action.type === "train_stat" ? words.setsBy?.[action.stat] : undefined) ?? words.sets;
   const pair = sets[setIndex(sets.length, after, turn)] ?? sets[0];
   const body = pair ? [pair[0], pair[1]] : [];
-  const lines = (words.leadLast ? [...body, lead] : [lead, ...body]).map((l) => fill(l, fromName, toName));
+  const lines = (words.leadLast ? [...body, lead] : [lead, ...body]).map((l) => P(fill(l, fromName, toName), placeWords, data));
 
   // The picture: where the player is, or for a walk where they are going; the forest by its depth.
   let art = sceneArtFor(kind === "travel" ? now : was);
   if (kind === "explore" && action.type === "explore") {
     const depth = was.location?.depths?.find((d) => d.depth === action.depth);
-    if (depth?.art) art = depth.art;
+    // The city's own picture of the wild, where it is drawn, stands for every depth.
+    if (depth?.art && !(was.place && was.place.art !== was.place.fallbackArt && isDrawn(was.place.art))) art = depth.art;
   }
   // With the hero in it, where such a picture was drawn for this place.
   // A pair that names its job, or the stat being trained, picks the picture of that very thing.

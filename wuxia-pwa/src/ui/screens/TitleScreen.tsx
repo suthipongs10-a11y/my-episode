@@ -20,7 +20,7 @@ export function TitleScreen() {
   const continueNote = (() => {
     if (slot.status !== "ready") return null;
     const view = playerView(slot.state, data);
-    return `วันที่ ${view.time.day} · ${view.location?.name ?? ""}`;
+    return `วันที่ ${view.time.day} · ${view.place?.name ?? ""}`;
   })();
 
   return (

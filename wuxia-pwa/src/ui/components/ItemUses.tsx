@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { alchemyView, type BagEntry, craftView, type GameState, petView, placesBuying, sectView, type Verdict } from "../../engine";
 import { data } from "../store/instance";
+import { placeNameOf } from "../world/places";
 import { GEAR_TEXT, gearSpecialLine, USES_TEXT as T } from "../text/phase4";
 import { itemNameOf, reasonShort } from "../text/thai";
 
@@ -28,7 +29,7 @@ export function waysOf(game: GameState, item: Item, sellPrice: number | null): {
   let sellLine: string = T.noBuyer;
   if (sellPrice !== null) {
     // P4-08: which shops buy it is the engine's answer.
-    const places = placesBuying(data, item).map((id) => data.locations.find((l) => l.id === id)?.name ?? "");
+    const places = placesBuying(data, item).map((id) => placeNameOf(id, data));
     sellLine = places.length > 0 ? `${T.sell(sellPrice)} ${T.sellWhere(places.join(" "))}` : T.noBuyer;
   }
 

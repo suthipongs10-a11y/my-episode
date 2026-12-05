@@ -3,6 +3,7 @@ import { exploreView, huntView } from "../../engine";
 import { Art } from "../components/Art";
 import { ScreenHeader } from "../components/ScreenHeader";
 import { data } from "../store/instance";
+import { P } from "../world/places";
 import { slotNote } from "../store/slots";
 import { gameActions, useGame } from "../store/useGame";
 import { reasonSentence, reasonShort, SEEK_TEXT as T } from "../text/thai";
@@ -20,7 +21,7 @@ export function ExploreScreen() {
   const store = gameActions();
   return (
     <div className="info-screen explore">
-      <ScreenHeader title={T.exploreTitle} backLabel="กลับ" onBack={() => store.go("play")} />
+      <ScreenHeader title={P(T.exploreTitle)} backLabel="กลับ" onBack={() => store.go("play")} />
       <p className="bag-hint explore-intro">{T.exploreIntro}</p>
       {note ? <p className="ev-notice explore-note" role="status">{note}</p> : null}
       <ul className="explore-list">

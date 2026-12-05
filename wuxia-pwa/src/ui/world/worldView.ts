@@ -6,6 +6,7 @@ import {
   citySects,
   findCity,
   findSectProfile,
+  sectFaceView,
   type ExamView,
   type GameState,
   memberSectId,
@@ -16,18 +17,18 @@ import {
   WORLD,
 } from "../../engine";
 import type { gameData } from "../../data";
+import { type ArtExists, pickArt } from "../art";
 import { isRegisteredArt } from "../components/Art";
 import { priceText, WORLD_UI } from "../text/world";
 import { CORE_STAT_NAME, RESOURCE_NAME } from "../text/thai";
 
 type GameData = typeof gameData;
 
-/** Whether a picture can be drawn; the real registry unless a test says otherwise. */
-export type ArtExists = (path: string) => boolean;
+export type { ArtExists };
 
 /** `path` if it is registered, else `fallback` (the home city's or sect's picture): the game plays without the new art. */
 export function artOrHome(path: string, fallback: string | undefined, exists: ArtExists = isRegisteredArt): string {
-  return exists(path) || fallback === undefined ? path : fallback;
+  return pickArt(path, fallback, exists);
 }
 
 export interface PriceView {
@@ -52,6 +53,8 @@ export interface SectFace {
   gate: string;
   emblem: string;
   price: PriceView | null;
+  /** ON-02C: the exam is told in hints only (the hidden sect): `intro` is a hint, and no number of its exam is shown. */
+  opaque: boolean;
 }
 
 export interface BirthView {
@@ -94,7 +97,20 @@ export function sectFace(data: GameData, id: string, exists: ArtExists = isRegis
     gate: artOrHome(p.art.gate, home?.art.gate, exists),
     emblem: artOrHome(p.art.emblem, home?.art.emblem, exists),
     price: priceView(p),
+    opaque: false,
   };
+}
+
+/**
+ * The face of sect `id` for this life (the engine's sectFaceView decides what
+ * it may show). null when the data has no such sect, and for a hidden sect this
+ * life has not met: it appears nowhere before then, not even as "???".
+ */
+export function sectFaceFor(state: GameState, data: GameData, id: string, exists: ArtExists = isRegisteredArt): SectFace | null {
+  const seen = sectFaceView(state, data, id);
+  if (!seen?.known) return null;
+  const face = sectFace(data, id, exists);
+  return face ? { ...face, opaque: seen.opaque } : null;
 }
 
 /** The scene of the birth city; null when the data lacks the city. */
@@ -114,6 +130,14 @@ export function memberFace(state: GameState, data: GameData, exists: ArtExists =
 export interface SectCard {
   face: SectFace;
   exam: ExamView;
+}
+
+/** One card per sect of the player's city for this life (a hidden sect once met), in the order of the data. */
+export function sectCardsFor(state: GameState, view: SectView, data: GameData, exists: ArtExists = isRegisteredArt): SectCard[] {
+  return view.examChoices.flatMap((exam) => {
+    const face = sectFaceFor(state, data, exam.sect, exists);
+    return face ? [{ face, exam }] : [];
+  });
 }
 
 /** One card per sect of the player's city, in the order of the data. */

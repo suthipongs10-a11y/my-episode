@@ -18,7 +18,7 @@ import { CHECK_STAT_NAME, reasonSentence, SECT_RANK_NAME, TOURNAMENT_RESULT_NAME
 import { sectView } from "../../engine";
 import { Crest, RobeSwatch } from "../components/Crest";
 import { WORLD_UI as W } from "../text/world";
-import { memberFace, sectCards, type SectCard, type SectFace } from "../world/worldView";
+import { memberFace, sectCardsFor, type SectCard, type SectFace } from "../world/worldView";
 import "../styles/world.css";
 import "../styles/phase4.css";
 
@@ -73,7 +73,13 @@ function SectChoiceCard({ card, onPick }: { card: SectCard; onPick: (sect: strin
         <p className="sect-card-strong" data-part="strong">
           {W.strong(face.stat, face.style)}
         </p>
-        <p className="bt-note">{face.intro}</p>
+        {face.opaque ? (
+          <p className="bt-note sect-hint" data-part="hint">
+            <strong>{W.hintHead}</strong> {face.intro}
+          </p>
+        ) : (
+          <p className="bt-note">{face.intro}</p>
+        )}
         {face.price ? (
           <p className="price-note" data-part="price" data-price={face.price.kind}>
             <strong>{W.priceHead}</strong> {face.price.text}
@@ -99,7 +105,7 @@ function SectChoiceCard({ card, onPick }: { card: SectCard; onPick: (sect: strin
 
 function ExamPage({ view, note, act }: { view: SectView; note: ReturnType<typeof useNote>["note"]; act: (sect: string) => void }) {
   const game = useGame((s) => s.game);
-  const cards = useMemo(() => sectCards(view, data), [view]);
+  const cards = useMemo(() => (game ? sectCardsFor(game, view, data) : []), [game, view]);
   // While an exam is on it is the exam of its sect; with one sect in the city there is nothing to choose.
   const [picked, setPicked] = useState<string | null>(view.exam.inProgress ? view.exam.sect : cards.length === 1 ? (cards[0]?.face.id ?? null) : null);
   const chosen = cards.find((c) => c.face.id === picked) ?? null;
@@ -188,13 +194,22 @@ function ExamStages({
       {note ? <NoteBox note={note} /> : null}
       <PetWarning />
 
-      <Panel className="exam-rule" label={E.ruleTitle}>
-        <h3>{E.ruleTitle}</h3>
-        <p className="exam-rule-line" data-part="rule">
-          {E.rule(e.passNeed, 3)}
-        </p>
-        <p className="bt-note">{E.slots(e.slots)}</p>
-      </Panel>
+      {e.opaque ? (
+        <Panel className="exam-rule" label={E.ruleTitle}>
+          <h3>{E.ruleTitle}</h3>
+          <p className="bt-note" data-part="opaque">
+            {W.opaqueExam}
+          </p>
+        </Panel>
+      ) : (
+        <Panel className="exam-rule" label={E.ruleTitle}>
+          <h3>{E.ruleTitle}</h3>
+          <p className="exam-rule-line" data-part="rule">
+            {E.rule(e.passNeed, 3)}
+          </p>
+          <p className="bt-note">{E.slots(e.slots)}</p>
+        </Panel>
+      )}
 
       {/* ON-02C: an opaque exam (the hidden sect) gives no stage numbers. */}
       {e.qi ? (
