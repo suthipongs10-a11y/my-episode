@@ -68,8 +68,9 @@ function chipsOf(statuses: readonly StatusView[], mods: readonly ModView[]): Chi
       text: T.statusChip(STATUS_NAME[s.status], s.turns),
       name: T.statusNew(STATUS_NAME[s.status]),
     })),
-    ...mods.map((m) => ({
-      key: `m-${m.stat}`,
+    // Two moves can each hold a mod of the same stat: the key counts them apart.
+    ...mods.map((m, i) => ({
+      key: `m-${m.stat}-${mods.slice(0, i).filter((x) => x.stat === m.stat).length}`,
       icon: modIcon(m.stat, m.value),
       text: T.modChip(MOD_STAT_NAME[m.stat], m.value >= 0, m.turns),
       name: T.modNew(MOD_STAT_NAME[m.stat], m.value >= 0),

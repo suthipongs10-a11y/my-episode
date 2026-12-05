@@ -8,6 +8,15 @@ import "../styles/online.css";
  */
 export function OnlineNotice() {
   const issue = useGame((s) => s.netIssue);
+  const busy = useGame((s) => s.busy);
+  // An answer that is slow in coming says so (the pill fades in after a moment), on every screen, the fight too.
+  if (!issue && busy) {
+    return (
+      <div className="online-wait" role="status">
+        {ONLINE_TEXT.stillWaiting}
+      </div>
+    );
+  }
   if (!issue) return null;
   const store = gameActions();
   const text = issue.kind === "network" ? ONLINE_TEXT.netDown : issue.kind === "server" ? ONLINE_TEXT.serverDown : ONLINE_TEXT.authDown;
