@@ -1,6 +1,9 @@
 import { useMemo } from "react";
 import { alchemyView, breakthroughView, EQUIP_SLOTS, petView, playerView, sectView, type CoreStats } from "../../engine";
 import { Art } from "../components/Art";
+import { Crest } from "../components/Crest";
+import { WORLD_UI } from "../text/world";
+import { placeView } from "../world/worldView";
 import { Meter } from "../components/Meter";
 import { Panel } from "../components/Panel";
 import { ScreenHeader } from "../components/ScreenHeader";
@@ -98,6 +101,28 @@ function Standing() {
         </>
       ) : null}
     </ul>
+  );
+}
+
+/** ON-02: where the player was born and which sect they belong to, with the crest small beside the sect. */
+function PlaceLine({ place }: { place: NonNullable<ReturnType<typeof placeView>> }) {
+  return (
+    <div className="place-line" data-part="place">
+      <span data-part="birth-city">
+        <small>{WORLD_UI.cityLabel}</small> <strong>{place.city}</strong>
+        <small className="place-village"> · {place.village}</small>
+      </span>
+      <span className="place-sect" data-part="sect-name">
+        {place.sect ? (
+          <>
+            <Crest face={place.sect} size={22} />
+            <strong>{place.sect.name}</strong>
+          </>
+        ) : (
+          <small>{WORLD_UI.noSect}</small>
+        )}
+      </span>
+    </div>
   );
 }
 
@@ -218,6 +243,7 @@ export function CharacterScreen() {
   const view = useMemo(() => (game ? playerView(game, data) : null), [game]);
   if (!view) return null;
   const next = view.nextRealm;
+  const place = game ? placeView(game, data) : null;
 
   return (
     <div className="info-screen character-page">
@@ -230,6 +256,7 @@ export function CharacterScreen() {
         <div className="hero-text">
           <small>{PROTAGONIST_NAME[view.protagonist]}</small>
           <h3>{view.realm?.name ?? ""}</h3>
+          {place ? <PlaceLine place={place} /> : null}
           {next ? (
             <Meter
               label="ปราณสะสม"

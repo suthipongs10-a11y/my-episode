@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { canDo, playerView, type ExamView, type ExchangeView, type SectView } from "../../engine";
+import { canDo, findCity, findSectProfile, type GameState, playerView, type ExamView, type ExchangeView, type SectView } from "../../engine";
 import { ElementChip, KnowledgeBar } from "../bestiary/parts";
 import { ActBanner } from "../components/ActBanner";
 import { Art } from "../components/Art";
@@ -16,6 +16,10 @@ import { gameActions, useGame } from "../store/useGame";
 import { ACT_CAPTION, EXAM_UI as E, gearSpecialLine, SECT_UI as T } from "../text/phase4";
 import { CHECK_STAT_NAME, reasonSentence, SECT_RANK_NAME, TOURNAMENT_RESULT_NAME } from "../text/thai";
 import { sectView } from "../../engine";
+import { Crest, RobeSwatch } from "../components/Crest";
+import { WORLD_UI as W } from "../text/world";
+import { memberFace, sectCards, type SectCard, type SectFace } from "../world/worldView";
+import "../styles/world.css";
 import "../styles/phase4.css";
 
 const realmName = (order: number) => data.realms.find((r) => r.order === order)?.name ?? "";
@@ -40,25 +44,144 @@ function ExamStageCard({ no, title, children, state }: { no: number; title: stri
   );
 }
 
-function ExamPage({ view, note, act }: { view: SectView; note: ReturnType<typeof useNote>["note"]; act: () => void }) {
-  const game = useGame((s) => s.game);
-  const e: ExamView = view.exam;
-  const reward = skillOf(e.reward.skill);
-  const goNote = game ? slotNote(game, data, { type: "sect_exam" }) : null;
-  // The sparring picture heads the page before the fight; without it, the yard as before.
-  const sparArt = game ? heroSceneArt("sect_spar", playerView(game, data)) : null;
+/** The sect as the exam page and the hub heads it: crest, name, kind, robe, and the price it asks, in words. */
+function SectStrip({ face, part }: { face: SectFace; part: string }) {
   return (
-    <div className="info-screen sect-screen exam-page">
-      <ScreenHeader title={E.title} backLabel="กลับ" onBack={() => gameActions().go("play")} />
+    <div className="sect-strip" data-part={part} data-sect={face.id}>
+      <Crest face={face} size={48} />
+      <div className="sect-strip-text">
+        <strong className="sect-strip-name">{face.name}</strong>
+        <small className={`sect-kind${face.nine ? " is-nine" : ""}`} data-part="sect-kind">
+          {face.kindLabel}
+        </small>
+        <span className="sect-robe">
+          <RobeSwatch colors={face.colors} />
+          <small>{W.robe(face.robe)}</small>
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/** One sect of the city as a card: what it is, what it asks, and where the player stands against its exam. */
+function SectChoiceCard({ card, onPick }: { card: SectCard; onPick: (sect: string) => void }) {
+  const { face, exam } = card;
+  return (
+    <li>
+      <section className="sect-card" data-sect={face.id} data-nine={face.nine ? "1" : "0"} aria-label={face.name}>
+        <SectStrip face={face} part="card-head" />
+        <p className="sect-card-strong" data-part="strong">
+          {W.strong(face.stat, face.style)}
+        </p>
+        <p className="bt-note">{face.intro}</p>
+        {face.price ? (
+          <p className="price-note" data-part="price" data-price={face.price.kind}>
+            <strong>{W.priceHead}</strong> {face.price.text}
+          </p>
+        ) : (
+          <p className="bt-note" data-part="price">
+            {W.noPrice}
+          </p>
+        )}
+        <p className="exam-now" data-part="need">
+          {W.need(exam.qi.have, exam.qi.need, exam.wit.chance)}
+        </p>
+        <Why verdict={exam.verdict} />
+        <button type="button" className="btn btn-primary sect-card-go" data-act="pick-sect" data-sect={face.id} onClick={() => onPick(face.id)}>
+          {W.seeExam}
+        </button>
+      </section>
+    </li>
+  );
+}
+
+function ExamPage({ view, note, act }: { view: SectView; note: ReturnType<typeof useNote>["note"]; act: (sect: string) => void }) {
+  const game = useGame((s) => s.game);
+  const cards = useMemo(() => sectCards(view, data), [view]);
+  // While an exam is on it is the exam of its sect; with one sect in the city there is nothing to choose.
+  const [picked, setPicked] = useState<string | null>(view.exam.inProgress ? view.exam.sect : cards.length === 1 ? (cards[0]?.face.id ?? null) : null);
+  const chosen = cards.find((c) => c.face.id === picked) ?? null;
+  const sparArt = game ? heroSceneArt("sect_spar", playerView(game, data)) : null;
+
+  if (!chosen) {
+    return (
+      <div className="info-screen sect-screen exam-page sect-choice" data-part="sect-choice">
+        <ScreenHeader title={W.chooseTitle} backLabel="กลับ" onBack={() => gameActions().go("play")} />
+        <figure className="sect-scene">
+          {cards[0] ? <Art path={cards[0].face.gate} alt="" /> : null}
+        </figure>
+        <Panel className="exam-intro" label={W.chooseTitle}>
+          <p>{game ? W.chooseIntro(cityName(game)) : E.intro}</p>
+        </Panel>
+        {note ? <NoteBox note={note} /> : null}
+        <ul className="sect-cards">
+          {cards.map((c) => (
+            <SectChoiceCard key={c.face.id} card={c} onPick={setPicked} />
+          ))}
+        </ul>
+      </div>
+    );
+  }
+  return (
+    <ExamStages
+      e={chosen.exam}
+      face={chosen.face}
+      many={cards.length > 1 && !view.exam.inProgress}
+      note={note}
+      sparArt={sparArt}
+      onChange={() => setPicked(null)}
+      act={act}
+    />
+  );
+}
+
+function cityName(game: GameState): string {
+  return findCity(data, game.city)?.name ?? "";
+}
+
+function ExamStages({
+  e,
+  face,
+  many,
+  note,
+  sparArt,
+  onChange,
+  act,
+}: {
+  e: ExamView;
+  face: SectFace;
+  many: boolean;
+  note: ReturnType<typeof useNote>["note"];
+  sparArt: string | null;
+  onChange: () => void;
+  act: (sect: string) => void;
+}) {
+  const game = useGame((s) => s.game);
+  const reward = skillOf(e.reward.skill);
+  const goNote = game ? slotNote(game, data, { type: "sect_exam", sect: e.sect }) : null;
+  return (
+    <div className="info-screen sect-screen exam-page" data-sect={face.id}>
+      <ScreenHeader title={E.title} backLabel="กลับ" onBack={() => (many ? onChange() : gameActions().go("play"))} />
       {sparArt ? (
         <ActBanner art={sparArt} caption={ACT_CAPTION.sectSpar} part="spar-art" />
       ) : (
         <figure className="sect-scene">
-          <Art path="bg/bg_sect_yard.webp" alt="" />
+          <Art path={face.gate} alt="" />
         </figure>
       )}
       <Panel className="exam-intro" label={E.title}>
+        <SectStrip face={face} part="exam-sect" />
         <p>{E.intro}</p>
+        {face.price ? (
+          <p className="price-note" data-part="price" data-price={face.price.kind}>
+            <strong>{W.priceHead}</strong> {face.price.text}
+          </p>
+        ) : null}
+        {many ? (
+          <button type="button" className="btn btn-small" data-act="change-sect" onClick={onChange}>
+            {W.change}
+          </button>
+        ) : null}
       </Panel>
       {note ? <NoteBox note={note} /> : null}
       <PetWarning />
@@ -116,7 +239,7 @@ function ExamPage({ view, note, act }: { view: SectView; note: ReturnType<typeof
       ) : null}
       <Why verdict={e.verdict} />
       <div className="exam-go">
-        <VerdictButton verdict={e.verdict} label={E.go} tag="exam" note={goNote} onPress={act} />
+        <VerdictButton verdict={e.verdict} label={E.go} tag="exam" note={goNote} onPress={() => act(e.sect)} />
       </div>
       <p className="bt-note exam-only">{E.discipleOnly}</p>
     </div>
@@ -147,7 +270,7 @@ function Section({ id, title, open, onToggle, children }: { id: string; title: s
   );
 }
 
-function ExchangeCard({ o, onGo }: { o: ExchangeView; onGo: (o: ExchangeView) => void }) {
+function ExchangeCard({ o, onGo, markup }: { o: ExchangeView; onGo: (o: ExchangeView) => void; markup: number }) {
   const skill = o.kind === "skill" ? skillOf(o.offer) : undefined;
   const info = o.kind === "item" ? itemInfo(o.offer) : null;
   const item = o.kind === "item" ? data.items.find((i) => i.id === o.offer) : undefined;
@@ -182,6 +305,11 @@ function ExchangeCard({ o, onGo }: { o: ExchangeView; onGo: (o: ExchangeView) =>
         <span className="trade-price">
           <Art path="icon/res_contribution.webp" alt="" className="icon icon-22" />
           <strong>{T.cost(o.cost)}</strong>
+          {markup > 0 ? (
+            <small className="price-mark" data-part="markup">
+              {W.marked(markup)}
+            </small>
+          ) : null}
         </span>
         {o.known ? (
           <span className="tag" data-part="known">
@@ -220,6 +348,13 @@ function DiscipleHub({ view, note, say, focus }: { view: SectView; note: ReturnT
     say();
   };
   const me = playerView(game, data);
+  const face = memberFace(game, data);
+  const price = face?.price ?? null;
+  const priceLine = (kind: string) => (price?.kind === kind ? <p className="price-note" data-part="price" data-price={kind}>{W.priceNote(price.text)}</p> : null);
+  const markup = (() => {
+    const pr = findSectProfile(data, face?.id ?? "")?.price;
+    return pr && "exchangeMarkup" in pr ? pr.exchangeMarkup.percent : 0;
+  })();
   const p = view.promotion;
   const d = view.duty;
   const bt = view.breakthrough;
@@ -228,8 +363,21 @@ function DiscipleHub({ view, note, say, focus }: { view: SectView; note: ReturnT
   const idle = d.idleDays ?? 0;
 
   return (
-    <div className="info-screen sect-screen hub-page" data-focus={focus}>
-      <ScreenHeader title={T.title} backLabel="กลับ" onBack={() => gameActions().go("play")} />
+    <div className="info-screen sect-screen hub-page" data-focus={focus} data-sect={face?.id} style={face ? ({ "--sect-main": face.colors.main, "--sect-trim": face.colors.trim } as React.CSSProperties) : undefined}>
+      <ScreenHeader title={face?.name ?? T.title} icon={face ? <Crest face={face} size={32} /> : undefined} backLabel="กลับ" onBack={() => gameActions().go("play")} />
+      {face ? (
+        <>
+          <figure className="sect-scene" data-part="sect-yard">
+            <Art path={face.gate} alt="" />
+          </figure>
+          <SectStrip face={face} part="hub-sect" />
+          {price ? (
+            <p className="price-note" data-part="price" data-price={price.kind}>
+              <strong>{W.priceHead}</strong> {price.text}
+            </p>
+          ) : null}
+        </>
+      ) : null}
       {note ? <NoteBox note={note} /> : null}
       <PetWarning />
 
@@ -252,6 +400,7 @@ function DiscipleHub({ view, note, say, focus }: { view: SectView; note: ReturnT
 
       <Panel className={`burden-card${!d.doneToday && idle > 0 ? " is-warn" : ""}`} label={T.burdenTitle}>
         <h3>{T.burdenTitle}</h3>
+        {priceLine("strictDuty")}
         <p data-part="burden">{idle > 0 ? T.burdenIdle(idle, d.neglectDays, d.penalty) : d.doneToday ? T.burdenNone : T.burdenFresh(d.neglectDays, d.penalty)}</p>
         <div className="trade-foot">
           <span className="trade-text">
@@ -319,10 +468,15 @@ function DiscipleHub({ view, note, say, focus }: { view: SectView; note: ReturnT
             <div className="trade-text">
               <small>{T.trainLine(view.training.cost, view.training.qi, view.training.slots)}</small>
             </div>
+            {view.training.hp > 0 ? (
+              <p className="price-note" data-part="train-hp" data-price="trainingToll">
+                {W.trainHpNote(view.training.hp)}
+              </p>
+            ) : null}
             <Why verdict={view.training.verdict} />
             <div className="trade-foot">
               <span />
-              <VerdictButton verdict={view.training.verdict} label={T.trainGo} tag="train" onPress={() => run(view.training.verdict.ok, view.training.verdict.ok ? null : view.training.verdict.reason, { type: "sect_train" })} />
+              <VerdictButton verdict={view.training.verdict} label={view.training.hp > 0 ? `${T.trainGo} · ${W.trainHp(view.training.hp)}` : T.trainGo} tag="train" onPress={() => run(view.training.verdict.ok, view.training.verdict.ok ? null : view.training.verdict.reason, { type: "sect_train" })} />
             </div>
           </Panel>
           {/* P4-08: the core stats can be trained here too, with the yard's dummies and sparring partners. */}
@@ -351,6 +505,7 @@ function DiscipleHub({ view, note, say, focus }: { view: SectView; note: ReturnT
                   </div>
                 </div>
                 <p className="bt-note">{T.btLine(bt.cost, bt.percent)}</p>
+                {priceLine("breakthroughToll")}
                 <p className="exam-now" data-part="bt-chance">
                   {T.btNow(btView.chance.withoutPill)}
                 </p>
@@ -372,11 +527,12 @@ function DiscipleHub({ view, note, say, focus }: { view: SectView; note: ReturnT
         <Section id="exchange" title={T.sections.exchange} open={openSecs.exchange ?? false} onToggle={toggle}>
           <ActBanner art={heroSceneArt("sect_exchange", me)} caption={ACT_CAPTION.sectExchange} part="exchange-art" />
           <p className="bt-note">{T.exchangeNote}</p>
+          {priceLine("exchangeMarkup")}
           <ul className="bag-list">
             {view.exchange.map((o) => (
               <li key={o.offer}>
                 <Panel className="trade-row" label={o.offer}>
-                  <ExchangeCard o={o} onGo={(x) => run(x.verdict.ok, x.verdict.ok ? null : x.verdict.reason, { type: "sect_exchange", offer: x.offer })} />
+                  <ExchangeCard o={o} markup={markup} onGo={(x) => run(x.verdict.ok, x.verdict.ok ? null : x.verdict.reason, { type: "sect_exchange", offer: x.offer })} />
                 </Panel>
               </li>
             ))}
@@ -403,12 +559,14 @@ export function SectScreen({ focus }: { focus: SectFocus }) {
   const { note, say } = useNote(null);
   if (!game || !view) return null;
   if (view.rank === "none") {
-    const act = () => {
+    // The exam button names the sect it is for: the engine takes the exam of that sect and no other.
+    const act = (sect: string) => {
       const store = gameActions();
-      if (!view.exam.verdict.ok) {
-        store.refuse(view.exam.verdict.reason);
+      const exam = view.examChoices.find((x) => x.sect === sect);
+      if (exam && !exam.verdict.ok) {
+        store.refuse(exam.verdict.reason);
         say();
-      } else store.perform({ type: "sect_exam" });
+      } else store.perform({ type: "sect_exam", sect });
     };
     return <ExamPage view={view} note={note} act={act} />;
   }

@@ -1,10 +1,10 @@
 // Small parts the phase-4 screens share: the purse, the last-result box, a button that
 // tells why it cannot be pressed, and the line that names the engine's verdict.
 import { useState } from "react";
-import type { PlayerSkill, Verdict } from "../../engine";
+import { type PlayerSkill, type Verdict, worldWords } from "../../engine";
 import type { Narration } from "../store/gameStore";
 import { data } from "../store/instance";
-import { gameActions } from "../store/useGame";
+import { gameActions, useGame } from "../store/useGame";
 import { reasonSentence, reasonShort } from "../text/thai";
 import { Art } from "./Art";
 import { Panel } from "./Panel";
@@ -45,7 +45,10 @@ export function guarded(verdict: Verdict, go: () => void): void {
 }
 
 export function Why({ verdict }: { verdict: Verdict }) {
-  return verdict.ok ? null : <p className="trade-why">{reasonSentence(verdict.reason, { data })}</p>;
+  // ON-02: a sentence that names the player's own city or sect says the right one.
+  const game = useGame((s) => s.game);
+  if (verdict.ok) return null;
+  return <p className="trade-why">{reasonSentence(verdict.reason, { data, world: game ? worldWords(game, data) : null })}</p>;
 }
 
 /** A primary button the engine may refuse: it stays pressable and says why, in short, inside itself. */

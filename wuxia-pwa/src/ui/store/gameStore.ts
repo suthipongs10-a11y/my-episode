@@ -259,6 +259,8 @@ export interface GameStoreState {
   breakthroughWhere: BreakthroughWhere;
   /** The scene being told, if any (P4-07). */
   scene: SceneStep | null;
+  /** ON-02: a life has just begun, and its birth-city scene is waiting to be seen once. */
+  birthReveal: boolean;
   /** A told outcome is still playing: the top bar shows the numbers from before it, so it spoils nothing. */
   tellingOutcome: boolean;
   /** Which transport runs the game now: this device's engine, or the server. */
@@ -285,6 +287,8 @@ export interface GameStoreState {
   enterOnline(): Promise<void>;
   /** Begins an online life. The server draws the seed. */
   startOnline(protagonist: Protagonist, name: string): Promise<OnlineStartResult>;
+  /** The birth-city scene has been seen: on to the village. */
+  dismissBirth(): void;
   /** Leaves the online world for the title. Nothing is lost on either side. */
   leaveOnline(): void;
   /** Gives up this device's token and opens a fresh account. */
@@ -362,6 +366,8 @@ const FRESH_FIGHT = {
   examIntro: null,
   petBeat: null,
   scene: null,
+  // ON-02: the birth-city scene belongs to a life just begun; nothing else shows it.
+  birthReveal: false,
 } as const;
 
 /** The single-player side of the mode fields: what a local game starts with. */
@@ -585,6 +591,7 @@ export function createGameStore(deps: GameStoreDeps) {
       breakthroughWhere: "home",
       tellingOutcome: false,
       scene: null,
+      birthReveal: false,
       mode: "local",
       canOnline: api !== null,
       online: { status: "off" },
@@ -617,6 +624,7 @@ export function createGameStore(deps: GameStoreDeps) {
           daySheet: null,
           ...FRESH_FIGHT,
           ...LOCAL_MODE,
+          birthReveal: true,
           narration: { tone: "info", lines: [OPENING_LINE] },
         });
         await persist(game);
@@ -710,9 +718,15 @@ export function createGameStore(deps: GameStoreDeps) {
           online: { status: "in_game" },
           account: { accountId: get().account?.accountId ?? null, name: r.ok ? r.name : (get().account?.name ?? null) },
           ...FRESH_FIGHT,
+          // Only a life the server has just made is shown its birth city; one that already existed is resumed.
+          birthReveal: r.ok,
           narration: { tone: "info", lines: [r.ok ? OPENING_LINE : ONLINE_TEXT.resumeOnline] },
         });
         return "started";
+      },
+
+      dismissBirth() {
+        if (get().birthReveal) set({ birthReveal: false });
       },
 
       leaveOnline() {

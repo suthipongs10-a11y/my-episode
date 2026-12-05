@@ -6,6 +6,7 @@ import { StatusBar } from "./components/StatusBar";
 import { EndSheet } from "./battle/EndSheet";
 import { SceneScreen } from "./scene/SceneScreen";
 import { OnlineNotice } from "./online/OnlineNotice";
+import { BirthScreen } from "./screens/BirthScreen";
 import { EventScreen } from "./screens/EventScreen";
 import { ExamIntroScreen } from "./screens/ExamIntroScreen";
 import { SCREENS } from "./screens/registry";
@@ -36,6 +37,8 @@ export function App() {
   const examIntro = useGame((s) => s.examIntro !== null && s.game?.fight != null);
 
   // An online action is on its way (or unanswered): the screen under it is held still.
+  // ON-02: the birth city of a life just begun, told once before anything else.
+  const birth = useGame((s) => s.birthReveal);
   const waiting = useGame((s) => s.busy || s.netIssue !== null);
   const appClass = waiting ? "app is-waiting" : "app";
 
@@ -46,6 +49,16 @@ export function App() {
   const def = SCREENS[hasGame ? (inFight ? "battle" : screen) : screen === "newGame" ? "newGame" : "title"];
   const Screen = def.component;
 
+  if (birth && hasGame) {
+    return (
+      <div className={appClass}>
+        <div className="app-main" key="birth">
+          <BirthScreen />
+        </div>
+        <OnlineNotice />
+      </div>
+    );
+  }
   if (inScene && hasGame) {
     return (
       <div className={appClass}>

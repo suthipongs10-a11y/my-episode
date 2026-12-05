@@ -5,7 +5,10 @@ import { gameActions, useGame } from "../store/useGame";
 import { PET_UI } from "../text/phase4";
 import { ONLINE_TEXT } from "../text/online";
 import { DAY_OVER_NAME, RESOURCE_NAME, STATUS_UI, TESTER_TEXT, TIME_SLOT_NAME } from "../text/thai";
+import { placeView } from "../world/worldView";
+import { WORLD_UI } from "../text/world";
 import { Art } from "./Art";
+import { Crest } from "./Crest";
 import { Meter } from "./Meter";
 import { Sheet } from "./Sheet";
 
@@ -26,6 +29,8 @@ export function StatusBar() {
   const view = playerView(game, data);
   const hungryPet = petView(game, data)?.hungry === true;
   const { time } = view;
+  // ON-02: the birth city and the sect, as one small crest at the start of the meters' row; the words are its label.
+  const place = placeView(game, data);
   const slotName = time.slot === null ? DAY_OVER_NAME : TIME_SLOT_NAME[time.slot];
   const timeIcon = `icon/time_${time.slot ?? "night"}.webp`;
   return (
@@ -56,6 +61,11 @@ export function StatusBar() {
         </span>
       </div>
       <div className="status-row status-meters">
+        {place?.sect ? (
+          <span className="status-crest" data-part="status-place" role="img" aria-label={WORLD_UI.barLabel(place.city, place.sect.name)} title={WORLD_UI.barLabel(place.city, place.sect.name)}>
+            <Crest face={place.sect} size={22} />
+          </span>
+        ) : null}
         <Meter label="เลือด" value={view.hp} max={view.combat.maxHp} tone="hp" />
         <Meter label="ลมปราณ" value={view.castingQi} max={view.combat.maxCastingQi} tone="qi" />
         {hungryPet ? (
