@@ -11,7 +11,7 @@
 // its exam factor, its signature offer and, for a sect outside the nine, its
 // price. src/engine/world.ts builds it.
 import { z } from "zod";
-import { artPath, coreStatSchema, idSchema, positiveInt, thaiText } from "./common";
+import { artPath, chanceSchema, coreStatSchema, idSchema, nonNegativeInt, positiveInt, thaiText } from "./common";
 import { bonusSchema } from "./item";
 
 /** A colour token: #rrggbb. */
@@ -29,6 +29,8 @@ export const empireSchema = z.strictObject({
   birth: z.strictObject({ smoothing: positiveInt }),
   /** ON-03: leaving a sect, betraying one, and the stigma a betrayal leaves. */
   law: z.lazy(() => sectLawSchema),
+  /** ON-03: the sects' ladders, challenges between disciples, and the boards. */
+  arena: z.lazy(() => arenaSchema),
 });
 
 /**
@@ -81,6 +83,118 @@ export const sectLawSchema = z.strictObject({
   lines: z.strictObject(Object.fromEntries(SECT_LAW_LINES.map((k) => [k, thaiText])) as Record<SectLawLine, typeof thaiText>),
 });
 export type SectLaw = z.infer<typeof sectLawSchema>;
+
+/**
+ * ON-03: where a board may be read.
+ *   sect    one sect's ladder (by tier); only the ladder measure is read there
+ *   city    the players of one city (the hidden sect's disciples never show)
+ *   empire  every player
+ */
+export const BOARD_SCOPES = ["sect", "city", "empire"] as const;
+export type BoardScope = (typeof BOARD_SCOPES)[number];
+
+/**
+ * ON-03: what a board counts. Each kind is a rule the engine runs for any
+ * board that names it (src/engine/arena.ts stepScores); a new board with an
+ * existing kind is data only.
+ *   ladder    the sect's ladder itself (its order, not a score)
+ *   duelWins  +1 for each win over another player's shadow
+ *   defeats   + the opponent tier's weight for each opponent beaten
+ *   brews     + floor(price / per) for each pill brewed whose price is at least minPrice
+ *   wealth    coins and the price of everything carried, written each night
+ *   outlaw    stigma x perStigma + betrayals x perBetrayal, written each night while there is any
+ */
+export const boardMeasureSchema = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("ladder") }),
+  z.strictObject({ kind: z.literal("duelWins") }),
+  z.strictObject({
+    kind: z.literal("defeats"),
+    tiers: z.strictObject({ normal: nonNegativeInt, elite: nonNegativeInt, king: nonNegativeInt, boss: nonNegativeInt }),
+  }),
+  z.strictObject({ kind: z.literal("brews"), minPrice: positiveInt, per: positiveInt }),
+  z.strictObject({ kind: z.literal("wealth") }),
+  z.strictObject({ kind: z.literal("outlaw"), perStigma: positiveInt, perBetrayal: nonNegativeInt }),
+]);
+export type BoardMeasure = z.infer<typeof boardMeasureSchema>;
+export type BoardMeasureKind = BoardMeasure["kind"];
+
+export const boardSchema = z
+  .strictObject({
+    id: idSchema,
+    name: thaiText,
+    /** Where it may be read; the first is the screens' default. */
+    scopes: z.array(z.enum(BOARD_SCOPES)).min(1),
+    measure: boardMeasureSchema,
+  })
+  .superRefine((b, ctx) => {
+    if (new Set(b.scopes).size !== b.scopes.length) ctx.addIssue({ code: "custom", path: ["scopes"], message: "a scope is listed twice" });
+    const ladder = b.measure.kind === "ladder";
+    if (ladder !== (b.scopes.length === 1 && b.scopes[0] === "sect")) {
+      ctx.addIssue({ code: "custom", path: ["scopes"], message: "the ladder is read in the sect scope only, and nothing else is" });
+    }
+  });
+export type Board = z.infer<typeof boardSchema>;
+
+/**
+ * ON-03: the ladders and the boards; every number the server's arena uses.
+ *   calendar   the server's day starts at midnight of UTC + offsetMinutes
+ *              (the daily challenges count by it, never by the game's day)
+ *   ladder     `size` places per sect and tier, filled with disciples the
+ *              server makes; a challenge reaches at most `reach` places up,
+ *              `daily` times a server day; a duel ends (not won) after
+ *              `roundLimit` rounds; one left untouched `staleMinutes` is forfeited
+ *   npc        the disciples the server makes: core stats from statFrom (the
+ *              weakest) to statTo (the strongest), the sect's own stat
+ *              `favoredBonus` higher; from `robeFrom` of strength they wear the
+ *              robe, from `weaponFrom` the weapon, from `guardFrom` they know the
+ *              guard; `femaleShare` of them are women
+ *   duel       a shadow's skill that costs casting qi waits `skillCooldown` of
+ *              its turns before it is used again (a shadow has no qi bar)
+ *   looks      the card's poor look below `poorBelow` of wealth, rich from `richFrom`
+ *   pageSize   entries in one page of a board
+ *   words      the shadow's trait in a fight, and the news a hunted traitor
+ *              reads (%name% the hunter, %sect% the sect betrayed: written %key%, apart from the story's {placeholders})
+ *   boards     the boards, in the order shown
+ */
+export const arenaSchema = z
+  .strictObject({
+    calendar: z.strictObject({ offsetMinutes: z.int().min(-720).max(840) }),
+    ladder: z.strictObject({
+      size: z.int().min(2),
+      reach: positiveInt,
+      daily: positiveInt,
+      roundLimit: positiveInt,
+      staleMinutes: positiveInt,
+    }),
+    npc: z
+      .strictObject({
+        statFrom: positiveInt,
+        statTo: positiveInt,
+        favoredBonus: nonNegativeInt,
+        robeFrom: chanceSchema,
+        weaponFrom: chanceSchema,
+        guardFrom: chanceSchema,
+        femaleShare: chanceSchema,
+      })
+      .refine((n) => n.statFrom <= n.statTo, { message: "statFrom must not be above statTo" }),
+    duel: z.strictObject({ skillCooldown: nonNegativeInt }),
+    looks: z
+      .strictObject({ poorBelow: nonNegativeInt, richFrom: positiveInt })
+      .refine((l) => l.poorBelow < l.richFrom, { message: "poorBelow must be below richFrom" }),
+    pageSize: positiveInt,
+    words: z.strictObject({ shadowTrait: thaiText, huntedWon: thaiText, huntedLost: thaiText }),
+    boards: z.array(boardSchema).min(1),
+  })
+  .superRefine((a, ctx) => {
+    const ids = a.boards.map((b) => b.id);
+    ids.forEach((id, i) => {
+      if (ids.indexOf(id) !== i) ctx.addIssue({ code: "custom", path: ["boards", i, "id"], message: `board "${id}" is listed twice` });
+    });
+    if (a.boards.filter((b) => b.measure.kind === "ladder").length > 1) {
+      ctx.addIssue({ code: "custom", path: ["boards"], message: "one board at most reads the ladder" });
+    }
+  });
+export type Arena = z.infer<typeof arenaSchema>;
 export type Empire = z.infer<typeof empireSchema>;
 
 /**

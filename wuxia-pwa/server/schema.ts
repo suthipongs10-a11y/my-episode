@@ -38,6 +38,65 @@ export const SCHEMA_STATEMENTS: readonly string[] = [
   joined_at INTEGER NOT NULL
 )`,
   `CREATE INDEX IF NOT EXISTS world_members_city ON world_members (city)`,
+  // ON-03: the shadow a player leaves when they sleep (src/engine/arena.ts
+  // ShadowPayload: no RNG, no bag, no coins). public_id is the only name the
+  // world knows the account by: drawn at random once, never derived from the id.
+  `CREATE TABLE IF NOT EXISTS shadows (
+  account_id TEXT PRIMARY KEY REFERENCES accounts(id),
+  public_id TEXT NOT NULL UNIQUE,
+  tier TEXT NOT NULL,
+  city TEXT NOT NULL,
+  sect TEXT,
+  payload_json TEXT NOT NULL,
+  updated_at INTEGER NOT NULL
+)`,
+  // ON-03: one row per sect and tier. entries_json is the whole order (rank 1
+  // first), so a rank can never be held twice; every write is conditional on
+  // `ver` and moves it by one.
+  `CREATE TABLE IF NOT EXISTS ladders (
+  sect TEXT NOT NULL,
+  tier TEXT NOT NULL,
+  ver INTEGER NOT NULL,
+  seed INTEGER NOT NULL,
+  next_npc INTEGER NOT NULL,
+  entries_json TEXT NOT NULL,
+  updated_at INTEGER NOT NULL,
+  PRIMARY KEY (sect, tier)
+)`,
+  // ON-03: each account's current or last duel, its daily challenge count (by
+  // the server's calendar) and its record as a challenger. Every write is
+  // conditional on `seq` and moves it by one.
+  `CREATE TABLE IF NOT EXISTS duels (
+  account_id TEXT PRIMARY KEY REFERENCES accounts(id),
+  seq INTEGER NOT NULL,
+  status TEXT NOT NULL,
+  duel_json TEXT NOT NULL,
+  quota_day INTEGER NOT NULL,
+  quota_used INTEGER NOT NULL,
+  wins INTEGER NOT NULL,
+  losses INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+)`,
+  // ON-03: one score per board and account; scope is the account's city, or
+  // '-' for the hidden sect's disciples (on no city's board).
+  `CREATE TABLE IF NOT EXISTS boards (
+  board TEXT NOT NULL,
+  scope TEXT NOT NULL,
+  account_id TEXT NOT NULL REFERENCES accounts(id),
+  score INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  PRIMARY KEY (board, account_id)
+)`,
+  `CREATE INDEX IF NOT EXISTS boards_rank ON boards (board, scope, score)`,
+  // ON-03: what happened to a player while they were away (a challenge lost or held).
+  `CREATE TABLE IF NOT EXISTS inbox (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  account_id TEXT NOT NULL REFERENCES accounts(id),
+  at INTEGER NOT NULL,
+  kind TEXT NOT NULL,
+  payload_json TEXT NOT NULL
+)`,
+  `CREATE INDEX IF NOT EXISTS inbox_account ON inbox (account_id, id)`,
 ];
 
 /** The statements as one SQL file, as server/schema.sql holds them. */

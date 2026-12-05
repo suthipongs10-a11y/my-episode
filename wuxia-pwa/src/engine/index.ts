@@ -261,6 +261,65 @@ export {
   tokenFor,
 } from "./sectLaw";
 export { wornSet, wornToken } from "./derived";
+
+// ON-03 parts 2 to 4: shadows, the card's portrait, ladders, duels and boards
+export {
+  aliasFor,
+  arenaOf,
+  beginDuel,
+  cityKey,
+  duelData,
+  duelFoe,
+  duelOutcome,
+  duelScores,
+  duelTurn,
+  DUEL_FOE,
+  fillLine,
+  findBoard,
+  hasArt,
+  ladderChallengeRefusal,
+  ladderTiers,
+  LOOK_ORDER,
+  newLadder,
+  npcPortrait,
+  npcShadow,
+  placeOn,
+  portraitOf,
+  purseOf,
+  quotaUsed,
+  rankOf,
+  robeOf,
+  sameEntry,
+  sealedLips,
+  sectKey,
+  serverDay,
+  serverDayEnds,
+  shadowOf,
+  shadowPortrait,
+  SHADOW_VERSION,
+  stepScores,
+  strengthAt,
+  STRENGTH_MAX,
+  swapRanks,
+  takeOff,
+  tierOf,
+  traitorTo,
+  wealthOf,
+} from "./arena";
+export type {
+  ArenaPools,
+  ChallengeRefusal,
+  DuelFoe,
+  Ladder,
+  LadderEntry,
+  LookInput,
+  LookKind,
+  Purse,
+  ScoreWrite,
+  ShadowPayload,
+} from "./arena";
+export type { Arena, Board, BoardMeasure, BoardMeasureKind, BoardScope } from "../schema";
+export { BOARD_SCOPES } from "../schema";
 export { sectRoomBonus, trainPointsFor } from "./training";
 
 // ON-02: the world

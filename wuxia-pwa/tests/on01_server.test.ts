@@ -51,7 +51,7 @@ function makeDeps(store: MemoryStore = memoryStore(), start = 1): Deps & { store
   return { store, data: serverGameData, now: () => 1_700_000_000_000, randomBytes: counterBytes(start) };
 }
 
-const PATHS: Record<Route, string> = { health: "/api/health", session: "/api/session", run_new: "/api/run/new", act: "/api/act", not_found: "/api/x" };
+const PATHS: Partial<Record<Route, string>> = { health: "/api/health", session: "/api/session", run_new: "/api/run/new", act: "/api/act", not_found: "/api/x" };
 
 async function call(
   deps: Deps,

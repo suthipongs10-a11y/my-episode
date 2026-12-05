@@ -359,7 +359,8 @@ describe("what a player reads, in every event and every pool", () => {
   });
 
   it("has the four pools the order asks for, and no Latin letter, secret name or overlong line in any pool", () => {
-    expect(POOLS.map(([f]) => f).sort()).toEqual(["pools/announce.json", "pools/challenge.json", "pools/names_f.json", "pools/place_intros.json"]);
+    // ON-03 added the male names and the aliases (from docs/events/F02_forge_draft.json).
+    expect(POOLS.map(([f]) => f).sort()).toEqual(["pools/alias.json", "pools/announce.json", "pools/challenge.json", "pools/names_f.json", "pools/names_m.json", "pools/place_intros.json"]);
     for (const [f, v] of POOLS) {
       const texts = f === "pools/place_intros.json" ? strings(v) : strings(v).filter((t) => !/^[a-z_]+$/.test(t));
       expect(texts.length, f).toBeGreaterThan(0);

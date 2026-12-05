@@ -32,5 +32,39 @@
       "redeem": "ตราบาปจางลงได้ช้า ๆ ทีละหนึ่งทุก %days% วันที่ไม่ทรยศซ้ำ",
       "redeemFloor": "เจ้าทรยศมาแล้วมากกว่าหนึ่งครั้ง ตราบาปจะไม่มีวันจางต่ำกว่า %floor%"
     }
+  },
+  "arena": {
+    "calendar": { "offsetMinutes": 420 },
+    "ladder": { "size": 20, "reach": 3, "daily": 5, "roundLimit": 30, "staleMinutes": 30 },
+    "npc": {
+      "statFrom": 5,
+      "statTo": 12,
+      "favoredBonus": 2,
+      "robeFrom": 0.3,
+      "weaponFrom": 0.6,
+      "guardFrom": 0.5,
+      "femaleShare": 0.5
+    },
+    "duel": { "skillCooldown": 2 },
+    "looks": { "poorBelow": 30, "richFrom": 3000 },
+    "pageSize": 20,
+    "words": {
+      "shadowTrait": "เงาฝีมือที่เจ้าของทิ้งไว้ในลานประลอง สู้ตามแบบที่เจ้าของเคยสู้",
+      "huntedWon": "%name%แห่ง%sect%ตามมาถึงตัวเจ้า ชำระความที่เจ้าทรยศได้สำเร็จ",
+      "huntedLost": "%name%แห่ง%sect%ตามมาล้างแค้นที่เจ้าทรยศ แต่พ่ายกลับไปมือเปล่า"
+    },
+    "boards": [
+      { "id": "disciples", "name": "อันดับศิษย์", "scopes": ["sect"], "measure": { "kind": "ladder" } },
+      { "id": "masters", "name": "ทำเนียบยอดฝีมือ", "scopes": ["city", "empire"], "measure": { "kind": "duelWins" } },
+      {
+        "id": "hunters",
+        "name": "ทำเนียบนักล่า",
+        "scopes": ["city", "empire"],
+        "measure": { "kind": "defeats", "tiers": { "normal": 1, "elite": 3, "king": 8, "boss": 20 } }
+      },
+      { "id": "alchemists", "name": "ทำเนียบนักปรุงยา", "scopes": ["empire"], "measure": { "kind": "brews", "minPrice": 100, "per": 100 } },
+      { "id": "wealthy", "name": "ทำเนียบเศรษฐี", "scopes": ["city"], "measure": { "kind": "wealth" } },
+      { "id": "outlaws", "name": "ทำเนียบคนนอกกฎ", "scopes": ["empire"], "measure": { "kind": "outlaw", "perStigma": 10, "perBetrayal": 5 } }
+    ]
   }
 }

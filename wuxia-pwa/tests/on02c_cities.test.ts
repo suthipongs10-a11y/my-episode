@@ -328,7 +328,7 @@ function counterBytes(start: number): Deps["randomBytes"] {
     return out;
   };
 }
-const PATHS: Record<Route, string> = { health: "/api/health", session: "/api/session", run_new: "/api/run/new", act: "/api/act", not_found: "/api/x" };
+const PATHS: Partial<Record<Route, string>> = { health: "/api/health", session: "/api/session", run_new: "/api/run/new", act: "/api/act", not_found: "/api/x" };
 async function call(deps: Deps, route: Route, opts: { body?: unknown; token?: string } = {}) {
   const headers: Record<string, string> = { "content-type": "application/json" };
   if (opts.token) headers.authorization = `Bearer ${opts.token}`;

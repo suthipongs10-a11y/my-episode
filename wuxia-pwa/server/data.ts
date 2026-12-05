@@ -23,7 +23,13 @@ import type {
   Empire,
   SectProfile,
 } from "../src/schema";
+import type { ArenaPools } from "../src/engine";
 import artManifest from "../src/data/art-manifest.json";
+import alias from "../src/data/pools/alias.json";
+import challengeLines from "../src/data/pools/challenge.json";
+import namesF from "../src/data/pools/names_f.json";
+import namesM from "../src/data/pools/names_m.json";
+import type { ChallengeLine } from "../src/schema";
 import f01Village from "../src/data/events/f01_village.json";
 import f02World from "../src/data/events/f02_world.json";
 import p304Opening from "../src/data/events/p3_04_opening.json";
@@ -72,4 +78,16 @@ export const serverGameData: GameData = {
     cities: cities as unknown as City[],
     sects: sects as unknown as SectProfile[],
   },
+};
+
+/**
+ * ON-03: the pools the server draws its made disciples' names and the
+ * hidden sect's aliases from, and the lines of a challenge's news. Not part of
+ * GameData: the engine is handed them, and only the server needs them.
+ */
+export const serverPools: ArenaPools = {
+  male: namesM,
+  female: namesF,
+  alias,
+  challenge: challengeLines as unknown as ChallengeLine[],
 };

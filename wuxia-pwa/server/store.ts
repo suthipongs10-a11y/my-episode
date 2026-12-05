@@ -40,6 +40,88 @@ export interface MemberRow {
   sect: string | null;
 }
 
+/** ON-03: a stored shadow. */
+export interface ShadowRow {
+  accountId: string;
+  /** Kept from the first write: a later write's publicId is ignored. */
+  publicId: string;
+  tier: string;
+  city: string;
+  sect: string | null;
+  payloadJson: string;
+  updatedAt: number;
+}
+
+/** ON-03: a stored ladder (entries_json: src/engine/arena.ts LadderEntry[]). */
+export interface LadderRow {
+  sect: string;
+  tier: string;
+  ver: number;
+  seed: number;
+  nextNpc: number;
+  entriesJson: string;
+}
+
+/** ON-03: an account's duel row. */
+export interface DuelRow {
+  accountId: string;
+  seq: number;
+  status: "active" | "done";
+  duelJson: string;
+  quotaDay: number;
+  quotaUsed: number;
+  wins: number;
+  losses: number;
+  updatedAt: number;
+}
+
+/** ON-03: one score to write: added to the stored one, or put in its place. */
+export interface BoardWrite {
+  board: string;
+  /** The account's city, or SEALED_SCOPE. */
+  scope: string;
+  mode: "add" | "set";
+  value: number;
+}
+
+/** The scope of a board row that no city's board shows (the hidden sect's disciples). */
+export const SEALED_SCOPE = "-";
+
+/** ON-03: a line for a player's inbox. */
+export interface NewsRow {
+  accountId: string;
+  at: number;
+  kind: string;
+  payloadJson: string;
+}
+
+export interface InboxRow {
+  id: number;
+  at: number;
+  kind: string;
+  payloadJson: string;
+}
+
+/** ON-03: one row of a board page, with the shadow it shows. */
+export interface BoardEntryRow {
+  accountId: string;
+  score: number;
+  publicId: string;
+  payloadJson: string;
+}
+
+/**
+ * ON-03: the end of a duel, written with its last turn in one transaction.
+ * `ladder` (the swap) and `news` apply only when the ladder is still at
+ * `ladder.expectedVer`; `news` needs that only when `newsNeedsLadder`.
+ */
+export interface DuelEnd {
+  ladder?: { row: LadderRow; expectedVer: number };
+  news?: NewsRow;
+  newsNeedsLadder?: boolean;
+  scores?: (BoardWrite & { accountId: string })[];
+}
+
 export interface StoredGame {
   run: PartRow | null;
   legacy: PartRow | null;
@@ -70,8 +152,45 @@ export interface Store {
    */
   saveStep(
     accountId: string,
-    w: { run: PartText; legacy: PartText; expectedRev: number; rev: number; now: number; member?: MemberRow },
+    w: {
+      run: PartText;
+      legacy: PartText;
+      expectedRev: number;
+      rev: number;
+      now: number;
+      member?: MemberRow;
+      /** ON-03: the shadow written on sleeping, with the step. */
+      shadow?: ShadowRow;
+      /** ON-03: the scores the step earned, with the step. */
+      scores?: BoardWrite[];
+    },
   ): Promise<boolean>;
+  // ON-03 ---------------------------------------------------------------
+  loadShadow(accountId: string): Promise<ShadowRow | null>;
+  shadowByPublicId(publicId: string): Promise<ShadowRow | null>;
+  /** The shadows of these accounts (those that have one), in any order. */
+  shadowsOf(accountIds: readonly string[]): Promise<ShadowRow[]>;
+  loadLadder(sect: string, tier: string): Promise<LadderRow | null>;
+  /**
+   * The ladder at `row.ver`, only when it is still at `expectedVer` (null: only
+   * when there is none yet); with `news`, that line in the same transaction.
+   */
+  putLadder(row: LadderRow, expectedVer: number | null, news?: NewsRow): Promise<boolean>;
+  loadDuel(accountId: string): Promise<DuelRow | null>;
+  /**
+   * The duel row at `row.seq`, only when it is still at `expectedSeq` (0: only
+   * when there is none yet). With `end`, the duel's results in the same
+   * transaction; `ladder` says whether the swap was written.
+   */
+  saveDuel(row: DuelRow, expectedSeq: number, end?: DuelEnd): Promise<{ saved: boolean; ladder: boolean }>;
+  /** A page of a board, the best first; `scope` null for every scope. Scores of 0 are not shown. */
+  boardPage(board: string, scope: string | null, limit: number, offset: number): Promise<BoardEntryRow[]>;
+  /** The account's score and place on a board (1 + those above it), null when it has none. */
+  boardRank(board: string, scope: string | null, accountId: string): Promise<{ rank: number; score: number } | null>;
+  /** The account's inbox after `afterId`, newest first. */
+  inbox(accountId: string, afterId: number, limit: number): Promise<InboxRow[]>;
+  /** How many lines of each kind the account's inbox ever got. */
+  inboxCounts(accountId: string): Promise<Record<string, number>>;
   /** ON-02: the account's row in the world when it has none yet (a life from before ON-02); an existing row is left as it is. */
   ensureMember(accountId: string, member: MemberRow, now: number): Promise<void>;
   /** ON-02: how many accounts live in each city (cities with none are absent). */
@@ -191,6 +310,24 @@ export function d1Store(db: D1Database): Store {
             .bind(w.member.sect, accountId, accountId, w.expectedRev),
         );
       }
+      // ON-03: the shadow and the scores, on the same condition as the world row.
+      const runAtRev = "EXISTS (SELECT 1 FROM runs WHERE account_id = ? AND rev = ?)";
+      if (w.shadow) {
+        const s = w.shadow;
+        statements.push(
+          db
+            .prepare(
+              `INSERT INTO shadows (account_id, public_id, tier, city, sect, payload_json, updated_at)
+               SELECT ?, ?, ?, ?, ?, ?, ? WHERE ${runAtRev}
+               ON CONFLICT (account_id) DO UPDATE SET tier = excluded.tier, city = excluded.city, sect = excluded.sect,
+                 payload_json = excluded.payload_json, updated_at = excluded.updated_at`,
+            )
+            .bind(accountId, s.publicId, s.tier, s.city, s.sect, s.payloadJson, s.updatedAt, accountId, w.expectedRev),
+        );
+      }
+      for (const b of w.scores ?? []) {
+        statements.push(boardStatement(db, { ...b, accountId }, w.now, runAtRev, [accountId, w.expectedRev]));
+      }
       const runAt = statements.length;
       statements.push(
         db
@@ -218,7 +355,241 @@ export function d1Store(db: D1Database): Store {
         .all<{ city: string; n: number }>();
       return Object.fromEntries(results.map((r) => [r.city, Number(r.n)]));
     },
+
+    // ON-03 -------------------------------------------------------------
+
+    async loadShadow(accountId) {
+      const r = await db.prepare(`SELECT ${SHADOW_COLUMNS} FROM shadows WHERE account_id = ?`).bind(accountId).first<ShadowSql>();
+      return r ? shadowRowOf(r) : null;
+    },
+
+    async shadowByPublicId(publicId) {
+      const r = await db.prepare(`SELECT ${SHADOW_COLUMNS} FROM shadows WHERE public_id = ?`).bind(publicId).first<ShadowSql>();
+      return r ? shadowRowOf(r) : null;
+    },
+
+    async shadowsOf(accountIds) {
+      if (accountIds.length === 0) return [];
+      const marks = accountIds.map(() => "?").join(", ");
+      const { results } = await db
+        .prepare(`SELECT ${SHADOW_COLUMNS} FROM shadows WHERE account_id IN (${marks})`)
+        .bind(...accountIds)
+        .all<ShadowSql>();
+      return results.map(shadowRowOf);
+    },
+
+    async loadLadder(sect, tier) {
+      const r = await db
+        .prepare("SELECT sect, tier, ver, seed, next_npc, entries_json FROM ladders WHERE sect = ? AND tier = ?")
+        .bind(sect, tier)
+        .first<{ sect: string; tier: string; ver: number; seed: number; next_npc: number; entries_json: string }>();
+      return r ? { sect: r.sect, tier: r.tier, ver: Number(r.ver), seed: Number(r.seed), nextNpc: Number(r.next_npc), entriesJson: r.entries_json } : null;
+    },
+
+    async putLadder(row, expectedVer, news) {
+      const now = news?.at ?? 0;
+      if (expectedVer === null) {
+        const r = await db
+          .prepare(
+            "INSERT OR IGNORE INTO ladders (sect, tier, ver, seed, next_npc, entries_json, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+          )
+          .bind(row.sect, row.tier, row.ver, row.seed, row.nextNpc, row.entriesJson, now)
+          .run();
+        return (r.meta.changes ?? 0) === 1;
+      }
+      const statements: D1PreparedStatement[] = [];
+      const atVer = "EXISTS (SELECT 1 FROM ladders WHERE sect = ? AND tier = ? AND ver = ?)";
+      if (news) statements.push(newsStatement(db, news, atVer, [row.sect, row.tier, expectedVer]));
+      const ladderAt = statements.length;
+      statements.push(ladderUpdate(db, row, expectedVer, now));
+      const results = await db.batch(statements);
+      return (results[ladderAt]?.meta.changes ?? 0) === 1;
+    },
+
+    async loadDuel(accountId) {
+      const r = await db
+        .prepare(
+          "SELECT account_id, seq, status, duel_json, quota_day, quota_used, wins, losses, updated_at FROM duels WHERE account_id = ?",
+        )
+        .bind(accountId)
+        .first<{
+          account_id: string;
+          seq: number;
+          status: string;
+          duel_json: string;
+          quota_day: number;
+          quota_used: number;
+          wins: number;
+          losses: number;
+          updated_at: number;
+        }>();
+      return r
+        ? {
+            accountId: r.account_id,
+            seq: Number(r.seq),
+            status: r.status === "active" ? "active" : "done",
+            duelJson: r.duel_json,
+            quotaDay: Number(r.quota_day),
+            quotaUsed: Number(r.quota_used),
+            wins: Number(r.wins),
+            losses: Number(r.losses),
+            updatedAt: Number(r.updated_at),
+          }
+        : null;
+    },
+
+    async saveDuel(row, expectedSeq, end) {
+      const values = [row.seq, row.status, row.duelJson, row.quotaDay, row.quotaUsed, row.wins, row.losses, row.updatedAt];
+      if (expectedSeq === 0) {
+        const r = await db
+          .prepare(
+            `INSERT OR IGNORE INTO duels (seq, status, duel_json, quota_day, quota_used, wins, losses, updated_at, account_id)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          )
+          .bind(...values, row.accountId)
+          .run();
+        return { saved: (r.meta.changes ?? 0) === 1, ladder: false };
+      }
+      // Everything the end writes comes first and checks the duel row as it
+      // was (seq = expectedSeq), like the row's own UPDATE at the end: of two
+      // requests from the same seq, exactly one writes anything.
+      const statements: D1PreparedStatement[] = [];
+      const atSeq = "EXISTS (SELECT 1 FROM duels WHERE account_id = ? AND seq = ?)";
+      const seqArgs = [row.accountId, expectedSeq];
+      const lad = end?.ladder;
+      const atVer = "EXISTS (SELECT 1 FROM ladders WHERE sect = ? AND tier = ? AND ver = ?)";
+      if (end?.news) {
+        const cond = end.newsNeedsLadder && lad ? `${atSeq} AND ${atVer}` : atSeq;
+        const args = end.newsNeedsLadder && lad ? [...seqArgs, lad.row.sect, lad.row.tier, lad.expectedVer] : seqArgs;
+        statements.push(newsStatement(db, end.news, cond, args));
+      }
+      for (const s of end?.scores ?? []) statements.push(boardStatement(db, s, row.updatedAt, atSeq, seqArgs));
+      let ladderAt = -1;
+      if (lad) {
+        ladderAt = statements.length;
+        statements.push(ladderUpdate(db, lad.row, lad.expectedVer, row.updatedAt, atSeq, seqArgs));
+      }
+      const duelAt = statements.length;
+      statements.push(
+        db
+          .prepare(
+            `UPDATE duels SET seq = ?, status = ?, duel_json = ?, quota_day = ?, quota_used = ?, wins = ?, losses = ?, updated_at = ?
+             WHERE account_id = ? AND seq = ?`,
+          )
+          .bind(...values, row.accountId, expectedSeq),
+      );
+      const results = await db.batch(statements);
+      const saved = (results[duelAt]?.meta.changes ?? 0) === 1;
+      return { saved, ladder: saved && ladderAt >= 0 && (results[ladderAt]?.meta.changes ?? 0) === 1 };
+    },
+
+    async boardPage(board, scope, limit, offset) {
+      const { results } = await db
+        .prepare(
+          `SELECT b.account_id, b.score, s.public_id, s.payload_json FROM boards b JOIN shadows s ON s.account_id = b.account_id
+           WHERE b.board = ? AND (? IS NULL OR b.scope = ?) AND b.score > 0
+           ORDER BY b.score DESC, b.updated_at ASC, b.account_id ASC LIMIT ? OFFSET ?`,
+        )
+        .bind(board, scope, scope, limit, offset)
+        .all<{ account_id: string; score: number; public_id: string; payload_json: string }>();
+      return results.map((r) => ({ accountId: r.account_id, score: Number(r.score), publicId: r.public_id, payloadJson: r.payload_json }));
+    },
+
+    async boardRank(board, scope, accountId) {
+      const mine = await db
+        .prepare("SELECT score FROM boards WHERE board = ? AND account_id = ? AND (? IS NULL OR scope = ?) AND score > 0")
+        .bind(board, accountId, scope, scope)
+        .first<{ score: number }>();
+      if (!mine) return null;
+      const above = await db
+        .prepare("SELECT COUNT(*) AS n FROM boards WHERE board = ? AND (? IS NULL OR scope = ?) AND score > ?")
+        .bind(board, scope, scope, mine.score)
+        .first<{ n: number }>();
+      return { rank: Number(above?.n ?? 0) + 1, score: Number(mine.score) };
+    },
+
+    async inbox(accountId, afterId, limit) {
+      const { results } = await db
+        .prepare("SELECT id, at, kind, payload_json FROM inbox WHERE account_id = ? AND id > ? ORDER BY id DESC LIMIT ?")
+        .bind(accountId, afterId, limit)
+        .all<{ id: number; at: number; kind: string; payload_json: string }>();
+      return results.map((r) => ({ id: Number(r.id), at: Number(r.at), kind: r.kind, payloadJson: r.payload_json }));
+    },
+
+    async inboxCounts(accountId) {
+      const { results } = await db
+        .prepare("SELECT kind, COUNT(*) AS n FROM inbox WHERE account_id = ? GROUP BY kind")
+        .bind(accountId)
+        .all<{ kind: string; n: number }>();
+      return Object.fromEntries(results.map((r) => [r.kind, Number(r.n)]));
+    },
   };
+}
+
+// ---------------------------------------------------------------------------
+// D1 helpers (ON-03)
+
+const SHADOW_COLUMNS = "account_id, public_id, tier, city, sect, payload_json, updated_at";
+
+interface ShadowSql {
+  account_id: string;
+  public_id: string;
+  tier: string;
+  city: string;
+  sect: string | null;
+  payload_json: string;
+  updated_at: number;
+}
+
+function shadowRowOf(r: ShadowSql): ShadowRow {
+  return {
+    accountId: r.account_id,
+    publicId: r.public_id,
+    tier: r.tier,
+    city: r.city,
+    sect: r.sect,
+    payloadJson: r.payload_json,
+    updatedAt: Number(r.updated_at),
+  };
+}
+
+/** A score upsert that applies only when `cond` (bound with `condArgs`) holds. */
+function boardStatement(
+  db: D1Database,
+  b: BoardWrite & { accountId: string },
+  now: number,
+  cond: string,
+  condArgs: unknown[],
+): D1PreparedStatement {
+  const score = b.mode === "add" ? "boards.score + excluded.score" : "excluded.score";
+  return db
+    .prepare(
+      `INSERT INTO boards (board, scope, account_id, score, updated_at) SELECT ?, ?, ?, ?, ? WHERE ${cond}
+       ON CONFLICT (board, account_id) DO UPDATE SET score = ${score}, scope = excluded.scope, updated_at = excluded.updated_at`,
+    )
+    .bind(b.board, b.scope, b.accountId, b.value, now, ...condArgs);
+}
+
+function newsStatement(db: D1Database, n: NewsRow, cond: string, condArgs: unknown[]): D1PreparedStatement {
+  return db
+    .prepare(`INSERT INTO inbox (account_id, at, kind, payload_json) SELECT ?, ?, ?, ? WHERE ${cond}`)
+    .bind(n.accountId, n.at, n.kind, n.payloadJson, ...condArgs);
+}
+
+function ladderUpdate(
+  db: D1Database,
+  row: LadderRow,
+  expectedVer: number,
+  now: number,
+  cond?: string,
+  condArgs: unknown[] = [],
+): D1PreparedStatement {
+  return db
+    .prepare(
+      `UPDATE ladders SET ver = ?, next_npc = ?, entries_json = ?, updated_at = ?
+       WHERE sect = ? AND tier = ? AND ver = ?${cond ? ` AND ${cond}` : ""}`,
+    )
+    .bind(row.ver, row.nextNpc, row.entriesJson, now, row.sect, row.tier, expectedVer, ...condArgs);
 }
 
 // ---------------------------------------------------------------------------
@@ -232,6 +603,10 @@ export interface MemoryStore extends Store {
     runs: (PartRow & { accountId: string; updatedAt: number })[];
     legacies: (PartRow & { accountId: string })[];
     members: (MemberRow & { accountId: string; joinedAt: number })[];
+    shadows: ShadowRow[];
+    ladders: LadderRow[];
+    boards: { board: string; scope: string; accountId: string; score: number; updatedAt: number }[];
+    inbox: (NewsRow & { id: number })[];
   };
 }
 
@@ -240,6 +615,27 @@ export function memoryStore(): MemoryStore {
   const runs = new Map<string, PartRow & { updatedAt: number }>();
   const legacies = new Map<string, PartRow>();
   const members = new Map<string, MemberRow & { joinedAt: number }>();
+  // ON-03
+  const shadows = new Map<string, ShadowRow>();
+  const ladders = new Map<string, LadderRow>();
+  const duels = new Map<string, DuelRow>();
+  type BoardRow = { board: string; scope: string; accountId: string; score: number; updatedAt: number };
+  const boards = new Map<string, BoardRow>();
+  const inboxRows: (NewsRow & { id: number })[] = [];
+  let inboxId = 0;
+
+  const putShadow = (s: ShadowRow): void => {
+    const old = shadows.get(s.accountId);
+    shadows.set(s.accountId, { ...s, publicId: old?.publicId ?? s.publicId });
+  };
+  const putScore = (b: BoardWrite & { accountId: string }, now: number): void => {
+    const key = `${b.board}\u0000${b.accountId}`;
+    const old = boards.get(key);
+    const score = b.mode === "add" ? (old?.score ?? 0) + b.value : b.value;
+    boards.set(key, { board: b.board, scope: b.scope, accountId: b.accountId, score, updatedAt: now });
+  };
+  const rowsOf = (board: string, scope: string | null): BoardRow[] =>
+    [...boards.values()].filter((r) => r.board === board && (scope === null || r.scope === scope) && r.score > 0);
 
   return {
     async ensureSchema() {},
@@ -289,6 +685,8 @@ export function memoryStore(): MemoryStore {
       legacies.set(accountId, { ...w.legacy, rev: w.rev });
       const member = members.get(accountId);
       if (w.member && member) member.sect = w.member.sect;
+      if (w.shadow) putShadow(w.shadow);
+      for (const b of w.scores ?? []) putScore({ ...b, accountId }, w.now);
       return true;
     },
 
@@ -302,12 +700,102 @@ export function memoryStore(): MemoryStore {
       return out;
     },
 
+    // ON-03 -------------------------------------------------------------
+
+    async loadShadow(accountId) {
+      const s = shadows.get(accountId);
+      return s ? { ...s } : null;
+    },
+
+    async shadowByPublicId(publicId) {
+      const s = [...shadows.values()].find((x) => x.publicId === publicId);
+      return s ? { ...s } : null;
+    },
+
+    async shadowsOf(accountIds) {
+      return accountIds.flatMap((id) => {
+        const s = shadows.get(id);
+        return s ? [{ ...s }] : [];
+      });
+    },
+
+    async loadLadder(sect, tier) {
+      const l = ladders.get(`${sect}\u0000${tier}`);
+      return l ? { ...l } : null;
+    },
+
+    async putLadder(row, expectedVer, news) {
+      const key = `${row.sect}\u0000${row.tier}`;
+      const now = ladders.get(key);
+      if (expectedVer === null ? now !== undefined : now?.ver !== expectedVer) return false;
+      ladders.set(key, { ...row });
+      if (news && expectedVer !== null) inboxRows.push({ ...news, id: ++inboxId });
+      return true;
+    },
+
+    async loadDuel(accountId) {
+      const d = duels.get(accountId);
+      return d ? { ...d } : null;
+    },
+
+    async saveDuel(row, expectedSeq, end) {
+      const now = duels.get(row.accountId);
+      if (expectedSeq === 0 ? now !== undefined : now?.seq !== expectedSeq) return { saved: false, ladder: false };
+      let ladder = false;
+      const lad = end?.ladder;
+      const key = lad ? `${lad.row.sect}\u0000${lad.row.tier}` : "";
+      const ladderAt = lad !== undefined && ladders.get(key)?.ver === lad.expectedVer;
+      if (end?.news && (!end.newsNeedsLadder || !lad || ladderAt)) inboxRows.push({ ...end.news, id: ++inboxId });
+      for (const s of end?.scores ?? []) putScore(s, row.updatedAt);
+      if (lad && ladderAt) {
+        ladders.set(key, { ...lad.row });
+        ladder = true;
+      }
+      duels.set(row.accountId, { ...row });
+      return { saved: true, ladder };
+    },
+
+    async boardPage(board, scope, limit, offset) {
+      return rowsOf(board, scope)
+        .sort((a, b) => b.score - a.score || a.updatedAt - b.updatedAt || (a.accountId < b.accountId ? -1 : 1))
+        .flatMap((r) => {
+          const s = shadows.get(r.accountId);
+          return s ? [{ accountId: r.accountId, score: r.score, publicId: s.publicId, payloadJson: s.payloadJson }] : [];
+        })
+        .slice(offset, offset + limit);
+    },
+
+    async boardRank(board, scope, accountId) {
+      const all = rowsOf(board, scope);
+      const mine = all.find((r) => r.accountId === accountId);
+      if (!mine) return null;
+      return { rank: all.filter((r) => r.score > mine.score).length + 1, score: mine.score };
+    },
+
+    async inbox(accountId, afterId, limit) {
+      return inboxRows
+        .filter((r) => r.accountId === accountId && r.id > afterId)
+        .sort((a, b) => b.id - a.id)
+        .slice(0, limit)
+        .map((r) => ({ id: r.id, at: r.at, kind: r.kind, payloadJson: r.payloadJson }));
+    },
+
+    async inboxCounts(accountId) {
+      const out: Record<string, number> = {};
+      for (const r of inboxRows) if (r.accountId === accountId) out[r.kind] = (out[r.kind] ?? 0) + 1;
+      return out;
+    },
+
     dump() {
       return {
         accounts: [...accounts.values()].map((a) => ({ ...a })),
         runs: [...runs.entries()].map(([accountId, r]) => ({ accountId, ...r })),
         legacies: [...legacies.entries()].map(([accountId, l]) => ({ accountId, ...l })),
         members: [...members.entries()].map(([accountId, m]) => ({ accountId, ...m })),
+        shadows: [...shadows.values()].map((s) => ({ ...s })),
+        ladders: [...ladders.values()].map((l) => ({ ...l })),
+        boards: [...boards.values()].map((b) => ({ ...b })),
+        inbox: inboxRows.map((r) => ({ ...r })),
       };
     },
   };

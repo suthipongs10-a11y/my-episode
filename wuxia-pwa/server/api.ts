@@ -31,8 +31,10 @@ import {
   withoutHistory,
   withoutSecrets,
 } from "../src/engine";
+import type { ArenaPools } from "../src/engine";
 import type { GameData } from "../src/schema";
-import type { MemberRow, Store } from "./store";
+import { board, challenge, duelGet, duelPost, inbox, leaveLadder, placeAfterSleep, profile, scoresFor, shadowRowFor } from "./arena";
+import type { MemberRow, ShadowRow, Store } from "./store";
 
 export interface Deps {
   store: Store;
@@ -41,9 +43,22 @@ export interface Deps {
   now(): number;
   /** `n` cryptographically random bytes. */
   randomBytes(n: number): Uint8Array;
+  /** ON-03: the name pools (server/data.ts serverPools when absent). */
+  pools?: ArenaPools;
 }
 
-export type Route = "health" | "session" | "run_new" | "act" | "not_found";
+export type Route =
+  | "health"
+  | "session"
+  | "run_new"
+  | "act"
+  // ON-03
+  | "profile"
+  | "board"
+  | "challenge"
+  | "duel"
+  | "inbox"
+  | "not_found";
 
 /** The largest request body accepted, in bytes. */
 export const MAX_BODY_BYTES = 16 * 1024;
@@ -124,7 +139,7 @@ export interface ClientGame {
 // ---------------------------------------------------------------------------
 // Answers
 
-class Answer extends Error {
+export class Answer extends Error {
   constructor(
     readonly status: number,
     readonly body: Record<string, unknown>,
@@ -133,14 +148,14 @@ class Answer extends Error {
   }
 }
 
-function json(status: number, body: Record<string, unknown>): Response {
+export function json(status: number, body: Record<string, unknown>): Response {
   return new Response(JSON.stringify(body), {
     status,
     headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
   });
 }
 
-const fail = (status: number, code: string, extra: Record<string, unknown> = {}): Answer =>
+export const fail = (status: number, code: string, extra: Record<string, unknown> = {}): Answer =>
   new Answer(status, { ok: false, code, ...extra });
 
 // ---------------------------------------------------------------------------
@@ -150,7 +165,7 @@ function toHex(bytes: Uint8Array): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-function toBase64Url(bytes: Uint8Array): string {
+export function toBase64Url(bytes: Uint8Array): string {
   let bin = "";
   for (const b of bytes) bin += String.fromCharCode(b);
   return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -174,7 +189,7 @@ function bearerOf(request: Request): string | null {
   return m[1] ?? null;
 }
 
-async function readJson(request: Request): Promise<unknown> {
+export async function readJson(request: Request): Promise<unknown> {
   const declared = request.headers.get("content-length");
   if (declared !== null && Number(declared) > MAX_BODY_BYTES) throw fail(413, "too_large");
   const bytes = new Uint8Array(await request.arrayBuffer());
@@ -196,7 +211,7 @@ export function cleanName(raw: string): string | null {
   return name;
 }
 
-interface Loaded {
+export interface Loaded {
   accountId: string;
   name: string | null;
   legacy: { state: LegacyState; rev: number };
@@ -204,12 +219,18 @@ interface Loaded {
 }
 
 /** The account of the request's token with its game; 401 without a valid token. */
-async function authed(request: Request, deps: Deps): Promise<Loaded> {
+export async function authed(request: Request, deps: Deps): Promise<Loaded> {
   const token = bearerOf(request);
   if (token === null) throw fail(401, "unauthorized");
   const account = await deps.store.accountByTokenHash(await hashToken(token));
   if (!account) throw fail(401, "unauthorized");
   return loadAccount(account.id, account.name, deps);
+}
+
+/** ON-03: the account of the request's token when there is one; null without an Authorization header. */
+export async function optionalAuth(request: Request, deps: Deps): Promise<Loaded | null> {
+  if (request.headers.get("authorization") === null) return null;
+  return authed(request, deps);
 }
 
 /**
@@ -220,7 +241,7 @@ export function memberOf(state: GameState, data: Deps["data"]): MemberRow {
   return { city: state.city, sect: state.sect.rank === "none" ? null : memberSectId(state, data) };
 }
 
-async function loadAccount(accountId: string, name: string | null, deps: Deps): Promise<Loaded> {
+export async function loadAccount(accountId: string, name: string | null, deps: Deps): Promise<Loaded> {
   const stored = await deps.store.loadGame(accountId);
   if (!stored.legacy) throw new Error(`account ${accountId} has no legacy row`);
   const legacy = loadLegacy(stored.legacy.stateJson);
@@ -242,7 +263,7 @@ function gameOf(run: { state: GameState; rev: number }): ClientGame {
   return { rev: run.rev, protagonist: run.state.origin.protagonist, city: run.state.city, state: clientState(run.state) };
 }
 
-function seedFrom(deps: Deps): number {
+export function seedFrom(deps: Deps): number {
   const b = deps.randomBytes(4);
   return ((b[0] ?? 0) | ((b[1] ?? 0) << 8) | ((b[2] ?? 0) << 16) | ((b[3] ?? 0) << 24)) >>> 0;
 }
@@ -350,29 +371,53 @@ async function act(request: Request, deps: Deps): Promise<Response> {
   // ON-02: joining a sect (or anything else that changes it) moves the world row with the step.
   const before = memberOf(run.state, deps.data);
   const after = memberOf(next, deps.data);
+  // ON-03: sleeping leaves a shadow; the step's results may earn scores. Both
+  // are written with the step, so a step that is not saved writes neither.
+  const sleeping = parsed.data.type === "sleep";
+  const sectMoved = after.sect !== before.sect;
+  const oldShadow: ShadowRow | null = sleeping || sectMoved ? await deps.store.loadShadow(loaded.accountId) : null;
+  const shadow = sleeping ? shadowRowFor(loaded.accountId, next, loaded.name ?? "", deps) : undefined;
+  const scores = scoresFor(run.state, next, parsed.data, result.events, deps, after.sect);
   const saved = await deps.store.saveStep(loaded.accountId, {
     run: { version: RUN_SAVE_VERSION, stateJson: serializeRun(next) },
     legacy: { version: LEGACY_SAVE_VERSION, stateJson: serializeLegacy(next.legacy) },
     expectedRev: run.rev,
     rev,
     now: deps.now(),
-    ...(after.sect !== before.sect ? { member: after } : {}),
+    ...(sectMoved ? { member: after } : {}),
+    ...(shadow ? { shadow } : {}),
+    ...(scores.length > 0 ? { scores } : {}),
   });
   if (!saved) {
     // Another request from the same rev was saved first.
     const now = await loadAccount(loaded.accountId, loaded.name, deps);
     throw fail(409, "stale_rev", now.run ? { rev: now.run.rev, state: clientState(now.run.state) } : {});
   }
+  // ON-03: the ladders follow: a disciple who slept stands on their sect's
+  // ladder; one who left their sect loses their place at once.
+  if (sectMoved && !sleeping) await leaveLadder(deps, loaded.accountId, oldShadow);
+  if (shadow) await placeAfterSleep(deps, loaded.accountId, oldShadow, shadow);
   return json(200, { ok: true, code: "ok", rev, state: clientState(next), events: result.events });
 }
 
-const METHODS: Record<Route, string> = { health: "GET", session: "POST", run_new: "POST", act: "POST", not_found: "" };
+const METHODS: Record<Route, readonly string[]> = {
+  health: ["GET"],
+  session: ["POST"],
+  run_new: ["POST"],
+  act: ["POST"],
+  profile: ["GET"],
+  board: ["GET"],
+  challenge: ["POST"],
+  duel: ["GET", "POST"],
+  inbox: ["GET"],
+  not_found: [],
+};
 
 /** Answers one API request. Never throws. */
 export async function handle(route: Route, request: Request, deps: Deps): Promise<Response> {
   try {
     if (route === "not_found") throw fail(404, "not_found");
-    if (request.method !== METHODS[route]) throw fail(405, "method_not_allowed");
+    if (!METHODS[route].includes(request.method)) throw fail(405, "method_not_allowed");
     if (route !== "health") await deps.store.ensureSchema();
     switch (route) {
       case "health":
@@ -383,6 +428,16 @@ export async function handle(route: Route, request: Request, deps: Deps): Promis
         return await runNew(request, deps);
       case "act":
         return await act(request, deps);
+      case "profile":
+        return await profile(request, deps);
+      case "board":
+        return await board(request, deps);
+      case "challenge":
+        return await challenge(request, deps);
+      case "duel":
+        return await (request.method === "GET" ? duelGet(request, deps) : duelPost(request, deps));
+      case "inbox":
+        return await inbox(request, deps);
     }
   } catch (err) {
     if (err instanceof Answer) return json(err.status, err.body);
