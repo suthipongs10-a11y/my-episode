@@ -1,0 +1,170 @@
+/* The online world (ON-01): entry failures, the unanswered-action notice, the name field, the settings. */
+
+.online-entry {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  width: 100%;
+}
+
+.online-entry p,
+.online-notice p,
+.online-confirm p {
+  margin: 0;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.online-entry > p {
+  padding: 8px 12px;
+  border: 1px solid var(--color-red);
+  border-radius: 8px;
+  background: rgba(179, 38, 30, 0.16);
+  font-size: 15px;
+}
+
+.title-buttons .btn-big small,
+.online-entry .btn-big small {
+  display: block;
+  font-weight: 400;
+}
+
+/* Over everything, at the foot of the column, until the player says what to do. */
+.online-notice {
+  position: absolute;
+  right: var(--gutter);
+  bottom: calc(var(--gutter) + env(safe-area-inset-bottom));
+  left: var(--gutter);
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  padding: 12px;
+  border: 2px solid var(--color-gold);
+  border-radius: 10px;
+  background: var(--color-wood);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.8);
+  font-size: 15px;
+}
+
+.online-notice-buttons {
+  display: flex;
+  gap: var(--gap);
+}
+
+.online-notice-buttons .btn {
+  flex: 1;
+  min-height: var(--tap);
+}
+
+/* While an online action is out, the screen under it does not take touches. */
+.app.is-waiting .app-main {
+  pointer-events: none;
+  opacity: 0.85;
+}
+
+.scene-screen[data-waiting="true"] .scene-skip {
+  text-align: center;
+}
+
+.status-mode {
+  padding: 0 6px;
+}
+
+.status-mode.is-online {
+  border-color: var(--color-jade);
+  background: rgba(63, 143, 107, 0.25);
+  color: #9fe0bf;
+}
+
+.online-name {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: calc(100% - 2 * var(--gutter));
+  margin: 0 var(--gutter);
+}
+
+.online-name label {
+  font-weight: 600;
+}
+
+.online-name input,
+.online-code {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--tap);
+  padding: 8px 12px;
+  border: 2px solid rgba(184, 137, 58, 0.55);
+  border-radius: 8px;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 17px;
+}
+
+.online-name small,
+.online-note {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  opacity: 0.85;
+}
+
+.online-name .btn {
+  width: 100%;
+}
+
+.online-problem {
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--color-red);
+  border-radius: 8px;
+  background: rgba(179, 38, 30, 0.16);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.online-settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+.online-settings .btn-big {
+  width: 100%;
+}
+
+/* On the parchment of a panel, so the dark red of its other warnings. */
+.online-warning {
+  color: var(--color-lacquer);
+  font-weight: 600;
+  opacity: 1;
+}
+
+.online-account {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  margin: 0;
+}
+
+.online-account dt {
+  opacity: 0.75;
+}
+
+.online-account dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.online-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  padding: 12px;
+  border: 1px solid var(--color-gold);
+  border-radius: 8px;
+  background: rgba(184, 137, 58, 0.14);
+}

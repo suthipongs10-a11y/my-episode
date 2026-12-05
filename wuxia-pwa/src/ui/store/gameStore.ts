@@ -31,11 +31,14 @@ import {
 } from "../../engine";
 import type { SaveStore } from "../../platform/saveStore";
 import { SECT_UI, TOURNAMENT_UI } from "../text/phase4";
+import { ONLINE_TEXT } from "../text/online";
 import { ENDED_LINE, HUNT_TITLE, narrate, OPENING_LINE, reasonSentence, RESUME_LINE } from "../text/thai";
 import { readSceneSpeed } from "../scene/pace";
 import { sceneKindOf } from "../scene/plan";
-import { type DaySummary, summarizeDay } from "./daySummary";
+import { type DaySummary, summarizeDay, summarizeSpan } from "./daySummary";
 import { buildReport, type FightReport } from "./fightReport";
+import type { OnlineApi, Problem } from "./online";
+import { localTransport, type Outcome, onlineTransport, type Transport } from "./transport";
 
 /** Every screen. Adding one: add its id here, then an entry in screens/registry.tsx. */
 export type ScreenId =
@@ -159,8 +162,35 @@ export interface SceneStep {
   seq: number;
   action: Action;
   before: GameState;
-  after: GameState;
+  /** null while the server has not answered yet (online): the scene holds its opening picture until it does. */
+  after: GameState | null;
+  /** Online only: the n-th action of this visit, standing in for the log length the scene alternates by. */
+  turn: number | null;
 }
+
+/** Where the online entry stands. */
+export type OnlineEntry =
+  | { status: "off" }
+  | { status: "connecting" }
+  | { status: "unavailable"; problem: Problem }
+  /** The account is open and has no life yet: the new-game screen asks for a name. */
+  | { status: "need_life" }
+  | { status: "in_game" };
+
+/** The account this device holds, as far as it is known. */
+export interface AccountInfo {
+  accountId: string | null;
+  name: string | null;
+}
+
+/** An online action that got no answer. Nothing is sent again until the player says so. */
+export interface NetIssue {
+  kind: "network" | "server" | "auth";
+  action: Action;
+}
+
+/** Why a new online life was not begun. */
+export type OnlineStartResult = "started" | Problem | "bad_name";
 
 /** One feeding of the companion beast, as its page tells it (P4-04). */
 export interface PetBeat {
@@ -230,6 +260,16 @@ export interface GameStoreState {
   scene: SceneStep | null;
   /** A told outcome is still playing: the top bar shows the numbers from before it, so it spoils nothing. */
   tellingOutcome: boolean;
+  /** Which transport runs the game now: this device's engine, or the server. */
+  mode: "local" | "online";
+  /** This build can reach a server at all. */
+  canOnline: boolean;
+  online: OnlineEntry;
+  /** The account this device holds a token for; null when it has none. */
+  account: AccountInfo | null;
+  /** An online action is on its way: every button is locked until the answer comes. */
+  busy: boolean;
+  netIssue: NetIssue | null;
 
   /** Reads the save slot. Safe to call twice. */
   boot(): Promise<void>;
@@ -240,6 +280,22 @@ export interface GameStoreState {
   startNew(protagonist: Protagonist, overwrite?: boolean): Promise<StartResult>;
   /** Plays on from the loaded save. */
   continueGame(): void;
+  /** Opens the online account and its life (or asks for a new one). Safe to call again to retry. */
+  enterOnline(): Promise<void>;
+  /** Begins an online life. The server draws the seed. */
+  startOnline(protagonist: Protagonist, name: string): Promise<OnlineStartResult>;
+  /** Leaves the online world for the title. Nothing is lost on either side. */
+  leaveOnline(): void;
+  /** Gives up this device's token and opens a fresh account. */
+  newAccount(): Promise<void>;
+  /** The single-player game: the save if there is one, else the new-game screen. */
+  playLocal(): void;
+  /** Sends the action that got no answer once more. */
+  retryAction(): void;
+  /** Lets the unanswered action go. */
+  dismissIssue(): void;
+  /** The account's token, for the player to keep. null when this device holds none. */
+  recoveryCode(): string | null;
   /** Does an engine action. Returns whether it succeeded; either way the narration says what happened. */
   perform(action: Action): boolean;
   /** Tells the player why something cannot be done, without asking the engine to do it. */
@@ -285,6 +341,8 @@ export interface GameStoreDeps {
   newSeed: () => number;
   /** ?dev=1 was in the address. Without it the tester's panel and actions are refused. */
   dev?: boolean;
+  /** The server's side. Without it the game is single-player only. */
+  online?: OnlineApi;
 }
 
 /** What a new game, a loaded one and an erased one all start with: no fight told so far. */
@@ -304,6 +362,9 @@ const FRESH_FIGHT = {
   petBeat: null,
   scene: null,
 } as const;
+
+/** The single-player side of the mode fields: what a local game starts with. */
+const LOCAL_MODE = { mode: "local", online: { status: "off" }, busy: false, netIssue: null } as const;
 
 /**
  * What the last choice of an event told, for a game opened again right after it
@@ -327,6 +388,15 @@ function recallOutcome(game: GameState, data: typeof gameData): string[] {
 
 export function createGameStore(deps: GameStoreDeps) {
   const ctx = { data: deps.data };
+  const api = deps.online ?? null;
+  const localT: Transport = localTransport(deps.data);
+  const onlineT = api ? onlineTransport(api) : null;
+  /** Bumped whenever the game changes hands (local, online, left); an answer from before is dropped. */
+  let epoch = 0;
+  /** Online: the n-th action of this visit. */
+  let turn = 0;
+  /** Online: the state the current day began with, for the new-day sheet (the server keeps no log to replay). */
+  let dayStart: GameState | null = null;
   let chain: Promise<void> = Promise.resolve();
   let booting: Promise<void> | null = null;
   let sceneSeq = 0;
@@ -360,88 +430,25 @@ export function createGameStore(deps: GameStoreDeps) {
         : { status: "unreadable", problem: loaded.error.code };
     };
 
-    return {
-      slot: { status: "loading" },
-      game: null,
-      screen: "title",
-      previous: "play",
-      panel: null,
-      narration: null,
-      saveFailed: false,
-      daySheet: null,
-      dev: deps.dev === true,
-      fightNo: 0,
-      fightEvents: [],
-      lastStep: null,
-      ended: null,
-      bestiaryMonster: null,
-      bestiaryBack: "list",
-      toast: null,
-      eventStep: null,
-      breakthroughStep: null,
-      brewStep: null,
-      lastBrew: null,
-      examIntro: null,
-      petBeat: null,
-      breakthroughWhere: "home",
-      tellingOutcome: false,
-      scene: null,
-
-      boot() {
-        booting ??= readSlot().then((slot) => set({ slot }));
-        return booting;
-      },
-
-      async startNew(protagonist, overwrite = false) {
-        const { slot } = get();
-        if (slot.status === "loading") return "not_ready";
-        if (slot.status !== "empty" && !overwrite) return "needs_confirm";
-        const game = newGame(deps.data, { seed: deps.newSeed(), protagonist });
-        set({
-          game,
-          slot: { status: "ready", state: game },
-          screen: "play",
-          panel: null,
-          daySheet: null,
-          ...FRESH_FIGHT,
-          narration: { tone: "info", lines: [OPENING_LINE] },
-        });
-        await persist(game);
-        return "started";
-      },
-
-      continueGame() {
-        const { slot } = get();
-        if (slot.status !== "ready") return;
-        set({
-          game: slot.state,
-          screen: "play",
-          panel: null,
-          daySheet: null,
-          ...FRESH_FIGHT,
-          narration: { tone: "info", lines: [RESUME_LINE, ...recallOutcome(slot.state, deps.data)] },
-          // P4-04: a tournament waiting between two rounds is where the game opens again.
-          ...(slot.state.fight === null && slot.state.sect.tournament !== null && !slot.state.sect.tournament.fighting
-            ? { screen: "panel" as const, panel: { id: "tournament" as const, title: TOURNAMENT_UI.title } }
-            : {}),
-        });
-      },
-
-      perform(action) {
-        const { game, dev } = get();
-        if (!game) return false;
-        if (action.type.startsWith("tester_") && !dev) return false;
-        const result = step(game, deps.data, action);
-        if (!result.ok) {
-          set({ narration: { tone: "warn", lines: [reasonSentence(result.reason, ctx)] } });
-          return false;
-        }
+    /**
+     * Takes what a transport answered and makes it the game: the one place a result
+     * is told, for both transports. Returns whether the action was done.
+     */
+    const applyOutcome = (action: Action, game: GameState, out: Outcome, online: boolean): boolean => {
+      if (out.kind === "refused") {
+        set({ ...(online ? { scene: null } : {}), narration: { tone: "warn", lines: [reasonSentence(out.reason, ctx)] } });
+        return false;
+      }
+      if (out.kind !== "done") return false;
+      const result = out;
+      {
         const next = result.state;
         const patch: Partial<GameStoreState> = {
           game: next,
           // Going to sleep opens the new-day sheet; the tester's day skip does not.
-          ...(action.type === "sleep" ? { daySheet: summarizeDay(game, next, deps.data) } : {}),
+          ...(action.type === "sleep" ? { daySheet: online ? summarizeSpan(dayStart, game, next) : summarizeDay(game, next, deps.data) } : {}),
         };
+        if (online && action.type === "sleep") dayStart = next;
         if (action.type === "fight") {
           // The battle screen tells the fight itself, beat by beat; the narration box is not the place.
           const events = [...get().fightEvents, ...result.events];
@@ -503,13 +510,250 @@ export function createGameStore(deps: GameStoreDeps) {
           patch.petBeat = { seq: (get().petBeat?.seq ?? 0) + 1, before: game, after: next, events: result.events };
         }
         // P4-07: an action that takes time gets a scene, unless the player turned scenes off.
-        if (sceneKindOf(action) !== null && readSceneSpeed() !== "off") {
+        if (online) {
+          // The scene was opened when the action was sent; it now has its ending. One the player tapped away stays away.
+          const open = get().scene;
+          patch.scene = open && open.after === null ? { ...open, after: next } : null;
+        } else if (sceneKindOf(action) !== null && readSceneSpeed() !== "off") {
           sceneSeq += 1;
-          patch.scene = { seq: sceneSeq, action, before: game, after: next };
+          patch.scene = { seq: sceneSeq, action, before: game, after: next, turn: null };
         }
         set(patch);
-        void persist(next);
+        if (!online) void persist(next);
         return true;
+      }
+    };
+
+    /** Sends one action to the server. Everything the answer changes is told when it comes. */
+    const sendOnline = (t: Transport, action: Action, game: GameState, retried: boolean): boolean => {
+      const mine = epoch;
+      turn += 1;
+      const wantScene = sceneKindOf(action) !== null && readSceneSpeed() !== "off";
+      if (wantScene) sceneSeq += 1;
+      set({
+        busy: true,
+        netIssue: null,
+        scene: wantScene ? { seq: sceneSeq, action, before: game, after: null, turn } : null,
+      });
+      void Promise.resolve(t.send(game, action)).then((out) => {
+        if (mine !== epoch) return;
+        set({ busy: false });
+        if (out.kind === "failed") {
+          set({ scene: null, netIssue: { kind: out.problem === "unreachable" ? "network" : out.problem === "bad_token" ? "auth" : "server", action } });
+        } else if (out.kind === "stale") {
+          // Somewhere else the life moved on: take the server's, and say so.
+          dayStart = null;
+          set({
+            game: out.state,
+            screen: "play",
+            panel: null,
+            daySheet: null,
+            ...FRESH_FIGHT,
+            narration: { tone: "warn", lines: [retried ? ONLINE_TEXT.elsewhereRetry : ONLINE_TEXT.elsewhere] },
+          });
+        } else {
+          applyOutcome(action, game, out, true);
+        }
+      });
+      return true;
+    };
+
+    return {
+      slot: { status: "loading" },
+      game: null,
+      screen: "title",
+      previous: "play",
+      panel: null,
+      narration: null,
+      saveFailed: false,
+      daySheet: null,
+      dev: deps.dev === true,
+      fightNo: 0,
+      fightEvents: [],
+      lastStep: null,
+      ended: null,
+      bestiaryMonster: null,
+      bestiaryBack: "list",
+      toast: null,
+      eventStep: null,
+      breakthroughStep: null,
+      brewStep: null,
+      lastBrew: null,
+      examIntro: null,
+      petBeat: null,
+      breakthroughWhere: "home",
+      tellingOutcome: false,
+      scene: null,
+      mode: "local",
+      canOnline: api !== null,
+      online: { status: "off" },
+      account: api?.stored() ?? null,
+      busy: false,
+      netIssue: null,
+
+      boot() {
+        booting ??= readSlot().then((slot) => {
+          // The last visit was online and this device still holds the token: go straight back in.
+          const auto = api !== null && api.stored() !== null && api.preferred();
+          set(auto ? { slot, online: { status: "connecting" } } : { slot });
+          if (auto) void get().enterOnline();
+        });
+        return booting;
+      },
+
+      async startNew(protagonist, overwrite = false) {
+        const { slot } = get();
+        if (slot.status === "loading") return "not_ready";
+        if (slot.status !== "empty" && !overwrite) return "needs_confirm";
+        const game = newGame(deps.data, { seed: deps.newSeed(), protagonist });
+        epoch += 1;
+        api?.setPreferred(false);
+        set({
+          game,
+          slot: { status: "ready", state: game },
+          screen: "play",
+          panel: null,
+          daySheet: null,
+          ...FRESH_FIGHT,
+          ...LOCAL_MODE,
+          narration: { tone: "info", lines: [OPENING_LINE] },
+        });
+        await persist(game);
+        return "started";
+      },
+
+      continueGame() {
+        const { slot } = get();
+        if (slot.status !== "ready") return;
+        epoch += 1;
+        api?.setPreferred(false);
+        set({
+          game: slot.state,
+          screen: "play",
+          panel: null,
+          daySheet: null,
+          ...FRESH_FIGHT,
+          ...LOCAL_MODE,
+          narration: { tone: "info", lines: [RESUME_LINE, ...recallOutcome(slot.state, deps.data)] },
+          // P4-04: a tournament waiting between two rounds is where the game opens again.
+          ...(slot.state.fight === null && slot.state.sect.tournament !== null && !slot.state.sect.tournament.fighting
+            ? { screen: "panel" as const, panel: { id: "tournament" as const, title: TOURNAMENT_UI.title } }
+            : {}),
+        });
+      },
+
+      perform(action) {
+        const { game, dev, mode, busy, netIssue } = get();
+        if (!game) return false;
+        if (action.type.startsWith("tester_") && (!dev || mode === "online")) return false;
+        // An online action is on its way, or is waiting for the player to say what to do about it.
+        if (busy || netIssue) {
+          set({ narration: { tone: "warn", lines: [ONLINE_TEXT.stillWaiting] } });
+          return false;
+        }
+        if (mode === "online" && onlineT) return sendOnline(onlineT, action, game, false);
+        const out = localT.send(game, action) as Outcome;
+        return applyOutcome(action, game, out, false);
+      },
+
+      async enterOnline() {
+        if (!api) return;
+        const mine = ++epoch;
+        set({ online: { status: "connecting" } });
+        const r = await api.session();
+        if (mine !== epoch) return;
+        if (!r.ok) {
+          set({ online: { status: "unavailable", problem: r.problem } });
+          return;
+        }
+        api.setPreferred(true);
+        // The single-player game being left stays where the next "play on" will find it.
+        const { mode, game: current } = get();
+        const keep: Partial<GameStoreState> = mode === "local" && current ? { slot: { status: "ready", state: current } } : {};
+        const base: Partial<GameStoreState> = {
+          ...keep,
+          mode: "online",
+          account: { accountId: r.accountId, name: r.name },
+          busy: false,
+          netIssue: null,
+          panel: null,
+          daySheet: null,
+          ...FRESH_FIGHT,
+        };
+        dayStart = null;
+        if (r.game && onlineT) {
+          onlineT.rev = r.game.rev;
+          set({ ...base, game: r.game.state, screen: "play", online: { status: "in_game" }, narration: { tone: "info", lines: [ONLINE_TEXT.resumeOnline] } });
+        } else {
+          set({ ...base, game: null, screen: "newGame", online: { status: "need_life" } });
+        }
+      },
+
+      async startOnline(protagonist, name) {
+        if (!api || !onlineT) return "server";
+        const mine = epoch;
+        const r = await api.newRun(protagonist, name);
+        if (mine !== epoch) return "server";
+        const game = r.ok ? r.game : r.problem === "run_exists" ? r.game : null;
+        if (!game) return r.ok || r.problem === "run_exists" ? "server" : r.problem;
+        onlineT.rev = game.rev;
+        dayStart = r.ok ? game.state : null;
+        set({
+          game: game.state,
+          mode: "online",
+          screen: "play",
+          panel: null,
+          daySheet: null,
+          busy: false,
+          netIssue: null,
+          online: { status: "in_game" },
+          account: { accountId: get().account?.accountId ?? null, name: r.ok ? r.name : (get().account?.name ?? null) },
+          ...FRESH_FIGHT,
+          narration: { tone: "info", lines: [r.ok ? OPENING_LINE : ONLINE_TEXT.resumeOnline] },
+        });
+        return "started";
+      },
+
+      leaveOnline() {
+        epoch += 1;
+        api?.setPreferred(false);
+        set({
+          ...LOCAL_MODE,
+          game: null,
+          screen: "title",
+          panel: null,
+          daySheet: null,
+          narration: null,
+          ...FRESH_FIGHT,
+        });
+      },
+
+      async newAccount() {
+        if (!api) return;
+        api.forget();
+        set({ account: null });
+        await get().enterOnline();
+      },
+
+      playLocal() {
+        epoch += 1;
+        api?.setPreferred(false);
+        set({ ...LOCAL_MODE });
+        if (get().slot.status === "ready") get().continueGame();
+        else set({ screen: "newGame" });
+      },
+
+      retryAction() {
+        const { netIssue, game, mode } = get();
+        if (!netIssue || netIssue.kind === "auth" || !game || mode !== "online" || !onlineT) return;
+        set({ netIssue: null });
+        sendOnline(onlineT, netIssue.action, game, true);
+      },
+
+      recoveryCode: () => api?.recoveryCode() ?? null,
+
+      dismissIssue() {
+        set({ netIssue: null, scene: null });
       },
 
       refuse(reason) {

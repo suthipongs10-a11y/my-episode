@@ -37,3 +37,13 @@ export function summarizeDay(before: GameState, after: GameState, data: typeof g
     qiGained: before.cultivatedQi - start.state.cultivatedQi,
   };
 }
+
+/**
+ * The same sheet for an online life, where the server keeps no log to replay:
+ * `start` is the state the day began with, as this visit saw it. null (the day
+ * began before this visit) leaves the numbers out, as the sheet already allows.
+ */
+export function summarizeSpan(start: GameState | null, before: GameState, after: GameState): DaySummary {
+  if (!start) return { day: after.day, coinsChange: null, qiGained: null };
+  return { day: after.day, coinsChange: before.coins - start.coins, qiGained: before.cultivatedQi - start.cultivatedQi };
+}

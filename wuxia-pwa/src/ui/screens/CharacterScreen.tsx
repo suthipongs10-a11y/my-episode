@@ -6,6 +6,8 @@ import { Panel } from "../components/Panel";
 import { ScreenHeader } from "../components/ScreenHeader";
 import { data } from "../store/instance";
 import { SceneSpeedSetting } from "../components/SceneSpeedSetting";
+import { OnlineSettings } from "../online/OnlineSettings";
+import { ONLINE_TEXT } from "../text/online";
 import { SCENE_TEXT } from "../text/scenes";
 import { gameActions, useGame } from "../store/useGame";
 import { gearSpecialLine, PET_UI, SECT_UI } from "../text/phase4";
@@ -326,6 +328,9 @@ export function CharacterScreen() {
         <Panel className="stat-panel">
           <SceneSpeedSetting />
         </Panel>
+      </Group>
+      <Group id="online" title={ONLINE_TEXT.settingsOnlineTitle} open={false}>
+        <OnlineSettings />
       </Group>
     </div>
   );

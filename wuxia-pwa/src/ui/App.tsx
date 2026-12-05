@@ -5,6 +5,7 @@ import { KnowledgeToast } from "./components/KnowledgeToast";
 import { StatusBar } from "./components/StatusBar";
 import { EndSheet } from "./battle/EndSheet";
 import { SceneScreen } from "./scene/SceneScreen";
+import { OnlineNotice } from "./online/OnlineNotice";
 import { EventScreen } from "./screens/EventScreen";
 import { ExamIntroScreen } from "./screens/ExamIntroScreen";
 import { SCREENS } from "./screens/registry";
@@ -34,6 +35,10 @@ export function App() {
   // The entrance exam tells its first two stages before the fight of the third is shown (P4-04).
   const examIntro = useGame((s) => s.examIntro !== null && s.game?.fight != null);
 
+  // An online action is on its way (or unanswered): the screen under it is held still.
+  const waiting = useGame((s) => s.busy || s.netIssue !== null);
+  const appClass = waiting ? "app is-waiting" : "app";
+
   useEffect(() => {
     void gameActions().boot();
   }, []);
@@ -43,34 +48,37 @@ export function App() {
 
   if (inScene && hasGame) {
     return (
-      <div className="app">
+      <div className={appClass}>
         <StatusBar />
         <SceneScreen />
+        <OnlineNotice />
       </div>
     );
   }
   if (examIntro) {
     return (
-      <div className="app">
+      <div className={appClass}>
         <StatusBar />
         <div className="app-main" key="exam-intro">
           <ExamIntroScreen />
         </div>
         <DaySheet />
+        <OnlineNotice />
       </div>
     );
   }
   if (def.chrome === "bare" && !(inEvent && eventStep !== null)) {
     return (
-      <div className="app">
+      <div className={appClass}>
         <div className="app-main" key={inFight ? `battle-${fightNo}` : screen}>
           <Screen />
         </div>
+        <OnlineNotice />
       </div>
     );
   }
   return (
-    <div className="app">
+    <div className={appClass}>
       <StatusBar />
       <div className="app-main" key={inEvent ? eventKey : screen}>
         {inEvent ? <EventScreen /> : <Screen />}
@@ -79,6 +87,7 @@ export function App() {
       <DaySheet />
       <KnowledgeToast />
       {streakSheet ? <EndSheet /> : null}
+      <OnlineNotice />
     </div>
   );
 }

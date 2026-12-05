@@ -3,10 +3,14 @@ import { useReducedMotion } from "../battle/prefs";
 import { Art } from "../components/Art";
 import { data } from "../store/instance";
 import { gameActions, useGame } from "../store/useGame";
-import { SCENE_TEXT } from "../text/scenes";
+import { SCENE_TEXT, SCENE_WORDS } from "../text/scenes";
 import { useReveal } from "../events/useReveal";
+import { playerView } from "../../engine";
+import { heroSceneArt, sceneArtFor } from "../layout/sceneArt";
+import type { GameStoreState } from "../store/gameStore";
+import { ONLINE_TEXT } from "../text/online";
 import { sceneMs, splitMs, useSceneSpeed } from "./pace";
-import { buildScene, type SceneEffect } from "./plan";
+import { buildScene, type SceneEffect, sceneKindOf } from "./plan";
 import "../styles/scene.css";
 
 /** How many little pieces each effect is drawn from. */
@@ -38,6 +42,26 @@ function Effects({ effect }: { effect: SceneEffect }) {
   );
 }
 
+/** The opening of a scene whose ending has not come from the server yet. A tap does nothing: the answer is on its way. */
+function SceneWaiting({ step }: { step: NonNullable<GameStoreState["scene"]> }) {
+  const kind = sceneKindOf(step.action);
+  const view = playerView(step.before, data);
+  const art = kind ? (heroSceneArt(kind, view, undefined, undefined) ?? sceneArtFor(view)) : null;
+  return (
+    <div className={`scene-screen scene-${kind ?? "work"}`} data-scene={kind ?? ""} data-waiting="true" role="status" aria-live="polite">
+      {art ? <Art path={art} alt="" className="scene-bg" /> : <div className="scene-bg scene-bg-none" />}
+      <div className="scene-shade" aria-hidden="true" />
+      <div className="scene-head">
+        <strong>{kind ? SCENE_WORDS[kind].title : ""}</strong>
+        <span>{view.location?.name ?? ""}</span>
+      </div>
+      <div className="scene-foot">
+        <p className="scene-skip">{ONLINE_TEXT.waiting}</p>
+      </div>
+    </div>
+  );
+}
+
 /**
  * The scene between pressing a button that takes time and reading what it did
  * (P4-07). Covers the content area under the top bar, which keeps the numbers
@@ -48,23 +72,28 @@ export function SceneScreen() {
   const step = useGame((s) => s.scene);
   const reduced = useReducedMotion();
   const [speed] = useSceneSpeed();
-  const plan = useMemo(() => (step ? buildScene(step.action, step.before, step.after, data) : null), [step]);
+  const plan = useMemo(() => (step && step.after ? buildScene(step.action, step.before, step.after, data, step.turn) : null), [step]);
   const total = step && plan ? sceneMs(plan.kind === "sleep" ? "long" : plan.kind === "travel" ? "short" : "normal", speed, reduced) : 0;
   const delays = useMemo(() => splitMs(total, plan?.lines.length ?? 0), [total, plan]);
-  const reveal = useReveal(step?.seq ?? 0, delays, false);
+  // Online, the scene's timers start when its ending arrives, so they are keyed on that, not on the scene's opening.
+  const playKey = step && step.after ? step.seq : 0;
+  const reveal = useReveal(playKey, delays, false);
   // The bar starts empty one beat after it is drawn, so it has something to grow from.
   const [armed, setArmed] = useState(false);
   useEffect(() => {
     setArmed(false);
     const t = setTimeout(() => setArmed(true), 30);
     return () => clearTimeout(t);
-  }, [step?.seq]);
+  }, [playKey]);
   const finish = () => gameActions().finishScene();
 
-  const over = !step || !plan || total === 0 || reveal.done;
+  // Online, the scene opens before the server has answered: its picture holds the place until the answer gives it an ending.
+  const waiting = step !== null && step.after === null;
+  const over = !step || (!waiting && (!plan || total === 0 || reveal.done));
   useEffect(() => {
     if (over) gameActions().finishScene();
   }, [over]);
+  if (step && waiting) return <SceneWaiting step={step} />;
   if (!step || !plan || over) return null;
 
   const shown = Math.min(plan.lines.length, reveal.stage + 1);

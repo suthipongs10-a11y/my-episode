@@ -3,6 +3,7 @@ import { gameData } from "../../data";
 import { createSaveStore } from "../../platform/saveStore";
 import { readDevMode } from "../dev";
 import { createGameStore } from "./gameStore";
+import { createHttpApi } from "./online";
 
 /** A seed for a new game. Made here, in the screens, never in the engine. */
 function randomSeed(): number {
@@ -28,4 +29,4 @@ const testEvents: GameEvent[] =
     : [];
 
 export const data = testEvents.length === 0 ? gameData : { ...gameData, events: [...gameData.events, ...testEvents] };
-export const gameStore = createGameStore({ data, saves: createSaveStore(), newSeed: randomSeed, dev: readDevMode() });
+export const gameStore = createGameStore({ data, saves: createSaveStore(), newSeed: randomSeed, dev: readDevMode(), online: createHttpApi() });

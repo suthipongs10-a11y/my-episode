@@ -77,11 +77,12 @@ const slotLabel = (view: PlayerView): string =>
 const fill = (s: string, from: string, to: string) => s.replaceAll("{from}", from).replaceAll("{to}", to);
 
 /** The alternation: the n-th action of the game picks the n-th set, so the same button reads differently each time. */
-export function setIndex(count: number, after: GameState): number {
-  return after.log.length % count;
+export function setIndex(count: number, after: GameState, turn: number | null = null): number {
+  // An online state carries no log, so the visit's own action count stands in for it.
+  return (turn ?? after.log.length) % count;
 }
 
-export function buildScene(action: Action, before: GameState, after: GameState, data: Data): ScenePlan | null {
+export function buildScene(action: Action, before: GameState, after: GameState, data: Data, turn: number | null = null): ScenePlan | null {
   const kind = sceneKindOf(action);
   if (!kind) return null;
   const words = SCENE_WORDS[kind];
@@ -100,7 +101,7 @@ export function buildScene(action: Action, before: GameState, after: GameState, 
   else if (kind === "stat" && words.leads[was.location?.id ?? ""] !== undefined) leadKey = was.location?.id ?? part;
   const lead = words.leads[leadKey] ?? words.lead;
   const sets = (action.type === "train_stat" ? words.setsBy?.[action.stat] : undefined) ?? words.sets;
-  const pair = sets[setIndex(sets.length, after)] ?? sets[0];
+  const pair = sets[setIndex(sets.length, after, turn)] ?? sets[0];
   const body = pair ? [pair[0], pair[1]] : [];
   const lines = (words.leadLast ? [...body, lead] : [lead, ...body]).map((l) => fill(l, fromName, toName));
 

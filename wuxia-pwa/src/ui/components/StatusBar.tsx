@@ -3,6 +3,7 @@ import { petView, playerView, usedTester } from "../../engine";
 import { data } from "../store/instance";
 import { gameActions, useGame } from "../store/useGame";
 import { PET_UI } from "../text/phase4";
+import { ONLINE_TEXT } from "../text/online";
 import { DAY_OVER_NAME, RESOURCE_NAME, STATUS_UI, TESTER_TEXT, TIME_SLOT_NAME } from "../text/thai";
 import { Art } from "./Art";
 import { Meter } from "./Meter";
@@ -20,6 +21,7 @@ export function StatusBar() {
     return s.game;
   });
   const [openStatus, setOpenStatus] = useState<string | null>(null);
+  const mode = useGame((s) => s.mode);
   if (!game) return null;
   const view = playerView(game, data);
   const hungryPet = petView(game, data)?.hungry === true;
@@ -33,6 +35,14 @@ export function StatusBar() {
           <Art path={timeIcon} alt="" className="icon icon-22" />
           <strong>วันที่ {time.day}</strong>
           <span>ยาม{slotName}</span>
+        </span>
+        <span
+          className={`status-badge status-mode is-${mode}`}
+          data-part="mode-badge"
+          title={mode === "online" ? ONLINE_TEXT.badgeOnlineTitle : ONLINE_TEXT.badgeLocalTitle}
+          aria-label={mode === "online" ? ONLINE_TEXT.badgeOnlineTitle : ONLINE_TEXT.badgeLocalTitle}
+        >
+          {mode === "online" ? ONLINE_TEXT.badgeOnline : ONLINE_TEXT.badgeLocal}
         </span>
         <span className="status-realm">{view.realm?.name ?? ""}</span>
         {usedTester(game) ? (
