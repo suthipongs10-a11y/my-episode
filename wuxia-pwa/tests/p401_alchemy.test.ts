@@ -22,7 +22,7 @@ import type { StepContext } from "../src/engine/handler";
 import { migrateV5toV6 } from "../src/engine/save";
 import type { GameData, Recipe } from "../src/schema";
 import { seqRng } from "./combat_helpers";
-import { data, run, start } from "./engine_helpers";
+import { data, run, singleStateOf, start } from "./engine_helpers";
 
 const HEAL = "pill_heal";
 const FOUNDATION = "pill_foundation";
@@ -44,7 +44,7 @@ function atFurnace(over: Partial<GameState> = {}, recipes: string[] = [HEAL], ba
     day: 2,
     location: "apothecary",
     coins: 1000,
-    unlocked: { ...s.unlocked, recipes },
+    legacy: { ...s.legacy, recipes },
     bag: { ...s.bag, ...bag },
     ...over,
   };
@@ -308,7 +308,7 @@ describe("learning recipes", () => {
     const price = recipe(HEAL).learn?.coins ?? 0;
     const r = step(s, data, { type: "learn_recipe", recipe: HEAL });
     expect(r.ok && r.state.coins).toBe(100 - price);
-    expect(r.ok && r.state.unlocked.recipes).toEqual([HEAL]);
+    expect(r.ok && r.state.legacy.recipes).toEqual([HEAL]);
     expect(r.ok && r.state.slot).toBe(s.slot);
     expect(r.ok && r.events).toEqual([
       { type: "coins", delta: -price, total: 100 - price },
@@ -336,16 +336,16 @@ describe("learning recipes", () => {
 
 describe("criterion 3: saves and replays", () => {
   it("the version is 6; a version 5 save starts with no alchemy experience and plays on", () => {
-    expect(SAVE_VERSION).toBe(9); // P4-03 added the companion beast; P4-08 the training points
+    expect(SAVE_VERSION).toBe(10); // P4-03 added the companion beast; P4-08 the training points; A0 split the save
     const s = run(start(), { type: "travel", to: "village_square" }, { type: "work" });
-    const { alchemyXp, ...v5 } = s;
+    const { alchemyXp, ...v5 } = singleStateOf(s);
     void alchemyXp;
     const r = loadGame(JSON.stringify({ game: "wuxia-pwa", version: 5, state: v5 }));
     expect(r.ok && r.fromVersion).toBe(5);
     expect(r.ok && r.state).toEqual(s);
     expect(migrateV5toV6("x")).toBe("x");
     // and a version 1 save still climbs all the way
-    const { alchemyXp: _a, met: _b, breakthroughFails: _c, foundation: _d, pillUses: _e, pendingEvent: _f, eventDays: _g, relations: _h, dayStatuses: _i, unlocked: _j, skills: _k, loadout: _l, belt: _m, fights: _n, knowledge: _o, defeatedOn: _p, outing: _q, fight: _r, ...v1 } = s;
+    const { alchemyXp: _a, met: _b, breakthroughFails: _c, foundation: _d, pillUses: _e, pendingEvent: _f, eventDays: _g, relations: _h, dayStatuses: _i, unlocked: _j, skills: _k, loadout: _l, belt: _m, fights: _n, knowledge: _o, defeatedOn: _p, outing: _q, fight: _r, ...v1 } = singleStateOf(s);
     const old = loadGame(JSON.stringify({ game: "wuxia-pwa", version: 1, state: v1 }));
     expect(old.ok && old.state).toEqual(s);
   });

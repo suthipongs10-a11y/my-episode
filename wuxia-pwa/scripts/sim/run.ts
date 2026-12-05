@@ -134,7 +134,7 @@ export function standardPlayer(data: GameData, key: PlayerKey, opts: { night: bo
   s.belt = [null, null, null, null];
   s.location = "forest";
   s.slot = DAY_SLOTS.indexOf(opts.night ? NIGHT_SLOT : DAY_SLOT);
-  for (const id of opts.foes) s.knowledge[id] = spec.knowledge;
+  for (const id of opts.foes) s.legacy.knowledge[id] = spec.knowledge;
   const max = combatStats(s, data);
   s.hp = max.maxHp;
   s.castingQi = max.maxCastingQi;

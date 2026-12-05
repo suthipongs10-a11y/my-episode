@@ -5,7 +5,7 @@ import { gameData as realData } from "../src/data";
 
 // Rules tests: the real data without its story events (see tests/events_content.test.ts).
 const gameData = { ...realData, events: [] };
-import { loadGame, newGame, serializeGame } from "../src/engine";
+import { loadGame, newGame, newLegacy, serializeGame } from "../src/engine";
 import { createMemoryStore, type SaveStore } from "../src/platform/saveStore";
 import { createGameStore } from "../src/ui/store/gameStore";
 
@@ -89,7 +89,7 @@ describe("a new game", () => {
     expect(g?.day).toBe(1);
     expect(g?.slot).toBe(0);
     expect(g?.coins).toBe(20);
-    expect(g?.origin).toEqual({ seed: 42, protagonist: "p_male" });
+    expect(g?.origin).toEqual({ seed: 42, protagonist: "p_male", legacy: newLegacy() });
     expect(store.getState().screen).toBe("play");
   });
 

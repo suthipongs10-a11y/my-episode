@@ -7,10 +7,16 @@
 //
 // Normal monsters climb by wins, elites and stronger by fights won or lost
 // (KNOWLEDGE in rules.ts). News bought at the inn and hunter's notes set a
-// level directly; the higher of the two counts. The card returned by
+// level directly; the higher of the two counts.
+//
+// A0: knowledge lasts across lives, so every count here is the legacy's
+// (state.legacy): fights and wins over every life, and what was bought or
+// read. winsAgainst / fightsAgainst are this life's counts, for the rules of
+// one life (streaks, event conditions); the bestiary does not read them. The card returned by
 // monsterCard() simply does not have the fields of a level not reached, so
 // nothing unknown ever leaves the engine.
 import type { Element, GameData, Monster, Tier, UltimateTrigger } from "../../schema";
+import { legacyFights, legacyKnowledge, legacyWins } from "../legacy";
 import { KNOWLEDGE } from "../rules";
 import type { GameState } from "../state";
 
@@ -20,9 +26,15 @@ export function findMonster(data: GameData, id: string): Monster | undefined {
 
 const countOf = (rec: Record<string, number>, id: string): number => (Object.hasOwn(rec, id) ? (rec[id] ?? 0) : 0);
 
+/** Wins against `id` in this life. */
 export const winsAgainst = (state: GameState, id: string): number => countOf(state.defeats, id);
+/** Fights finished against `id` in this life. */
 export const fightsAgainst = (state: GameState, id: string): number => countOf(state.fights, id);
-export const boughtKnowledge = (state: GameState, id: string): number => countOf(state.knowledge, id);
+/** Wins against `id` over every life: what knowledge counts. */
+export const knownWins = (state: GameState, id: string): number => legacyWins(state.legacy, id);
+/** Fights finished against `id` over every life: what knowledge counts. */
+export const knownFights = (state: GameState, id: string): number => legacyFights(state.legacy, id);
+export const boughtKnowledge = (state: GameState, id: string): number => legacyKnowledge(state.legacy, id);
 
 /** Normal monsters are learned by wins; elites and stronger by fights. */
 export function learnedByWins(tier: Tier): boolean {
@@ -32,14 +44,14 @@ export function learnedByWins(tier: Tier): boolean {
 /** The level that wins or fights alone give. */
 export function earnedLevel(state: GameState, monster: Monster): number {
   const byWins = learnedByWins(monster.tier);
-  const n = byWins ? winsAgainst(state, monster.id) : fightsAgainst(state, monster.id);
+  const n = byWins ? knownWins(state, monster.id) : knownFights(state, monster.id);
   const table = byWins ? KNOWLEDGE.winsFor : KNOWLEDGE.fightsFor;
   return table.filter((need) => n >= need).length;
 }
 
-/** Fought (finished a fight with it), or facing it right now. */
+/** Fought (finished a fight with it, in any life), or facing it right now. */
 export function hasMet(state: GameState, id: string): boolean {
-  return fightsAgainst(state, id) > 0 || state.fight?.foe.id === id;
+  return knownFights(state, id) > 0 || state.fight?.foe.id === id;
 }
 
 /** 0 to 3, or null when the player has neither met it nor bought news of it. */
@@ -70,7 +82,7 @@ export function nextLevel(state: GameState, monster: Monster, current: number): 
     level: current + 1,
     by: byWins ? "wins" : "fights",
     need,
-    have: byWins ? winsAgainst(state, monster.id) : fightsAgainst(state, monster.id),
+    have: byWins ? knownWins(state, monster.id) : knownFights(state, monster.id),
   };
 }
 

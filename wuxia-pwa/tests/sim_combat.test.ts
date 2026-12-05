@@ -86,7 +86,7 @@ const WOLF = "e01_alpha_silverwolf";
 /** What a player with `setup` sees, facing the alpha wolf at `level`, after it began gathering its ultimate. */
 function wolfGathering(setup: Parameters<typeof player>[0], level = 2): Seen {
   let s = player(setup);
-  s = { ...s, knowledge: { [WOLF]: level } };
+  s = { ...s, legacy: { ...s.legacy, knowledge: { [WOLF]: level } } };
   s = withFoe(fightWith(s, WOLF).state, (f) => {
     f.hp = 209;
     f.plan = "attack";
@@ -196,7 +196,7 @@ describe("acceptance 5: the policies see only what the player's knowledge opens"
   it("the standard players know every opponent at level 2, the weakness kit at level 3", () => {
     for (const row of expandRows(data)) {
       const s = standardPlayer(data, row.player, { night: row.night, item: row.item, foes: [row.foe] });
-      expect(s.knowledge[row.foe], row.key).toBe(row.player === "R6W" ? 3 : 2);
+      expect(s.legacy.knowledge[row.foe], row.key).toBe(row.player === "R6W" ? 3 : 2);
     }
   });
 
@@ -205,7 +205,8 @@ describe("acceptance 5: the policies see only what the player's knowledge opens"
       for (const level of [0, 1, 2, 3]) {
         const base = wolfGathering(STRONG, level);
         // a fight's first round too, where nothing is gathered
-        const fresh = fightWith({ ...player(STRONG), knowledge: { [WOLF]: level } }, WOLF).state;
+        const strong = player(STRONG);
+        const fresh = fightWith({ ...strong, legacy: { ...strong.legacy, knowledge: { [WOLF]: level } } }, WOLF).state;
         const view = fightView(fresh, data);
         if (!view) throw new Error("no view");
         for (const seen of [base, { ...base, view, log: [] }]) {
@@ -229,7 +230,8 @@ describe("acceptance 5: the policies see only what the player's knowledge opens"
     // at level 2 (ultimate known) it keeps the qi and attacks; at level 1 it does not know to.
     // At 22 qi the palm leaves 14, enough, so it uses the palm either way.
     const atQi = (level: number, qi: number): FightCommand => {
-      let s: GameState = { ...player({ realm: 7, skills: ["s_iron_palm", "s_lion_roar"] }), knowledge: { [WOLF]: level } };
+      const p = player({ realm: 7, skills: ["s_iron_palm", "s_lion_roar"] });
+      let s: GameState = { ...p, legacy: { ...p.legacy, knowledge: { [WOLF]: level } } };
       s = { ...fightWith(s, WOLF).state, castingQi: qi };
       const view = fightView(s, data);
       if (!view) throw new Error("no view");

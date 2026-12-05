@@ -1,9 +1,14 @@
 // P1-01 acceptance 5: save versions, migrations, and saves that cannot load.
 import { describe, expect, it } from "vitest";
-import { type GameState, loadGame, type Migration, SAVE_VERSION, serializeGame } from "../src/engine";
-import { fiveDays } from "./engine_helpers";
+import { type GameState, LEGACY_SAVE_VERSION, loadGame, type Migration, runOf, SAVE_VERSION, serializeGame } from "../src/engine";
+import { LEGACY_FORMAT } from "../src/engine/save";
+import { fiveDays, singleStateOf } from "./engine_helpers";
 
+/** A save before A0: one state. */
 const envelope = (version: number, state: unknown) => JSON.stringify({ game: "wuxia-pwa", version, state });
+/** A0: a save of two parts, the run at `version`, the legacy of `s`. */
+const parts = (version: number, run: unknown, s: GameState) =>
+  JSON.stringify({ game: "wuxia-pwa", run: { version, state: run }, legacy: { version: LEGACY_SAVE_VERSION, state: s.legacy } });
 
 /**
  * A pretend history. Version 1 of this story stored cultivated qi as `qiTotal`
@@ -21,32 +26,33 @@ const toV3: Migration = (s) => {
 const pretend = { version: 3, migrations: { 1: toV2, 2: toV3 } };
 
 function asVersion1(state: GameState): unknown {
-  const { cultivatedQi, flags, ...rest } = state;
+  const { cultivatedQi, flags, ...rest } = runOf(state);
   return { ...rest, qiTotal: cultivatedQi, flags: Object.fromEntries(flags.map((f) => [f, true])) };
 }
 
 describe("acceptance 5: save versions", () => {
   const s: GameState = { ...fiveDays(), flags: ["met_elder", "saw_tomb"] };
 
-  it("the current version is 9 (P4-08 added the training points) and a save of it loads unchanged", () => {
-    expect(SAVE_VERSION).toBe(9); // P4-03 added the companion beast; P4-08 the training points
+  it("the current version is 10 (A0 split the save into run and legacy) and a save of it loads unchanged", () => {
+    expect(SAVE_VERSION).toBe(10); // P4-03 added the companion beast; P4-08 the training points; A0 the split
     const r = loadGame(serializeGame(s));
-    expect(r).toEqual({ ok: true, state: s, fromVersion: 9 });
+    expect(r).toEqual({ ok: true, state: s, fromVersion: 10 });
   });
 
   it("an older save is migrated one version at a time and loads", () => {
-    const r = loadGame(envelope(1, asVersion1(s)), pretend);
+    const formats = { run: pretend, legacy: LEGACY_FORMAT };
+    const r = loadGame(parts(1, asVersion1(s), s), formats);
     expect(r).toEqual({ ok: true, state: s, fromVersion: 1 });
     const mid = toV2(asVersion1(s));
-    expect(loadGame(envelope(2, mid), pretend)).toEqual({ ok: true, state: s, fromVersion: 2 });
+    expect(loadGame(parts(2, mid, s), formats)).toEqual({ ok: true, state: s, fromVersion: 2 });
   });
 
   it("a migration that throws, or a missing step, is reported, not thrown", () => {
     const broken = { version: 3, migrations: { 1: toV2, 2: () => { throw new Error("boom"); } } };
-    const r = loadGame(envelope(1, asVersion1(s)), broken);
+    const r = loadGame(parts(1, asVersion1(s), s), { run: broken, legacy: LEGACY_FORMAT });
     expect(r.ok === false && r.error).toMatchObject({ code: "corrupt" });
     const gap = { version: 3, migrations: { 2: toV3 } };
-    expect(loadGame(envelope(1, asVersion1(s)), gap)).toMatchObject({ ok: false, error: { code: "corrupt" } });
+    expect(loadGame(parts(1, asVersion1(s), s), { run: gap, legacy: LEGACY_FORMAT })).toMatchObject({ ok: false, error: { code: "corrupt" } });
   });
 });
 
@@ -64,16 +70,18 @@ describe("acceptance 5: saves that cannot load, three different reasons", () => 
   });
 
   it("the wrong shape: invalid_shape, with the problems named", () => {
+    const valid = singleStateOf(s);
+    expect(loadGame(envelope(9, valid)).ok).toBe(true);
     const cases: [string, unknown][] = [
-      ["missing field", { ...s, coins: undefined }],
-      ["wrong type", { ...s, day: "six" }],
-      ["extra field", { ...s, cheat: true }],
-      ["slot out of range", { ...s, slot: 7 }],
-      ["negative coins", { ...s, coins: -5 }],
-      ["Set-like flags", { ...s, flags: { a: true } }],
-      ["unsorted flags", { ...s, flags: ["b", "a"] }],
-      ["worn item not carried", { ...s, bag: {} }],
-      ["bad log entry", { ...s, log: [{ type: "fly" }] }],
+      ["missing field", { ...valid, coins: undefined }],
+      ["wrong type", { ...valid, day: "six" }],
+      ["extra field", { ...valid, cheat: true }],
+      ["slot out of range", { ...valid, slot: 7 }],
+      ["negative coins", { ...valid, coins: -5 }],
+      ["Set-like flags", { ...valid, flags: { a: true } }],
+      ["unsorted flags", { ...valid, flags: ["b", "a"] }],
+      ["worn item not carried", { ...valid, bag: {} }],
+      ["bad log entry", { ...valid, log: [{ type: "fly" }] }],
       ["no state", undefined],
     ];
     for (const [name, state] of cases) {
@@ -87,9 +95,11 @@ describe("acceptance 5: saves that cannot load, three different reasons", () => 
   });
 
   it("from a newer game: too_new", () => {
-    expect(loadGame(envelope(SAVE_VERSION + 1, s))).toEqual({
+    expect(loadGame(parts(SAVE_VERSION + 1, runOf(s), s))).toEqual({
       ok: false,
-      error: { code: "too_new", version: SAVE_VERSION + 1, supported: SAVE_VERSION },
+      error: { code: "too_new", part: "run", version: SAVE_VERSION + 1, supported: SAVE_VERSION },
     });
+    // A single-state save numbered past the last one (9) can only be from a newer game too.
+    expect(loadGame(envelope(SAVE_VERSION + 1, s))).toMatchObject({ ok: false, error: { code: "too_new" } });
   });
 });

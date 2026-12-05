@@ -25,6 +25,7 @@ import { bagCapacity, bagUsed, countItem, effectiveStats, findHomeLevel, findLoc
 import type { StepContext } from "./handler";
 import { changeCoins, changeCultivatedQi, changeItem } from "./mutate";
 import type { ItemLack, ItemQty, Reason } from "./results";
+import { addLegacyRecipe, legacyKnowsRecipe } from "./legacy";
 import { ALCHEMY } from "./rules";
 import type { GameState } from "./state";
 
@@ -69,8 +70,9 @@ export function levelStartXp(xp: number): number {
   return reached.length > 0 ? (reached[reached.length - 1] ?? 0) : 0;
 }
 
+/** Learned in this life or an earlier one (A0: recipes are kept in the legacy). */
 export function knowsRecipe(state: GameState, id: string): boolean {
-  return state.unlocked.recipes.includes(id);
+  return legacyKnowsRecipe(state.legacy, id);
 }
 
 // ---------------------------------------------------------------------------
@@ -94,7 +96,7 @@ export function doLearn(draft: GameState, data: GameData, id: string, ctx: StepC
   const recipe = findRecipe(data, id);
   if (!recipe) return;
   changeCoins(draft, -(recipe.learn?.coins ?? 0), ctx);
-  draft.unlocked.recipes = [...draft.unlocked.recipes, id];
+  addLegacyRecipe(draft.legacy, id);
   ctx.emit({ type: "unlocked", kind: "recipe", id });
 }
 

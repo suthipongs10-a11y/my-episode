@@ -30,6 +30,7 @@ import type { GameData, GameEvent } from "../src/schema";
 import { createMemoryStore } from "../src/platform/saveStore";
 import { createGameStore } from "../src/ui/store/gameStore";
 import { effectEvent, fixtureEvents, fxData, makeEvent, play, start, waiting, withEvents } from "./events_helpers";
+import { singleStateOf } from "./engine_helpers";
 
 const gameData = { ...realData, events: [] };
 
@@ -50,9 +51,9 @@ function chooseOn(data: GameData, s: GameState, event: string, choice: number) {
 
 describe("criterion 3: saves", () => {
   it("a version 2 save loads, migrated through versions 3 and 4 (P3-08 raised SAVE_VERSION to 5), and plays on", () => {
-    expect(SAVE_VERSION).toBe(9); // P4-03 added the companion beast; P4-08 the training points
+    expect(SAVE_VERSION).toBe(10); // P4-03 added the companion beast; P4-08 the training points; A0 split the save
     const s = play(gameData, start(gameData), { type: "travel", to: "village_square" }, { type: "work" }).state;
-    const { pendingEvent, eventDays, relations, dayStatuses, unlocked, breakthroughFails, foundation, pillUses, met, ...v2 } = s;
+    const { pendingEvent, eventDays, relations, dayStatuses, unlocked, breakthroughFails, foundation, pillUses, met, ...v2 } = singleStateOf(s);
     void [pendingEvent, eventDays, relations, dayStatuses, unlocked, breakthroughFails, foundation, pillUses, met];
     const text = JSON.stringify({ game: "wuxia-pwa", version: 2, state: v2 });
     const r = loadGame(text);
@@ -60,7 +61,8 @@ describe("criterion 3: saves", () => {
     if (!r.ok) return;
     expect(r.state).toEqual(s);
     expect(r.state.pendingEvent).toBeNull();
-    expect(r.state.unlocked).toEqual({ recipes: [], locations: [], pets: [] });
+    expect(r.state.unlocked).toEqual({ locations: [], pets: [] });
+    expect(r.state.legacy.recipes).toEqual([]);
     const next = play(gameData, r.state, { type: "talk" }, { type: "travel", to: "home" }, { type: "sleep" });
     expect(next.state.day).toBe(2);
   });
@@ -299,22 +301,24 @@ describe("criterion 5: the 15 effects", () => {
     ];
     const r = run(effects);
     expect(r.state.skills).toContain("s_iron_palm");
-    expect(r.state.unlocked).toEqual({ recipes: ["pill_heal"], locations: ["tomb"], pets: ["pet_wolf"] });
+    expect(r.state.unlocked).toEqual({ locations: ["tomb"], pets: ["pet_wolf"] });
+    expect(r.state.legacy.recipes).toEqual(["pill_heal"]);
     expect(ofType(r.events, "skill_learned")).toHaveLength(1);
     expect(ofType(r.events, "unlocked").map((e) => e.kind)).toEqual(["recipe", "location", "pet"]);
     const again = run(effects, () => r.state);
     expect(again.state.skills).toEqual(r.state.skills);
     expect(again.state.unlocked).toEqual(r.state.unlocked);
+    expect(again.state.legacy.recipes).toEqual(r.state.legacy.recipes);
     expect(ofType(again.events, "unlocked")).toEqual([]);
     expect(ofType(again.events, "skill_learned")).toEqual([]);
   });
 
   it("knowledge raises the level and never lowers a higher one", () => {
     const r = run([{ knowledge: "m01_rat_ironfang", level: 2 }]);
-    expect(r.state.knowledge.m01_rat_ironfang).toBe(2);
+    expect(r.state.legacy.knowledge.m01_rat_ironfang).toBe(2);
     expect(ofType(r.events, "knowledge").map((e) => e.level)).toEqual([1, 2]);
-    const high = run([{ knowledge: "m01_rat_ironfang", level: 1 }], (s) => ({ ...s, knowledge: { m01_rat_ironfang: 3 } }));
-    expect(high.state.knowledge.m01_rat_ironfang).toBe(3);
+    const high = run([{ knowledge: "m01_rat_ironfang", level: 1 }], (s) => ({ ...s, legacy: { ...s.legacy, knowledge: { m01_rat_ironfang: 3 } } }));
+    expect(high.state.legacy.knowledge.m01_rat_ironfang).toBe(3);
     expect(ofType(high.events, "knowledge")).toEqual([]);
   });
 

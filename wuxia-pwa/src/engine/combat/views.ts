@@ -23,6 +23,8 @@ import {
   type MonsterCard,
   nextLevel,
   type NextLevel,
+  knownFights,
+  knownWins,
   winsAgainst,
 } from "./knowledge";
 import { carried, findMonsterSkill, findPlayerSkill, foeNumbers, modSum, playerNumbers } from "./numbers";
@@ -477,8 +479,9 @@ export function huntView(state: GameState, data: GameData): HuntView {
 
 export interface BestiaryEntry {
   card: MonsterCard;
+  /** Wins over every life (A0). */
   wins: number;
-  /** Fights finished, won or lost. */
+  /** Fights finished over every life, won or lost. */
   fights: number;
   /** What the next level needs by wins or fights; null at level 3. */
   next: NextLevel | null;
@@ -497,8 +500,9 @@ export function bestiaryView(state: GameState, data: GameData): BestiaryEntry[] 
     return [
       {
         card: monsterCard(data, m, level),
-        wins: winsAgainst(state, m.id),
-        fights: Object.hasOwn(state.fights, m.id) ? (state.fights[m.id] ?? 0) : 0,
+        // A0: the counts knowledge climbs by, over every life.
+        wins: knownWins(state, m.id),
+        fights: knownFights(state, m.id),
         next: nextLevel(state, m, level),
         news:
           nextNews <= KNOWLEDGE.newsMaxLevel && newsOnSale(state, data, m)

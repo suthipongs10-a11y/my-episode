@@ -18,7 +18,7 @@ import type { FightOutcome, Reason, StepEvent, StepResult, Verdict } from "./res
 import { createRng } from "./rng";
 import { sectBusy, sectHold, settleSectFight } from "./sect";
 import { DAY_SLOTS } from "./rules";
-import { type GameState, newGame, type Origin } from "./state";
+import { type GameState, newGame, type NewGameSetup } from "./state";
 
 type Checked = { ok: true; action: Action; handler: ActionHandler<Action> } | { ok: false; reason: Reason };
 
@@ -139,8 +139,9 @@ export type ReplayResult =
 /**
  * Plays `log` from a new game started with `origin`. A log that came from
  * this engine with the same data always replays to an identical state.
+ * A0: the origin holds the legacy the life began with (none: a first life's).
  */
-export function replay(data: GameData, origin: Origin, log: readonly unknown[]): ReplayResult {
+export function replay(data: GameData, origin: NewGameSetup, log: readonly unknown[]): ReplayResult {
   let state = newGame(data, origin);
   for (let index = 0; index < log.length; index++) {
     const r = step(state, data, log[index] as Action);

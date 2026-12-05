@@ -28,6 +28,7 @@ import { COMBAT } from "../src/engine/rules";
 import { eventFileSchema, eventSchema, type GameEvent } from "../src/schema";
 import { effectEvent, makeEvent, play, start, waiting, withEvents } from "./events_helpers";
 import { realData, validateData } from "./fixtures_data";
+import { singleStateOf } from "./engine_helpers";
 
 const ofType = <T extends StepEvent["type"]>(events: StepEvent[], type: T) =>
   events.filter((e): e is Extract<StepEvent, { type: T }> => e.type === type);
@@ -281,9 +282,9 @@ describe("criterion 3: saves and replays", () => {
   });
 
   it("the version is 5; a version 4 save counts everyone with a relationship as met, loads and plays on", () => {
-    expect(SAVE_VERSION).toBe(9); // P4-03 added the companion beast; P4-08 the training points
+    expect(SAVE_VERSION).toBe(10); // P4-03 added the companion beast; P4-08 the training points; A0 split the save
     const s = start(gameData);
-    const { met, ...v4 } = s;
+    const { met, ...v4 } = singleStateOf(s);
     void met;
     const text = JSON.stringify({ game: "wuxia-pwa", version: 4, state: { ...v4, relations: { n02_innkeeper: 35, n01_elder_chief: 0, n10_beast_kid: -30 } } });
     const r = loadGame(text);

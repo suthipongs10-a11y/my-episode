@@ -1,7 +1,7 @@
 // P2-01 acceptance 8 (bestiary knowledge and what leaves the engine) and 11
 // (the six gear effects, with test-only items that are not in items.json).
 import { describe, expect, it } from "vitest";
-import { bestiaryView, canDo, fightView, type GameState, knowledgeLevel, newsView, step } from "../src/engine";
+import { bestiaryView, canDo, fightView, type GameState, knowledgeLevel, type LegacyState, newsView, step } from "../src/engine";
 import type { Item } from "../src/schema";
 import { data, dataWith, dummy, fightWith, ofType, player, round, seqRng, withFoe } from "./combat_helpers";
 import { run } from "./engine_helpers";
@@ -10,8 +10,11 @@ const RAT = "m01_rat_ironfang";
 const WOLF = "e01_alpha_silverwolf";
 const rat = data.monsters.find((m) => m.id === RAT);
 
+/** A0: knowledge counts the legacy's fights, wins and bought levels. */
+const withLegacy = (s: GameState, over: Partial<LegacyState>): GameState => ({ ...s, legacy: { ...s.legacy, ...over } });
+
 describe("acceptance 8: knowledge levels", () => {
-  const lvl = (over: Partial<GameState>, id = RAT) => knowledgeLevel({ ...player(), ...over }, data, id);
+  const lvl = (over: Partial<LegacyState>, id = RAT) => knowledgeLevel(withLegacy(player(), over), data, id);
 
   it("unknown until met; a normal monster climbs by wins: 1, 3, 10", () => {
     expect(lvl({})).toBeNull();
@@ -62,7 +65,7 @@ describe("acceptance 8: knowledge levels", () => {
   it("hunter's notes: level 3 of an opponent already fought, one note used", () => {
     const s = { ...player({ bag: { it_hunter_notes: 1 } }) };
     expect(canDo(s, data, { type: "use_hunter_notes", monster: RAT })).toEqual({ ok: false, reason: { code: "not_met", monster: RAT } });
-    const met = { ...s, fights: { [RAT]: 1 } };
+    const met = withLegacy(s, { fights: { [RAT]: 1 } });
     const r = step(met, data, { type: "use_hunter_notes", monster: RAT });
     expect(r.ok && knowledgeLevel(r.state, data, RAT)).toBe(3);
     expect(r.ok && r.state.bag.it_hunter_notes).toBeUndefined();
@@ -70,7 +73,7 @@ describe("acceptance 8: knowledge levels", () => {
   });
 
   it("the bestiary lists what is known and what the next level needs", () => {
-    const s = { ...player(), fights: { [RAT]: 2 }, defeats: { [RAT]: 2 } };
+    const s = withLegacy(player(), { fights: { [RAT]: 2 }, defeats: { [RAT]: 2 } });
     const e = bestiaryView(s, data);
     expect(e.map((x) => x.card.id)).toEqual([RAT]);
     expect(e[0]).toMatchObject({ wins: 2, fights: 2, next: { level: 2, by: "wins", need: 3, have: 2 }, news: { level: 2, price: 30 } });
@@ -95,7 +98,7 @@ describe("acceptance 8: knowledge levels", () => {
     const r = round(s, { kind: "attack" });
     for (const h of ofType(r.events, "fight_hit")) if (h.target === "foe") expect(h.hp).toBeNull();
     // level 3 shows it all
-    const known = fightView({ ...s, knowledge: { [RAT]: 3 } }, data);
+    const known = fightView(withLegacy(s, { knowledge: { [RAT]: 3 } }), data);
     expect(known?.foe.card).toMatchObject({ element: "earth", hp: 40, hiddenWeakness: rat.hiddenWeakness });
     expect(known?.foe.hp).toBe(40);
   });

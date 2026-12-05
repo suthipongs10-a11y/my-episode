@@ -36,6 +36,7 @@ import { CORE_STATS, type CoreStat, type GameData } from "../src/schema";
 import { buildTale } from "../src/ui/events/tale";
 import { reasonSentence } from "../src/ui/text/thai";
 import { wayLine } from "../src/ui/text/training";
+import { singleStateOf } from "./engine_helpers";
 
 const data: GameData = { ...gameData, events: [] };
 const SEED = 20261202;
@@ -168,11 +169,11 @@ describe("criterion 4: threshold, cap, places", () => {
 describe("criterion 3: saves and replay", () => {
   it("a version 8 save loads with no training points, and every older one still loads", () => {
     const s = ok(fresh(), { type: "meditate" }).state;
-    const { training: _t, ...v8 } = s;
+    const { training: _t, ...v8 } = singleStateOf(s);
     void _t;
     const r = loadGame(JSON.stringify({ game: "wuxia-pwa", version: 8, state: v8 }));
     expect(r.ok && r.state).toEqual(s);
-    expect(migrateV8toV9(v8)).toEqual(s);
+    expect(migrateV8toV9(v8)).toEqual(singleStateOf(s));
     expect(migrateV8toV9("x")).toBe("x");
   });
 

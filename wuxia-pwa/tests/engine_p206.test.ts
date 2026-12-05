@@ -29,7 +29,7 @@ describe("1. the mimic: what it copied", () => {
   /** Round 1 the player uses `used` (the ape attacks); round 2 the ape gathers its mimic (the player guards). */
   function copyAfter(used: string, level: number) {
     let s = player({ realm: 7, skills: ["s_iron_palm", "s_stone_skin"] });
-    s = { ...s, knowledge: level > 0 ? { [APE]: level } : {} };
+    s = { ...s, legacy: { ...s.legacy, knowledge: level > 0 ? { [APE]: level } : {} } };
     s = withFoe(fightWith(s, APE).state, (f) => {
       f.plan = "attack";
       f.turn = Math.max(f.turn, 1);
@@ -73,7 +73,7 @@ describe("1. the mimic: what it copied", () => {
       const trigger = ape?.ultimates[0]?.trigger;
       if (!ape || trigger?.type !== "hpBelow") throw new Error("the ape's ultimate changed");
       let s = player({ realm: 7 });
-      s = { ...s, knowledge: level > 0 ? { [APE]: level } : {} };
+      s = { ...s, legacy: { ...s.legacy, knowledge: level > 0 ? { [APE]: level } : {} } };
       s = withFoe(fightWith(s, APE).state, (f) => {
         f.plan = "attack";
         f.turn = Math.max(f.turn, 1);

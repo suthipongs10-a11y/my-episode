@@ -27,6 +27,7 @@ import { findRealm } from "../src/engine/derived";
 import { migrateV3toV4 } from "../src/engine/save";
 import type { PillItem, Realm } from "../src/schema";
 import { fightWith, ofType, round, seqRng } from "./combat_helpers";
+import { singleStateOf } from "./engine_helpers";
 
 const data = gameData;
 const realm = (order: number): Realm => findRealm(data, order) as Realm;
@@ -408,9 +409,9 @@ describe("criterion 10: the training pills", () => {
 
 describe("criterion 3: saves", () => {
   it("a version 3 save (and through it a version 2 one) loads and plays on (P3-08 raised the version to 5)", () => {
-    expect(SAVE_VERSION).toBe(9); // P4-03 added the companion beast; P4-08 the training points
+    expect(SAVE_VERSION).toBe(10); // P4-03 added the companion beast; P4-08 the training points; A0 split the save
     const s = at(1);
-    const { breakthroughFails, foundation, pillUses, met, ...v3 } = s;
+    const { breakthroughFails, foundation, pillUses, met, ...v3 } = singleStateOf(s);
     void [breakthroughFails, foundation, pillUses, met];
     const r = loadGame(JSON.stringify({ game: "wuxia-pwa", version: 3, state: { ...v3, relations: { n02_innkeeper: 250, n01_elder_chief: -400, n03_old_apothecary: 7 } } }));
     expect(r.ok && r.fromVersion).toBe(3);

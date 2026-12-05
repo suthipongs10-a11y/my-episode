@@ -24,6 +24,7 @@ import { bagCapacity, bagUsed, combatStats, countItem, findItem, findLocation } 
 import type { StepContext } from "../handler";
 import { setKnowledge } from "../handlers/combat";
 import { changeHp, changeItem, passEventTime } from "../mutate";
+import { addLegacyRecipe } from "../legacy";
 import { eventBond, gainPet } from "../pet";
 import { relationValue, setRelation } from "../relations";
 import { TESTER_FLAG, VIRTUE_MAX, VIRTUE_MIN } from "../rules";
@@ -114,7 +115,7 @@ function applyEffect(draft: GameState, data: GameData, effect: EventEffect, next
         }
         return;
       case "recipe":
-        if (data.recipes.some((r) => r.id === id) && addUnique(draft.unlocked.recipes, id)) {
+        if (data.recipes.some((r) => r.id === id) && addLegacyRecipe(draft.legacy, id)) {
           ctx.emit({ type: "unlocked", kind: "recipe", id });
         }
         return;

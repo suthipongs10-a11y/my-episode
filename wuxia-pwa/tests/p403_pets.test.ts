@@ -40,6 +40,7 @@ import type { GameData, Pet } from "../src/schema";
 import { problemsWith } from "./fixtures_data";
 import { effectEvent, makeEvent, withEvents } from "./events_helpers";
 import { data as eventless, start as startGame } from "./engine_helpers";
+import { singleStateOf } from "./engine_helpers";
 
 const data: GameData = eventless;
 const pet = (id: string): Pet => {
@@ -169,9 +170,9 @@ describe("criterion 1 / task 1: data, schema and the validator", () => {
 
 describe("criterion 3: saves and replays", () => {
   it("version 8; a version 7 save with pets unlocked gets the first one as its companion, fed that day", () => {
-    expect(SAVE_VERSION).toBe(9); // P4-08 added the training points
+    expect(SAVE_VERSION).toBe(10); // P4-08 added the training points; A0 split the save
     const s = withPet(null);
-    const { pet: _pet, ...v7 } = s;
+    const { pet: _pet, ...v7 } = singleStateOf(s) as ReturnType<typeof singleStateOf> & { unlocked: { pets: string[] } };
     void _pet;
     const r = loadGame(JSON.stringify({ game: "wuxia-pwa", version: 7, state: { ...v7, unlocked: { ...v7.unlocked, pets: [BIRD.id, WOLF.id] } } }));
     expect(r.ok).toBe(true);
@@ -183,7 +184,7 @@ describe("criterion 3: saves and replays", () => {
 
   it("a version 7 save taken mid-fight loads; the fight goes on without the beast, which fights the next one", () => {
     const s = act(withPet(null), { type: "tester_start_fight", monster: DUMMY }).state;
-    const { pet: _pet, ...v7 } = s;
+    const { pet: _pet, ...v7 } = singleStateOf(s) as ReturnType<typeof singleStateOf> & { unlocked: { pets: string[] } };
     void _pet;
     const fightV7 = { ...(v7.fight as object) } as Record<string, unknown>;
     delete fightV7.pet;
@@ -204,7 +205,7 @@ describe("criterion 3: saves and replays", () => {
 
   it("every older version still loads (1 to 7)", () => {
     const s = withPet(null);
-    const { pet: _p, sect: _s, alchemyXp: _a, ...v6 } = s;
+    const { pet: _p, sect: _s, alchemyXp: _a, ...v6 } = singleStateOf(s);
     void [_p, _s, _a];
     for (const [version, state] of [[7, { ...v6, sect: s.sect, alchemyXp: 0 }], [6, { ...v6, alchemyXp: 0 }], [5, v6]] as const) {
       const r = loadGame(JSON.stringify({ game: "wuxia-pwa", version, state }));

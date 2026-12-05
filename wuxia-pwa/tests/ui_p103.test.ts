@@ -206,6 +206,6 @@ describe("Thai text of the new screens", () => {
 describe("a plain save is unchanged by any of this", () => {
   it("serializes a new game without tester flags", () => {
     const state = newGame(gameData, { seed: 1, protagonist: "p_male" });
-    expect(JSON.parse(serializeGame(state)).state.flags).toEqual([]);
+    expect(JSON.parse(serializeGame(state)).run.state.flags).toEqual([]);
   });
 });

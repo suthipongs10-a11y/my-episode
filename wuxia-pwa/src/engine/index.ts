@@ -3,9 +3,10 @@
 // never imports src/data/, src/ui/ or src/platform/.
 
 // State and a new game
-export { newGame, gameStateSchema, PROTAGONISTS, EVENT_VIAS } from "./state";
+export { newGame, gameStateSchema, runStateSchema, joinGame, runOf, PROTAGONISTS, EVENT_VIAS } from "./state";
 export type {
   GameState,
+  RunState,
   NewGameSetup,
   Protagonist,
   Origin,
@@ -75,9 +76,33 @@ export { evaluateCondition, unmetParts } from "./conditions";
 export { conditionProgress, conditionParts } from "./conditions";
 export type { ConditionProgress, ConditionPart } from "./conditions";
 
+// What lasts across lives (A0)
+export { legacyStateSchema, newLegacy, startNewRun } from "./legacy";
+export type { LegacyState, NewRunOptions } from "./legacy";
+
 // Saves
-export { serializeGame, loadGame, SAVE_VERSION } from "./save";
-export type { LoadResult, LoadError, LoadErrorCode, SaveFormat, Migration } from "./save";
+export {
+  serializeGame,
+  loadGame,
+  serializeRun,
+  loadRun,
+  serializeLegacy,
+  loadLegacy,
+  SAVE_VERSION,
+  RUN_SAVE_VERSION,
+  LEGACY_SAVE_VERSION,
+} from "./save";
+export type {
+  LoadResult,
+  RunLoadResult,
+  LegacyLoadResult,
+  LoadError,
+  LoadErrorCode,
+  SaveFormat,
+  SaveFormats,
+  SavePart,
+  Migration,
+} from "./save";
 
 // Random numbers (for later phases and tests)
 export { createRng } from "./rng";

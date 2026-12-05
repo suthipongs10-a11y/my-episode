@@ -466,8 +466,8 @@ describe("the chains, played", () => {
 
   it("the riddle gives the senior's weakness (level 3), the notice gives level 1, the sect's yard hides nothing else", () => {
     const asked = play("t10_lady_weak_point", 0);
-    expect(asked.knowledge["h03_senior_arrogant"]).toBe(3);
-    expect(play("t13_tournament_notice", 0).knowledge["h03_senior_arrogant"]).toBe(1);
+    expect(asked.legacy.knowledge["h03_senior_arrogant"]).toBe(3);
+    expect(play("t13_tournament_notice", 0).legacy.knowledge["h03_senior_arrogant"]).toBe(1);
   });
 
   it("a beast's bond moves as the story says, and never when there is no beast", () => {

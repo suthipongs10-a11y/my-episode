@@ -80,7 +80,7 @@ export function brewOptions(a: Agent): BrewOption[] {
   const level = alchemyLevel(a.s.alchemyXp);
   const shelf = a.data.locations.find((l) => l.id === "apothecary")?.shop?.sells.map((x) => x.item) ?? [];
   for (const recipe of a.data.recipes) {
-    if (!a.s.unlocked.recipes.includes(recipe.id) || recipe.minSkill > level) continue;
+    if (!a.s.legacy.recipes.includes(recipe.id) || recipe.minSkill > level) continue;
     const choices = choiceOptions(recipe);
     for (const choice of choices.length > 0 ? choices : [null]) {
       for (const size of sizesOf(recipe)) {
@@ -119,7 +119,7 @@ export function brewOptions(a: Agent): BrewOption[] {
 /** Ingredients of the recipes the player knows: kept up to a few, sold beyond. */
 function keepIngredients(a: Agent): (id: string) => number {
   const keep = new Map<string, number>();
-  for (const id of a.s.unlocked.recipes) {
+  for (const id of a.s.legacy.recipes) {
     const r = findRecipe(a.data, id);
     if (!r) continue;
     for (const ing of r.ingredients) {
@@ -132,7 +132,7 @@ function keepIngredients(a: Agent): (id: string) => number {
 function learnRecipes(a: Agent): void {
   for (const id of LEARN_ORDER) {
     const r = findRecipe(a.data, id);
-    if (!r || a.s.unlocked.recipes.includes(id)) continue;
+    if (!r || a.s.legacy.recipes.includes(id)) continue;
     const price = r.learn?.coins ?? 0;
     // Money first for the foundation pill, unless the recipe itself is the cheaper way to it.
     if (a.s.coins - (id === "pill_foundation" ? 0 : reserve(a)) < price + 20) continue;

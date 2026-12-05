@@ -16,7 +16,8 @@ import {
   setSkillReason,
   streakReason,
 } from "../combat/hunting";
-import { findMonster, fightsAgainst, knowledgeLevel } from "../combat/knowledge";
+import { findMonster, knowledgeLevel, knownFights } from "../combat/knowledge";
+import { raiseLegacyKnowledge } from "../legacy";
 import { fightView } from "../combat/views";
 import { countItem } from "../derived";
 import type { ActionHandler, StepContext } from "../handler";
@@ -147,7 +148,7 @@ export const setBelt: ActionHandler<ActionOf<"set_belt">> = {
 
 export function setKnowledge(draft: GameState, data: GameData, id: string, level: number, ctx: StepContext): void {
   const before = knowledgeLevel(draft, data, id) ?? 0;
-  draft.knowledge[id] = Math.max(level, Object.hasOwn(draft.knowledge, id) ? (draft.knowledge[id] ?? 0) : 0);
+  raiseLegacyKnowledge(draft.legacy, id, level);
   const after = knowledgeLevel(draft, data, id) ?? 0;
   for (let l = before + 1; l <= after; l++) ctx.emit({ type: "knowledge", monster: id, level: l });
 }
@@ -169,7 +170,7 @@ export const useHunterNotes: ActionHandler<ActionOf<"use_hunter_notes">> = {
   slots: 0,
   check(state, data, { monster: id }) {
     if (!findMonster(data, id)) return { code: "unknown_monster", monster: id };
-    if (fightsAgainst(state, id) === 0) return { code: "not_met", monster: id };
+    if (knownFights(state, id) === 0) return { code: "not_met", monster: id };
     const level = knowledgeLevel(state, data, id) ?? 0;
     if (level >= KNOWLEDGE.max) return { code: "already_known", monster: id, level };
     const have = countItem(state, HUNTER_NOTES);

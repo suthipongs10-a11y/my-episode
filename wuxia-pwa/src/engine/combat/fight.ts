@@ -51,7 +51,8 @@ import {
   runChance,
   skillMult,
 } from "./formulas";
-import { findMonster, hasMet, knowledgeLevel } from "./knowledge";
+import { countLegacyFight } from "../legacy";
+import { boughtKnowledge, findMonster, hasMet, knowledgeLevel } from "./knowledge";
 import {
   carried,
   findMonsterSkill,
@@ -414,7 +415,7 @@ export function startFight(draft: GameState, data: GameData, setup: FightSetup, 
   const [id, ...queue] = ids;
   const monster = id === undefined ? undefined : findMonster(data, id);
   if (!monster) return;
-  const firstMeeting = !hasMet(draft, monster.id) && draft.knowledge[monster.id] === undefined;
+  const firstMeeting = !hasMet(draft, monster.id) && boughtKnowledge(draft, monster.id) === 0;
   draft.fight = {
     kind: setup.kind,
     night: isNight(draft),
@@ -457,11 +458,13 @@ function finishedWith(draft: GameState, id: string): void {
   draft.fights[id] = (Object.hasOwn(draft.fights, id) ? (draft.fights[id] ?? 0) : 0) + 1;
 }
 
-/** Counts a finished fight (and a win) and reports every knowledge level gained. */
+/** Counts a finished fight (and a win), in this life and in the legacy, and reports every knowledge level gained. */
 function countFight(draft: GameState, data: GameData, id: string, won: boolean, ctx: StepContext): void {
   const before = knowledgeLevel(draft, data, id) ?? 0;
   finishedWith(draft, id);
   if (won) draft.defeats[id] = (Object.hasOwn(draft.defeats, id) ? (draft.defeats[id] ?? 0) : 0) + 1;
+  // A0: the bestiary counts every life's fights, kept in the legacy.
+  countLegacyFight(draft.legacy, id, won);
   // The fight is still in the draft, so hasMet holds either way.
   const after = knowledgeLevel(draft, data, id) ?? 0;
   for (let l = before + 1; l <= after; l++) ctx.emit({ type: "knowledge", monster: id, level: l });
@@ -513,7 +516,7 @@ function foeOut(draft: GameState, data: GameData, how: "defeated" | "escapedWin"
   const next = nextId === undefined ? undefined : findMonster(data, nextId);
   if (next) {
     f.queue = f.queue.slice(1);
-    const firstMeeting = !hasMet(draft, next.id) && draft.knowledge[next.id] === undefined;
+    const firstMeeting = !hasMet(draft, next.id) && boughtKnowledge(draft, next.id) === 0;
     f.foe = newFoe(next);
     ctx.emit({ type: "foe_entered", foe: next.id });
     if (firstMeeting) ctx.emit({ type: "knowledge", monster: next.id, level: 0 });

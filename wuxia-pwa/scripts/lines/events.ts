@@ -56,7 +56,7 @@ function effectValue(c: EventContext, e: EventEffect): number {
   if ("relation" in e) return e.delta * (r.relation[e.relation] ?? r.relationOther);
   if ("unlock" in e) {
     if (e.unlock === "skill") return c.s.skills.includes(e.id) ? 0 : r.skill;
-    if (e.unlock === "recipe") return c.s.unlocked.recipes.includes(e.id) ? 0 : r.recipe;
+    if (e.unlock === "recipe") return c.s.legacy.recipes.includes(e.id) ? 0 : r.recipe;
     if (e.unlock === "pet") return c.s.pet === null ? r.pet : 0;
     return 0;
   }

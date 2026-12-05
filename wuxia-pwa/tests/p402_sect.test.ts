@@ -40,6 +40,7 @@ import { SECT_RANKS, TOURNAMENT_RESULTS, validateData } from "../src/schema";
 import { problemsWith, realData } from "./fixtures_data";
 import { makeEvent, withEvents } from "./events_helpers";
 import { data as eventless, start as startGame } from "./engine_helpers";
+import { singleStateOf } from "./engine_helpers";
 
 const data: GameData = eventless;
 const yard = data.locations.find((l) => l.sect !== undefined);
@@ -518,9 +519,9 @@ describe("criterion 8: the tournament", () => {
 
 describe("criterion 3: saves and replays", () => {
   it("the version is 7; a version 6 save (with a fight on) loads with no sect and the old fight rules", () => {
-    expect(SAVE_VERSION).toBe(9); // P4-03 added the companion beast; P4-08 the training points
+    expect(SAVE_VERSION).toBe(10); // P4-03 added the companion beast; P4-08 the training points; A0 split the save
     const s = act(atYard(), { type: "tester_start_fight", monster: "m01_rat_ironfang" }).state;
-    const { sect: _sect, ...v6 } = s;
+    const { sect: _sect, ...v6 } = singleStateOf(s);
     const fight = s.fight ? (({ roundLimit: _r, onLoss: _o, ...rest }) => rest)(s.fight) : null;
     const r = loadGame(JSON.stringify({ game: "wuxia-pwa", version: 6, state: { ...v6, fight } }));
     expect(r.ok && r.fromVersion).toBe(6);

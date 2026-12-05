@@ -46,3 +46,19 @@ export function fiveDays(seed = SEED): GameState {
   for (let d = 0; d < 5; d++) s = standardDay(s);
   return s;
 }
+
+/**
+ * A0: the single state a save held before the run and the legacy were split
+ * (version 9 and older): no `legacy`, an origin of seed and protagonist, the
+ * bought knowledge in `knowledge` and the recipes in `unlocked.recipes`.
+ * Tests of the old migrations build their old saves from this.
+ */
+export function singleStateOf(s: GameState): Record<string, unknown> {
+  const { legacy, origin, unlocked, ...rest } = s;
+  return {
+    ...rest,
+    origin: { seed: origin.seed, protagonist: origin.protagonist },
+    knowledge: { ...legacy.knowledge },
+    unlocked: { recipes: [...legacy.recipes], ...unlocked },
+  };
+}

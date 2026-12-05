@@ -16,12 +16,12 @@ import { idSchema, sectRankSchema, tournamentResultSchema } from "../schema";
 import { actionSchema } from "./action";
 import { fightStateSchema } from "./combat/fightState";
 import { combatStats } from "./derived";
+import { type LegacyState, legacyStateSchema, newLegacy } from "./legacy";
 import { normalizeSeed } from "./rng";
 import {
   BELT_SIZE,
   DAY_SLOTS,
   FIRST_DAY,
-  KNOWLEDGE,
   LOADOUT_SIZE,
   RELATION,
   START_ARMOR,
@@ -63,10 +63,18 @@ export type Equipment = z.infer<typeof equipmentSchema>;
 export const loadoutSchema = z.array(idSchema.nullable()).length(LOADOUT_SIZE);
 export const beltSchema = z.array(idSchema.nullable()).length(BELT_SIZE);
 
-/** What a new game was started with. Replaying the log from this gives the same game. */
+// legacy.ts imports newGame from this file, so the legacy schema is reached
+// lazily: either module may be loaded first.
+const legacySchema = z.lazy(() => legacyStateSchema);
+
+/**
+ * What a new game was started with. Replaying the log from this gives the
+ * same game. `legacy` is the legacy as it stood when this life began (A0).
+ */
 export const originSchema = z.strictObject({
   seed: uint32,
   protagonist: protagonistSchema,
+  legacy: legacySchema,
 });
 export type Origin = z.infer<typeof originSchema>;
 
@@ -84,9 +92,12 @@ export const pendingEventSchema = z.strictObject({
 });
 export type PendingEvent = z.infer<typeof pendingEventSchema>;
 
-/** What `unlock` effects opened, besides skills (which go into `skills`). Each list in the order unlocked, no repeats. */
+/**
+ * What `unlock` effects opened, besides skills (which go into `skills`) and
+ * recipes (which go into `legacy.recipes`, A0). Each list in the order
+ * unlocked, no repeats.
+ */
 export const unlockedSchema = z.strictObject({
-  recipes: z.array(idSchema),
   locations: z.array(idSchema),
   pets: z.array(idSchema),
 });
@@ -137,162 +148,198 @@ export const petStateSchema = z.strictObject({
 });
 export type PetState = z.infer<typeof petStateSchema>;
 
-export const gameStateSchema = z
-  .strictObject({
-    origin: originSchema,
-    /** State of the seeded random generator (rng.ts). */
-    rng: uint32,
+const runShape = {
+  origin: originSchema,
+  /** State of the seeded random generator (rng.ts). */
+  rng: uint32,
 
-    day: z.int().min(FIRST_DAY),
-    /**
-     * Index into DAY_SLOTS of the current slot. DAY_SLOTS.length means the
-     * night slot has been used: the day is over until the player sleeps.
-     */
-    slot: z.int().min(0).max(DAY_SLOTS.length),
-    location: idSchema,
+  day: z.int().min(FIRST_DAY),
+  /**
+   * Index into DAY_SLOTS of the current slot. DAY_SLOTS.length means the
+   * night slot has been used: the day is over until the player sleeps.
+   */
+  slot: z.int().min(0).max(DAY_SLOTS.length),
+  location: idSchema,
 
-    /** Realm `order` in realms.json. */
-    realm: z.int().min(1),
-    /** Core stats before equipment. */
-    stats: coreStatsSchema,
-    hp: count,
-    castingQi: count,
-    cultivatedQi: count,
+  /** Realm `order` in realms.json. */
+  realm: z.int().min(1),
+  /** Core stats before equipment. */
+  stats: coreStatsSchema,
+  hp: count,
+  castingQi: count,
+  cultivatedQi: count,
 
-    coins: count,
-    fame: z.int(),
-    /** Sect contribution points. */
-    contribution: count,
-    virtue: z.int().min(VIRTUE_MIN).max(VIRTUE_MAX),
+  coins: count,
+  fame: z.int(),
+  /** Sect contribution points. */
+  contribution: count,
+  virtue: z.int().min(VIRTUE_MIN).max(VIRTUE_MAX),
 
-    /** House level, `level` in locations.json home.levels. */
-    homeLevel: z.int().min(1),
-    /**
-     * Items carried: id -> quantity. A kind with quantity 0 is removed, so the
-     * number of keys is the number of bag slots in use. Worn items stay here.
-     */
-    bag: itemCounts,
-    equipment: equipmentSchema,
+  /** House level, `level` in locations.json home.levels. */
+  homeLevel: z.int().min(1),
+  /**
+   * Items carried: id -> quantity. A kind with quantity 0 is removed, so the
+   * number of keys is the number of bag slots in use. Worn items stay here.
+   */
+  bag: itemCounts,
+  equipment: equipmentSchema,
 
-    /** Story flags that are set, sorted, each once. Written from phase 3. */
-    flags: z.array(idSchema),
-    /** Wins against each monster id. Written from phase 2. */
-    defeats: itemCounts,
-    /** Per-day counters (e.g. "work"), cleared when a new day starts. */
-    daily: itemCounts,
+  /** Story flags that are set, sorted, each once. Written from phase 3. */
+  flags: z.array(idSchema),
+  /** Wins against each monster id in this life. Written from phase 2. Knowledge counts legacy.defeats instead. */
+  defeats: itemCounts,
+  /** Per-day counters (e.g. "work"), cleared when a new day starts. */
+  daily: itemCounts,
 
-    // Phase 2 (save version 2)
-    /** Player skills learned, in the order learned. */
-    skills: z.array(idSchema),
-    /** The skills usable in a fight. Each a learned skill, none twice. */
-    loadout: loadoutSchema,
-    /** Pills reachable in a fight. Each a pill id, none twice; the quantity is the bag's. */
-    belt: beltSchema,
-    /** Finished fights against each opponent id, won or lost. Knowledge of elites counts these. */
-    fights: itemCounts,
-    /** Knowledge level bought or read (news, hunter's notes) per opponent; what wins give is counted on top. */
-    knowledge: z.record(idSchema, z.int().min(1).max(KNOWLEDGE.max)),
-    /** The day an elite or stronger was last beaten; it can be challenged again COMBAT.respawnDays later. */
-    defeatedOn: z.record(idSchema, z.int().min(FIRST_DAY)),
-    /** Items gained in fights since arriving at the forest. Lost on a defeat. */
-    outing: itemCounts,
-    /** The fight in progress, or null. While it is not null, only `fight` actions can be done. */
-    fight: fightStateSchema.nullable(),
+  // Phase 2 (save version 2)
+  /** Player skills learned, in the order learned. */
+  skills: z.array(idSchema),
+  /** The skills usable in a fight. Each a learned skill, none twice. */
+  loadout: loadoutSchema,
+  /** Pills reachable in a fight. Each a pill id, none twice; the quantity is the bag's. */
+  belt: beltSchema,
+  /** Finished fights against each opponent id in this life, won or lost. Knowledge counts legacy.fights instead. */
+  fights: itemCounts,
+  /** The day an elite or stronger was last beaten; it can be challenged again COMBAT.respawnDays later. */
+  defeatedOn: z.record(idSchema, z.int().min(FIRST_DAY)),
+  /** Items gained in fights since arriving at the forest. Lost on a defeat. */
+  outing: itemCounts,
+  /** The fight in progress, or null. While it is not null, only `fight` actions can be done. */
+  fight: fightStateSchema.nullable(),
 
-    // Phase 3 (save version 3)
-    /** The event waiting for a choice, or null. While it is not null, only `choose` can be done. */
-    pendingEvent: pendingEventSchema.nullable(),
-    /** The day each event last happened (began). An event does not happen again for EVENTS.repeatDays days. */
-    eventDays: z.record(idSchema, z.int().min(FIRST_DAY)),
-    /** Relationship with each character (npcs.json id), RELATION.min..max (P3-02); a character never touched is absent (0). */
-    relations: z.record(idSchema, z.int().min(RELATION.min).max(RELATION.max)),
-    /** Out-of-combat statuses (statuses.json id) -> days left. A new day takes one off; at 0 it ends. */
-    dayStatuses: z.record(idSchema, z.int().positive()),
-    unlocked: unlockedSchema,
+  // Phase 3 (save version 3)
+  /** The event waiting for a choice, or null. While it is not null, only `choose` can be done. */
+  pendingEvent: pendingEventSchema.nullable(),
+  /** The day each event last happened (began). An event does not happen again for EVENTS.repeatDays days. */
+  eventDays: z.record(idSchema, z.int().min(FIRST_DAY)),
+  /** Relationship with each character (npcs.json id), RELATION.min..max (P3-02); a character never touched is absent (0). */
+  relations: z.record(idSchema, z.int().min(RELATION.min).max(RELATION.max)),
+  /** Out-of-combat statuses (statuses.json id) -> days left. A new day takes one off; at 0 it ends. */
+  dayStatuses: z.record(idSchema, z.int().positive()),
+  unlocked: unlockedSchema,
 
-    // Phase 3, P3-02 (save version 4)
-    /** Breakthrough attempts failed since the last success; each adds BREAKTHROUGH.perFailure to the next chance. */
-    breakthroughFails: count,
-    /** The foundation quality (an `id` of a realm's `qualities` in realms.json), null until a foundation is built. */
-    foundation: idSchema.nullable(),
-    /** Pills with a lifetime limit (statUp maxUses) taken so far: item id -> count. */
-    pillUses: itemCounts,
+  // Phase 3, P3-02 (save version 4)
+  /** Breakthrough attempts failed since the last success; each adds BREAKTHROUGH.perFailure to the next chance. */
+  breakthroughFails: count,
+  /** The foundation quality (an `id` of a realm's `qualities` in realms.json), null until a foundation is built. */
+  foundation: idSchema.nullable(),
+  /** Pills with a lifetime limit (statUp maxUses) taken so far: item id -> count. */
+  pillUses: itemCounts,
 
-    // Phase 3, P3-08 (save version 5)
-    /**
-     * Characters (npcs.json ids) the player has met, sorted, each once: an
-     * event naming the character began, or the relationship with them changed.
-     * The people list shows every one of them, even at relationship 0.
-     */
-    met: z.array(idSchema),
+  // Phase 3, P3-08 (save version 5)
+  /**
+   * Characters (npcs.json ids) the player has met, sorted, each once: an
+   * event naming the character began, or the relationship with them changed.
+   * The people list shows every one of them, even at relationship 0.
+   */
+  met: z.array(idSchema),
 
-    // Phase 4, P4-01 (save version 6)
-    /**
-     * Alchemy experience gathered so far. The skill level (1 to 5) follows
-     * from it (alchemy.ts alchemyLevel); recipes known are `unlocked.recipes`.
-     */
-    alchemyXp: count,
+  // Phase 4, P4-01 (save version 6)
+  /**
+   * Alchemy experience gathered so far. The skill level (1 to 5) follows
+   * from it (alchemy.ts alchemyLevel); recipes known are `legacy.recipes`.
+   */
+  alchemyXp: count,
 
-    // Phase 4, P4-02 (save version 7)
-    /** Rank, points earned, duty, the exam and the tournament. The current points are `contribution`. */
-    sect: sectStateSchema,
+  // Phase 4, P4-02 (save version 7)
+  /** Rank, points earned, duty, the exam and the tournament. The current points are `contribution`. */
+  sect: sectStateSchema,
 
-    // Phase 4, P4-03 (save version 8)
-    /** The companion beast, or null for none. */
-    pet: petStateSchema.nullable(),
+  // Phase 4, P4-03 (save version 8)
+  /** The companion beast, or null for none. */
+  pet: petStateSchema.nullable(),
 
-    // Phase 4, P4-08 (save version 9)
-    /**
-     * Training points toward the next +1 of each core stat (training.ts). A
-     * point count is below the threshold of the stat's base value, except
-     * where an event or pill raised the stat since; the next session settles it.
-     */
-    training: coreStatsSchema,
+  // Phase 4, P4-08 (save version 9)
+  /**
+   * Training points toward the next +1 of each core stat (training.ts). A
+   * point count is below the threshold of the stat's base value, except
+   * where an event or pill raised the stat since; the next session settles it.
+   */
+  training: coreStatsSchema,
 
-    /** Every action that succeeded, in order. */
-    log: z.array(actionSchema),
-  })
-  .superRefine((s, ctx) => {
-    for (const [slot, item] of Object.entries(s.equipment)) {
-      if (item !== null && !Object.hasOwn(s.bag, item)) {
-        ctx.addIssue({ code: "custom", path: ["equipment", slot], message: `worn item "${item}" is not in the bag` });
-      }
+  /** Every action that succeeded, in order. */
+  log: z.array(actionSchema),
+};
+
+type RunShape = { [K in keyof typeof runShape]: z.infer<(typeof runShape)[K]> };
+
+function checkRun(s: RunShape, ctx: z.RefinementCtx): void {
+  for (const [slot, item] of Object.entries(s.equipment)) {
+    if (item !== null && !Object.hasOwn(s.bag, item)) {
+      ctx.addIssue({ code: "custom", path: ["equipment", slot], message: `worn item "${item}" is not in the bag` });
     }
-    const sorted = [...new Set(s.flags)].sort();
-    s.loadout.forEach((id, i) => {
-      if (id !== null && !s.skills.includes(id)) {
-        ctx.addIssue({ code: "custom", path: ["loadout", i], message: `skill "${id}" is set but not learned` });
-      }
-    });
-    for (const [key, list] of [["loadout", s.loadout], ["belt", s.belt]] as const) {
-      const set = list.filter((x) => x !== null);
-      if (new Set(set).size !== set.length) ctx.addIssue({ code: "custom", path: [key], message: `${key} repeats an id` });
-    }
-    if (sorted.length !== s.flags.length || sorted.some((f, i) => f !== s.flags[i])) {
-      ctx.addIssue({ code: "custom", path: ["flags"], message: "flags must be sorted and unique" });
-    }
-    const metSorted = [...new Set(s.met)].sort();
-    if (metSorted.length !== s.met.length || metSorted.some((f, i) => f !== s.met[i])) {
-      ctx.addIssue({ code: "custom", path: ["met"], message: "met must be sorted and unique" });
-    }
-    if (s.pet !== null && !s.unlocked.pets.includes(s.pet.id)) {
-      ctx.addIssue({ code: "custom", path: ["pet", "id"], message: `pet "${s.pet.id}" is not in unlocked.pets` });
+  }
+  const sorted = [...new Set(s.flags)].sort();
+  s.loadout.forEach((id, i) => {
+    if (id !== null && !s.skills.includes(id)) {
+      ctx.addIssue({ code: "custom", path: ["loadout", i], message: `skill "${id}" is set but not learned` });
     }
   });
+  for (const [key, list] of [["loadout", s.loadout], ["belt", s.belt]] as const) {
+    const set = list.filter((x) => x !== null);
+    if (new Set(set).size !== set.length) ctx.addIssue({ code: "custom", path: [key], message: `${key} repeats an id` });
+  }
+  if (sorted.length !== s.flags.length || sorted.some((f, i) => f !== s.flags[i])) {
+    ctx.addIssue({ code: "custom", path: ["flags"], message: "flags must be sorted and unique" });
+  }
+  const metSorted = [...new Set(s.met)].sort();
+  if (metSorted.length !== s.met.length || metSorted.some((f, i) => f !== s.met[i])) {
+    ctx.addIssue({ code: "custom", path: ["met"], message: "met must be sorted and unique" });
+  }
+  if (s.pet !== null && !s.unlocked.pets.includes(s.pet.id)) {
+    ctx.addIssue({ code: "custom", path: ["pet", "id"], message: `pet "${s.pet.id}" is not in unlocked.pets` });
+  }
+}
+
+const { log: logField, ...runFieldsBeforeLog } = runShape;
+
+/**
+ * The run alone (A0): one life, as saved apart from the legacy. Same fields
+ * as GameState without `legacy`.
+ */
+export const runStateSchema = z.strictObject(runShape).superRefine(checkRun);
+export type RunState = z.infer<typeof runStateSchema>;
+
+/**
+ * The whole game the engine plays: the run, and the legacy it reads and
+ * writes (`legacy`, just before `log`).
+ */
+export const gameStateSchema = z
+  .strictObject({ ...runFieldsBeforeLog, legacy: legacySchema, log: logField })
+  .superRefine(checkRun);
 
 export type GameState = z.infer<typeof gameStateSchema>;
+
+/** The run part of a game: every field but `legacy`, in the same order. */
+export function runOf(state: GameState): RunState {
+  const { legacy, ...run } = state;
+  void legacy;
+  return run;
+}
+
+/** A game from a run and a legacy, keys in the order of gameStateSchema. */
+export function joinGame(run: RunState, legacy: LegacyState): GameState {
+  const { log, ...rest } = run;
+  return { ...rest, legacy, log };
+}
 
 export interface NewGameSetup {
   /** Any number; its low 32 bits are used. The screen chooses it, not the engine. */
   seed: number;
   protagonist: Protagonist;
+  /** The legacy this life starts with (A0); a first life's (newLegacy) when absent. */
+  legacy?: LegacyState;
 }
 
-/** A new game: day 1 at dawn, at home, with the starting values of rules.ts. */
+/**
+ * A new game: day 1 at dawn, at home, with the starting values of rules.ts,
+ * on top of `setup.legacy` (unchanged; copied into the state and the origin).
+ */
 export function newGame(data: GameData, setup: NewGameSetup): GameState {
   const seed = normalizeSeed(setup.seed);
+  const legacy = setup.legacy ?? newLegacy();
   const state: GameState = {
-    origin: { seed, protagonist: setup.protagonist },
+    origin: { seed, protagonist: setup.protagonist, legacy: structuredClone(legacy) },
     rng: seed,
     day: FIRST_DAY,
     slot: 0,
@@ -316,7 +363,6 @@ export function newGame(data: GameData, setup: NewGameSetup): GameState {
     loadout: Array.from({ length: LOADOUT_SIZE }, (_, i) => START_SKILLS[i] ?? null),
     belt: Array.from({ length: BELT_SIZE }, () => null),
     fights: {},
-    knowledge: {},
     defeatedOn: {},
     outing: {},
     fight: null,
@@ -324,7 +370,7 @@ export function newGame(data: GameData, setup: NewGameSetup): GameState {
     eventDays: {},
     relations: {},
     dayStatuses: {},
-    unlocked: { recipes: [], locations: [], pets: [] },
+    unlocked: { locations: [], pets: [] },
     breakthroughFails: 0,
     foundation: null,
     pillUses: {},
@@ -333,6 +379,7 @@ export function newGame(data: GameData, setup: NewGameSetup): GameState {
     sect: newSectState(),
     pet: null,
     training: { body: 0, qi: 0, mind: 0, wit: 0, luck: 0 },
+    legacy: structuredClone(legacy),
     log: [],
   };
   const max = combatStats(state, data);

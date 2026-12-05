@@ -4,7 +4,7 @@
 // state, the same inputs must give the same report bytes, and the report must
 // carry every section the work order asks for.
 import { describe, expect, it } from "vitest";
-import { replay } from "../src/engine";
+import { newLegacy, replay } from "../src/engine";
 import { START_COINS, TESTER_FLAG } from "../src/engine/rules";
 import { aggregateLine, BAND, LINE_NAME, purchasables, reportJson, reportMarkdown } from "../scripts/lines/report";
 import { playLine, runAll } from "../scripts/lines/run";
@@ -40,7 +40,7 @@ describe("the simulated players play the real game", () => {
 
   it("a starting value picks the protagonist and the random state, nothing else", () => {
     const a = playLine(data, safety, "warrior", 3, 1);
-    expect(a.s.origin).toEqual({ seed: 3 * 7919, protagonist: "p_male" });
+    expect(a.s.origin).toEqual({ seed: 3 * 7919, protagonist: "p_male", legacy: newLegacy() });
     const b = playLine(data, safety, "warrior", 4, 1);
     expect(b.s.origin.protagonist).toBe("p_female");
   });

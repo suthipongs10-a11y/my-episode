@@ -13,6 +13,7 @@
 import type { GameData, GameEvent } from "../../schema";
 import { evaluateCondition } from "../conditions";
 import type { StepContext } from "../handler";
+import { markEventSeen } from "../legacy";
 import { countToday, doneToday } from "../mutate";
 import { meet } from "../relations";
 import { DAY_SLOTS, EVENTS } from "../rules";
@@ -69,10 +70,14 @@ export function drawPool(state: GameState, data: GameData, depth: number | null)
   return data.events.filter((ev) => ev.priority !== true && canHappen(state, data, ev, depth));
 }
 
-/** Makes `ev` the waiting event and records the day it happened, and (P3-08) that its character was met. */
+/**
+ * Makes `ev` the waiting event and records the day it happened, that it was
+ * ever seen (A0, in the legacy), and (P3-08) that its character was met.
+ */
 export function beginEvent(draft: GameState, ev: GameEvent, via: EventVia, depth: number | null, ctx: StepContext): void {
   draft.pendingEvent = { id: ev.id, via, depth };
   draft.eventDays[ev.id] = draft.day;
+  markEventSeen(draft.legacy, ev.id);
   if (ev.npc !== undefined) meet(draft, ev.npc);
   ctx.emit({ type: "event_started", event: ev.id, via });
 }

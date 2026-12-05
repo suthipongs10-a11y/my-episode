@@ -18,7 +18,7 @@ import {
 import { huntPool } from "../src/engine/combat/hunting";
 import { createRng } from "../src/engine/rng";
 import { data, fightWith, ofType, player, round, seqRng, withFoe } from "./combat_helpers";
-import { fiveDays, run, start } from "./engine_helpers";
+import { fiveDays, run, singleStateOf, start } from "./engine_helpers";
 
 const play = (s: GameState) => runFight(s, data).state;
 
@@ -60,7 +60,7 @@ describe("acceptance 6: replay and saves", () => {
 
   it("a phase 1 save (version 1) loads through the migration", () => {
     const s = fiveDays();
-    const { skills: _a, loadout: _b, belt: _c, fights: _d, knowledge: _e, defeatedOn: _f, outing: _g, fight: _h, ...v1 } = s;
+    const { skills: _a, loadout: _b, belt: _c, fights: _d, knowledge: _e, defeatedOn: _f, outing: _g, fight: _h, ...v1 } = singleStateOf(s);
     const r = loadGame(JSON.stringify({ game: "wuxia-pwa", version: 1, state: v1 }));
     expect(r).toEqual({ ok: true, state: s, fromVersion: 1 });
     expect(r.ok && r.state.loadout).toEqual(["s_basic_strike", null, null, null]);

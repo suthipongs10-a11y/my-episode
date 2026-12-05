@@ -27,7 +27,7 @@ describe("a successful brew is practice too", () => {
       day: 2,
       location: "apothecary",
       alchemyXp: xpAt(level),
-      unlocked: { ...s.unlocked, recipes: [HEAL] },
+      legacy: { ...s.legacy, recipes: [HEAL] },
       bag: { ...s.bag, mat_spirit_herb: 5, mat_snake_gall: 5 },
     };
   };
