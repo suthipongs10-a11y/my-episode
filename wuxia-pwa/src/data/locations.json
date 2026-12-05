@@ -118,7 +118,7 @@
         {"item": "mat_beast_core_mid", "points": 10}
       ],
       "duty": {"points": 6},
-      "training": {"cost": 10, "qi": 30},
+      "training": {"cost": 10, "qi": 24},
       "breakthrough": {"cost": 10, "percent": 10},
       "exchange": [
         {"skill": "s_flow_step", "cost": 30, "rank": "outer"},

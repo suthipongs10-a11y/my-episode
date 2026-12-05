@@ -8,19 +8,19 @@
   },
   "summary": {
     "meanDayAtFoundation": {
-      "warrior": 30.25,
-      "alchemist": 29.8,
-      "sect": 28.75
+      "warrior": 30.3,
+      "alchemist": 31.05,
+      "sect": 29.35
     },
     "inBand": {
       "warrior": true,
-      "alchemist": false,
+      "alchemist": true,
       "sect": false
     },
     "fastest": "sect",
-    "slowest": "warrior",
-    "slowestLongerBy": 0.052,
-    "fastestFasterBy": 0.05,
+    "slowest": "alchemist",
+    "slowestLongerBy": 0.058,
+    "fastestFasterBy": 0.055,
     "spreadOk": true
   },
   "lines": {
@@ -42,27 +42,27 @@
         },
         "4": {
           "n": 20,
-          "mean": 8.5,
+          "mean": 8.75,
           "min": 6,
           "max": 12
         },
         "5": {
           "n": 20,
-          "mean": 13.7,
-          "min": 11,
+          "mean": 14.2,
+          "min": 12,
           "max": 17
         },
         "6": {
           "n": 20,
-          "mean": 20.5,
-          "min": 18,
-          "max": 24
+          "mean": 19.95,
+          "min": 17,
+          "max": 22
         },
         "7": {
           "n": 20,
-          "mean": 30.25,
-          "min": 26,
-          "max": 37
+          "mean": 30.3,
+          "min": 24,
+          "max": 39
         }
       },
       "band": {
@@ -73,186 +73,186 @@
         {
           "income": {
             "work": 199,
-            "sell_loot": 174.55,
+            "sell_loot": 176.95,
             "sell_pill": 0,
             "sell_gear": 5.25,
-            "event": 129.25,
+            "event": 131.35,
             "other": 21.55
           },
           "expense": {
             "gear": 30,
-            "home": 0,
+            "home": 20,
             "news": 0.5,
-            "pill": 175,
+            "pill": 172.5,
             "material": 0,
             "labor": 22,
             "foundation": 0,
             "recipe": 0,
             "manual": 0,
             "defeat": 0,
-            "event": 58.75,
+            "event": 59.5,
             "other": 24
           },
-          "cashEnd": 239.35
+          "cashEnd": 225.6
         },
         {
           "income": {
-            "work": 197,
-            "sell_loot": 533.5,
-            "sell_pill": 0,
-            "sell_gear": 0.75,
-            "event": 67.6,
-            "other": 8.15
+            "work": 198,
+            "sell_loot": 535.05,
+            "sell_pill": 1.25,
+            "sell_gear": 0,
+            "event": 66.9,
+            "other": 7.8
           },
           "expense": {
-            "gear": 20,
-            "home": 160,
-            "news": 1,
-            "pill": 212.5,
+            "gear": 40,
+            "home": 200,
+            "news": 2.5,
+            "pill": 207.5,
             "material": 0,
-            "labor": 11.5,
-            "foundation": 275,
-            "recipe": 0,
-            "manual": 0,
-            "defeat": 0.25,
-            "event": 6,
-            "other": 61.5
-          },
-          "cashEnd": 298.6
-        },
-        {
-          "income": {
-            "work": 166,
-            "sell_loot": 1555.4,
-            "sell_pill": 0,
-            "sell_gear": 15,
-            "event": 54.6,
-            "other": 3.75
-          },
-          "expense": {
-            "gear": 197.5,
-            "home": 0,
-            "news": 1.5,
-            "pill": 1210,
-            "material": 0,
-            "labor": 46,
+            "labor": 4,
             "foundation": 225,
             "recipe": 0,
-            "manual": 150,
-            "defeat": 10.3,
-            "event": 0,
-            "other": 70.5
+            "manual": 0,
+            "defeat": 4,
+            "event": 5.25,
+            "other": 63
           },
-          "cashEnd": 182.55
+          "cashEnd": 283.35
         },
         {
           "income": {
-            "work": 193,
-            "sell_loot": 4346.35,
-            "sell_pill": 16.25,
-            "sell_gear": 82.75,
-            "event": 22.1,
-            "other": 6.9
+            "work": 175,
+            "sell_loot": 1641.4,
+            "sell_pill": 0,
+            "sell_gear": 50.5,
+            "event": 50.35,
+            "other": 2.1
           },
           "expense": {
-            "gear": 67.5,
+            "gear": 210,
             "home": 0,
             "news": 0,
-            "pill": 2262.5,
+            "pill": 1165,
             "material": 0,
-            "labor": 131,
-            "foundation": 0,
+            "labor": 109,
+            "foundation": 275,
             "recipe": 0,
-            "manual": 385,
-            "defeat": 0,
-            "event": 0,
-            "other": 76.5
+            "manual": 185,
+            "defeat": 7.25,
+            "event": 0.75,
+            "other": 69
           },
-          "cashEnd": 1927.4
+          "cashEnd": 181.7
         },
         {
           "income": {
-            "work": 200,
-            "sell_loot": 4727.75,
-            "sell_pill": 10,
-            "sell_gear": 0,
-            "event": 15.2,
-            "other": 3
-          },
-          "expense": {
-            "gear": 0,
-            "home": 0,
-            "news": 0,
-            "pill": 2387.5,
-            "material": 0,
-            "labor": 7.5,
-            "foundation": 0,
-            "recipe": 0,
-            "manual": 15,
-            "defeat": 0,
-            "event": 0,
-            "other": 72
-          },
-          "cashEnd": 4401.35
-        },
-        {
-          "income": {
-            "work": 197,
-            "sell_loot": 4774.95,
+            "work": 188,
+            "sell_loot": 3982.75,
             "sell_pill": 5,
-            "sell_gear": 5,
-            "event": 11.55,
-            "other": 1.5
+            "sell_gear": 65.5,
+            "event": 26.65,
+            "other": 5.45
+          },
+          "expense": {
+            "gear": 55,
+            "home": 0,
+            "news": 0,
+            "pill": 2097.5,
+            "material": 0,
+            "labor": 74,
+            "foundation": 0,
+            "recipe": 0,
+            "manual": 335,
+            "defeat": 0,
+            "event": 0,
+            "other": 75
+          },
+          "cashEnd": 1818.55
+        },
+        {
+          "income": {
+            "work": 194,
+            "sell_loot": 5013.3,
+            "sell_pill": 10,
+            "sell_gear": 15,
+            "event": 16.15,
+            "other": 13.5
           },
           "expense": {
             "gear": 0,
             "home": 0,
-            "news": 5.5,
-            "pill": 2480,
+            "news": 10.5,
+            "pill": 2545,
             "material": 0,
-            "labor": 13.5,
+            "labor": 42,
+            "foundation": 0,
+            "recipe": 0,
+            "manual": 30,
+            "defeat": 0,
+            "event": 0,
+            "other": 75
+          },
+          "cashEnd": 4378
+        },
+        {
+          "income": {
+            "work": 199,
+            "sell_loot": 5303.05,
+            "sell_pill": 6.25,
+            "sell_gear": 10,
+            "event": 7.9,
+            "other": 4.65
+          },
+          "expense": {
+            "gear": 0,
+            "home": 0,
+            "news": 0,
+            "pill": 2737.5,
+            "material": 0,
+            "labor": 27,
             "foundation": 0,
             "recipe": 0,
             "manual": 0,
             "defeat": 0,
             "event": 0,
-            "other": 78
+            "other": 75
           },
-          "cashEnd": 6819.35
+          "cashEnd": 7069.35
         }
       ],
       "time": {
-        "hunt": 169.8,
-        "meditate": 112.55,
+        "hunt": 173,
+        "meditate": 110.5,
         "train_stat": 0.6,
-        "work": 57.6,
+        "work": 57.65,
         "brew": 0,
         "duty": 0,
         "sect_train": 0,
         "explore": 0.7,
-        "breakthrough": 8.2,
+        "breakthrough": 8,
         "exam": 0,
-        "seek_event": 4.05,
-        "event": 1.8,
+        "seek_event": 3.8,
+        "event": 1.85,
         "tournament": 0,
-        "defeat": 4.7,
+        "defeat": 3.9,
         "early_sleep": 0
       },
       "timeAtDone": {
-        "hunt": 51.2,
-        "meditate": 79.8,
+        "hunt": 52.1,
+        "meditate": 79.95,
         "train_stat": 0.6,
-        "work": 27.9,
+        "work": 28.6,
         "brew": 0,
         "duty": 0,
         "sect_train": 0,
         "explore": 0.7,
-        "breakthrough": 8.2,
+        "breakthrough": 8,
         "exam": 0,
-        "seek_event": 4.05,
+        "seek_event": 3.75,
         "event": 1.65,
         "tournament": 0,
-        "defeat": 4.7,
+        "defeat": 3.9,
         "early_sleep": 0
       },
       "blockers": {
@@ -276,83 +276,47 @@
         },
         "3": {
           "blocked": {
-            "qi": 2.9,
+            "qi": 3,
             "stat": 0,
             "item": 0,
             "money": 0,
-            "retry": 0.4
+            "retry": 0.3
           },
           "last": {
-            "qi": 0.6,
+            "qi": 0.7,
             "stat": 0,
             "item": 0,
             "money": 0,
-            "retry": 0.4
+            "retry": 0.3
           },
           "failures": 0.15,
           "n": 20
         },
         "4": {
           "blocked": {
-            "qi": 3.45,
+            "qi": 3.6,
             "stat": 0.75,
             "item": 0,
             "money": 0,
-            "retry": 0.25
+            "retry": 0.35
           },
           "last": {
-            "qi": 0.8,
+            "qi": 0.75,
             "stat": 0.1,
             "item": 0,
             "money": 0,
-            "retry": 0.1
+            "retry": 0.15
           },
-          "failures": 0.55,
+          "failures": 0.7,
           "n": 20
         },
         "5": {
           "blocked": {
-            "qi": 5.05,
+            "qi": 5.25,
             "stat": 0,
             "item": 0,
             "money": 0,
-            "retry": 0.15
-          },
-          "last": {
-            "qi": 0.85,
-            "stat": 0,
-            "item": 0,
-            "money": 0,
-            "retry": 0.15
-          },
-          "failures": 0.3,
-          "n": 20
-        },
-        "6": {
-          "blocked": {
-            "qi": 6.5,
-            "stat": 0,
-            "item": 0,
-            "money": 0,
-            "retry": 0.3
-          },
-          "last": {
-            "qi": 0.85,
-            "stat": 0,
-            "item": 0,
-            "money": 0,
-            "retry": 0.15
-          },
-          "failures": 0.4,
-          "n": 20
-        },
-        "7": {
-          "blocked": {
-            "qi": 9.45,
-            "stat": 0,
-            "item": 0,
-            "money": 0.1,
-            "retry": 0.3
+            "retry": 0.2
           },
           "last": {
             "qi": 0.8,
@@ -361,57 +325,93 @@
             "money": 0,
             "retry": 0.2
           },
-          "failures": 0.75,
+          "failures": 0.35,
+          "n": 20
+        },
+        "6": {
+          "blocked": {
+            "qi": 5.45,
+            "stat": 0,
+            "item": 0,
+            "money": 0,
+            "retry": 0.3
+          },
+          "last": {
+            "qi": 0.75,
+            "stat": 0,
+            "item": 0,
+            "money": 0,
+            "retry": 0.25
+          },
+          "failures": 0.15,
+          "n": 20
+        },
+        "7": {
+          "blocked": {
+            "qi": 10.1,
+            "stat": 0,
+            "item": 0,
+            "money": 0.65,
+            "retry": 0.25
+          },
+          "last": {
+            "qi": 0.85,
+            "stat": 0,
+            "item": 0,
+            "money": 0,
+            "retry": 0.15
+          },
+          "failures": 0.6,
           "n": 20
         }
       },
       "fights": {
-        "won": 629.5,
-        "lost": 1.2,
+        "won": 642.1,
+        "lost": 0.95,
         "lostTo": [
           [
             "m09_tiger_flamestripe",
-            0.8
+            0.75
           ],
           [
             "m10_centipede_blackarmor",
-            0.4
+            0.2
           ]
         ]
       },
       "finalStats": {
-        "total": 40.85,
+        "total": 40.9,
         "body": 9,
-        "qi": 7.4,
-        "mind": 10.45,
+        "qi": 7.5,
+        "mind": 10.4,
         "wit": 7,
         "luck": 7
       },
-      "homeLevel": 1.4,
+      "homeLevel": 1.55,
       "skills": 4,
       "equipment": {
         "weapon": [
           [
             "w_flame_saber",
-            14
+            17
           ],
           [
             "w_fang_dagger",
-            3
+            2
           ],
           [
             "w_iron_sword",
-            3
+            1
           ]
         ],
         "armor": [
           [
             "a_flame_fur_cloak",
-            11
+            14
           ],
           [
             "a_leather_armor",
-            6
+            3
           ],
           [
             "a_mist_silk_robe",
@@ -421,11 +421,15 @@
         "accessory": [
           [
             "–",
-            10
+            9
           ],
           [
             "acc_antidote_sachet",
-            10
+            9
+          ],
+          [
+            "acc_wolf_fang_charm",
+            2
           ]
         ]
       },
@@ -465,22 +469,23 @@
       },
       "bought": {
         "w_wood_sword": 1,
-        "craft:w_fang_dagger": 0.45,
+        "craft:w_fang_dagger": 0.5,
         "pill_heal": 1,
         "it_pet_food": 1,
         "pill_foundation": 1,
         "pill_qi": 1,
-        "craft:a_flame_fur_cloak": 0.55,
+        "craft:acc_antidote_sachet": 0.45,
+        "a_leather_armor": 0.9,
         "it_skill_manual_rock_fall": 1,
         "it_skill_manual_lion_roar": 1,
-        "craft:w_flame_saber": 0.7,
-        "craft:acc_antidote_sachet": 0.5,
-        "a_leather_armor": 0.8,
-        "w_iron_sword": 0.5,
         "craft:a_mist_silk_robe": 0.15,
-        "news": 0.2
+        "news": 0.3,
+        "craft:w_flame_saber": 0.85,
+        "w_iron_sword": 0.5,
+        "craft:a_flame_fur_cloak": 0.7,
+        "craft:acc_wolf_fang_charm": 0.1
       },
-      "eventsPerDay": 0.792,
+      "eventsPerDay": 0.8,
       "refused": {},
       "stuck": 0,
       "replayOk": 20
@@ -497,223 +502,223 @@
         },
         "3": {
           "n": 20,
-          "mean": 5.45,
+          "mean": 5.55,
           "min": 4,
           "max": 7
         },
         "4": {
           "n": 20,
-          "mean": 9.8,
+          "mean": 10.3,
           "min": 7,
           "max": 12
         },
         "5": {
           "n": 20,
-          "mean": 15.6,
-          "min": 13,
+          "mean": 16.1,
+          "min": 12,
           "max": 18
         },
         "6": {
           "n": 20,
-          "mean": 21.55,
-          "min": 15,
+          "mean": 21.75,
+          "min": 16,
           "max": 27
         },
         "7": {
           "n": 20,
-          "mean": 29.8,
-          "min": 20,
-          "max": 34
+          "mean": 31.05,
+          "min": 24,
+          "max": 41
         }
       },
       "band": {
-        "inBand": 13,
+        "inBand": 11,
         "reached": 20
       },
       "periods": [
         {
           "income": {
             "work": 196,
-            "sell_loot": 91.05,
-            "sell_pill": 268.75,
+            "sell_loot": 85.8,
+            "sell_pill": 293.25,
             "sell_gear": 0,
-            "event": 165.4,
-            "other": 25.1
+            "event": 163.3,
+            "other": 27.05
           },
           "expense": {
             "gear": 30,
             "home": 0,
-            "news": 10.5,
+            "news": 4.5,
             "pill": 0,
-            "material": 159,
+            "material": 174,
             "labor": 0,
             "foundation": 0,
-            "recipe": 349,
+            "recipe": 358,
             "manual": 0,
-            "defeat": 1.4,
-            "event": 91.15,
-            "other": 18
+            "defeat": 0.7,
+            "event": 93,
+            "other": 15
           },
-          "cashEnd": 107.25
+          "cashEnd": 110.2
         },
         {
           "income": {
-            "work": 193,
-            "sell_loot": 230.45,
-            "sell_pill": 371.5,
+            "work": 188,
+            "sell_loot": 177.8,
+            "sell_pill": 396,
             "sell_gear": 0,
-            "event": 114.75,
-            "other": 17.1
+            "event": 108.1,
+            "other": 13.75
           },
           "expense": {
-            "gear": 32.5,
-            "home": 20,
-            "news": 8,
-            "pill": 0,
-            "material": 274,
-            "labor": 0,
-            "foundation": 125,
-            "recipe": 189,
-            "manual": 12.5,
-            "defeat": 7.9,
-            "event": 24.75,
-            "other": 55.5
-          },
-          "cashEnd": 284.9
-        },
-        {
-          "income": {
-            "work": 150,
-            "sell_loot": 720.25,
-            "sell_pill": 452.25,
-            "sell_gear": 6.75,
-            "event": 54,
-            "other": 6.8
-          },
-          "expense": {
-            "gear": 242.5,
-            "home": 0,
-            "news": 10.5,
-            "pill": 0,
-            "material": 389,
-            "labor": 0,
-            "foundation": 325,
-            "recipe": 54,
-            "manual": 95,
-            "defeat": 21.75,
-            "event": 15,
-            "other": 75
-          },
-          "cashEnd": 447.2
-        },
-        {
-          "income": {
-            "work": 181,
-            "sell_loot": 1168.45,
-            "sell_pill": 230.75,
-            "sell_gear": 6,
-            "event": 53.35,
-            "other": 4.8
-          },
-          "expense": {
-            "gear": 230,
-            "home": 0,
+            "gear": 30,
+            "home": 60,
             "news": 0,
             "pill": 0,
-            "material": 369,
+            "material": 284,
             "labor": 0,
-            "foundation": 25,
-            "recipe": 18,
-            "manual": 262.5,
-            "defeat": 0.75,
+            "foundation": 100,
+            "recipe": 207,
+            "manual": 0,
+            "defeat": 3.4,
+            "event": 26.25,
+            "other": 54
+          },
+          "cashEnd": 229.2
+        },
+        {
+          "income": {
+            "work": 155,
+            "sell_loot": 412.5,
+            "sell_pill": 529.75,
+            "sell_gear": 6.75,
+            "event": 49.4,
+            "other": 9.35
+          },
+          "expense": {
+            "gear": 235,
+            "home": 0,
+            "news": 5,
+            "pill": 0,
+            "material": 395,
+            "labor": 0,
+            "foundation": 325,
+            "recipe": 45,
+            "manual": 107.5,
+            "defeat": 16.3,
             "event": 12,
             "other": 70.5
           },
-          "cashEnd": 1103.8
+          "cashEnd": 180.65
         },
         {
           "income": {
-            "work": 189,
-            "sell_loot": 1411.5,
-            "sell_pill": 221.25,
-            "sell_gear": 2.25,
-            "event": 39.45,
-            "other": 3.15
+            "work": 175,
+            "sell_loot": 1406.45,
+            "sell_pill": 242.5,
+            "sell_gear": 8.25,
+            "event": 54.6,
+            "other": 5.35
           },
           "expense": {
-            "gear": 35,
+            "gear": 235,
             "home": 0,
             "news": 0,
             "pill": 0,
-            "material": 447,
+            "material": 417,
             "labor": 0,
             "foundation": 0,
             "recipe": 0,
-            "manual": 165,
+            "manual": 355,
             "defeat": 0,
-            "event": 0,
-            "other": 76.5
+            "event": 6,
+            "other": 70.5
           },
-          "cashEnd": 2246.9
+          "cashEnd": 989.3
         },
         {
           "income": {
-            "work": 184,
-            "sell_loot": 1414.15,
-            "sell_pill": 447.5,
+            "work": 172,
+            "sell_loot": 1728.25,
+            "sell_pill": 224.25,
             "sell_gear": 0,
-            "event": 46.45,
+            "event": 52.15,
+            "other": 4.35
+          },
+          "expense": {
+            "gear": 30,
+            "home": 0,
+            "news": 5.5,
+            "pill": 0,
+            "material": 493,
+            "labor": 0,
+            "foundation": 0,
+            "recipe": 0,
+            "manual": 87.5,
+            "defeat": 0,
+            "event": 3,
+            "other": 75
+          },
+          "cashEnd": 2476.3
+        },
+        {
+          "income": {
+            "work": 169,
+            "sell_loot": 1639.5,
+            "sell_pill": 372,
+            "sell_gear": 0,
+            "event": 40.7,
             "other": 0
           },
           "expense": {
-            "gear": 20,
+            "gear": 30,
             "home": 0,
             "news": 0,
             "pill": 0,
-            "material": 445,
+            "material": 507,
             "labor": 0,
             "foundation": 0,
             "recipe": 0,
-            "manual": 15,
+            "manual": 0,
             "defeat": 0,
-            "event": 0.4,
-            "other": 73.5
+            "event": 3.4,
+            "other": 75
           },
-          "cashEnd": 3785.1
+          "cashEnd": 4082.1
         }
       ],
       "time": {
-        "hunt": 105.15,
-        "meditate": 66.35,
+        "hunt": 106.8,
+        "meditate": 70.1,
         "train_stat": 0.15,
-        "work": 54.65,
-        "brew": 102.5,
+        "work": 52.75,
+        "brew": 100.35,
         "duty": 0,
         "sect_train": 0,
-        "explore": 4,
-        "breakthrough": 7.3,
+        "explore": 3.6,
+        "breakthrough": 8.2,
         "exam": 0,
-        "seek_event": 8.05,
+        "seek_event": 7.6,
         "event": 3.8,
         "tournament": 0,
-        "defeat": 8.05,
+        "defeat": 6.65,
         "early_sleep": 0
       },
       "timeAtDone": {
-        "hunt": 39.05,
-        "meditate": 43.9,
+        "hunt": 41.7,
+        "meditate": 48.15,
         "train_stat": 0.15,
-        "work": 26.5,
-        "brew": 36.7,
+        "work": 27.35,
+        "brew": 37.5,
         "duty": 0,
         "sect_train": 0,
-        "explore": 3.9,
-        "breakthrough": 7.3,
+        "explore": 3.6,
+        "breakthrough": 8.2,
         "exam": 0,
-        "seek_event": 8.05,
+        "seek_event": 7.1,
         "event": 2.2,
         "tournament": 0,
-        "defeat": 8.05,
+        "defeat": 6.65,
         "early_sleep": 0
       },
       "blockers": {
@@ -741,126 +746,126 @@
             "stat": 0,
             "item": 0,
             "money": 0,
-            "retry": 0.25
+            "retry": 0.35
           },
           "last": {
-            "qi": 0.75,
+            "qi": 0.7,
             "stat": 0,
             "item": 0,
             "money": 0,
-            "retry": 0.25
+            "retry": 0.3
           },
           "failures": 0.2,
           "n": 20
         },
         "4": {
           "blocked": {
-            "qi": 4.2,
+            "qi": 4.4,
             "stat": 0.2,
+            "item": 0,
+            "money": 0,
+            "retry": 0.3
+          },
+          "last": {
+            "qi": 0.95,
+            "stat": 0,
+            "item": 0,
+            "money": 0,
+            "retry": 0.05
+          },
+          "failures": 0.9,
+          "n": 20
+        },
+        "5": {
+          "blocked": {
+            "qi": 5.65,
+            "stat": 0,
+            "item": 0,
+            "money": 0,
+            "retry": 0.15
+          },
+          "last": {
+            "qi": 0.9,
+            "stat": 0,
+            "item": 0,
+            "money": 0,
+            "retry": 0.1
+          },
+          "failures": 0.45,
+          "n": 20
+        },
+        "6": {
+          "blocked": {
+            "qi": 5.55,
+            "stat": 0,
             "item": 0,
             "money": 0,
             "retry": 0.1
           },
           "last": {
-            "qi": 1,
+            "qi": 0.9,
             "stat": 0,
             "item": 0,
             "money": 0,
-            "retry": 0
-          },
-          "failures": 0.6,
-          "n": 20
-        },
-        "5": {
-          "blocked": {
-            "qi": 5.6,
-            "stat": 0,
-            "item": 0,
-            "money": 0,
-            "retry": 0.2
-          },
-          "last": {
-            "qi": 0.8,
-            "stat": 0,
-            "item": 0,
-            "money": 0,
-            "retry": 0.2
-          },
-          "failures": 0.2,
-          "n": 20
-        },
-        "6": {
-          "blocked": {
-            "qi": 5.75,
-            "stat": 0,
-            "item": 0,
-            "money": 0,
-            "retry": 0.2
-          },
-          "last": {
-            "qi": 0.8,
-            "stat": 0,
-            "item": 0,
-            "money": 0,
-            "retry": 0.2
+            "retry": 0.1
           },
           "failures": 0.15,
           "n": 20
         },
         "7": {
           "blocked": {
-            "qi": 7.6,
+            "qi": 8.5,
             "stat": 0,
             "item": 0,
-            "money": 2.2,
-            "retry": 0.35
+            "money": 2.1,
+            "retry": 0.3
           },
           "last": {
-            "qi": 0.65,
+            "qi": 0.7,
             "stat": 0,
             "item": 0,
             "money": 0,
-            "retry": 0.35
+            "retry": 0.3
           },
-          "failures": 0.1,
+          "failures": 0.45,
           "n": 20
         }
       },
       "fights": {
-        "won": 372.6,
-        "lost": 1.95,
+        "won": 384.1,
+        "lost": 1.45,
         "lostTo": [
           [
             "m09_tiger_flamestripe",
-            1.25
-          ],
-          [
-            "m05_wolf_silverfur",
-            0.3
+            1.05
           ],
           [
             "m10_centipede_blackarmor",
-            0.25
+            0.2
           ],
           [
-            "e01_alpha_silverwolf",
-            0.05
+            "m05_wolf_silverfur",
+            0.1
           ],
           [
             "h02_rival_disciple",
+            0.05
+          ],
+          [
+            "m11_bat_bloodwing",
             0.05
           ]
         ]
       },
       "finalStats": {
-        "total": 41.2,
+        "total": 41.05,
         "body": 7,
-        "qi": 7.3,
-        "mind": 12.9,
+        "qi": 7.25,
+        "mind": 12.8,
         "wit": 7,
         "luck": 7
       },
-      "homeLevel": 1.05,
+      "homeLevel": 1.15,
       "skills": 4,
       "equipment": {
         "weapon": [
@@ -888,9 +893,10 @@
       },
       "pet": {
         "share": 1,
-        "bond": 68,
+        "bond": 66.4,
         "levels": {
-          "4": 5,
+          "3": 2,
+          "4": 3,
           "5": 15
         }
       },
@@ -915,41 +921,41 @@
         "earned": null
       },
       "alchemy": {
-        "xp": 163.3,
+        "xp": 144.6,
         "brewed": [
           [
             "pill_qi",
-            70.9
+            73
           ],
           [
             "pill_breakthrough",
-            57.85
+            45.3
           ],
           [
             "pill_heal",
-            26.55
+            27.3
           ],
           [
             "pill_boost",
-            10.05
+            11.7
           ],
           [
             "pill_antidote",
-            2.45
+            3.15
           ],
           [
             "powder_repel",
-            0.25
+            0.35
           ],
           [
             "pill_foundation_mid",
-            0.05
+            0.15
           ]
         ]
       },
       "foundation": {
-        "common": 19,
-        "strong": 1
+        "common": 17,
+        "strong": 3
       },
       "bought": {
         "w_wood_sword": 1,
@@ -962,16 +968,16 @@
         "recipe:pill_breakthrough": 1,
         "recipe:pill_body": 1,
         "mat_spirit_herb": 1,
+        "pill_foundation": 0.85,
         "a_leather_armor": 1,
-        "pill_foundation": 0.95,
         "w_iron_sword": 1,
         "it_skill_manual_rock_fall": 1,
         "it_skill_manual_lion_roar": 1,
-        "recipe:pill_foundation": 0.75,
+        "recipe:pill_foundation": 0.7,
         "acc_spirit_gourd": 0.55,
-        "news": 0.45
+        "news": 0.3
       },
-      "eventsPerDay": 1.033,
+      "eventsPerDay": 1.023,
       "refused": {},
       "stuck": 0,
       "replayOk": 20
@@ -988,48 +994,48 @@
         },
         "3": {
           "n": 20,
-          "mean": 4.85,
+          "mean": 4.8,
           "min": 4,
           "max": 6
         },
         "4": {
           "n": 20,
-          "mean": 9.3,
-          "min": 7,
+          "mean": 9.25,
+          "min": 6,
           "max": 12
         },
         "5": {
           "n": 20,
-          "mean": 14.5,
+          "mean": 14.45,
           "min": 12,
           "max": 17
         },
         "6": {
           "n": 20,
-          "mean": 19.25,
+          "mean": 19.2,
           "min": 16,
-          "max": 25
+          "max": 23
         },
         "7": {
           "n": 20,
-          "mean": 28.75,
-          "min": 24,
-          "max": 35
+          "mean": 29.35,
+          "min": 23,
+          "max": 36
         }
       },
       "band": {
-        "inBand": 5,
+        "inBand": 9,
         "reached": 20
       },
       "periods": [
         {
           "income": {
-            "work": 194,
-            "sell_loot": 91.8,
-            "sell_pill": 30,
+            "work": 196,
+            "sell_loot": 92.95,
+            "sell_pill": 26.25,
             "sell_gear": 0,
-            "event": 157.85,
-            "other": 27.3
+            "event": 151.75,
+            "other": 29.45
           },
           "expense": {
             "gear": 30,
@@ -1041,98 +1047,98 @@
             "foundation": 0,
             "recipe": 0,
             "manual": 0,
-            "defeat": 3.45,
-            "event": 72.75,
-            "other": 25.5
+            "defeat": 4.05,
+            "event": 70.25,
+            "other": 24
           },
-          "cashEnd": 167.75
+          "cashEnd": 166.6
         },
         {
           "income": {
-            "work": 144,
-            "sell_loot": 210.55,
+            "work": 158,
+            "sell_loot": 186.95,
             "sell_pill": 2.5,
-            "sell_gear": 2.25,
-            "event": 77.65,
-            "other": 92.3
+            "sell_gear": 0.75,
+            "event": 77.7,
+            "other": 96.15
+          },
+          "expense": {
+            "gear": 75,
+            "home": 120,
+            "news": 9,
+            "pill": 0,
+            "material": 0,
+            "labor": 0,
+            "foundation": 150,
+            "recipe": 0,
+            "manual": 0,
+            "defeat": 17.8,
+            "event": 6.5,
+            "other": 60
+          },
+          "cashEnd": 250.35
+        },
+        {
+          "income": {
+            "work": 185,
+            "sell_loot": 204.15,
+            "sell_pill": 7.5,
+            "sell_gear": 55,
+            "event": 81.65,
+            "other": 34.9
           },
           "expense": {
             "gear": 112.5,
-            "home": 120,
-            "news": 7.5,
-            "pill": 0,
-            "material": 0,
-            "labor": 0,
-            "foundation": 175,
-            "recipe": 0,
-            "manual": 0,
-            "defeat": 21.55,
-            "event": 3.75,
-            "other": 64.5
-          },
-          "cashEnd": 192.2
-        },
-        {
-          "income": {
-            "work": 147,
-            "sell_loot": 178.5,
-            "sell_pill": 3.75,
-            "sell_gear": 31.75,
-            "event": 57.45,
-            "other": 50.6
-          },
-          "expense": {
-            "gear": 125,
-            "home": 0,
-            "news": 7,
-            "pill": 0,
-            "material": 0,
-            "labor": 0,
-            "foundation": 200,
-            "recipe": 0,
-            "manual": 0,
-            "defeat": 17,
-            "event": 0,
-            "other": 73.5
-          },
-          "cashEnd": 238.75
-        },
-        {
-          "income": {
-            "work": 126,
-            "sell_loot": 125.2,
-            "sell_pill": 0,
-            "sell_gear": 10.75,
-            "event": 59.35,
-            "other": 5.25
-          },
-          "expense": {
-            "gear": 85,
             "home": 0,
             "news": 0,
             "pill": 0,
             "material": 0,
             "labor": 0,
-            "foundation": 0,
+            "foundation": 250,
             "recipe": 0,
             "manual": 0,
-            "defeat": 4,
+            "defeat": 21.75,
             "event": 0,
             "other": 76.5
           },
-          "cashEnd": 399.8
+          "cashEnd": 357.8
         },
         {
           "income": {
-            "work": 110,
-            "sell_loot": 83.15,
-            "sell_pill": 0,
-            "sell_gear": 0.75,
-            "event": 20.7,
-            "other": 0
+            "work": 200,
+            "sell_loot": 128.8,
+            "sell_pill": 1.25,
+            "sell_gear": 28,
+            "event": 62.85,
+            "other": 11.75
           },
           "expense": {
             "gear": 12.5,
+            "home": 0,
+            "news": 0,
+            "pill": 0,
+            "material": 0,
+            "labor": 0,
+            "foundation": 25,
+            "recipe": 0,
+            "manual": 0,
+            "defeat": 0,
+            "event": 0,
+            "other": 73.5
+          },
+          "cashEnd": 679.45
+        },
+        {
+          "income": {
+            "work": 200,
+            "sell_loot": 173.65,
+            "sell_pill": 20,
+            "sell_gear": 12.5,
+            "event": 55.65,
+            "other": 0
+          },
+          "expense": {
+            "gear": 0,
             "home": 0,
             "news": 0,
             "pill": 0,
@@ -1143,17 +1149,17 @@
             "manual": 0,
             "defeat": 0,
             "event": 0,
-            "other": 73.5
+            "other": 76.5
           },
-          "cashEnd": 528.4
+          "cashEnd": 1064.75
         },
         {
           "income": {
-            "work": 115,
-            "sell_loot": 85.2,
-            "sell_pill": 0,
-            "sell_gear": 5,
-            "event": 17.7,
+            "work": 200,
+            "sell_loot": 168.3,
+            "sell_pill": 10,
+            "sell_gear": 12.5,
+            "event": 47.1,
             "other": 0
           },
           "expense": {
@@ -1170,41 +1176,41 @@
             "event": 0,
             "other": 73.5
           },
-          "cashEnd": 677.8
+          "cashEnd": 1429.15
         }
       ],
       "time": {
-        "hunt": 72.5,
-        "meditate": 64.75,
+        "hunt": 71,
+        "meditate": 127.85,
         "train_stat": 0.15,
-        "work": 41.8,
+        "work": 56.95,
         "brew": 0,
-        "duty": 50.15,
-        "sect_train": 98.85,
-        "explore": 0.8,
-        "breakthrough": 7.7,
-        "exam": 2.3,
-        "seek_event": 4.35,
-        "event": 1.75,
-        "tournament": 5.5,
-        "defeat": 9.4,
+        "duty": 50.6,
+        "sect_train": 22.7,
+        "explore": 0.75,
+        "breakthrough": 8.05,
+        "exam": 2.4,
+        "seek_event": 4.25,
+        "event": 3.65,
+        "tournament": 5.4,
+        "defeat": 6.25,
         "early_sleep": 0
       },
       "timeAtDone": {
-        "hunt": 38.8,
-        "meditate": 48.55,
+        "hunt": 39.3,
+        "meditate": 56.1,
         "train_stat": 0.15,
-        "work": 23.3,
+        "work": 25.65,
         "brew": 0,
-        "duty": 18.45,
-        "sect_train": 8.3,
-        "explore": 0.8,
-        "breakthrough": 7.7,
-        "exam": 2.3,
-        "seek_event": 4.35,
-        "event": 1.55,
-        "tournament": 5.5,
-        "defeat": 9.4,
+        "duty": 19.3,
+        "sect_train": 3.4,
+        "explore": 0.75,
+        "breakthrough": 8.05,
+        "exam": 2.4,
+        "seek_event": 4.25,
+        "event": 2.05,
+        "tournament": 5.4,
+        "defeat": 6.25,
         "early_sleep": 0
       },
       "blockers": {
@@ -1228,125 +1234,125 @@
         },
         "3": {
           "blocked": {
-            "qi": 3.35,
+            "qi": 3.2,
             "stat": 0,
             "item": 0,
             "money": 0,
-            "retry": 0.1
+            "retry": 0.2
           },
           "last": {
-            "qi": 0.9,
+            "qi": 0.85,
             "stat": 0,
             "item": 0,
             "money": 0,
-            "retry": 0.1
+            "retry": 0.15
           },
-          "failures": 0.25,
+          "failures": 0.2,
           "n": 20
         },
         "4": {
           "blocked": {
-            "qi": 4.15,
+            "qi": 4.05,
             "stat": 0.1,
+            "item": 0,
+            "money": 0,
+            "retry": 0.35
+          },
+          "last": {
+            "qi": 0.6,
+            "stat": 0.05,
+            "item": 0,
+            "money": 0,
+            "retry": 0.35
+          },
+          "failures": 0.6,
+          "n": 20
+        },
+        "5": {
+          "blocked": {
+            "qi": 4.95,
+            "stat": 0,
             "item": 0,
             "money": 0,
             "retry": 0.25
           },
           "last": {
-            "qi": 0.7,
-            "stat": 0.05,
+            "qi": 0.8,
+            "stat": 0,
             "item": 0,
             "money": 0,
-            "retry": 0.25
+            "retry": 0.2
           },
-          "failures": 0.45,
+          "failures": 0.25,
           "n": 20
         },
-        "5": {
+        "6": {
           "blocked": {
-            "qi": 4.8,
+            "qi": 4.35,
             "stat": 0,
             "item": 0,
             "money": 0,
             "retry": 0.4
           },
           "last": {
-            "qi": 0.65,
+            "qi": 0.6,
             "stat": 0,
             "item": 0,
             "money": 0,
-            "retry": 0.35
+            "retry": 0.4
           },
           "failures": 0.15,
           "n": 20
         },
-        "6": {
-          "blocked": {
-            "qi": 4.65,
-            "stat": 0,
-            "item": 0,
-            "money": 0,
-            "retry": 0.1
-          },
-          "last": {
-            "qi": 0.9,
-            "stat": 0,
-            "item": 0,
-            "money": 0,
-            "retry": 0.1
-          },
-          "failures": 0.2,
-          "n": 20
-        },
         "7": {
           "blocked": {
-            "qi": 8.65,
+            "qi": 9.1,
             "stat": 0,
             "item": 0,
-            "money": 3.05,
-            "retry": 0.5
+            "money": 3.8,
+            "retry": 0.4
           },
           "last": {
-            "qi": 0.7,
+            "qi": 0.8,
             "stat": 0,
             "item": 0,
             "money": 0,
-            "retry": 0.3
+            "retry": 0.2
           },
-          "failures": 0.55,
+          "failures": 0.75,
           "n": 20
         }
       },
       "fights": {
-        "won": 238.35,
-        "lost": 2.95,
+        "won": 235.15,
+        "lost": 2.45,
         "lostTo": [
           [
-            "m09_tiger_flamestripe",
+            "h03_senior_arrogant",
             0.85
           ],
           [
-            "h03_senior_arrogant",
-            0.75
-          ],
-          [
-            "m05_wolf_silverfur",
-            0.55
-          ],
-          [
-            "m10_centipede_blackarmor",
-            0.4
+            "m09_tiger_flamestripe",
+            0.5
           ],
           [
             "h02_rival_disciple",
+            0.4
+          ],
+          [
+            "m05_wolf_silverfur",
             0.35
+          ],
+          [
+            "m10_centipede_blackarmor",
+            0.2
           ]
         ]
       },
       "finalStats": {
-        "total": 40.75,
+        "total": 40.6,
         "body": 9,
-        "qi": 7.35,
+        "qi": 7.2,
         "mind": 10.4,
         "wit": 7,
         "luck": 7
@@ -1356,26 +1362,18 @@
       "equipment": {
         "weapon": [
           [
-            "w_iron_sword",
-            17
-          ],
-          [
             "w_sect_sword",
-            2
+            19
           ],
           [
-            "w_wood_sword",
+            "w_iron_sword",
             1
           ]
         ],
         "armor": [
           [
             "a_sect_robe",
-            15
-          ],
-          [
-            "a_leather_armor",
-            5
+            20
           ]
         ],
         "accessory": [
@@ -1400,41 +1398,41 @@
         },
         "examDay": {
           "n": 20,
-          "mean": 7.7,
+          "mean": 7.85,
           "min": 5,
           "max": 13
         },
         "tournament": {
-          "champion": 5,
-          "runner_up": 15,
+          "champion": 3,
+          "runner_up": 17,
           "out": 0,
           "none": 0
         },
-        "earned": 1336.6
+        "earned": 1344.65
       },
       "alchemy": {
         "xp": 0,
         "brewed": []
       },
       "foundation": {
-        "common": 15,
-        "strong": 5
+        "common": 17,
+        "strong": 3
       },
       "bought": {
         "w_wood_sword": 1,
         "it_pet_food": 1,
         "exchange:pill_heal": 1,
         "exchange:pill_qi": 1,
-        "a_leather_armor": 0.55,
+        "a_leather_armor": 0.25,
         "exchange:s_rock_fall": 1,
-        "news": 0.55,
-        "w_iron_sword": 0.9,
+        "news": 0.45,
+        "w_iron_sword": 0.6,
         "exchange:s_stone_skin": 1,
-        "pill_foundation": 0.75,
-        "exchange:w_sect_sword": 0.1,
-        "exchange:a_sect_robe": 0.15
+        "exchange:a_sect_robe": 0.55,
+        "exchange:w_sect_sword": 0.95,
+        "pill_foundation": 0.85
       },
-      "eventsPerDay": 1.023,
+      "eventsPerDay": 1.189,
       "refused": {},
       "stuck": 0,
       "replayOk": 20
