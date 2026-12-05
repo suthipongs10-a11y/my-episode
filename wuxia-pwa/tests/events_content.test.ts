@@ -20,8 +20,8 @@ function outcomes(ev: GameEvent): Outcome[] {
 }
 
 describe("the files", () => {
-  it("has the 102 samples (13 of P3-04, 27 of P3-05, 26 of P4-05, 36 of F01), the opening, and a unique id each", () => {
-    expect(samples).toHaveLength(102);
+  it("has the 158 samples (13 of P3-04, 27 of P3-05, 26 of P4-05, 36 of F01, 56 of F02), the opening, and a unique id each", () => {
+    expect(samples).toHaveLength(158);
     expect(opening.map((e) => e.id)).toEqual([
       "intro_01_elder_first_job",
       "intro_02_scroll_under_floor",

@@ -25,6 +25,7 @@ import type {
 } from "../src/schema";
 import artManifest from "../src/data/art-manifest.json";
 import f01Village from "../src/data/events/f01_village.json";
+import f02World from "../src/data/events/f02_world.json";
 import p304Opening from "../src/data/events/p3_04_opening.json";
 import p304Samples from "../src/data/events/p3_04_samples.json";
 import p305Drafts from "../src/data/events/p3_05_drafts.json";
@@ -45,6 +46,7 @@ import sects from "../src/data/world/sects.json";
 /** src/data/events/*.json by file name, sorted. */
 export const EVENT_FILES: Readonly<Record<string, unknown[]>> = {
   "f01_village.json": f01Village,
+  "f02_world.json": f02World,
   "p3_04_opening.json": p304Opening,
   "p3_04_samples.json": p304Samples,
   "p3_05_drafts.json": p305Drafts,

@@ -13,6 +13,7 @@ import { ART_MANIFEST_FILE, ART_MANIFEST_SCHEMA, EMPIRE_FILE, EMPIRE_SCHEMA, EVE
 import type { City, SectProfile } from "./world";
 import type { Item } from "./item";
 import type { Location } from "./location";
+import { POOL_FILES, type PoolFile, REQUIRED_POOL_FILES } from "./pool";
 import type { Monster } from "./monster";
 import type { Npc } from "./npc";
 import type { Pet } from "./pet";
@@ -43,7 +44,7 @@ export interface ValidationReport {
   problems: Problem[];
 }
 
-export const REQUIRED_FILES: readonly string[] = [...Object.keys(LIST_FILES), ART_MANIFEST_FILE, EMPIRE_FILE];
+export const REQUIRED_FILES: readonly string[] = [...Object.keys(LIST_FILES), ART_MANIFEST_FILE, EMPIRE_FILE, ...REQUIRED_POOL_FILES];
 
 type Segment = PropertyKey;
 
@@ -80,6 +81,13 @@ function labelOf(raw: unknown): string | undefined {
   return undefined;
 }
 
+/** F02: the lines of a pool file: a list's length, or every line of every city of the place intros. */
+function poolLines(data: unknown): number {
+  if (Array.isArray(data)) return data.length;
+  if (!isRecord(data)) return 0;
+  return Object.values(data).reduce<number>((n, c) => n + (isRecord(c) ? Object.keys(c).length : 0), 0);
+}
+
 export function validateData(input: Readonly<Record<string, string>>): ValidationReport {
   const problems: Problem[] = [];
   const counts = new Map<string, number>();
@@ -96,11 +104,14 @@ export function validateData(input: Readonly<Record<string, string>>): Validatio
   const rawEvents: { file: string; list: unknown[] }[] = [];
   let rawManifest: unknown;
   let rawEmpire: unknown;
+  /** F02: each pool file given whose shape is sound, parsed. */
+  const pools = new Map<PoolFile, unknown>();
 
   for (const name of Object.keys(input).sort()) {
     const isList = Object.hasOwn(LIST_FILES, name);
     const isEvents = EVENT_FILE_PATTERN.test(name);
-    if (!isList && !isEvents && name !== ART_MANIFEST_FILE && name !== EMPIRE_FILE) {
+    const isPool = Object.hasOwn(POOL_FILES, name);
+    if (!isList && !isEvents && !isPool && name !== ART_MANIFEST_FILE && name !== EMPIRE_FILE) {
       add(name, [], "no schema covers this file; every .json file under src/data/ must have one, so move or delete it");
       continue;
     }
@@ -109,6 +120,16 @@ export function validateData(input: Readonly<Record<string, string>>): Validatio
       data = JSON.parse(input[name] ?? "");
     } catch (err) {
       add(name, [], `not valid JSON: ${err instanceof Error ? err.message : String(err)}`);
+      continue;
+    }
+    if (isPool) {
+      // F02: a pool is one whole value; its count is its lines (for the place
+      // intros: every line of every city).
+      const pool = name as PoolFile;
+      const result = POOL_FILES[pool].schema.safeParse(data);
+      if (result.success) pools.set(pool, result.data);
+      else for (const issue of result.error.issues) add(name, issue.path, issue.message);
+      counts.set(name, poolLines(data));
       continue;
     }
     if (name === EMPIRE_FILE) {
@@ -515,6 +536,8 @@ export function validateData(input: Readonly<Record<string, string>>): Validatio
         : [{ o: c.result, at: sub(a, "choices", i, "result") }],
     );
 
+  const worldCities = idsOf("world/cities.json");
+  const sectCityOf = new Map(rawOf("world/sects.json").filter(isRecord).map((r) => [r.id, r.city]));
   for (const e of events) {
     const ev = e.value;
     const edges = gotos.get(ev.id) ?? [];
@@ -527,6 +550,17 @@ export function validateData(input: Readonly<Record<string, string>>): Validatio
     }
     gotos.set(ev.id, edges);
     checkCondition(at(e, "when"), ev.when);
+    // F02: the city and sect an event is kept to exist, and agree with each other.
+    if (ev.when.city !== undefined && !worldCities.has(ev.when.city)) {
+      fail(at(e, "when", "city"), `city "${ev.when.city}" is not in world/cities.json`);
+    }
+    if (ev.when.sect !== undefined) {
+      const home = sectCityOf.get(ev.when.sect);
+      if (home === undefined) fail(at(e, "when", "sect"), `sect "${ev.when.sect}" is not in world/sects.json`);
+      else if (ev.when.city !== undefined && home !== ev.when.city) {
+        fail(at(e, "when", "sect"), `sect "${ev.when.sect}" is a sect of "${String(home)}", not of when.city "${ev.when.city}"`);
+      }
+    }
     if (ev.npc !== undefined) needNpc(at(e, "npc"), ev.npc);
     needPlace(at(e, "when"), ev.when.location, ev.when.depth);
     ev.choices.forEach((c, i) => {
@@ -638,6 +672,22 @@ export function validateData(input: Readonly<Record<string, string>>): Validatio
       else placeNames.set(face.name, `${c.id}/${id}`);
     }
     for (const n of homeLevels) if (c.homeArt.length !== n) fail(at(e, "homeArt"), `the house has ${n} levels in locations.json; give one picture for each`);
+  }
+
+  // ---- F02: text pools -----------------------------------------------------
+  // A city's place intros name a city of world/cities.json and every place of
+  // locations.json, and nothing else.
+  const intros = pools.get("pools/place_intros.json") as Record<string, Record<string, string>> | undefined;
+  if (intros !== undefined) {
+    for (const [city, places] of Object.entries(intros)) {
+      if (!cityIds.has(city)) add("pools/place_intros.json", [city], `city "${city}" is not in world/cities.json`);
+      for (const id of locationIds) {
+        if (!Object.hasOwn(places, id)) add("pools/place_intros.json", [city], `place "${id}" of locations.json has no intro in this city`);
+      }
+      for (const id of Object.keys(places)) {
+        if (!locationIds.has(id)) add("pools/place_intros.json", [city, id], `place "${id}" is not in locations.json`);
+      }
+    }
   }
 
   // ---- summary --------------------------------------------------------------

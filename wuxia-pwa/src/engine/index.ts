@@ -159,7 +159,7 @@ export {
 export { eventView, exploreView } from "./events/views";
 export type { EventView, EventChoiceView, EventNpc, CostPart, ExploreDepth } from "./events/views";
 export { checkChance, choiceShown, costLacking } from "./events/choices";
-export { canHappen, findEvent, repeatWait } from "./events/happen";
+export { canHappen, discipleSectId, findEvent, repeatWait, worldConditionHolds } from "./events/happen";
 export { findStatus, skillPowerFactor } from "./events/statuses";
 
 // Rules
