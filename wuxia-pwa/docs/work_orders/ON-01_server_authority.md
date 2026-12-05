@@ -24,6 +24,17 @@
 7. **ข้อผิดพลาด** ทุกคำตอบเป็น JSON มี `code` คงที่ ไม่มีข้อความภายในหรือ stack ส่งถึงไคลเอนต์ คำขอที่ตัวเนื้อหาเกิน 16 KB ถูกปฏิเสธ
 8. **การตั้งค่า** ฟังก์ชันอ่านฐานข้อมูลจาก binding ชื่อ `DB` เท่านั้น ไม่มีรหัสบัญชี ชื่อโฮสต์ หรือความลับในโค้ด เพิ่ม `wrangler.toml` ไม่ได้ถ้าต้องใส่รหัสฐานข้อมูล: binding ตั้งที่โปรเจกต์ Pages โดยผู้ตรวจรับ
 
+### บันทึกหลังส่งงาน: รูปคำขอและคำตอบของ API
+
+ตาราง `legacy` มีคอลัมน์ `rev` เพิ่ม เดินคู่กับ `runs.rev` ทุกการบันทึก (ดู `docs/ONLINE_PLAN.md`) ทุกคำตอบเป็น JSON มี `code`
+
+- `GET /api/health` → `{ ok, code, saveVersions: { run, legacy } }`
+- `POST /api/session` ไม่มีโทเคน → 201 `{ accountId, token, name: null, legacy, game: null }` มีโทเคน → `{ accountId, name, legacy, game: { rev, protagonist, state } | null }` โทเคนผิด → 401
+- `POST /api/run/new` `{ protagonist, name }` → 201 `{ name, rev, protagonist, state }` มีชีวิตอยู่แล้ว → 409 `run_exists` พร้อม `game`
+- `POST /api/act` `{ rev, action }` → `{ ok: true, rev, state, events }` เอนจินปฏิเสธ → 200 `{ ok: false, code: "refused", reason, rev }` `rev` เก่า → 409 `stale_rev` พร้อม `{ rev, state }` `tester_*` → 403 ผิดรูป → 400 ไม่มีชีวิต → 404 ตัวเนื้อหาเกิน 16 KB → 413
+
+กฎของ `state` ในทุกคำตอบ (แทนข้อ 6 ส่วนที่ว่าคำตอบไม่มี `origin`): ผ่าน `withoutSecrets()` คือ `rng` และ `origin.seed` เป็นค่าคงที่ `MASKED_RNG` ไม่เปิดเผยตัวสุ่ม และเป็น `GameState` ครบรูปที่ผ่านสคีมา มี `origin.protagonist` และ `log` ว่าง มุมมองของไคลเอนต์ใช้ได้ตรง ๆ สถานะที่เก็บในฐานข้อมูลยังมีตัวสุ่มจริง
+
 ### ทดสอบของส่วน ก (Vitest กับ `memoryStore`)
 
 - เล่น 3 วันของเกมผ่าน `/api/act` ด้วยลำดับการกระทำหนึ่ง แล้วเทียบกับการรัน `step` ตรง ๆ ด้วยเมล็ดเดียวกัน: สถานะเท่ากัน

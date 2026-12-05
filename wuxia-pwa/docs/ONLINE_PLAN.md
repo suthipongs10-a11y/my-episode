@@ -33,10 +33,17 @@
 ## รูปแบบข้อมูลฝั่งเซิร์ฟเวอร์
 
 - `accounts(id, token_hash, created_at, name)` — หนึ่งแถวต่อผู้เล่น
-- `legacy(account_id, version, state_json)` — ตาม A0-01 เป็นของบัญชี
+- `legacy(account_id, version, state_json, rev)` — ตาม A0-01 เป็นของบัญชี `rev` เดินคู่กับ `runs.rev` เสมอ: ทุกการบันทึกเขียนสองแถวในธุรกรรมเดียว มีเงื่อนไข `WHERE rev = ?` ทั้งคู่ คำขอสองคำขอจาก `rev` เดียวกันจึงบันทึกได้เพียงหนึ่ง ทั้ง run และ legacy `rev` ไม่ถอยหลัง แม้ข้ามชีวิต
 - `runs(account_id, version, state_json, rev, updated_at)` — ชีวิตปัจจุบัน `rev` เพิ่มทุกการกระทำ ใช้กันการส่งซ้ำ
 - `world_*` — เมือง สำนัก สมาชิก อันดับ (ON-02, ON-03)
 - `feed(id, at, kind, payload_json)` — ประกาศ (ON-04)
+
+## สถานะที่ส่งถึงไคลเอนต์
+
+ทุก `state` ที่เซิร์ฟเวอร์ส่งกลับ (session, run/new, act, 409) ผ่าน `withoutSecrets()` ของเอนจิน:
+
+- **ไม่เปิดเผยตัวสุ่ม** `rng` และ `origin.seed` เป็นค่าคงที่ `MASKED_RNG` เสมอ สถานะที่เก็บในฐานข้อมูลมีค่าจริง ไคลเอนต์จึงรัน `step` เองเพื่อเดาผลครั้งถัดไปไม่ได้
+- **ใช้กับมุมมองได้ทันที** เป็น `GameState` ครบรูปที่ผ่านสคีมา มี `origin.protagonist` `log` ว่าง และ `origin.legacy` เป็นของชีวิตแรก ไคลเอนต์ไม่ต้องสร้าง origin เอง
 
 ## โหมดของไคลเอนต์
 

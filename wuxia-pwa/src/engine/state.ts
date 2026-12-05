@@ -323,6 +323,34 @@ export function joinGame(run: RunState, legacy: LegacyState): GameState {
   return { ...rest, legacy, log };
 }
 
+/**
+ * ON-01: the state with its replay record emptied, for a server that keeps
+ * only the current state (the log grows without bound). `log` becomes [] and
+ * the origin keeps its seed and protagonist but a first life's legacy. The
+ * result still passes gameStateSchema; replay() from it is no longer possible.
+ */
+export function withoutHistory(state: GameState): GameState {
+  return {
+    ...state,
+    origin: { seed: state.origin.seed, protagonist: state.origin.protagonist, legacy: newLegacy() },
+    log: [],
+  };
+}
+
+/** ON-01: the value that stands for the RNG state and the seed in a state sent to a client. */
+export const MASKED_RNG = 0;
+
+/**
+ * ON-01: the state as a server sends it to a client: withoutHistory(), and the
+ * RNG state and the origin's seed replaced by MASKED_RNG, so the client cannot
+ * predict the next draw. Still passes gameStateSchema, so every view works on
+ * it; stepping it locally does not give the server's results.
+ */
+export function withoutSecrets(state: GameState): GameState {
+  const bare = withoutHistory(state);
+  return { ...bare, rng: MASKED_RNG, origin: { ...bare.origin, seed: MASKED_RNG } };
+}
+
 export interface NewGameSetup {
   /** Any number; its low 32 bits are used. The screen chooses it, not the engine. */
   seed: number;

@@ -3,7 +3,7 @@
 // never imports src/data/, src/ui/ or src/platform/.
 
 // State and a new game
-export { newGame, gameStateSchema, runStateSchema, joinGame, runOf, PROTAGONISTS, EVENT_VIAS } from "./state";
+export { newGame, gameStateSchema, runStateSchema, joinGame, runOf, withoutHistory, withoutSecrets, MASKED_RNG, PROTAGONISTS, EVENT_VIAS } from "./state";
 export type {
   GameState,
   RunState,
