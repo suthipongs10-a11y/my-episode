@@ -25,6 +25,7 @@ import { trainPlaceReason } from "./training";
 import { DAY_SLOTS } from "./rules";
 import type { CoreStats, GameState, Protagonist } from "./state";
 import { buyable, saleOpen, shopOf } from "./shop";
+import { buyPrice } from "./sectLaw";
 import { canDo } from "./step";
 import { carriedFoundationPills, nextRealmOf, requirementsWith } from "./breakthrough";
 import { evaluateCondition } from "./conditions";
@@ -358,7 +359,7 @@ export function shopView(state: GameState, data: GameData): ShopView {
   const buy: ShopOffer[] = (shop?.sells ?? []).flatMap((sale) => {
     const item = findItem(data, sale.item);
     if (!item || item.price === undefined || !saleOpen(state, data, sale)) return [];
-    return [{ item, price: item.price, verdict: canDo(state, data, { type: "buy", item: item.id, qty: 1 }) }];
+    return [{ item, price: buyPrice(state, data, item.price), verdict: canDo(state, data, { type: "buy", item: item.id, qty: 1 }) }];
   });
   const sell: SellOffer[] = Object.entries(state.bag).flatMap(([id, qty]) => {
     const item = findItem(data, id);

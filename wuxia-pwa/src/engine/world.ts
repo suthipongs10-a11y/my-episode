@@ -16,7 +16,7 @@
 // over it. The home sect has none (exam factor 1, no signature, no price), so
 // its table is the branch table itself and a game in the home city plays
 // exactly as before ON-02.
-import type { City, Empire, ExchangeOffer, GameData, Location, Sect, SectPrice, SectProfile, SectStanding, SectStat } from "../schema";
+import type { City, Empire, ExchangeOffer, GameData, Location, Sect, SectPrice, SectProfile, SectSignature, SectStanding, SectStat } from "../schema";
 import { COMBAT, PLACE_WORDS, type PlaceWord, SECT, WORLD } from "./rules";
 import type { GameState } from "./state";
 
@@ -41,7 +41,7 @@ export function citySects(data: GameData, city: string): SectProfile[] {
  * hidden one once the life has met it (the flag), or belongs to it.
  */
 export function sectSeen(state: GameState, profile: SectProfile): boolean {
-  return profile.standing !== "hidden" || state.flags.includes(WORLD.hiddenFlag) || state.sect.id === profile.id;
+  return profile.standing !== "hidden" || state.flags.includes(WORLD.hiddenFlag) || state.sect.id === profile.id || state.sect.past.some((p) => p.id === profile.id);
 }
 
 /** ON-02C: the sects of the player's city this life sees, in the order of world/sects.json. */
@@ -247,6 +247,16 @@ export function branchOf(data: GameData): { place: Location; sect: Sect } | null
 
 const scaled = (n: number, factor: number): number => Math.max(1, Math.ceil(n * factor));
 
+/** ON-03: the sect's own skills and gear, in the order they are sold (the token is given, never sold). */
+export function signatureOffers(sig: SectSignature): ExchangeOffer[] {
+  return [
+    { skill: sig.attack, ...sig.offers.attack },
+    { skill: sig.guard, ...sig.offers.guard },
+    { item: sig.weapon, qty: 1, ...sig.offers.weapon },
+    { item: sig.robe, qty: 1, ...sig.offers.robe },
+  ];
+}
+
 /** The table a sect works by: the branch table with the sect's exam factor, signature and price laid over it. */
 export function sectTable(branch: Sect, profile: SectProfile): Sect {
   const price = profile.price;
@@ -262,7 +272,7 @@ export function sectTable(branch: Sect, profile: SectProfile): Sect {
       qi: { cultivatedQi: scaled(branch.exam.qi.cultivatedQi, factor) },
       wit: { ...branch.exam.wit, dc: scaled(branch.exam.wit.dc, factor) },
     },
-    exchange: [...branch.exchange, ...(profile.signature ? [profile.signature] : [])].map(offer),
+    exchange: [...branch.exchange, ...signatureOffers(profile.signature)].map(offer),
     breakthrough: { ...branch.breakthrough, percent: Math.max(0, branch.breakthrough.percent - toll) },
   };
 }

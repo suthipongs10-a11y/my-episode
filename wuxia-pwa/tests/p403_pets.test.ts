@@ -78,7 +78,7 @@ const STRONG = {
   stats: { body: 9, qi: 9, mind: 8, wit: 7, luck: 6 },
   skills: ["s_basic_strike", "s_iron_palm"],
   loadout: ["s_basic_strike", "s_iron_palm", null, null],
-  equipment: { weapon: "w_jade_sword", armor: "a_sect_robe", accessory: null as string | null },
+  equipment: { weapon: "w_jade_sword", armor: "a_sect_robe", accessory: null as string | null, sectToken: null as string | null },
 };
 
 /** A strong player at home with `petId` at bond `level` (null: no pet), hp and qi full. */
@@ -170,7 +170,7 @@ describe("criterion 1 / task 1: data, schema and the validator", () => {
 
 describe("criterion 3: saves and replays", () => {
   it("version 8; a version 7 save with pets unlocked gets the first one as its companion, fed that day", () => {
-    expect(SAVE_VERSION).toBe(11); // P4-08 added the training points; A0 split the save; ON-02 the world (city, sect id)
+    expect(SAVE_VERSION).toBe(12); // P4-08 added the training points; A0 split the save; ON-02 the world (city, sect id); ON-03 the sect token and stigma
     const s = withPet(null);
     const { pet: _pet, ...v7 } = singleStateOf(s) as ReturnType<typeof singleStateOf> & { unlocked: { pets: string[] } };
     void _pet;

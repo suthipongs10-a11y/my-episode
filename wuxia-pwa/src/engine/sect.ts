@@ -38,7 +38,8 @@ import type { StepContext } from "./handler";
 import { changeCoins, changeCultivatedQi, changeHp, changeItem, countToday, doneToday } from "./mutate";
 import type { ContributionSource, FightOutcome, Reason } from "./results";
 import { COMBAT, DAY_SLOTS, SECT } from "./rules";
-import type { GameState } from "./state";
+import { addStigma, giveSectToken, lawExamReason, lawOf, redeemStigma, skillsToSeal, takeSectToken } from "./sectLaw";
+import type { GameState, SectDeparture } from "./state";
 import {
   branchOf,
   examFee,
@@ -103,7 +104,7 @@ function placeReason(state: GameState, data: GameData): Reason | null {
 }
 
 /** At the sect's place and a disciple, or why not. Every sect action but the exam starts with this. */
-function discipleReason(state: GameState, data: GameData): Reason | null {
+export function discipleReason(state: GameState, data: GameData): Reason | null {
   return placeReason(state, data) ?? (isDisciple(state) ? null : { code: "not_disciple" });
 }
 
@@ -163,6 +164,9 @@ export function examReason(state: GameState, data: GameData, asked?: string): Re
   if (retry !== null && state.day < retry) return { code: "exam_wait", day: retry };
   const s = examSect(state, data, asked);
   if (!s) return { code: "unknown_sect", sect: asked ?? "" };
+  // ON-03: the wait after leaving, a sect left before, the nine and a stigma
+  const law = lawExamReason(state, s.profile);
+  if (law) return law;
   const fee = examFee(s.profile);
   if (state.coins < fee) return { code: "not_enough_coins", need: fee, have: state.coins };
   if (!findMonster(data, s.sect.exam.body.monster)) return { code: "unknown_monster", monster: s.sect.exam.body.monster };
@@ -207,6 +211,8 @@ function settleExam(draft: GameState, data: GameData, outcome: FightOutcome, ctx
   ctx.emit({ type: "sect_exam_ended", passed, qi: held.qi, wit: held.wit, body, retryDay: null });
   const rank = nextRank("none");
   if (rank) setRank(draft, rank, ctx);
+  draft.sect.rejoinDay = null;
+  giveSectToken(draft, data, ctx);
   const reward = s.sect.exam.reward;
   learnSkill(draft, data, reward.skill, ctx);
   const perfect = held.qi && held.wit && body;
@@ -369,8 +375,14 @@ export function neglectDays(state: GameState, data: GameData): number {
   return neglectDaysOf(playerSect(state, data)?.profile);
 }
 
-/** A new day began (state.day is the new day). A disciple idle for neglectDays() whole days loses points. */
+/**
+ * A new day began (state.day is the new day). A disciple idle for
+ * neglectDays() whole days loses points. ON-03: a point of stigma may be
+ * redeemed, and a disciple of a save older than the token gets theirs.
+ */
 export function passSectDay(draft: GameState, data: GameData, ctx: StepContext): void {
+  redeemStigma(draft, data, ctx);
+  giveSectToken(draft, data, ctx);
   const idle = daysWithoutDuty(draft);
   const days = neglectDays(draft, data);
   if (idle === null || idle < days) return;
@@ -378,6 +390,52 @@ export function passSectDay(draft: GameState, data: GameData, ctx: StepContext):
   changeContribution(draft, -SECT.neglectPenalty, "neglect", ctx);
   draft.sect.servedDay = draft.day - 1;
   ctx.emit({ type: "sect_neglect", days, lost: before - draft.contribution, total: draft.contribution });
+}
+
+// ---------------------------------------------------------------------------
+// ON-03: leaving the sect, openly or as a traitor
+
+/** Leaving (either way) at the sect yard, as a disciple, not in the middle of the tournament. */
+export function departReason(state: GameState, data: GameData): Reason | null {
+  const r = discipleReason(state, data);
+  if (r) return r;
+  return state.sect.tournament !== null ? { code: "in_tournament" } : null;
+}
+
+/**
+ * The player leaves their sect. Both ways: the rank, every point, the token
+ * and the sect's own skills (sealed, out of the loadout); the sect never takes
+ * them back. Openly: a wait before any new exam. As a traitor: no wait, but the
+ * stigma and the fame of the law.
+ */
+export function depart(draft: GameState, data: GameData, how: SectDeparture, ctx: StepContext): void {
+  const id = draft.sect.id;
+  if (id === null || draft.sect.rank === "none") return;
+  const law = lawOf(data);
+  const rank = draft.sect.rank;
+  const points = draft.contribution;
+  const sealed = skillsToSeal(draft, findSectProfile(data, id));
+  const rejoinDay = how === "left" ? draft.day + law.leave.waitDays : null;
+  ctx.emit({ type: "sect_left", sect: id, how, rank, points, sealed, rejoinDay });
+  takeSectToken(draft, ctx);
+  draft.sect.sealed = [...draft.sect.sealed, ...sealed];
+  draft.loadout.forEach((skill, slot) => {
+    if (skill !== null && sealed.includes(skill)) {
+      draft.loadout[slot] = null;
+      ctx.emit({ type: "loadout_set", slot, skill: null });
+    }
+  });
+  draft.contribution = 0;
+  draft.sect.id = null;
+  draft.sect.earned = 0;
+  draft.sect.servedDay = null;
+  draft.sect.past = [...draft.sect.past, { id, how, day: draft.day }];
+  draft.sect.rejoinDay = rejoinDay;
+  setRank(draft, "none", ctx);
+  if (how === "betrayed") {
+    addStigma(draft, law.betray.stigma, ctx);
+    addFame(draft, -law.betray.fame, ctx);
+  }
 }
 
 // ---------------------------------------------------------------------------

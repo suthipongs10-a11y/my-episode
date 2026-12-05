@@ -17,14 +17,14 @@ describe("validateData on the real data", () => {
     // imported, and a test that fails on new art teaches people to ignore it.
     expect(Object.fromEntries(report.files.map((f) => [f.file, f.entries]))).toEqual({
       "art-manifest.json": expect.any(Number),
-      "items.json": 56, // P4-01: 14 pieces of gear and two foundation pill grades; P4-02: four skill manuals
+      "items.json": 101, // P4-01: 14 pieces of gear and two foundation pill grades; P4-02: four skill manuals; ON-03: 45 sect pieces
       "locations.json": 8,
       "monsters.json": 24, // P4-02: the training dummy and the new disciple
       "npcs.json": 8,
       "pets.json": 3,
       "realms.json": 7,
       "recipes.json": 8,
-      "skills.json": 47,
+      "skills.json": 77, // ON-03: two skills for each of the 15 sects
       "statuses.json": 1,
       // ON-02: the empire, five cities, fifteen sects
       "world/cities.json": 5,
@@ -66,7 +66,7 @@ describe("validateData: one thing broken at a time (acceptance 2)", () => {
 
   it("a duplicate id in one file", () => {
     const p = only(problemsWith("items.json", (d) => { d.push(structuredClone(d[4])); }));
-    expect(p).toMatchObject({ file: "items.json", path: "[56].id", entry: "a_leather_armor" });
+    expect(p).toMatchObject({ file: "items.json", path: "[101].id", entry: "a_leather_armor" });
     expect(p.message).toContain("duplicate");
     expect(p.message).toContain("[4]");
   });

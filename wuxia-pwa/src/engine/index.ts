@@ -237,6 +237,32 @@ export {
 export type { SectAt } from "./sect";
 export { examView, examChoices } from "./sectView";
 
+// ON-03: the sect's own pieces, leaving a sect and the stigma
+export { departureView, fillLaw, signatureView, stigmaView } from "./sectLawView";
+export type {
+  ArtWithFallback,
+  DepartureOption,
+  DepartureView,
+  SignatureItemView,
+  SignatureSkillView,
+  SignatureView,
+  StigmaView,
+} from "./sectLawView";
+export {
+  betrayals,
+  betrayedSects,
+  buyPrice,
+  isOutlaw,
+  isSealed,
+  lawOf,
+  nextRedeemDay,
+  stigmaFloor,
+  stigmaMarkup,
+  tokenFor,
+} from "./sectLaw";
+export { wornSet, wornToken } from "./derived";
+export { sectRoomBonus, trainPointsFor } from "./training";
+
 // ON-02: the world
 export {
   findCity,
@@ -247,6 +273,7 @@ export {
   priceKind,
   examFee,
   sectTable,
+  signatureOffers,
   worldWords,
   homeWorldWords,
   wordsOf,

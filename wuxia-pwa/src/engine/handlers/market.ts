@@ -8,6 +8,7 @@ import { bagCapacity, bagUsed, countItem, findItem, sellPrice, wornSlot } from "
 import type { ActionHandler } from "../handler";
 import { changeCoins, changeItem } from "../mutate";
 import { CRAFT } from "../rules";
+import { buyPrice } from "../sectLaw";
 import { buyable, placeBuying, placeSelling, saleOf, saleOpen, shopBuys, shopOf } from "../shop";
 
 export const buy: ActionHandler<ActionOf<"buy">> = {
@@ -29,14 +30,15 @@ export const buy: ActionHandler<ActionOf<"buy">> = {
     if (item.kind === "misc" && item.use?.type === "learnSkill" && state.skills.includes(item.use.skill)) {
       return { code: "skill_already_learned", skill: item.use.skill };
     }
-    const cost = item.price * qty;
+    // ON-03: a stigma makes every shop dearer (sectLaw.ts buyPrice)
+    const cost = buyPrice(state, data, item.price) * qty;
     if (state.coins < cost) return { code: "not_enough_coins", need: cost, have: state.coins };
     const capacity = bagCapacity(state, data);
     if (countItem(state, id) === 0 && bagUsed(state) >= capacity) return { code: "bag_full", capacity };
     return null;
   },
   apply(draft, data, { item: id, qty }, ctx) {
-    const price = findItem(data, id)?.price ?? 0;
+    const price = buyPrice(draft, data, findItem(data, id)?.price ?? 0);
     changeCoins(draft, -price * qty, ctx);
     changeItem(draft, id, qty, ctx);
   },

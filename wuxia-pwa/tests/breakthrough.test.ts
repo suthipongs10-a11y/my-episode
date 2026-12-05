@@ -344,7 +344,7 @@ describe("criterion 9: the foundation", () => {
 
   it("the tester's three qualities change the stats in a fight by their multipliers", () => {
     // Nothing worn, so the numbers are the realm table's times the multiplier.
-    const base = at(7, { equipment: { weapon: null, armor: null, accessory: null } });
+    const base = at(7, { equipment: { weapon: null, armor: null, accessory: null, sectToken: null } });
     const stats = qualities.map((q) => {
       const r = step(base, data, { type: "tester_set_foundation", quality: q.id });
       if (!r.ok) expect.fail(JSON.stringify(r.reason));
@@ -409,7 +409,7 @@ describe("criterion 10: the training pills", () => {
 
 describe("criterion 3: saves", () => {
   it("a version 3 save (and through it a version 2 one) loads and plays on (P3-08 raised the version to 5)", () => {
-    expect(SAVE_VERSION).toBe(11); // P4-03 added the companion beast; P4-08 the training points; A0 split the save; ON-02 the world (city, sect id)
+    expect(SAVE_VERSION).toBe(12); // P4-03 added the companion beast; P4-08 the training points; A0 split the save; ON-02 the world (city, sect id); ON-03 the sect token and stigma
     const s = at(1);
     const { breakthroughFails, foundation, pillUses, met, ...v3 } = singleStateOf(s);
     void [breakthroughFails, foundation, pillUses, met];

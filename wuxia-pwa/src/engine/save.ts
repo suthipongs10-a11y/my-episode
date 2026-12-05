@@ -34,7 +34,7 @@ export const SINGLE_SAVE_LAST_VERSION = 9;
 export const SPLIT_RUN_VERSION = 10;
 export const SPLIT_LEGACY_VERSION = 1;
 /** The run part's version. It goes on from the single save's numbers. */
-export const RUN_SAVE_VERSION = 11;
+export const RUN_SAVE_VERSION = 12;
 /** The legacy part's version. */
 export const LEGACY_SAVE_VERSION = 1;
 /** The run's version, the one the game's saves are known by. */
@@ -217,9 +217,22 @@ export function migrateRunV10toV11(state: unknown): unknown {
   return { ...state, origin, city: WORLD.homeCity, sect };
 }
 
+/**
+ * ON-03: version 12 adds the sect token slot, the stigma and the sect's
+ * departure record. A run saved before it never left a sect and was never a
+ * traitor; a disciple's token is given on the next day (passSectDay).
+ */
+export function migrateRunV11toV12(state: unknown): unknown {
+  if (!isObject(state)) return state;
+  const equipment = isObject(state.equipment) ? { sectToken: null, ...state.equipment } : state.equipment;
+  const sect = isObject(state.sect) ? { past: [], rejoinDay: null, sealed: [], redeemDay: null, ...state.sect } : state.sect;
+  return { stigma: 0, ...state, equipment, sect };
+}
+
 /** RUN_MIGRATIONS[n] upgrades a run of version n (10 and up) to n + 1. */
 export const RUN_MIGRATIONS: Readonly<Record<number, Migration>> = {
   10: migrateRunV10toV11,
+  11: migrateRunV11toV12,
 };
 
 /** LEGACY_MIGRATIONS[n] upgrades a legacy of version n to n + 1. */

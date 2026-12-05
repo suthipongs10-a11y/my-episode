@@ -13,6 +13,7 @@ import type { CheckStat, TimeSlot, Verdict } from "./results";
 import { KNOWLEDGE, SECT } from "./rules";
 import { daysWithoutDuty, examChance, examRetryDay, examSect, neglectDays, nextRank, playerSect, sectOf, tableOf, trainingHp } from "./sect";
 import type { GameState } from "./state";
+import { type DepartureView, departureView, type SignatureView, signatureView, type StigmaView, stigmaView } from "./sectLawView";
 import { canDo } from "./step";
 import { citySectsFor, examFee, examOpaque } from "./world";
 
@@ -129,6 +130,12 @@ export interface SectView {
   breakthrough: { cost: number; percent: number; view: BreakthroughView | null; verdict: Verdict };
   exam: ExamView;
   tournament: TournamentView;
+  // ON-03
+  /** The player's sect's own skills and gear; null for someone in no sect. */
+  signature: SignatureView | null;
+  /** Leaving the sect, openly or as a traitor, with every consequence; null for someone in no sect. */
+  departure: DepartureView | null;
+  stigma: StigmaView;
 }
 
 const ANY_STAT: CoreStat = "body";
@@ -311,5 +318,8 @@ export function sectView(state: GameState, data: GameData): SectView | null {
     },
     exam,
     tournament,
+    signature: own && state.sect.rank !== "none" ? signatureView(state, data, own.profile.id) : null,
+    departure: departureView(state, data),
+    stigma: stigmaView(state, data),
   };
 }

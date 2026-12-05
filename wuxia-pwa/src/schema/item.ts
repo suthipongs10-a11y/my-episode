@@ -119,6 +119,19 @@ function equipment<K extends "weapon" | "armor" | "accessory">(kind: K) {
 export const weaponSchema = equipment("weapon");
 export const armorSchema = equipment("armor");
 export const accessorySchema = equipment("accessory");
+/**
+ * ON-03: a sect's token, the mark a disciple wears from the day the exam is
+ * passed. Given by the sect, never bought or sold (no price), worn in its own
+ * slot (equipment.sectToken) that the player cannot empty; taken back when the
+ * disciple leaves. `sect` is the world/sects.json id it belongs to.
+ */
+export const tokenSchema = z.strictObject({
+  ...base,
+  kind: z.literal("token"),
+  sect: idSchema,
+  bonus: bonusSchema,
+  desc: descText,
+});
 export const pillSchema = z.strictObject({
   ...base,
   kind: z.literal("pill"),
@@ -147,7 +160,7 @@ export const miscUseSchema = z.discriminatedUnion("type", [
 export const miscItemSchema = z.strictObject({ ...base, kind: z.literal("misc"), use: miscUseSchema.optional(), petFood });
 
 export const itemSchema = z
-  .discriminatedUnion("kind", [weaponSchema, armorSchema, accessorySchema, pillSchema, materialSchema, miscItemSchema])
+  .discriminatedUnion("kind", [weaponSchema, armorSchema, accessorySchema, tokenSchema, pillSchema, materialSchema, miscItemSchema])
   .superRefine((item, ctx) => {
     checkArtPrefix(ctx, item.id, item.art, ["art"]);
     if (
@@ -164,6 +177,7 @@ export type ItemKind = z.infer<typeof itemSchema>["kind"];
 export type Bonus = z.infer<typeof bonusSchema>;
 export type PillEffect = z.infer<typeof pillEffectSchema>;
 export type EquipmentItem = z.infer<typeof weaponSchema> | z.infer<typeof armorSchema> | z.infer<typeof accessorySchema>;
+export type TokenItem = z.infer<typeof tokenSchema>;
 export type PillItem = z.infer<typeof pillSchema>;
 export type MaterialItem = z.infer<typeof materialSchema>;
 export type MiscItem = z.infer<typeof miscItemSchema>;

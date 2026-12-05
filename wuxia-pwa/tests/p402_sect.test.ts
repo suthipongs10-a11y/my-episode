@@ -60,7 +60,7 @@ const STRONG = {
   stats: { body: 8, qi: 9, mind: 8, wit: 7, luck: 6 },
   skills: ["s_basic_strike", "s_iron_palm", "s_flame_fist", "s_lion_roar", "s_qi_needle"],
   loadout: ["s_iron_palm", "s_flame_fist", "s_lion_roar", "s_qi_needle"],
-  equipment: { weapon: "w_jade_sword", armor: "a_sect_robe", accessory: null as string | null },
+  equipment: { weapon: "w_jade_sword", armor: "a_sect_robe", accessory: null as string | null, sectToken: null as string | null },
 };
 
 /** A player at the sect yard, hp and casting qi full; `over` applied last. */
@@ -519,7 +519,7 @@ describe("criterion 8: the tournament", () => {
 
 describe("criterion 3: saves and replays", () => {
   it("the version is 7; a version 6 save (with a fight on) loads with no sect and the old fight rules", () => {
-    expect(SAVE_VERSION).toBe(11); // P4-03 added the companion beast; P4-08 the training points; A0 split the save; ON-02 the world (city, sect id)
+    expect(SAVE_VERSION).toBe(12); // P4-03 added the companion beast; P4-08 the training points; A0 split the save; ON-02 the world (city, sect id); ON-03 the sect token and stigma
     const s = act(atYard(), { type: "tester_start_fight", monster: "m01_rat_ironfang" }).state;
     const { sect: _sect, ...v6 } = singleStateOf(s);
     const fight = s.fight ? (({ roundLimit: _r, onLoss: _o, ...rest }) => rest)(s.fight) : null;

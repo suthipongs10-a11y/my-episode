@@ -2,7 +2,7 @@
 // bonuses, max hp, the casting qi bar, attack, defence, speed, bag capacity,
 // and the lookups everything else uses. All pure; a missing entry in the data
 // gives undefined or 0 rather than an exception.
-import type { BONUS_STATS, EquipmentItem, FoundationQuality, GameData, HomeLevel, Item, Location, Realm } from "../schema";
+import type { BONUS_STATS, EquipmentItem, FoundationQuality, GameData, HomeLevel, Item, Location, Realm, SectProfile, TokenItem } from "../schema";
 import { EQUIP_SLOTS, type EquipSlot } from "./action";
 import { BASE_SPD, BODY_STEP, CASTING_QI_PER_QI_STAT, HOME, SELL_DIVISOR, STAT_PIVOT } from "./rules";
 import type { CoreStats, GameState } from "./state";
@@ -97,17 +97,42 @@ export function sellPrice(item: Item): number | null {
 // ---------------------------------------------------------------------------
 // Stats
 
-/** Sum of the bonuses of everything worn, every bonus stat present (0 when none). */
+/** ON-03: the sect token worn (equipment.sectToken), or undefined. */
+export function wornToken(state: GameState, data: GameData): TokenItem | undefined {
+  const id = state.equipment.sectToken;
+  const item = id === null ? undefined : findItem(data, id);
+  return item?.kind === "token" ? item : undefined;
+}
+
+/**
+ * ON-03: the sect whose whole set is worn (its weapon, its robe and its token,
+ * world/sects.json `signature`), or null. The token names the sect; only a
+ * disciple wears one, so only a disciple has a set.
+ */
+export function wornSet(state: GameState, data: GameData): SectProfile | null {
+  const token = wornToken(state, data);
+  const profile = token && data.world.sects.find((s) => s.id === token.sect);
+  if (!profile) return null;
+  const sig = profile.signature;
+  const whole = sig.token === token.id && state.equipment.weapon === sig.weapon && state.equipment.armor === sig.robe;
+  return whole ? profile : null;
+}
+
+/** Sum of the bonuses of everything worn, every bonus stat present (0 when none); ON-03: the token's and the set's too. */
 export function equipmentBonus(state: GameState, data: GameData): BonusTotals {
   const total: BonusTotals = { hp: 0, atk: 0, def: 0, spd: 0, qiMax: 0, body: 0, qi: 0, mind: 0, wit: 0, luck: 0 };
+  const add = (bonus: Partial<Record<BonusStat, number>>): void => {
+    for (const [stat, value] of Object.entries(bonus) as [BonusStat, number | undefined][]) total[stat] += value ?? 0;
+  };
   for (const slot of EQUIP_SLOTS) {
     const id = state.equipment[slot];
     const item = id === null ? undefined : findItem(data, id);
-    if (!item || !isEquipment(item)) continue;
-    for (const [stat, value] of Object.entries(item.bonus) as [BonusStat, number | undefined][]) {
-      total[stat] += value ?? 0;
-    }
+    if (item && isEquipment(item)) add(item.bonus);
   }
+  const token = wornToken(state, data);
+  if (token) add(token.bonus);
+  const set = wornSet(state, data);
+  if (set) add(set.signature.setBonus);
   return total;
 }
 

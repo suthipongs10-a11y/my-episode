@@ -12,7 +12,7 @@ import type { CombatStatus, CoreStat, Condition, Element, ModStat, PetAbilityKin
 import type { BrewSize, EquipSlot, Fire } from "./action";
 import type { DAY_SLOTS } from "./rules";
 import type { ChancePart } from "./breakthrough";
-import type { EventVia, GameState } from "./state";
+import type { EventVia, GameState, SectDeparture } from "./state";
 
 export type TimeSlot = (typeof DAY_SLOTS)[number];
 
@@ -232,7 +232,17 @@ export type Reason =
   /** Stats are trained only at these places (ids, data order); the sect yard also needs a disciple (not_disciple). */
   | { code: "not_training_place"; places: string[] }
   /** The base value of `stat` is at the cap of this realm (`cap`); a higher realm raises it. */
-  | { code: "stat_at_cap"; stat: CoreStat; cap: number; realm: number };
+  | { code: "stat_at_cap"; stat: CoreStat; cap: number; realm: number }
+
+  // ON-03: the sect's own skills, leaving and betraying
+  /** The exam of a sect this life has left (openly or as a traitor): it never takes the player back. */
+  | { code: "former_sect"; sect: string }
+  /** The exam of one of the nine sects by someone who carries a stigma. */
+  | { code: "stigma_refused"; sect: string; stigma: number }
+  /** A skill sealed when its sect was left: still known, never used or set. */
+  | { code: "skill_sealed"; skill: string }
+  /** A skill under silence (the status): only plain blows, guard, dodge, items and running. */
+  | { code: "silenced" };
 
 /** An item short of what is needed (P4-01). */
 export interface ItemLack {
@@ -454,6 +464,20 @@ export type StepEvent =
   | { type: "sect_rank"; rank: SectRank }
   /** A disciple who did no duty for `days` days lost `lost` points (now `total`): the sect's warning. */
   | { type: "sect_neglect"; days: number; lost: number; total: number }
+  /**
+   * ON-03: the sect's token was given (`given`, on passing the exam) or taken
+   * back (on leaving). It is worn in its own slot and never taken off by hand.
+   */
+  | { type: "sect_token"; item: string; given: boolean }
+  /**
+   * ON-03: the player left `sect` (`how`: openly or as a traitor), having been
+   * `rank` there with `points` points, all lost; `sealed` are its skills now
+   * sealed; `rejoinDay` the first day of a new exam (null: no wait). Followed
+   * by sect_token, sect_rank (none), and for a traitor stigma and fame.
+   */
+  | { type: "sect_left"; sect: string; how: SectDeparture; rank: SectRank; points: number; sealed: string[]; rejoinDay: number | null }
+  /** ON-03: the stigma changed by `delta` (a betrayal, or a point redeemed) and is now `total`. */
+  | { type: "stigma"; delta: number; total: number }
   // The tournament: tournament_started tournament_round fight_started ...; when a round's fight
   // ends: tournament_round_won [contribution] [hp] (next round waits), or tournament_ended
   // [item ...] [fame] [flag] time_passed.

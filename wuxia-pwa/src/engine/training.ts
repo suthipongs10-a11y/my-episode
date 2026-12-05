@@ -22,6 +22,7 @@ import type { Reason } from "./results";
 import { TRAINING } from "./rules";
 import { isDisciple } from "./sect";
 import type { GameState } from "./state";
+import { findSectProfile } from "./world";
 
 /** Training points needed to raise a base stat of `value` by one. */
 export function trainThreshold(value: number): number {
@@ -48,6 +49,23 @@ export function trainPoints(data: GameData, place: string, stat: CoreStat): numb
   const t = trainingAt(data, place);
   if (!t) return 0;
   return t.points?.[stat] ?? TRAINING.pointsPerSlot;
+}
+
+/**
+ * ON-03: points a disciple's own sect adds to one session of `stat` at
+ * `place`: its training room (a place for disciples only) trains the sect's
+ * stat cheaper (world/sects.json `signature.room`). 0 anywhere else.
+ */
+export function sectRoomBonus(state: GameState, data: GameData, place: string, stat: CoreStat): number {
+  if (trainingAt(data, place)?.disciples !== true || !isDisciple(state) || state.sect.id === null) return 0;
+  const room = findSectProfile(data, state.sect.id)?.signature.room;
+  return room?.stat === stat ? room.bonus : 0;
+}
+
+/** Points one session of `stat` gives the player at `place`: the place's number and their sect's room bonus. */
+export function trainPointsFor(state: GameState, data: GameData, place: string, stat: CoreStat): number {
+  const base = trainPoints(data, place, stat);
+  return base === 0 ? 0 : base + sectRoomBonus(state, data, place, stat);
 }
 
 /**
@@ -96,7 +114,7 @@ export function trainStatReason(state: GameState, data: GameData, stat: CoreStat
 
 /** One session, on the draft; trainStatReason() returned null. */
 export function trainStat(draft: GameState, data: GameData, stat: CoreStat, ctx: StepContext): void {
-  const gained = trainPoints(data, draft.location, stat);
+  const gained = trainPointsFor(draft, data, draft.location, stat);
   const cap = trainCap(draft.realm);
   const from = draft.stats[stat];
   let points = draft.training[stat] + gained;

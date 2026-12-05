@@ -152,6 +152,11 @@ const REASONS: { [K in ReasonCode]: Extract<Reason, { code: K }> } = {
   // P4-08
   not_training_place: { code: "not_training_place", places: ["home", "sect_yard"] },
   stat_at_cap: { code: "stat_at_cap", stat: "mind", cap: 9, realm: 3 },
+  // ON-03
+  former_sect: { code: "former_sect", sect: "f_jade_cloud" },
+  stigma_refused: { code: "stigma_refused", sect: "f_jade_cloud", stigma: 3 },
+  skill_sealed: { code: "skill_sealed", skill: "s_sect_jade_cloud_attack" },
+  silenced: { code: "silenced" },
 };
 
 const EVENTS: { [K in StepEventType]: Extract<StepEvent, { type: K }> } = {
@@ -244,6 +249,10 @@ const EVENTS: { [K in StepEventType]: Extract<StepEvent, { type: K }> } = {
   sect_exam_ended: { type: "sect_exam_ended", passed: false, qi: true, wit: false, body: false, retryDay: 14 },
   sect_rank: { type: "sect_rank", rank: "outer" },
   sect_neglect: { type: "sect_neglect", days: 7, lost: 10, total: 5 },
+  // ON-03
+  sect_token: { type: "sect_token", item: "token_sect_jade_cloud", given: true },
+  sect_left: { type: "sect_left", sect: "f_jade_cloud", how: "betrayed", rank: "inner", points: 40, sealed: ["s_sect_jade_cloud_attack"], rejoinDay: null },
+  stigma: { type: "stigma", delta: 3, total: 3 },
   tournament_started: { type: "tournament_started", rounds: ["h06_new_disciple", "h02_rival_disciple", "h03_senior_arrogant"] },
   tournament_round: { type: "tournament_round", round: 2, foe: "h02_rival_disciple" },
   tournament_round_won: { type: "tournament_round_won", round: 1, foe: "h06_new_disciple" },
@@ -334,6 +343,8 @@ describe("events and actions", () => {
         "feed_pet",
         // P4-08
         "train_stat",
+        // ON-03
+        "sect_leave", "sect_betray",
       ].sort(),
     );
     for (const t of types) if (ACTION_LEAD[t] !== null) expectPlayerText(ACTION_LEAD[t]);

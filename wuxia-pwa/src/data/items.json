@@ -84,141 +84,6 @@
     "art": "icon/w_fang_dagger.webp"
   },
   {
-    "id": "w_sect_sword",
-    "kind": "weapon",
-    "name": "กระบี่ศิษย์สำนัก",
-    "bonus": {"atk": 10},
-    "element": "metal",
-    "contribution": 80,
-    "desc": "โจมตี +10 ธาตุทอง",
-    "art": "icon/w_sect_sword.webp"
-  },
-  {
-    "id": "w_vine_staff",
-    "kind": "weapon",
-    "name": "พลองเถาหยก",
-    "bonus": {"atk": 9},
-    "element": "wood",
-    "source": "สั่งทำที่ตลาด",
-    "craft": {"materials": [{"item": "mat_jade_antler", "qty": 2}], "labor": 120},
-    "desc": "โจมตี +9 ธาตุไม้",
-    "art": "icon/w_vine_staff.webp"
-  },
-  {
-    "id": "w_carapace_mace",
-    "kind": "weapon",
-    "name": "คทาเกราะดำ",
-    "bonus": {"atk": 10, "spd": -1},
-    "element": "earth",
-    "source": "สั่งทำที่ตลาด",
-    "craft": {"materials": [{"item": "mat_black_carapace", "qty": 1}, {"item": "mat_beast_core_mid", "qty": 1}], "labor": 150},
-    "desc": "โจมตี +10 ธาตุดิน ความเร็ว -1",
-    "art": "icon/w_carapace_mace.webp"
-  },
-  {
-    "id": "w_flame_saber",
-    "kind": "weapon",
-    "name": "ดาบขนเพลิง",
-    "bonus": {"atk": 10},
-    "element": "fire",
-    "source": "สั่งทำที่ตลาด",
-    "craft": {"materials": [{"item": "mat_flame_fur", "qty": 2}, {"item": "mat_beast_core_mid", "qty": 1}], "labor": 150},
-    "desc": "โจมตี +10 ธาตุไฟ",
-    "art": "icon/w_flame_saber.webp"
-  },
-  {
-    "id": "a_mist_silk_robe",
-    "kind": "armor",
-    "name": "ชุดไหมหมอก",
-    "bonus": {"def": 6},
-    "special": {"dodge": 0.05},
-    "source": "สั่งทำที่ตลาด",
-    "craft": {"materials": [{"item": "mat_mist_silk", "qty": 1}], "labor": 150},
-    "desc": "ป้องกัน +6 โอกาสหลบ +5%",
-    "art": "icon/a_mist_silk_robe.webp"
-  },
-  {
-    "id": "a_flame_fur_cloak",
-    "kind": "armor",
-    "name": "ผ้าคลุมขนเพลิง",
-    "bonus": {"def": 5},
-    "special": {"immune": ["burn"]},
-    "source": "สั่งทำที่ตลาด",
-    "craft": {"materials": [{"item": "mat_flame_fur", "qty": 2}], "labor": 120},
-    "desc": "ป้องกัน +5 ไม่ติดไหม้",
-    "art": "icon/a_flame_fur_cloak.webp"
-  },
-  {
-    "id": "a_carapace_armor",
-    "kind": "armor",
-    "name": "เกราะเกล็ดดำ",
-    "bonus": {"def": 10, "spd": -2},
-    "source": "สั่งทำที่ตลาด",
-    "craft": {"materials": [{"item": "mat_black_carapace", "qty": 2}], "labor": 200},
-    "desc": "ป้องกัน +10 ความเร็ว -2",
-    "art": "icon/a_carapace_armor.webp"
-  },
-  {
-    "id": "acc_antidote_sachet",
-    "kind": "accessory",
-    "name": "ถุงหอมกันพิษ",
-    "bonus": {},
-    "special": {"immune": ["poison"]},
-    "source": "สั่งทำที่ตลาด",
-    "craft": {"materials": [{"item": "mat_snake_gall", "qty": 2}, {"item": "mat_spirit_herb", "qty": 1}], "labor": 40},
-    "desc": "ไม่ติดพิษ",
-    "art": "icon/acc_antidote_sachet.webp"
-  },
-  {
-    "id": "acc_calm_beads",
-    "kind": "accessory",
-    "name": "ลูกประคำจิตนิ่ง",
-    "bonus": {},
-    "special": {"immune": ["stun"]},
-    "contribution": 40,
-    "desc": "ไม่ติดมึนงง",
-    "art": "icon/acc_calm_beads.webp"
-  },
-  {
-    "id": "acc_hawk_eye_ring",
-    "kind": "accessory",
-    "name": "แหวนตาเหยี่ยว",
-    "bonus": {},
-    "special": {"seeIntent": true},
-    "price": 300,
-    "desc": "เห็นการกระทำตาถัดไปของคู่ต่อสู้ทุกตา",
-    "art": "icon/acc_hawk_eye_ring.webp"
-  },
-  {
-    "id": "acc_thunder_bell",
-    "kind": "accessory",
-    "name": "กระดิ่งสะกดเสียง",
-    "bonus": {},
-    "special": {"interruptThreshold": 0.025},
-    "source": "สุสาน ชั้น 1",
-    "desc": "ขัดจังหวะได้เมื่อทำความเสียหาย 2.5% ของเลือดสูงสุดของคู่ต่อสู้ แทน 4%",
-    "art": "icon/acc_thunder_bell.webp"
-  },
-  {
-    "id": "acc_spirit_gourd",
-    "kind": "accessory",
-    "name": "น้ำเต้าปราณ",
-    "bonus": {},
-    "special": {"qiPerTurn": 3},
-    "price": 200,
-    "desc": "ฟื้นลมปราณ 3 ต่อตาในการต่อสู้",
-    "art": "icon/acc_spirit_gourd.webp"
-  },
-  {
-    "id": "acc_lucky_coin",
-    "kind": "accessory",
-    "name": "เหรียญนำโชค",
-    "bonus": {"luck": 2},
-    "source": "เหตุการณ์",
-    "desc": "วาสนา +2",
-    "art": "icon/acc_lucky_coin.webp"
-  },
-  {
     "id": "pill_heal",
     "kind": "pill",
     "name": "ยาฟื้นโลหิต",
@@ -493,5 +358,582 @@
     "desc": "จิต +1 ถาวร (สูงสุด 3 เม็ด)",
     "story": true,
     "art": "icon/pill_mind.webp"
+  },
+  {
+    "id": "w_sect_sword",
+    "kind": "weapon",
+    "name": "กระบี่ศิษย์สำนัก",
+    "bonus": {"atk": 10},
+    "element": "metal",
+    "contribution": 80,
+    "desc": "โจมตี +10 ธาตุทอง",
+    "art": "icon/w_sect_sword.webp"
+  },
+  {
+    "id": "w_vine_staff",
+    "kind": "weapon",
+    "name": "พลองเถาหยก",
+    "bonus": {"atk": 9},
+    "element": "wood",
+    "source": "สั่งทำที่ตลาด",
+    "craft": {"materials": [{"item": "mat_jade_antler", "qty": 2}], "labor": 120},
+    "desc": "โจมตี +9 ธาตุไม้",
+    "art": "icon/w_vine_staff.webp"
+  },
+  {
+    "id": "w_carapace_mace",
+    "kind": "weapon",
+    "name": "คทาเกราะดำ",
+    "bonus": {"atk": 10, "spd": -1},
+    "element": "earth",
+    "source": "สั่งทำที่ตลาด",
+    "craft": {"materials": [{"item": "mat_black_carapace", "qty": 1}, {"item": "mat_beast_core_mid", "qty": 1}], "labor": 150},
+    "desc": "โจมตี +10 ธาตุดิน ความเร็ว -1",
+    "art": "icon/w_carapace_mace.webp"
+  },
+  {
+    "id": "w_flame_saber",
+    "kind": "weapon",
+    "name": "ดาบขนเพลิง",
+    "bonus": {"atk": 10},
+    "element": "fire",
+    "source": "สั่งทำที่ตลาด",
+    "craft": {"materials": [{"item": "mat_flame_fur", "qty": 2}, {"item": "mat_beast_core_mid", "qty": 1}], "labor": 150},
+    "desc": "โจมตี +10 ธาตุไฟ",
+    "art": "icon/w_flame_saber.webp"
+  },
+  {
+    "id": "a_mist_silk_robe",
+    "kind": "armor",
+    "name": "ชุดไหมหมอก",
+    "bonus": {"def": 6},
+    "special": {"dodge": 0.05},
+    "source": "สั่งทำที่ตลาด",
+    "craft": {"materials": [{"item": "mat_mist_silk", "qty": 1}], "labor": 150},
+    "desc": "ป้องกัน +6 โอกาสหลบ +5%",
+    "art": "icon/a_mist_silk_robe.webp"
+  },
+  {
+    "id": "a_flame_fur_cloak",
+    "kind": "armor",
+    "name": "ผ้าคลุมขนเพลิง",
+    "bonus": {"def": 5},
+    "special": {"immune": ["burn"]},
+    "source": "สั่งทำที่ตลาด",
+    "craft": {"materials": [{"item": "mat_flame_fur", "qty": 2}], "labor": 120},
+    "desc": "ป้องกัน +5 ไม่ติดไหม้",
+    "art": "icon/a_flame_fur_cloak.webp"
+  },
+  {
+    "id": "a_carapace_armor",
+    "kind": "armor",
+    "name": "เกราะเกล็ดดำ",
+    "bonus": {"def": 10, "spd": -2},
+    "source": "สั่งทำที่ตลาด",
+    "craft": {"materials": [{"item": "mat_black_carapace", "qty": 2}], "labor": 200},
+    "desc": "ป้องกัน +10 ความเร็ว -2",
+    "art": "icon/a_carapace_armor.webp"
+  },
+  {
+    "id": "acc_antidote_sachet",
+    "kind": "accessory",
+    "name": "ถุงหอมกันพิษ",
+    "bonus": {},
+    "special": {"immune": ["poison"]},
+    "source": "สั่งทำที่ตลาด",
+    "craft": {"materials": [{"item": "mat_snake_gall", "qty": 2}, {"item": "mat_spirit_herb", "qty": 1}], "labor": 40},
+    "desc": "ไม่ติดพิษ",
+    "art": "icon/acc_antidote_sachet.webp"
+  },
+  {
+    "id": "acc_calm_beads",
+    "kind": "accessory",
+    "name": "ลูกประคำจิตนิ่ง",
+    "bonus": {},
+    "special": {"immune": ["stun"]},
+    "contribution": 40,
+    "desc": "ไม่ติดมึนงง",
+    "art": "icon/acc_calm_beads.webp"
+  },
+  {
+    "id": "acc_hawk_eye_ring",
+    "kind": "accessory",
+    "name": "แหวนตาเหยี่ยว",
+    "bonus": {},
+    "special": {"seeIntent": true},
+    "price": 300,
+    "desc": "เห็นการกระทำตาถัดไปของคู่ต่อสู้ทุกตา",
+    "art": "icon/acc_hawk_eye_ring.webp"
+  },
+  {
+    "id": "acc_thunder_bell",
+    "kind": "accessory",
+    "name": "กระดิ่งสะกดเสียง",
+    "bonus": {},
+    "special": {"interruptThreshold": 0.025},
+    "source": "สุสาน ชั้น 1",
+    "desc": "ขัดจังหวะได้เมื่อทำความเสียหาย 2.5% ของเลือดสูงสุดของคู่ต่อสู้ แทน 4%",
+    "art": "icon/acc_thunder_bell.webp"
+  },
+  {
+    "id": "acc_spirit_gourd",
+    "kind": "accessory",
+    "name": "น้ำเต้าปราณ",
+    "bonus": {},
+    "special": {"qiPerTurn": 3},
+    "price": 200,
+    "desc": "ฟื้นลมปราณ 3 ต่อตาในการต่อสู้",
+    "art": "icon/acc_spirit_gourd.webp"
+  },
+  {
+    "id": "acc_lucky_coin",
+    "kind": "accessory",
+    "name": "เหรียญนำโชค",
+    "bonus": {"luck": 2},
+    "source": "เหตุการณ์",
+    "desc": "วาสนา +2",
+    "art": "icon/acc_lucky_coin.webp"
+  },
+  {
+    "id": "w_sect_jade_cloud",
+    "kind": "weapon",
+    "name": "กระบี่เมฆาม้วน",
+    "bonus": {"atk": 11, "qiMax": 5},
+    "element": "metal",
+    "source": "หอแลกของสำนัก",
+    "desc": "โจมตี +11 ลมปราณสูงสุด +5",
+    "art": "icon/w_sect_jade_cloud.webp"
+  },
+  {
+    "id": "robe_sect_jade_cloud",
+    "kind": "armor",
+    "name": "ชุดคลุมขาวขลิบหยก",
+    "bonus": {"def": 8, "qiMax": 10},
+    "source": "หอแลกของสำนัก",
+    "desc": "ป้องกัน +8 ลมปราณสูงสุด +10",
+    "art": "icon/robe_sect_jade_cloud.webp"
+  },
+  {
+    "id": "token_sect_jade_cloud",
+    "kind": "token",
+    "name": "ป้ายหยกเมฆาห้อยเอว",
+    "sect": "f_jade_cloud",
+    "story": true,
+    "bonus": {"qi": 1},
+    "desc": "ลมปราณ +1 ได้เมื่อสอบเข้าสำนัก ถอดไม่ได้ ขายไม่ได้ คืนสำนักเมื่อออก",
+    "art": "icon/token_sect_jade_cloud.webp"
+  },
+  {
+    "id": "w_sect_clear_stream",
+    "kind": "weapon",
+    "name": "พัดเหล็กคลื่นเงิน",
+    "bonus": {"atk": 9, "mind": 1},
+    "element": "water",
+    "source": "หอแลกของสำนัก",
+    "desc": "โจมตี +9 จิต +1",
+    "art": "icon/w_sect_clear_stream.webp"
+  },
+  {
+    "id": "robe_sect_clear_stream",
+    "kind": "armor",
+    "name": "ชุดคลุมฟ้าขลิบเงิน",
+    "bonus": {"def": 7, "mind": 1},
+    "source": "หอแลกของสำนัก",
+    "desc": "ป้องกัน +7 จิต +1",
+    "art": "icon/robe_sect_clear_stream.webp"
+  },
+  {
+    "id": "token_sect_clear_stream",
+    "kind": "token",
+    "name": "ป้ายเงินรูปหยดน้ำ",
+    "sect": "f_clear_stream",
+    "story": true,
+    "bonus": {"mind": 1},
+    "desc": "จิต +1 ได้เมื่อสอบเข้าสำนัก ถอดไม่ได้ ขายไม่ได้ คืนสำนักเมื่อออก",
+    "art": "icon/token_sect_clear_stream.webp"
+  },
+  {
+    "id": "w_sect_black_flame",
+    "kind": "weapon",
+    "name": "ดาบโค้งถ่านคุ",
+    "bonus": {"atk": 13, "def": -1},
+    "element": "fire",
+    "source": "หอแลกของสำนัก",
+    "desc": "โจมตี +13 ป้องกัน -1",
+    "art": "icon/w_sect_black_flame.webp"
+  },
+  {
+    "id": "robe_sect_black_flame",
+    "kind": "armor",
+    "name": "ชุดรัดกุมดำขลิบแดง",
+    "bonus": {"def": 7, "atk": 2},
+    "source": "หอแลกของสำนัก",
+    "desc": "ป้องกัน +7 โจมตี +2",
+    "art": "icon/robe_sect_black_flame.webp"
+  },
+  {
+    "id": "token_sect_black_flame",
+    "kind": "token",
+    "name": "ป้ายเหล็กดำลายเปลว",
+    "sect": "f_black_flame",
+    "story": true,
+    "bonus": {"body": 1},
+    "desc": "กาย +1 ได้เมื่อสอบเข้าสำนัก ถอดไม่ได้ ขายไม่ได้ คืนสำนักเมื่อออก",
+    "art": "icon/token_sect_black_flame.webp"
+  },
+  {
+    "id": "w_sect_iron_peak",
+    "kind": "weapon",
+    "name": "สนับมือเหล็กหมุดหนา",
+    "bonus": {"atk": 12, "hp": 15},
+    "element": "earth",
+    "source": "หอแลกของสำนัก",
+    "desc": "โจมตี +12 เลือด +15",
+    "art": "icon/w_sect_iron_peak.webp"
+  },
+  {
+    "id": "robe_sect_iron_peak",
+    "kind": "armor",
+    "name": "เสื้อเกราะแผ่นเหล็กหมุดย้ำ",
+    "bonus": {"def": 10, "spd": -1},
+    "source": "หอแลกของสำนัก",
+    "desc": "ป้องกัน +10 ความเร็ว -1",
+    "art": "icon/robe_sect_iron_peak.webp"
+  },
+  {
+    "id": "token_sect_iron_peak",
+    "kind": "token",
+    "name": "ป้ายเหล็กรูปยอดผา",
+    "sect": "f_iron_peak",
+    "story": true,
+    "bonus": {"body": 1},
+    "desc": "กาย +1 ได้เมื่อสอบเข้าสำนัก ถอดไม่ได้ ขายไม่ได้ คืนสำนักเมื่อออก",
+    "art": "icon/token_sect_iron_peak.webp"
+  },
+  {
+    "id": "w_sect_silent_snow",
+    "kind": "weapon",
+    "name": "กระบี่ใสเกล็ดหิมะ",
+    "bonus": {"atk": 10, "spd": 2},
+    "element": "water",
+    "source": "หอแลกของสำนัก",
+    "desc": "โจมตี +10 ความเร็ว +2",
+    "art": "icon/w_sect_silent_snow.webp"
+  },
+  {
+    "id": "robe_sect_silent_snow",
+    "kind": "armor",
+    "name": "ชุดคลุมขาวปกขนหิมะ",
+    "bonus": {"def": 8},
+    "special": {"immune": ["slow"]},
+    "source": "หอแลกของสำนัก",
+    "desc": "ป้องกัน +8 กันเชื่องช้า",
+    "art": "icon/robe_sect_silent_snow.webp"
+  },
+  {
+    "id": "token_sect_silent_snow",
+    "kind": "token",
+    "name": "ป้ายน้ำแข็งรูปเกล็ดหก",
+    "sect": "f_silent_snow",
+    "story": true,
+    "bonus": {"mind": 1},
+    "desc": "จิต +1 ได้เมื่อสอบเข้าสำนัก ถอดไม่ได้ ขายไม่ได้ คืนสำนักเมื่อออก",
+    "art": "icon/token_sect_silent_snow.webp"
+  },
+  {
+    "id": "w_sect_tiger_banner",
+    "kind": "weapon",
+    "name": "หอกพู่แดงคู่โล่เสือ",
+    "bonus": {"atk": 11, "def": 2},
+    "element": "metal",
+    "source": "หอแลกของสำนัก",
+    "desc": "โจมตี +11 ป้องกัน +2",
+    "art": "icon/w_sect_tiger_banner.webp"
+  },
+  {
+    "id": "robe_sect_tiger_banner",
+    "kind": "armor",
+    "name": "เกราะเกล็ดแดงเลือดหมู",
+    "bonus": {"def": 10, "hp": 10, "spd": -1},
+    "source": "หอแลกของสำนัก",
+    "desc": "ป้องกัน +10 เลือด +10 ความเร็ว -1",
+    "art": "icon/robe_sect_tiger_banner.webp"
+  },
+  {
+    "id": "token_sect_tiger_banner",
+    "kind": "token",
+    "name": "ป้ายธงเสือหางพู่",
+    "sect": "f_tiger_banner",
+    "story": true,
+    "bonus": {"body": 1},
+    "desc": "กาย +1 ได้เมื่อสอบเข้าสำนัก ถอดไม่ได้ ขายไม่ได้ คืนสำนักเมื่อออก",
+    "art": "icon/token_sect_tiger_banner.webp"
+  },
+  {
+    "id": "w_sect_amber_sun",
+    "kind": "weapon",
+    "name": "ดาบใหญ่รัศมีอำพัน",
+    "bonus": {"atk": 13, "spd": -1},
+    "element": "fire",
+    "source": "หอแลกของสำนัก",
+    "desc": "โจมตี +13 ความเร็ว -1",
+    "art": "icon/w_sect_amber_sun.webp"
+  },
+  {
+    "id": "robe_sect_amber_sun",
+    "kind": "armor",
+    "name": "ชุดคลุมอำพันอกตะวัน",
+    "bonus": {"def": 7},
+    "special": {"immune": ["burn"]},
+    "source": "หอแลกของสำนัก",
+    "desc": "ป้องกัน +7 กันไฟไหม้",
+    "art": "icon/robe_sect_amber_sun.webp"
+  },
+  {
+    "id": "token_sect_amber_sun",
+    "kind": "token",
+    "name": "ป้ายอำพันรูปตะวัน",
+    "sect": "f_amber_sun",
+    "story": true,
+    "bonus": {"qi": 1},
+    "desc": "ลมปราณ +1 ได้เมื่อสอบเข้าสำนัก ถอดไม่ได้ ขายไม่ได้ คืนสำนักเมื่อออก",
+    "art": "icon/token_sect_amber_sun.webp"
+  },
+  {
+    "id": "w_sect_wind_bell",
+    "kind": "weapon",
+    "name": "กระบองคู่ระฆังสำริด",
+    "bonus": {"atk": 9},
+    "element": "metal",
+    "special": {"interruptThreshold": 0.03},
+    "source": "หอแลกของสำนัก",
+    "desc": "โจมตี +9 ขัดจังหวะง่ายขึ้น (เกณฑ์ 3% ของเลือดคู่ต่อสู้)",
+    "art": "icon/w_sect_wind_bell.webp"
+  },
+  {
+    "id": "robe_sect_wind_bell",
+    "kind": "armor",
+    "name": "ชุดคลุมครีมผ้าพันคอฟ้า",
+    "bonus": {"def": 7, "wit": 1},
+    "source": "หอแลกของสำนัก",
+    "desc": "ป้องกัน +7 ไหวพริบ +1",
+    "art": "icon/robe_sect_wind_bell.webp"
+  },
+  {
+    "id": "token_sect_wind_bell",
+    "kind": "token",
+    "name": "กระดิ่งสำริดห้อยพู่ฟ้า",
+    "sect": "f_wind_bell",
+    "story": true,
+    "bonus": {"wit": 1},
+    "desc": "ไหวพริบ +1 ได้เมื่อสอบเข้าสำนัก ถอดไม่ได้ ขายไม่ได้ คืนสำนักเมื่อออก",
+    "art": "icon/token_sect_wind_bell.webp"
+  },
+  {
+    "id": "w_sect_sand_shadow",
+    "kind": "weapon",
+    "name": "มีดโค้งคู่เสี้ยวจันทร์",
+    "bonus": {"atk": 10, "spd": 3},
+    "element": "earth",
+    "source": "หอแลกของสำนัก",
+    "desc": "โจมตี +10 ความเร็ว +3",
+    "art": "icon/w_sect_sand_shadow.webp"
+  },
+  {
+    "id": "robe_sect_sand_shadow",
+    "kind": "armor",
+    "name": "ชุดรัดกุมสีทรายผ้าปิดหน้า",
+    "bonus": {"def": 6},
+    "special": {"dodge": 0.05},
+    "source": "หอแลกของสำนัก",
+    "desc": "ป้องกัน +6 หลบ +5",
+    "art": "icon/robe_sect_sand_shadow.webp"
+  },
+  {
+    "id": "token_sect_sand_shadow",
+    "kind": "token",
+    "name": "ป้ายหินทรายลายเงา",
+    "sect": "f_sand_shadow",
+    "story": true,
+    "bonus": {"luck": 1},
+    "desc": "วาสนา +1 ได้เมื่อสอบเข้าสำนัก ถอดไม่ได้ ขายไม่ได้ คืนสำนักเมื่อออก",
+    "art": "icon/token_sect_sand_shadow.webp"
+  },
+  {
+    "id": "w_sect_lotus_mist",
+    "kind": "weapon",
+    "name": "ไม้เท้าบัวตูม",
+    "bonus": {"atk": 8, "hp": 20},
+    "element": "wood",
+    "source": "หอแลกของสำนัก",
+    "desc": "โจมตี +8 เลือด +20",
+    "art": "icon/w_sect_lotus_mist.webp"
+  },
+  {
+    "id": "robe_sect_lotus_mist",
+    "kind": "armor",
+    "name": "ชุดคลุมชมพูหม่นขลิบใบบัว",
+    "bonus": {"def": 7},
+    "special": {"immune": ["poison"]},
+    "source": "หอแลกของสำนัก",
+    "desc": "ป้องกัน +7 กันพิษ",
+    "art": "icon/robe_sect_lotus_mist.webp"
+  },
+  {
+    "id": "token_sect_lotus_mist",
+    "kind": "token",
+    "name": "ป้ายไม้รูปบัวบาน",
+    "sect": "f_lotus_mist",
+    "story": true,
+    "bonus": {"mind": 1},
+    "desc": "จิต +1 ได้เมื่อสอบเข้าสำนัก ถอดไม่ได้ ขายไม่ได้ คืนสำนักเมื่อออก",
+    "art": "icon/token_sect_lotus_mist.webp"
+  },
+  {
+    "id": "w_sect_hundred_fang",
+    "kind": "weapon",
+    "name": "กรงเล็บเหล็กสามเขี้ยว",
+    "bonus": {"atk": 10, "luck": 1},
+    "element": "wood",
+    "source": "หอแลกของสำนัก",
+    "desc": "โจมตี +10 วาสนา +1",
+    "art": "icon/w_sect_hundred_fang.webp"
+  },
+  {
+    "id": "robe_sect_hundred_fang",
+    "kind": "armor",
+    "name": "เสื้อหนังเขียวสร้อยเขี้ยว",
+    "bonus": {"def": 8, "luck": 1},
+    "source": "หอแลกของสำนัก",
+    "desc": "ป้องกัน +8 วาสนา +1",
+    "art": "icon/robe_sect_hundred_fang.webp"
+  },
+  {
+    "id": "token_sect_hundred_fang",
+    "kind": "token",
+    "name": "เขี้ยวกระดูกห้อยเชือก",
+    "sect": "f_hundred_fang",
+    "story": true,
+    "bonus": {"luck": 1},
+    "desc": "วาสนา +1 ได้เมื่อสอบเข้าสำนัก ถอดไม่ได้ ขายไม่ได้ คืนสำนักเมื่อออก",
+    "art": "icon/token_sect_hundred_fang.webp"
+  },
+  {
+    "id": "w_sect_thousand_serpent",
+    "kind": "weapon",
+    "name": "แส้เก้าข้อกระดูกงู",
+    "bonus": {"atk": 9, "wit": 1},
+    "element": "wood",
+    "source": "หอแลกของสำนัก",
+    "desc": "โจมตี +9 ไหวพริบ +1",
+    "art": "icon/w_sect_thousand_serpent.webp"
+  },
+  {
+    "id": "robe_sect_thousand_serpent",
+    "kind": "armor",
+    "name": "ชุดคลุมม่วงลายเกล็ดงู",
+    "bonus": {"def": 7},
+    "special": {"immune": ["bind"]},
+    "source": "หอแลกของสำนัก",
+    "desc": "ป้องกัน +7 กันพันธนาการ",
+    "art": "icon/robe_sect_thousand_serpent.webp"
+  },
+  {
+    "id": "token_sect_thousand_serpent",
+    "kind": "token",
+    "name": "ป้ายงูขดหางเขียว",
+    "sect": "f_thousand_serpent",
+    "story": true,
+    "bonus": {"wit": 1},
+    "desc": "ไหวพริบ +1 ได้เมื่อสอบเข้าสำนัก ถอดไม่ได้ ขายไม่ได้ คืนสำนักเมื่อออก",
+    "art": "icon/token_sect_thousand_serpent.webp"
+  },
+  {
+    "id": "w_sect_azure_sword",
+    "kind": "weapon",
+    "name": "กระบี่ครามร่องแสง",
+    "bonus": {"atk": 12, "spd": 2},
+    "element": "metal",
+    "source": "หอแลกของสำนัก",
+    "desc": "โจมตี +12 ความเร็ว +2",
+    "art": "icon/w_sect_azure_sword.webp"
+  },
+  {
+    "id": "robe_sect_azure_sword",
+    "kind": "armor",
+    "name": "ชุดคลุมครามขลิบทอง",
+    "bonus": {"def": 7, "spd": 2},
+    "source": "หอแลกของสำนัก",
+    "desc": "ป้องกัน +7 ความเร็ว +2",
+    "art": "icon/robe_sect_azure_sword.webp"
+  },
+  {
+    "id": "token_sect_azure_sword",
+    "kind": "token",
+    "name": "ป้ายครามรูปกระบี่ตั้ง",
+    "sect": "f_azure_sword",
+    "story": true,
+    "bonus": {"qi": 1},
+    "desc": "ลมปราณ +1 ได้เมื่อสอบเข้าสำนัก ถอดไม่ได้ ขายไม่ได้ คืนสำนักเมื่อออก",
+    "art": "icon/token_sect_azure_sword.webp"
+  },
+  {
+    "id": "w_sect_star_wheel",
+    "kind": "weapon",
+    "name": "จักรแปดซี่ฝังดาว",
+    "bonus": {"atk": 10, "wit": 1},
+    "element": "metal",
+    "source": "หอแลกของสำนัก",
+    "desc": "โจมตี +10 ไหวพริบ +1",
+    "art": "icon/w_sect_star_wheel.webp"
+  },
+  {
+    "id": "robe_sect_star_wheel",
+    "kind": "armor",
+    "name": "ชุดคลุมม่วงครามลายดาว",
+    "bonus": {"def": 7},
+    "special": {"seeIntent": true},
+    "source": "หอแลกของสำนัก",
+    "desc": "ป้องกัน +7 เห็นท่าต่อไปของคู่ต่อสู้",
+    "art": "icon/robe_sect_star_wheel.webp"
+  },
+  {
+    "id": "token_sect_star_wheel",
+    "kind": "token",
+    "name": "ป้ายเงินรูปจักรดาว",
+    "sect": "f_star_wheel",
+    "story": true,
+    "bonus": {"wit": 1},
+    "desc": "ไหวพริบ +1 ได้เมื่อสอบเข้าสำนัก ถอดไม่ได้ ขายไม่ได้ คืนสำนักเมื่อออก",
+    "art": "icon/token_sect_star_wheel.webp"
+  },
+  {
+    "id": "w_sect_gilded_gate",
+    "kind": "weapon",
+    "name": "กระบี่ดำลายทองฝังพลอย",
+    "bonus": {"atk": 11, "luck": 1},
+    "element": "metal",
+    "source": "หอแลกของสำนัก",
+    "desc": "โจมตี +11 วาสนา +1",
+    "art": "icon/w_sect_gilded_gate.webp"
+  },
+  {
+    "id": "robe_sect_gilded_gate",
+    "kind": "armor",
+    "name": "ชุดคลุมไหมดำปักทอง",
+    "bonus": {"def": 9, "hp": 15},
+    "source": "หอแลกของสำนัก",
+    "desc": "ป้องกัน +9 เลือด +15",
+    "art": "icon/robe_sect_gilded_gate.webp"
+  },
+  {
+    "id": "token_sect_gilded_gate",
+    "kind": "token",
+    "name": "ป้ายทองฝังหยก",
+    "sect": "f_gilded_gate",
+    "story": true,
+    "bonus": {"luck": 1},
+    "desc": "วาสนา +1 ได้เมื่อสอบเข้าสำนัก ถอดไม่ได้ ขายไม่ได้ คืนสำนักเมื่อออก",
+    "art": "icon/token_sect_gilded_gate.webp"
   }
 ]

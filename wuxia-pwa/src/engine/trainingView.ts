@@ -13,10 +13,11 @@ import { pillUses } from "./handlers/items";
 import type { Verdict } from "./results";
 import { TRAINING } from "./rules";
 import { sectOf, tableOf } from "./sect";
+import { buyPrice } from "./sectLaw";
 import { saleOf, saleOpen } from "./shop";
 import type { GameState } from "./state";
 import { canDo } from "./step";
-import { sessionsTo, trainCap, trainingAt, trainingPlaces, trainPoints, trainThreshold } from "./training";
+import { sessionsTo, trainCap, trainingAt, trainingPlaces, trainPointsFor, trainThreshold } from "./training";
 
 // ---------------------------------------------------------------------------
 // What one more point of a stat gives
@@ -169,7 +170,7 @@ export function trainingView(state: GameState, data: GameData): TrainingView {
     stats: CORE_STATS.map((stat): TrainingStatView => {
       const base = state.stats[stat];
       const atCap = base >= cap;
-      const per = placeOk ? trainPoints(data, state.location, stat) : null;
+      const per = placeOk ? trainPointsFor(state, data, state.location, stat) : null;
       return {
         stat,
         base,
@@ -219,7 +220,9 @@ function buyWays(state: GameState, data: GameData, item: Item, qty: number): Req
   const out: RequirementWay[] = [];
   for (const l of data.locations) {
     const sale = saleOf(l.shop, item.id);
-    if (sale && item.price !== undefined) out.push({ kind: "buy", item: item.id, place: l.id, price: item.price, qty, open: saleOpen(state, data, sale) });
+    if (sale && item.price !== undefined) {
+      out.push({ kind: "buy", item: item.id, place: l.id, price: buyPrice(state, data, item.price), qty, open: saleOpen(state, data, sale) });
+    }
   }
   return out;
 }

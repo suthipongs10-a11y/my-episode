@@ -116,6 +116,12 @@ export const COMBAT = {
   elementWeak: 0.75,
   /** Guarding takes this fraction off the damage taken that round. */
   guardReduction: 0.6,
+  /**
+   * ON-03: the share of the next blow a companion beast takes when a skill
+   * tells it to guard (a skill effect `pet` "guard") and it is not a beast
+   * that shields by nature (that one takes its own `absorb`).
+   */
+  petGuardAbsorb: 0.3,
   /** Dodge command: base + wit x perWit, plus gear and effects; every dodge chance is capped. */
   dodgeBase: 0.3,
   dodgePerWit: 0.02,
@@ -408,6 +414,15 @@ export const SECT = {
   /** Actions allowed between two rounds of the tournament (a fight or an event holds the game on its own). */
   betweenRounds: ["tournament_next", "set_skill", "set_belt", "use_item", "equip", "unequip", "choose"],
 } as const satisfies { tournamentLastSlot: Exclude<Slot, "any"> } & Record<string, unknown>;
+
+/**
+ * ON-03: the picture a sect skill's battle effect falls back to while the
+ * sect's own (art/ART_PACK_18_sect_gear.md) is not drawn yet: the effect of
+ * the skill's element. The pieces fall back to the sect's `art` (sects.json).
+ */
+export const SECT_ART = {
+  effectOf: (element: string): string => `ui/fx_${element === "none" ? "strike" : element}.webp`,
+} as const;
 
 // ---------------------------------------------------------------------------
 // Companion beasts (P4-03). GDD 11 fixes one pet in chapter 1, five bond

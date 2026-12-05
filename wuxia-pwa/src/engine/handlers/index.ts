@@ -25,10 +25,12 @@ import {
   testerTriggerEvent,
 } from "./tester";
 import {
+  sectBetray,
   sectBreakthroughHandler,
   sectDuty,
   sectExam,
   sectExchange,
+  sectLeave,
   sectOffer,
   sectPromote,
   sectTrain,
@@ -74,6 +76,8 @@ export const HANDLERS: HandlerTable = {
   sect_exchange: sectExchange,
   sect_train: sectTrain,
   sect_breakthrough: sectBreakthroughHandler,
+  sect_leave: sectLeave,
+  sect_betray: sectBetray,
   tournament_enter: tournamentEnter,
   tournament_next: tournamentNext,
   feed_pet: feedPet,

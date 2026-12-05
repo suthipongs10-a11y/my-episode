@@ -168,6 +168,13 @@ export const actionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("tournament_enter") }),
   /** Fight the next round of the tournament. Free. */
   z.object({ type: z.literal("tournament_next") }),
+  // ON-03: leaving the sect, at the sect yard, as a disciple. Both free; the
+  // screen shows departureView() and asks first. Neither carries a number:
+  // what is lost and the stigma gained are the data's (world/empire.json `law`).
+  /** Leave openly: no stigma, a wait before a new exam, and the sect never takes the player back. */
+  z.object({ type: z.literal("sect_leave") }),
+  /** Leave as a traitor (to join another sect at once): the stigma, fame lost, the nine's doors shut. */
+  z.object({ type: z.literal("sect_betray") }),
 
   // P4-03: companion beasts
   /** Feed one `item` to the companion beast. Anywhere, free. */

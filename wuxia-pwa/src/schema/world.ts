@@ -12,7 +12,7 @@
 // price. src/engine/world.ts builds it.
 import { z } from "zod";
 import { artPath, coreStatSchema, idSchema, positiveInt, thaiText } from "./common";
-import { exchangeOfferSchema } from "./sect";
+import { bonusSchema } from "./item";
 
 /** A colour token: #rrggbb. */
 export const colorTokenSchema = z.string().regex(/^#[0-9a-f]{6}$/, { message: "a colour must look like #rrggbb (lower case)" });
@@ -27,7 +27,60 @@ export const empireSchema = z.strictObject({
    * so the emptier cities get more newcomers; a larger smoothing evens it out.
    */
   birth: z.strictObject({ smoothing: positiveInt }),
+  /** ON-03: leaving a sect, betraying one, and the stigma a betrayal leaves. */
+  law: z.lazy(() => sectLawSchema),
 });
+
+/**
+ * ON-03: the consequences a confirmation lists before leaving (`leave`) or
+ * betraying (`betray`), as lines of text with placeholders the engine fills
+ * (written %name%, apart from the story's {name} placeholders):
+ *   %sect% the sect left    %rank% the rank lost     %points% the points lost
+ *   %token% the token       %skills% the sealed skills
+ *   %days% %day% the wait after leaving (or between redemptions), and its last day
+ *   %stigma% the stigma after a betrayal, %fame% the fame lost, %percent% the
+ *   shops' markup with it, %floor% what it can never fall below after it
+ * A line whose part does not apply (no points, no token, no skill to seal) is
+ * left out by the engine; the keys say which part a line is.
+ */
+export const SECT_LAW_LINES = [
+  "rank",
+  "points",
+  "token",
+  "sealed",
+  "noReturn",
+  "wait",
+  "stigma",
+  "fame",
+  "nine",
+  "market",
+  "ladder",
+  "outlaw",
+  "redeem",
+  "redeemFloor",
+] as const;
+export type SectLawLine = (typeof SECT_LAW_LINES)[number];
+
+export const sectLawSchema = z.strictObject({
+  /** Leaving openly: no new exam for `waitDays` days. */
+  leave: z.strictObject({ waitDays: positiveInt }),
+  /** Betraying: `stigma` more stigma and `fame` less fame, each time. */
+  betray: z.strictObject({ stigma: positiveInt, fame: positiveInt }),
+  /**
+   * The stigma: shops sell `marketPercent` dearer for each point (never more
+   * than `marketCap` percent); one point is redeemed every `redeemDays` days
+   * without a new betrayal, never below `floorAfterRepeat` once a life has
+   * betrayed more than once.
+   */
+  stigma: z.strictObject({
+    marketPercent: positiveInt,
+    marketCap: positiveInt,
+    redeemDays: positiveInt,
+    floorAfterRepeat: positiveInt,
+  }),
+  lines: z.strictObject(Object.fromEntries(SECT_LAW_LINES.map((k) => [k, thaiText])) as Record<SectLawLine, typeof thaiText>),
+});
+export type SectLaw = z.infer<typeof sectLawSchema>;
 export type Empire = z.infer<typeof empireSchema>;
 
 /**
@@ -110,6 +163,41 @@ export const sectPriceSchema = z.union([
 ]);
 export type SectPrice = z.infer<typeof sectPriceSchema>;
 
+/** ON-03: the price and the rank of one signature piece in the exchange. */
+const signatureOfferSchema = z.strictObject({ cost: positiveInt, rank: z.enum(["outer", "inner"]) });
+
+/**
+ * ON-03: a sect's own things.
+ *   attack, guard  its two player skills (skills.json), bought in the exchange
+ *   weapon, robe   its weapon and robe (items.json), bought in the exchange
+ *   token          its token (items.json, kind token): given on passing the exam,
+ *                  worn in its own slot, taken back on leaving
+ *   effect         the picture its skills flash in a fight; while it is not drawn,
+ *                  the screens fall back to the effect of the skill's element
+ *   offers         what each of the four costs in the exchange, and from which rank
+ *   setBonus       added while the weapon, the robe and the token are all worn
+ *   room           the training room trains `stat` with `bonus` more points a
+ *                  session than the yard gives anyone (the sect's speciality;
+ *                  the stat of a sect whose speciality is fame is its nearest core stat)
+ */
+export const sectSignatureSchema = z.strictObject({
+  attack: idSchema,
+  guard: idSchema,
+  weapon: idSchema,
+  robe: idSchema,
+  token: idSchema,
+  effect: artPath("ui"),
+  offers: z.strictObject({
+    attack: signatureOfferSchema,
+    guard: signatureOfferSchema,
+    weapon: signatureOfferSchema,
+    robe: signatureOfferSchema,
+  }),
+  setBonus: bonusSchema.refine((b) => Object.keys(b).length > 0, { message: "a set bonus adds something" }),
+  room: z.strictObject({ stat: coreStatSchema, bonus: positiveInt }),
+});
+export type SectSignature = z.infer<typeof sectSignatureSchema>;
+
 export const sectProfileSchema = z.strictObject({
   id: idSchema,
   name: thaiText,
@@ -131,14 +219,15 @@ export const sectProfileSchema = z.strictObject({
    * rounded up (1 keeps them). Below 1 for a sect outside the nine.
    */
   examFactor: z.number().positive().max(1),
-  /** The sect's own skill in the exchange, after the branch's offers; null while it is still empty. */
-  signature: exchangeOfferSchema.nullable(),
+  /** ON-03: what only this sect has (its two skills, weapon, robe, token, battle effect). */
+  signature: sectSignatureSchema,
   /** Null for the nine sects; one price for each of the others (sealedLips for the hidden one). */
   price: sectPriceSchema.nullable(),
   /**
-   * gate: the sect's yard; emblem: its crest. The optional ones are kept for
-   * what comes later (a signature weapon, the robe, the token given on
-   * passing the exam, the sect's effect in battle) and drive nothing yet.
+   * gate: the sect's yard; emblem: its crest. ON-03: weapon, robe and token
+   * are what the sect's own pieces (`signature`) show while their own art is
+   * not drawn yet; the emblem when absent. `effect` drives nothing yet (the
+   * signature's `effect` is the battle effect).
    */
   art: z.strictObject({
     gate: artPath("bg"),

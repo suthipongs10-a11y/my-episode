@@ -26,7 +26,7 @@ describe("acceptance 2: five days of work, practice and sleep", () => {
     expect(timeOf(s0)).toEqual({ day: 1, slot: "dawn", slotIndex: 0, dayOver: false });
     expect(s0.coins).toBe(20);
     expect(s0.stats).toEqual({ body: 5, qi: 5, mind: 5, wit: 5, luck: 5 });
-    expect(s0.equipment).toEqual({ weapon: null, armor: "a_cloth_robe", accessory: null });
+    expect(s0.equipment).toEqual({ weapon: null, armor: "a_cloth_robe", accessory: null, sectToken: null }); // ON-03 added the token slot
     expect(s0.bag).toEqual({ a_cloth_robe: 1 });
     expect(s0.realm).toBe(1);
     expect(s0.hp).toBe(100);

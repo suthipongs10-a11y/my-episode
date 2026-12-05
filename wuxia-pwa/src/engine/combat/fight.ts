@@ -170,7 +170,7 @@ export function addStatus(
   turns: number,
   perTurn: number,
   ctx: StepContext,
-  opts: { resistible: boolean; fresh: boolean },
+  opts: { resistible: boolean; fresh: boolean; stackMax?: number },
 ): void {
   const f = draft.fight;
   if (!f) return;
@@ -190,7 +190,9 @@ export function addStatus(
   const existing = side.statuses.find((s) => s.status === status);
   if (existing) {
     existing.turns = Math.max(existing.turns, turns);
-    existing.perTurn = Math.max(existing.perTurn, perTurn);
+    // ON-03: a stacking poison adds to the poison there, up to stackMax a turn
+    existing.perTurn =
+      opts.stackMax !== undefined ? Math.max(existing.perTurn, Math.min(opts.stackMax, existing.perTurn + perTurn)) : Math.max(existing.perTurn, perTurn);
     existing.fresh = existing.fresh || fresh;
   } else {
     side.statuses.push({ status, turns, fresh, perTurn });
@@ -301,9 +303,13 @@ function applyEffects(
         addStatus(draft, data, target, e.status, turns, perTurn, ctx, {
           resistible: target === "player" && user === "foe",
           fresh,
+          ...(e.stack !== undefined ? { stackMax: e.stack * perTurn } : {}),
         });
         break;
       }
+      case "pet":
+        if (user === "player") petOnCommand(draft, data, e, ctx);
+        break;
       case "heal": {
         const target = e.target === "self" ? user : other(user);
         if (target !== user && !info.landed) break;
@@ -651,6 +657,8 @@ export function decideFoe(state: GameState, data: GameData, turn: number): FoeDe
   if (hasStatus(foe, "stun")) return { kind: "stunned" };
   if (foe.charge) return foe.charge.wait > 1 ? { kind: "gathering" } : { kind: "release" };
   if (b?.escape && foe.hp < b.escape.hpBelow * max) return { kind: "escape", countsAsWin: b.escape.countsAsWin };
+  // ON-03: under silence only the plain attack (a move gathered before still lands)
+  if (hasStatus(foe, "silence")) return { kind: "attack" };
   for (const id of monster.skills) {
     const s = findMonsterSkill(data, id);
     if (s?.priority && skillUsable(f, data, s, turn)) return { kind: "skill", skill: id };
@@ -809,7 +817,10 @@ function foeAct(draft: GameState, data: GameData, rc: RoundCtx, ctx: StepContext
   const monster = f ? findMonster(data, f.foe.id) : undefined;
   if (!f || !monster) return;
   const foe = f.foe;
-  foe.turn += 1;
+  // ON-03: frost stops the foe's clock: its turn count (cooldowns, turn
+  // ultimates, its opener) and a gathering move wait while it lasts.
+  const frozen = hasStatus(foe, "frost");
+  if (!frozen) foe.turn += 1;
   const d = decideFoe(draft, data, foe.turn);
   const turn = (kind: TurnKind, move: string | null, ultimate = false) =>
     ctx.emit(turnEvent("foe", kind, move, null, ultimate));
@@ -819,7 +830,7 @@ function foeAct(draft: GameState, data: GameData, rc: RoundCtx, ctx: StepContext
       turn("stunned", null);
       return;
     case "gathering":
-      if (foe.charge) foe.charge.wait -= 1;
+      if (foe.charge && !frozen) foe.charge.wait -= 1;
       turn("gathering", foe.charge?.move ?? null, foe.charge?.kind === "ultimate");
       return;
     case "release":
@@ -1060,6 +1071,8 @@ function playerAct(draft: GameState, data: GameData, cmd: FightCommand | null, c
     return;
   }
   if (cmd === null || cmd.kind === "run") return;
+  // ON-03: silenced after the command was chosen (the foe acted first): a plain blow instead of the skill
+  if (cmd.kind === "skill" && hasStatus(f.player, "silence")) cmd = { kind: "attack" };
   switch (cmd.kind) {
     case "guard":
     case "dodge":
@@ -1123,6 +1136,20 @@ export function skillMultNow(state: GameState, data: GameData, mult: number): nu
 // ---------------------------------------------------------------------------
 // The companion beast (P4-03)
 
+/**
+ * ON-03: a player skill's `pet` effect. The beast strikes at once with the
+ * player's attack x `mult`, or stands guard over the next blow. Nothing
+ * without a beast in the fight, or with a hungry one.
+ */
+function petOnCommand(draft: GameState, data: GameData, e: Extract<CombatEffect, { kind: "pet" }>, ctx: StepContext): void {
+  const f = live(draft);
+  const fp = f?.pet;
+  if (!f || !fp || !findPet(data, fp.id) || !draft.pet || draft.pet.hungry) return;
+  fp.acted = true;
+  if (e.act === "guard") fp.guard = true;
+  else petStrike(draft, data, fp.id, e.mult ?? COMBAT.attackMult, [], ctx);
+}
+
 /** The beast acts in `round` if its ability is due then; nothing once the fight is over or without a beast. */
 function petAct(draft: GameState, data: GameData, round: number, ctx: StepContext): void {
   const f = live(draft);
@@ -1183,9 +1210,11 @@ function petBlock(draft: GameState, data: GameData, move: string | null, damage:
   if (!f || !fp || !pet || !draft.pet) return 0;
   fp.guard = false;
   const ability = abilityAt(pet, petLevel(draft.pet.bond));
-  if (ability.kind !== "shield") return 0;
-  const absorbed = Math.min(damage, Math.max(COMBAT.minDamage, Math.round(damage * ability.absorb)));
-  const reflected = ability.reflect > 0 ? Math.max(COMBAT.minDamage, Math.round(absorbed * ability.reflect)) : 0;
+  // ON-03: a beast told to guard by a skill takes COMBAT.petGuardAbsorb unless it shields by nature
+  const shield = ability.kind === "shield" ? ability : null;
+  const share = shield ? shield.absorb : COMBAT.petGuardAbsorb;
+  const absorbed = Math.min(damage, Math.max(COMBAT.minDamage, Math.round(damage * share)));
+  const reflected = shield && shield.reflect > 0 ? Math.max(COMBAT.minDamage, Math.round(absorbed * shield.reflect)) : 0;
   hurt(draft, "foe", reflected);
   ctx.emit({ type: "pet_block", pet: pet.id, move, absorbed, reflected, ...hpFields(draft, data, "foe") });
   if (reflected > 0) afterDamage(draft, data, ctx);
@@ -1201,6 +1230,10 @@ export function playerActsFirst(state: GameState, data: GameData): boolean {
   if (!f) return true;
   const fn = foeNumbers(f, data);
   if (!fn) return true;
+  // ON-03: a frozen side acts after the other (both frozen: as usual)
+  const foeFrozen = hasStatus(f.foe, "frost");
+  const playerFrozen = hasStatus(f.player, "frost");
+  if (foeFrozen !== playerFrozen) return foeFrozen;
   const releasing = f.foe.charge !== null && f.foe.charge.wait <= 1 && !hasStatus(f.foe, "stun");
   return releasing || playerNumbers(state, data).spd >= fn.spd;
 }

@@ -18,6 +18,7 @@
     "sim": "tsx scripts/sim_combat.ts",
     "events-sim": "tsx scripts/events_sim.ts",
     "lines-sim": "tsx scripts/lines_sim.ts",
+    "sect-sim": "tsx scripts/sect_sim.ts",
     "functions:build": "wrangler pages functions build --outdir .wrangler/functions-build",
     "dev:online": "npm run build && wrangler pages dev dist --d1 DB"
   },

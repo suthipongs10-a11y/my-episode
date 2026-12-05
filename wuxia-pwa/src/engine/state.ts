@@ -57,6 +57,11 @@ export const equipmentSchema = z.strictObject({
   weapon: idSchema.nullable(),
   armor: idSchema.nullable(),
   accessory: idSchema.nullable(),
+  /**
+   * ON-03 (save version 12): the sect's token (items.json kind token), given
+   * on passing the exam and taken back on leaving. Never emptied by the player.
+   */
+  sectToken: idSchema.nullable(),
 });
 export type Equipment = z.infer<typeof equipmentSchema>;
 
@@ -106,6 +111,9 @@ export const unlockedSchema = z.strictObject({
 });
 export type Unlocked = z.infer<typeof unlockedSchema>;
 
+/** ON-03: how a disciple left a sect. */
+export const SECT_DEPARTURES = ["left", "betrayed"] as const;
+
 /** P4-02: the player and the branch sect. */
 export const sectStateSchema = z.strictObject({
   /**
@@ -130,12 +138,35 @@ export const sectStateSchema = z.strictObject({
   tournament: z.strictObject({ round: z.int().positive(), fighting: z.boolean() }).nullable(),
   /** How the tournament went; "none" until it is over. */
   result: tournamentResultSchema,
+  // ON-03 (save version 12): leaving and betraying
+  /** Every sect this life left, in order: openly ("left") or as a traitor ("betrayed"). None takes the player back. */
+  past: z.array(z.strictObject({ id: idSchema, how: z.enum(SECT_DEPARTURES), day: z.int().min(FIRST_DAY) })),
+  /** After leaving openly: the first day a new exam may be taken; null when there is no wait. */
+  rejoinDay: z.int().min(FIRST_DAY).nullable(),
+  /** Skills still known but sealed (a sect left keeps its own): never usable in a fight, never set in the loadout. */
+  sealed: z.array(idSchema),
+  /** The day the stigma last rose or fell (redemption counts from it); null while there is none. */
+  redeemDay: z.int().min(FIRST_DAY).nullable(),
 });
 export type SectState = z.infer<typeof sectStateSchema>;
+export type SectDeparture = (typeof SECT_DEPARTURES)[number];
 
 /** The sect state of a new game (and of an older save). */
 export function newSectState(): SectState {
-  return { id: null, rank: "none", earned: 0, servedDay: null, examFailedDay: null, exam: null, tournament: null, result: "none" };
+  return {
+    id: null,
+    rank: "none",
+    earned: 0,
+    servedDay: null,
+    examFailedDay: null,
+    exam: null,
+    tournament: null,
+    result: "none",
+    past: [],
+    rejoinDay: null,
+    sealed: [],
+    redeemDay: null,
+  };
 }
 
 /**
@@ -271,6 +302,14 @@ const runShape = {
    */
   training: coreStatsSchema,
 
+  // ON-03 (save version 12)
+  /**
+   * The stigma of betraying a sect: 0 for an honest life. It costs fame when
+   * gained, keeps the nine sects' doors shut, makes the shops dearer and shows
+   * on the character card. Redeemed slowly (world/empire.json `law`).
+   */
+  stigma: count,
+
   /** Every action that succeeded, in order. */
   log: z.array(actionSchema),
 };
@@ -404,7 +443,7 @@ export function newGame(data: GameData, setup: NewGameSetup): GameState {
     virtue: 0,
     homeLevel: START_HOME_LEVEL,
     bag: { [START_ARMOR]: 1 },
-    equipment: { weapon: null, armor: START_ARMOR, accessory: null },
+    equipment: { weapon: null, armor: START_ARMOR, accessory: null, sectToken: null },
     flags: [],
     defeats: {},
     daily: {},
@@ -428,6 +467,7 @@ export function newGame(data: GameData, setup: NewGameSetup): GameState {
     sect: newSectState(),
     pet: null,
     training: { body: 0, qi: 0, mind: 0, wit: 0, luck: 0 },
+    stigma: 0,
     legacy: structuredClone(legacy),
     log: [],
   };

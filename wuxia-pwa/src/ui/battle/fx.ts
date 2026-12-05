@@ -100,6 +100,9 @@ export const STATUS_ICON: Readonly<Record<StatusName, string>> = {
   slow: "icon/st_slow.webp",
   bind: "icon/st_bind.webp",
   blind: "icon/st_blind.webp",
+  // ON-03: no pictures of their own yet; the nearest ones stand in.
+  frost: "icon/st_slow.webp",
+  silence: "icon/st_qi_turmoil.webp",
 };
 
 /** The icon of a raised or lowered stat; a stat with no picture shows its name only. */

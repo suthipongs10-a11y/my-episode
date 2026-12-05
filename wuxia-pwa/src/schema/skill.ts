@@ -58,6 +58,12 @@ export const combatEffectSchema = z.discriminatedUnion("kind", [
     chance: chanceSchema.optional(),
     perTurn: positiveInt.optional(),
     perTurnFraction: chanceSchema.optional(),
+    /**
+     * ON-03, poison only: the poison stacks. Landing it on a side already
+     * poisoned adds this effect's poison to what is there, up to `stack` times
+     * this effect's poison a turn (instead of keeping the stronger of the two).
+     */
+    stack: positiveInt.optional(),
   }),
   /** Heal a fraction of max hp. */
   z.strictObject({
@@ -77,6 +83,13 @@ export const combatEffectSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("venomStack"), perStack: positiveInt, max: positiveInt }),
   /** Remove statuses. */
   z.strictObject({ kind: z.literal("clearStatus"), target: targetSchema, statuses: statusListSchema }),
+  /**
+   * ON-03: the player's companion beast acts at once, besides its own turns:
+   * "strike" hits the foe with the player's attack x `mult` (the beast's blow:
+   * no element, no crit); "guard" makes it take the next blow meant for the
+   * player. Nothing without a beast in the fight. A player skill's effect only.
+   */
+  z.strictObject({ kind: z.literal("pet"), act: z.enum(["strike", "guard"]), mult: multSchema.optional() }),
 ]);
 
 /** Kept under its phase 1 name: player skills used this before P2-01 widened it. */
@@ -104,7 +117,22 @@ export const playerSkillSchema = z
     source: thaiText,
     art: artPath("icon"),
   })
-  .superRefine((s, ctx) => checkArtPrefix(ctx, s.id, s.art, ["art"]));
+  .superRefine((s, ctx) => {
+    checkArtPrefix(ctx, s.id, s.art, ["art"]);
+    checkEffects(ctx, s.effects);
+  });
+
+/** ON-03: a beast's strike says how hard and its guard does not; only poison stacks. */
+export function checkEffects(ctx: z.RefinementCtx, effects: readonly z.infer<typeof combatEffectSchema>[]): void {
+  effects.forEach((e, i) => {
+    if (e.kind === "pet" && (e.act === "strike") !== (e.mult !== undefined)) {
+      ctx.addIssue({ code: "custom", path: ["effects", i, "mult"], message: "a beast's strike needs a mult, its guard has none" });
+    }
+    if (e.kind === "status" && e.stack !== undefined && e.status !== "poison") {
+      ctx.addIssue({ code: "custom", path: ["effects", i, "stack"], message: "only poison stacks" });
+    }
+  });
+}
 
 /** How a charged move (a windup) can be stopped while it gathers. */
 export const WINDUP_INTERRUPT = ["none", "any", "threshold"] as const;

@@ -574,6 +574,7 @@ export function validateData(input: Readonly<Record<string, string>>): Validatio
   // signature offer names a real skill or item.
   const cityIds = idsOf("world/cities.json");
   const sectCity = new Map(rawOf("world/sects.json").filter(isRecord).map((r) => [r.id, r.city]));
+  const signatureOwner = new Map<string, string>();
   for (const e of worldSects) {
     const w = e.value;
     if (!cityIds.has(w.city)) fail(at(e, "city"), `city "${w.city}" is not in world/cities.json`);
@@ -586,12 +587,37 @@ export function validateData(input: Readonly<Record<string, string>>): Validatio
     if (w.standing === "hidden" && !sealed) fail(at(e, "price"), "the hidden sect's price is sealedLips");
     if (nine && w.examFactor !== 1) fail(at(e, "examFactor"), "one of the nine sects keeps the branch exam (factor 1)");
     if (outer && w.examFactor >= 1) fail(at(e, "examFactor"), "a sect outside the nine has an easier exam (factor below 1)");
-    const o = w.signature;
-    if (o) {
-      if (o.skill !== undefined) needPlayerSkill(at(e, "signature", "skill"), o.skill);
-      if (o.item !== undefined) needItem(at(e, "signature", "item"), o.item);
+    // ON-03: the signature names two player skills, a weapon, a robe and a
+    // token of this sect, none shared with another sect; the training room's
+    // stat is the sect's own (a core stat) for every sect but one of fame.
+    const g = w.signature;
+    needPlayerSkill(at(e, "signature", "attack"), g.attack);
+    needPlayerSkill(at(e, "signature", "guard"), g.guard);
+    const needKind = (key: "weapon" | "robe" | "token", id: string, kind: string) => {
+      if (!itemIds.has(id)) fail(at(e, "signature", key), `item "${id}" is not in items.json`);
+      else if (itemKind.get(id) !== kind) fail(at(e, "signature", key), `item "${id}" is not a ${kind}`);
+    };
+    needKind("weapon", g.weapon, "weapon");
+    needKind("robe", g.robe, "armor");
+    needKind("token", g.token, "token");
+    const tokenSect = rawOf("items.json").filter(isRecord).find((r) => r.id === g.token)?.sect;
+    if (tokenSect !== undefined && tokenSect !== w.id) fail(at(e, "signature", "token"), `token "${g.token}" belongs to sect "${String(tokenSect)}"`);
+    for (const [key, id] of [["attack", g.attack], ["guard", g.guard], ["weapon", g.weapon], ["robe", g.robe], ["token", g.token]] as const) {
+      const other = signatureOwner.get(id);
+      if (other !== undefined && other !== w.id) fail(at(e, "signature", key), `"${id}" is already the signature of sect "${other}"`);
+      else signatureOwner.set(id, w.id);
     }
+    if (g.attack === g.guard) fail(at(e, "signature", "guard"), "the guard skill is not the attack skill");
+    if (w.stat !== "fame" && g.room.stat !== w.stat) fail(at(e, "signature", "room", "stat"), `the training room trains the sect's own stat "${w.stat}"`);
   }
+  // A token is given by exactly one sect.
+  rawOf("items.json").forEach((r, index) => {
+    if (!isRecord(r) || r.kind !== "token") return;
+    const owner = worldSects.find((w) => w.value.signature.token === r.id);
+    if (!owner) add("items.json", [index, "sect"], `token "${String(r.id)}" is the token of no sect in world/sects.json`, String(r.id));
+    else if (owner.value.id !== r.sect) add("items.json", [index, "sect"], `token "${String(r.id)}" is given by sect "${owner.value.id}"`, String(r.id));
+    if (r.price !== undefined) add("items.json", [index, "price"], "a token is never bought or sold", String(r.id));
+  });
   const sectStanding = new Map(rawOf("world/sects.json").filter(isRecord).map((r) => [r.id, r.standing]));
   // ON-02C: every city names every place of the village (and no other), its
   // house at every level, and no place name is used twice across cities.

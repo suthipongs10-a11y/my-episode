@@ -114,6 +114,7 @@ export const ITEM_KIND_NAME: Record<Data["items"][number]["kind"], string> = {
   weapon: "อาวุธ",
   armor: "เกราะ",
   accessory: "เครื่องประดับ",
+  token: "ตราสำนัก",
   pill: "ยา",
   material: "วัตถุดิบ",
   misc: "ของทั่วไป",
@@ -133,6 +134,8 @@ const monsterName = (c: TextCtx, id: string) => c.data.monsters.find((m) => m.id
 export const monsterNameOf = (data: Data, id: string): string => monsterName({ data }, id);
 export const itemNameOf = (data: Data, id: string): string => itemName({ data }, id);
 const skillName = (c: TextCtx, id: string) => c.data.skills.find((s) => s.id === id)?.name ?? "วิชานั้น";
+// ON-03: a sect's name, from the world's data
+const sectNameOf = (c: TextCtx, id: string) => c.data.world.sects.find((s) => s.id === id)?.name ?? "สำนักนั้น";
 /** A skill or an ultimate by id. */
 const moveName = (c: TextCtx, id: string | null) =>
   id === null
@@ -220,13 +223,16 @@ const SEEK_NONE: Record<SeekAction, string> = {
 const who = (side: "player" | "foe", c?: TextCtx) => (side === "player" ? "เจ้า" : (c?.foe ?? "คู่ต่อสู้"));
 
 /** Combat statuses (P2-01). */
-export const STATUS_NAME: Record<"poison" | "burn" | "stun" | "slow" | "bind" | "blind", string> = {
+export const STATUS_NAME: Record<"poison" | "burn" | "stun" | "slow" | "bind" | "blind" | "frost" | "silence", string> = {
   poison: "พิษ",
   burn: "ไหม้",
   stun: "มึนงง",
   slow: "เชื่องช้า",
   bind: "พันธนาการ",
   blind: "ตาพร่า",
+  // ON-03
+  frost: "เยือกแข็ง",
+  silence: "สะกดลมปราณ",
 };
 
 /** Stats a combat effect raises or lowers (P2-01). */
@@ -690,6 +696,23 @@ export const REASON_TEXT: { [K in ReasonCode]: ReasonSpec<Extract<Reason, { code
       `${CORE_STAT_NAME[r.stat]}ของเจ้าถึง ${r.cap} ซึ่งสูงสุดที่ฝึกได้ใน${realmName(c, r.realm)}แล้ว ต้องทะลวงขั้นก่อนจึงฝึกต่อได้`,
     short: (r) => `ถึงเพดาน ${r.cap} แล้ว`,
   },
+  // ON-03
+  former_sect: {
+    sentence: (r, c) => `${sectNameOf(c, r.sect)}ไม่รับศิษย์ที่เคยจากไปกลับเข้าสำนักอีก`,
+    short: () => "ไม่รับกลับ",
+  },
+  stigma_refused: {
+    sentence: (r, c) => `${sectNameOf(c, r.sect)}เป็นหนึ่งในเก้าสำนัก ไม่รับคนที่มีตราบาปติดตัว (ตราบาป ${r.stigma})`,
+    short: () => "มีตราบาป",
+  },
+  skill_sealed: {
+    sentence: (r, c) => `${skillName(c, r.skill)}ถูกผนึกไว้ตั้งแต่เจ้าจากสำนัก ยังจำได้แต่ใช้ไม่ได้`,
+    short: () => "ถูกผนึก",
+  },
+  silenced: {
+    sentence: () => "ลมปราณของเจ้าถูกสะกด ใช้วิชาไม่ได้ ได้แต่โจมตีธรรมดา",
+    short: () => "ถูกสะกดลมปราณ",
+  },
 };
 
 type AnySpec = ReasonSpec<Reason>;
@@ -1016,6 +1039,11 @@ export const EVENT_TEXT: { [K in StepEventType]: (e: Extract<StepEvent, { type: 
       : `เจ้าสอบเข้าไม่ผ่าน กลับมาสอบใหม่ได้ในวันที่ ${e.retryDay ?? 0}`,
   sect_rank: (e) => `บัดนี้เจ้าเป็น${SECT_RANK_NAME[e.rank]}ของสำนักสาขา`,
   sect_neglect: (e) => `เจ้าไม่ได้ทำเวรของสำนักมา ${e.days} วัน ศิษย์พี่ตักเตือนและหักแต้มผลงาน ${e.lost} เหลือ ${e.total}`,
+  // ON-03
+  sect_token: (e, c) => (e.given ? `เจ้าได้รับ${itemName(c, e.item)} ห้อยติดตัวไว้เป็นเครื่องหมายของศิษย์` : `เจ้าคืน${itemName(c, e.item)}ให้สำนัก`),
+  sect_left: (e, c) =>
+    e.how === "betrayed" ? `เจ้าทรยศ${sectNameOf(c, e.sect)} หันหลังให้สำนักไปอย่างไร้เกียรติ` : `เจ้ากราบลา${sectNameOf(c, e.sect)}อย่างเปิดเผย`,
+  stigma: (e) => (e.delta > 0 ? `ตราบาปติดตัวเจ้าเพิ่ม ${e.delta} รวมเป็น ${e.total}` : `ตราบาปของเจ้าจางลง เหลือ ${e.total}`),
   tournament_started: (e) => `การประลองศิษย์ใหม่เริ่มขึ้น เจ้าต้องชนะ ${e.rounds.length} รอบจึงจะได้ตำแหน่งชนะเลิศ`,
   tournament_round: (e, c) => `รอบที่ ${e.round} เจ้าขึ้นเวทีพบ${monsterName(c, e.foe)}`,
   tournament_round_won: (e, c) => `เจ้าชนะ${monsterName(c, e.foe)}ในรอบที่ ${e.round}`,
@@ -1128,6 +1156,8 @@ export const ACTION_LEAD: { [K in ActionType]: string | null } = {
   sect_breakthrough: "เจ้าขอใช้ห้องฝึกของสำนักเพื่อทะลวงขั้น",
   tournament_enter: "เจ้าลงชื่อเข้าประลองศิษย์ใหม่",
   tournament_next: "เจ้าขึ้นเวทีรอบถัดไป",
+  sect_leave: null,
+  sect_betray: null,
   // P4-03
   feed_pet: null,
   // P4-08

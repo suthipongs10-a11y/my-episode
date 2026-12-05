@@ -26,8 +26,18 @@ const count = (rows: Row[], key: string): Record<string, number> => {
 const realms = load("realms");
 const locations = load("locations");
 const monsters = load("monsters");
-const skills = load("skills");
-const items = load("items");
+// ON-03: each sect's own skills and gear (world/sects.json `signature`) are
+// pinned by their own describe below; the GDD tables above them are unchanged.
+const sects = load("world/sects");
+const SIGNATURE = new Set(
+  sects.flatMap((x) => [x.signature.attack, x.signature.guard, x.signature.weapon, x.signature.robe, x.signature.token] as string[]),
+);
+const allSkills = load("skills");
+const allItems = load("items");
+const skills = allSkills.filter((s) => !SIGNATURE.has(s.id));
+const items = allItems.filter((i) => !SIGNATURE.has(i.id));
+const sectSkills = allSkills.filter((s) => SIGNATURE.has(s.id));
+const sectItems = allItems.filter((i) => SIGNATURE.has(i.id));
 const recipes = load("recipes");
 const npcs = load("npcs");
 const pets = load("pets");
@@ -138,6 +148,18 @@ describe("skills.json", () => {
       "smoke_bomb", "snatch_item", "sonic_wave", "spit_web", "stone_smash", "stone_wall",
       "strike_venom", "tail_lash", "take_pill", "throw_rock",
     ]);
+  });
+});
+
+describe("ON-03: the sects' own skills and gear", () => {
+  it("15 sects, each with two skills and three pieces; none on sale for coins", () => {
+    expect(sects).toHaveLength(15);
+    expect(SIGNATURE.size).toBe(75);
+    expect(sectSkills).toHaveLength(30);
+    expect(sectSkills.every((s) => s.owner === "player")).toBe(true);
+    expect(count(sectItems, "kind")).toEqual({ weapon: 15, armor: 15, token: 15 });
+    expect(sum(sectItems, (i) => i.price ?? 0)).toBe(0);
+    expect(sum(sectSkills, (s) => s.qiCost)).toBe(328);
   });
 });
 

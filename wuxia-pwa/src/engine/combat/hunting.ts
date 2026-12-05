@@ -7,6 +7,7 @@ import { evaluateCondition, unmetParts } from "../conditions";
 import { findItem, findLocation } from "../derived";
 import type { Reason } from "../results";
 import { COMBAT, DAY_SLOTS, FOREST, KNOWLEDGE, STREAK } from "../rules";
+import { isSealed } from "../sectLaw";
 import type { GameState } from "../state";
 import { findMonster, knowledgeLevel, winsAgainst } from "./knowledge";
 import { carried, findPlayerSkill, hasStatus, isBeltItem } from "./numbers";
@@ -103,6 +104,9 @@ export function commandReason(state: GameState, data: GameData, cmd: FightComman
       const s = findPlayerSkill(data, cmd.skill);
       if (!s) return { code: "unknown_skill", skill: cmd.skill };
       if (!state.loadout.includes(cmd.skill)) return { code: "skill_not_set", skill: cmd.skill };
+      // ON-03: a sect left keeps its skills; silence allows plain blows only
+      if (isSealed(state, cmd.skill)) return { code: "skill_sealed", skill: cmd.skill };
+      if (hasStatus(f.player, "silence")) return { code: "silenced" };
       if (state.castingQi < s.qiCost) return { code: "not_enough_qi", need: s.qiCost, have: state.castingQi };
       return null;
     }
@@ -124,7 +128,8 @@ export function commandReason(state: GameState, data: GameData, cmd: FightComman
 export function setSkillReason(state: GameState, data: GameData, skill: string | null): Reason | null {
   if (skill === null) return null;
   if (!findPlayerSkill(data, skill)) return { code: "unknown_skill", skill };
-  return state.skills.includes(skill) ? null : { code: "skill_not_learned", skill };
+  if (!state.skills.includes(skill)) return { code: "skill_not_learned", skill };
+  return isSealed(state, skill) ? { code: "skill_sealed", skill } : null;
 }
 
 export function setBeltReason(state: GameState, data: GameData, item: string | null): Reason | null {

@@ -13,11 +13,47 @@
     "stat": "qi",
     "style": "สมดุล มีระเบียบ",
     "examFactor": 1,
-    "signature": null,
+    "signature": {
+      "attack": "s_sect_jade_cloud_attack",
+      "guard": "s_sect_jade_cloud_guard",
+      "weapon": "w_sect_jade_cloud",
+      "robe": "robe_sect_jade_cloud",
+      "token": "token_sect_jade_cloud",
+      "effect": "ui/fx_sect_jade_cloud.webp",
+      "offers": {
+        "attack": {
+          "cost": 50,
+          "rank": "outer"
+        },
+        "guard": {
+          "cost": 50,
+          "rank": "inner"
+        },
+        "weapon": {
+          "cost": 90,
+          "rank": "inner"
+        },
+        "robe": {
+          "cost": 70,
+          "rank": "outer"
+        }
+      },
+      "setBonus": {
+        "qi": 1,
+        "hp": 20
+      },
+      "room": {
+        "stat": "qi",
+        "bonus": 1
+      }
+    },
     "price": null,
     "art": {
       "gate": "bg/bg_sect_yard.webp",
-      "emblem": "icon/sect_jade_cloud.webp"
+      "emblem": "icon/sect_jade_cloud.webp",
+      "weapon": "icon/w_sect_sword.webp",
+      "robe": "icon/a_sect_robe.webp",
+      "token": "icon/sect_jade_cloud.webp"
     },
     "intro": "สำนักเก่าแก่บนเขาหมอก สอนให้ลมปราณกับกายเดินไปพร้อมกัน ไม่เร่งและไม่หยุด"
   },
@@ -35,11 +71,47 @@
     "stat": "mind",
     "style": "ตั้งรับ ฟื้นตัว",
     "examFactor": 1,
-    "signature": null,
+    "signature": {
+      "attack": "s_sect_clear_stream_attack",
+      "guard": "s_sect_clear_stream_guard",
+      "weapon": "w_sect_clear_stream",
+      "robe": "robe_sect_clear_stream",
+      "token": "token_sect_clear_stream",
+      "effect": "ui/fx_sect_clear_stream.webp",
+      "offers": {
+        "attack": {
+          "cost": 50,
+          "rank": "outer"
+        },
+        "guard": {
+          "cost": 50,
+          "rank": "inner"
+        },
+        "weapon": {
+          "cost": 90,
+          "rank": "inner"
+        },
+        "robe": {
+          "cost": 70,
+          "rank": "outer"
+        }
+      },
+      "setBonus": {
+        "mind": 1,
+        "hp": 30
+      },
+      "room": {
+        "stat": "mind",
+        "bonus": 1
+      }
+    },
     "price": null,
     "art": {
       "gate": "bg/bg_sect_clear_stream.webp",
-      "emblem": "icon/sect_clear_stream.webp"
+      "emblem": "icon/sect_clear_stream.webp",
+      "weapon": "icon/w_sect_sword.webp",
+      "robe": "icon/a_sect_robe.webp",
+      "token": "icon/sect_clear_stream.webp"
     },
     "intro": "ศิษย์ธารใสฝึกจิตให้นิ่งเหมือนน้ำ ล้มแล้วลุกได้เร็วกว่าใคร"
   },
@@ -57,7 +129,40 @@
     "stat": "body",
     "style": "เร่งผลเร็ว บั่นรากฐาน",
     "examFactor": 0.8,
-    "signature": null,
+    "signature": {
+      "attack": "s_sect_black_flame_attack",
+      "guard": "s_sect_black_flame_guard",
+      "weapon": "w_sect_black_flame",
+      "robe": "robe_sect_black_flame",
+      "token": "token_sect_black_flame",
+      "effect": "ui/fx_sect_black_flame.webp",
+      "offers": {
+        "attack": {
+          "cost": 50,
+          "rank": "outer"
+        },
+        "guard": {
+          "cost": 50,
+          "rank": "inner"
+        },
+        "weapon": {
+          "cost": 90,
+          "rank": "inner"
+        },
+        "robe": {
+          "cost": 70,
+          "rank": "outer"
+        }
+      },
+      "setBonus": {
+        "body": 1,
+        "atk": 3
+      },
+      "room": {
+        "stat": "body",
+        "bonus": 1
+      }
+    },
     "price": {
       "breakthroughToll": {
         "percent": 5
@@ -65,7 +170,10 @@
     },
     "art": {
       "gate": "bg/bg_sect_black_flame.webp",
-      "emblem": "icon/sect_black_flame.webp"
+      "emblem": "icon/sect_black_flame.webp",
+      "weapon": "icon/w_sect_sword.webp",
+      "robe": "icon/a_sect_robe.webp",
+      "token": "icon/sect_black_flame.webp"
     },
     "intro": "รับคนที่สำนักอื่นไม่เอา วิชาเห็นผลเร็ว แต่กัดกินรากฐานของผู้ฝึกไปทีละน้อย"
   },
@@ -83,11 +191,47 @@
     "stat": "body",
     "style": "ทนทาน หมัดหนัก",
     "examFactor": 1,
-    "signature": null,
+    "signature": {
+      "attack": "s_sect_iron_peak_attack",
+      "guard": "s_sect_iron_peak_guard",
+      "weapon": "w_sect_iron_peak",
+      "robe": "robe_sect_iron_peak",
+      "token": "token_sect_iron_peak",
+      "effect": "ui/fx_sect_iron_peak.webp",
+      "offers": {
+        "attack": {
+          "cost": 50,
+          "rank": "outer"
+        },
+        "guard": {
+          "cost": 50,
+          "rank": "inner"
+        },
+        "weapon": {
+          "cost": 90,
+          "rank": "inner"
+        },
+        "robe": {
+          "cost": 70,
+          "rank": "outer"
+        }
+      },
+      "setBonus": {
+        "body": 1,
+        "def": 3
+      },
+      "room": {
+        "stat": "body",
+        "bonus": 1
+      }
+    },
     "price": null,
     "art": {
       "gate": "bg/bg_sect_iron_peak.webp",
-      "emblem": "icon/sect_iron_peak.webp"
+      "emblem": "icon/sect_iron_peak.webp",
+      "weapon": "icon/w_sect_sword.webp",
+      "robe": "icon/a_sect_robe.webp",
+      "token": "icon/sect_iron_peak.webp"
     },
     "intro": "ศิษย์ขุนเขาเหล็กยืนรับลมหนาวบนยอดผาทุกเช้า กายแกร่งจนหมัดหนักเหมือนหินถล่ม"
   },
@@ -105,11 +249,47 @@
     "stat": "mind",
     "style": "นิ่ง แช่แข็งจังหวะศัตรู",
     "examFactor": 1,
-    "signature": null,
+    "signature": {
+      "attack": "s_sect_silent_snow_attack",
+      "guard": "s_sect_silent_snow_guard",
+      "weapon": "w_sect_silent_snow",
+      "robe": "robe_sect_silent_snow",
+      "token": "token_sect_silent_snow",
+      "effect": "ui/fx_sect_silent_snow.webp",
+      "offers": {
+        "attack": {
+          "cost": 50,
+          "rank": "outer"
+        },
+        "guard": {
+          "cost": 50,
+          "rank": "inner"
+        },
+        "weapon": {
+          "cost": 90,
+          "rank": "inner"
+        },
+        "robe": {
+          "cost": 70,
+          "rank": "outer"
+        }
+      },
+      "setBonus": {
+        "mind": 1,
+        "spd": 2
+      },
+      "room": {
+        "stat": "mind",
+        "bonus": 1
+      }
+    },
     "price": null,
     "art": {
       "gate": "bg/bg_sect_silent_snow.webp",
-      "emblem": "icon/sect_silent_snow.webp"
+      "emblem": "icon/sect_silent_snow.webp",
+      "weapon": "icon/w_sect_sword.webp",
+      "robe": "icon/a_sect_robe.webp",
+      "token": "icon/sect_silent_snow.webp"
     },
     "intro": "ไม่มีเสียงในลานหิมะเงียบ ศิษย์ที่นี่รอจนศัตรูพลาดก่อนเสมอ"
   },
@@ -127,7 +307,40 @@
     "stat": "body",
     "style": "วิชาทหาร หอกและโล่",
     "examFactor": 0.8,
-    "signature": null,
+    "signature": {
+      "attack": "s_sect_tiger_banner_attack",
+      "guard": "s_sect_tiger_banner_guard",
+      "weapon": "w_sect_tiger_banner",
+      "robe": "robe_sect_tiger_banner",
+      "token": "token_sect_tiger_banner",
+      "effect": "ui/fx_sect_tiger_banner.webp",
+      "offers": {
+        "attack": {
+          "cost": 50,
+          "rank": "outer"
+        },
+        "guard": {
+          "cost": 50,
+          "rank": "inner"
+        },
+        "weapon": {
+          "cost": 90,
+          "rank": "inner"
+        },
+        "robe": {
+          "cost": 70,
+          "rank": "outer"
+        }
+      },
+      "setBonus": {
+        "body": 1,
+        "hp": 30
+      },
+      "room": {
+        "stat": "body",
+        "bonus": 1
+      }
+    },
     "price": {
       "strictDuty": {
         "neglectDays": 3
@@ -135,7 +348,10 @@
     },
     "art": {
       "gate": "bg/bg_sect_tiger_banner.webp",
-      "emblem": "icon/sect_tiger_banner.webp"
+      "emblem": "icon/sect_tiger_banner.webp",
+      "weapon": "icon/w_sect_sword.webp",
+      "robe": "icon/a_sect_robe.webp",
+      "token": "icon/sect_tiger_banner.webp"
     },
     "intro": "สำนักที่ตั้งขึ้นจากค่ายทหารชายแดน รับทุกคนที่ถือหอกได้ แต่เวรยามไม่เคยรอใคร"
   },
@@ -153,11 +369,47 @@
     "stat": "qi",
     "style": "ธาตุไฟ โจมตีแรง",
     "examFactor": 1,
-    "signature": null,
+    "signature": {
+      "attack": "s_sect_amber_sun_attack",
+      "guard": "s_sect_amber_sun_guard",
+      "weapon": "w_sect_amber_sun",
+      "robe": "robe_sect_amber_sun",
+      "token": "token_sect_amber_sun",
+      "effect": "ui/fx_sect_amber_sun.webp",
+      "offers": {
+        "attack": {
+          "cost": 50,
+          "rank": "outer"
+        },
+        "guard": {
+          "cost": 50,
+          "rank": "inner"
+        },
+        "weapon": {
+          "cost": 90,
+          "rank": "inner"
+        },
+        "robe": {
+          "cost": 70,
+          "rank": "outer"
+        }
+      },
+      "setBonus": {
+        "qi": 1,
+        "atk": 3
+      },
+      "room": {
+        "stat": "qi",
+        "bonus": 1
+      }
+    },
     "price": null,
     "art": {
       "gate": "bg/bg_sect_amber_sun.webp",
-      "emblem": "icon/sect_amber_sun.webp"
+      "emblem": "icon/sect_amber_sun.webp",
+      "weapon": "icon/w_sect_sword.webp",
+      "robe": "icon/a_sect_robe.webp",
+      "token": "icon/sect_amber_sun.webp"
     },
     "intro": "ลมปราณของศิษย์ตะวันอำพันร้อนแรงเหมือนแดดกลางทะเลทราย"
   },
@@ -175,11 +427,47 @@
     "stat": "wit",
     "style": "ขัดจังหวะ อ่านท่า",
     "examFactor": 1,
-    "signature": null,
+    "signature": {
+      "attack": "s_sect_wind_bell_attack",
+      "guard": "s_sect_wind_bell_guard",
+      "weapon": "w_sect_wind_bell",
+      "robe": "robe_sect_wind_bell",
+      "token": "token_sect_wind_bell",
+      "effect": "ui/fx_sect_wind_bell.webp",
+      "offers": {
+        "attack": {
+          "cost": 50,
+          "rank": "outer"
+        },
+        "guard": {
+          "cost": 50,
+          "rank": "inner"
+        },
+        "weapon": {
+          "cost": 90,
+          "rank": "inner"
+        },
+        "robe": {
+          "cost": 70,
+          "rank": "outer"
+        }
+      },
+      "setBonus": {
+        "wit": 1,
+        "spd": 2
+      },
+      "room": {
+        "stat": "wit",
+        "bonus": 1
+      }
+    },
     "price": null,
     "art": {
       "gate": "bg/bg_sect_wind_bell.webp",
-      "emblem": "icon/sect_wind_bell.webp"
+      "emblem": "icon/sect_wind_bell.webp",
+      "weapon": "icon/w_sect_sword.webp",
+      "robe": "icon/a_sect_robe.webp",
+      "token": "icon/sect_wind_bell.webp"
     },
     "intro": "ศิษย์ระฆังลมฟังเสียงลมจนอ่านท่าคู่ต่อสู้ออกก่อนที่มันจะขยับ"
   },
@@ -197,7 +485,40 @@
     "stat": "luck",
     "style": "ว่องไว หลบหลีก ลอบโจมตี",
     "examFactor": 0.8,
-    "signature": null,
+    "signature": {
+      "attack": "s_sect_sand_shadow_attack",
+      "guard": "s_sect_sand_shadow_guard",
+      "weapon": "w_sect_sand_shadow",
+      "robe": "robe_sect_sand_shadow",
+      "token": "token_sect_sand_shadow",
+      "effect": "ui/fx_sect_sand_shadow.webp",
+      "offers": {
+        "attack": {
+          "cost": 50,
+          "rank": "outer"
+        },
+        "guard": {
+          "cost": 50,
+          "rank": "inner"
+        },
+        "weapon": {
+          "cost": 90,
+          "rank": "inner"
+        },
+        "robe": {
+          "cost": 70,
+          "rank": "outer"
+        }
+      },
+      "setBonus": {
+        "luck": 1,
+        "spd": 2
+      },
+      "room": {
+        "stat": "luck",
+        "bonus": 1
+      }
+    },
     "price": {
       "exchangeMarkup": {
         "percent": 25
@@ -205,7 +526,10 @@
     },
     "art": {
       "gate": "bg/bg_sect_sand_shadow.webp",
-      "emblem": "icon/sect_sand_shadow.webp"
+      "emblem": "icon/sect_sand_shadow.webp",
+      "weapon": "icon/w_sect_sword.webp",
+      "robe": "icon/a_sect_robe.webp",
+      "token": "icon/sect_sand_shadow.webp"
     },
     "intro": "สำนักของคนเดินทางในเงาเนินทราย รับคนง่าย แต่ทุกอย่างในเรือนเงาทรายมีราคาสูงกว่าที่อื่น"
   },
@@ -223,11 +547,47 @@
     "stat": "mind",
     "style": "รักษา ล้างพิษ",
     "examFactor": 1,
-    "signature": null,
+    "signature": {
+      "attack": "s_sect_lotus_mist_attack",
+      "guard": "s_sect_lotus_mist_guard",
+      "weapon": "w_sect_lotus_mist",
+      "robe": "robe_sect_lotus_mist",
+      "token": "token_sect_lotus_mist",
+      "effect": "ui/fx_sect_lotus_mist.webp",
+      "offers": {
+        "attack": {
+          "cost": 50,
+          "rank": "outer"
+        },
+        "guard": {
+          "cost": 50,
+          "rank": "inner"
+        },
+        "weapon": {
+          "cost": 90,
+          "rank": "inner"
+        },
+        "robe": {
+          "cost": 70,
+          "rank": "outer"
+        }
+      },
+      "setBonus": {
+        "mind": 1,
+        "hp": 30
+      },
+      "room": {
+        "stat": "mind",
+        "bonus": 1
+      }
+    },
     "price": null,
     "art": {
       "gate": "bg/bg_sect_lotus_mist.webp",
-      "emblem": "icon/sect_lotus_mist.webp"
+      "emblem": "icon/sect_lotus_mist.webp",
+      "weapon": "icon/w_sect_sword.webp",
+      "robe": "icon/a_sect_robe.webp",
+      "token": "icon/sect_lotus_mist.webp"
     },
     "intro": "ศิษย์บัวหมอกเรียนแยกยากับพิษก่อนเรียนจับกระบี่"
   },
@@ -245,11 +605,47 @@
     "stat": "luck",
     "style": "สู้ร่วมกับสัตว์คู่กาย",
     "examFactor": 1,
-    "signature": null,
+    "signature": {
+      "attack": "s_sect_hundred_fang_attack",
+      "guard": "s_sect_hundred_fang_guard",
+      "weapon": "w_sect_hundred_fang",
+      "robe": "robe_sect_hundred_fang",
+      "token": "token_sect_hundred_fang",
+      "effect": "ui/fx_sect_hundred_fang.webp",
+      "offers": {
+        "attack": {
+          "cost": 50,
+          "rank": "outer"
+        },
+        "guard": {
+          "cost": 50,
+          "rank": "inner"
+        },
+        "weapon": {
+          "cost": 90,
+          "rank": "inner"
+        },
+        "robe": {
+          "cost": 70,
+          "rank": "outer"
+        }
+      },
+      "setBonus": {
+        "luck": 1,
+        "atk": 3
+      },
+      "room": {
+        "stat": "luck",
+        "bonus": 1
+      }
+    },
     "price": null,
     "art": {
       "gate": "bg/bg_sect_hundred_fang.webp",
-      "emblem": "icon/sect_hundred_fang.webp"
+      "emblem": "icon/sect_hundred_fang.webp",
+      "weapon": "icon/w_sect_sword.webp",
+      "robe": "icon/a_sect_robe.webp",
+      "token": "icon/sect_hundred_fang.webp"
     },
     "intro": "ศิษย์ร้อยเขี้ยวไม่เคยสู้ตามลำพัง สัตว์คู่กายคือพี่น้องร่วมสำนัก"
   },
@@ -267,7 +663,40 @@
     "stat": "wit",
     "style": "พิษและสถานะสะสม",
     "examFactor": 0.8,
-    "signature": null,
+    "signature": {
+      "attack": "s_sect_thousand_serpent_attack",
+      "guard": "s_sect_thousand_serpent_guard",
+      "weapon": "w_sect_thousand_serpent",
+      "robe": "robe_sect_thousand_serpent",
+      "token": "token_sect_thousand_serpent",
+      "effect": "ui/fx_sect_thousand_serpent.webp",
+      "offers": {
+        "attack": {
+          "cost": 50,
+          "rank": "outer"
+        },
+        "guard": {
+          "cost": 50,
+          "rank": "inner"
+        },
+        "weapon": {
+          "cost": 90,
+          "rank": "inner"
+        },
+        "robe": {
+          "cost": 70,
+          "rank": "outer"
+        }
+      },
+      "setBonus": {
+        "wit": 1,
+        "hp": 20
+      },
+      "room": {
+        "stat": "wit",
+        "bonus": 1
+      }
+    },
     "price": {
       "trainingToll": {
         "hpPercent": 10
@@ -275,7 +704,10 @@
     },
     "art": {
       "gate": "bg/bg_sect_thousand_serpent.webp",
-      "emblem": "icon/sect_thousand_serpent.webp"
+      "emblem": "icon/sect_thousand_serpent.webp",
+      "weapon": "icon/w_sect_sword.webp",
+      "robe": "icon/a_sect_robe.webp",
+      "token": "icon/sect_thousand_serpent.webp"
     },
     "intro": "ศิษย์พันอสรพิษฝึกลมปราณกลางควันพิษ ทุกครั้งที่ฝึกต้องจ่ายด้วยเลือดของตน"
   },
@@ -293,11 +725,47 @@
     "stat": "qi",
     "style": "กระบี่ เร็วและแม่น",
     "examFactor": 1,
-    "signature": null,
+    "signature": {
+      "attack": "s_sect_azure_sword_attack",
+      "guard": "s_sect_azure_sword_guard",
+      "weapon": "w_sect_azure_sword",
+      "robe": "robe_sect_azure_sword",
+      "token": "token_sect_azure_sword",
+      "effect": "ui/fx_sect_azure_sword.webp",
+      "offers": {
+        "attack": {
+          "cost": 50,
+          "rank": "outer"
+        },
+        "guard": {
+          "cost": 50,
+          "rank": "inner"
+        },
+        "weapon": {
+          "cost": 90,
+          "rank": "inner"
+        },
+        "robe": {
+          "cost": 70,
+          "rank": "outer"
+        }
+      },
+      "setBonus": {
+        "qi": 1,
+        "spd": 2
+      },
+      "room": {
+        "stat": "qi",
+        "bonus": 1
+      }
+    },
     "price": null,
     "art": {
       "gate": "bg/bg_sect_azure_sword.webp",
-      "emblem": "icon/sect_azure_sword.webp"
+      "emblem": "icon/sect_azure_sword.webp",
+      "weapon": "icon/w_sect_sword.webp",
+      "robe": "icon/a_sect_robe.webp",
+      "token": "icon/sect_azure_sword.webp"
     },
     "intro": "สำนักกระบี่ใต้กำแพงเมืองหลวง ศิษย์ฝึกชักกระบี่ให้เร็วกว่าเสียงลม"
   },
@@ -315,13 +783,49 @@
     "stat": "wit",
     "style": "ค่ายกล วางแผนล่วงหน้า",
     "examFactor": 1,
-    "signature": null,
+    "signature": {
+      "attack": "s_sect_star_wheel_attack",
+      "guard": "s_sect_star_wheel_guard",
+      "weapon": "w_sect_star_wheel",
+      "robe": "robe_sect_star_wheel",
+      "token": "token_sect_star_wheel",
+      "effect": "ui/fx_sect_star_wheel.webp",
+      "offers": {
+        "attack": {
+          "cost": 50,
+          "rank": "outer"
+        },
+        "guard": {
+          "cost": 50,
+          "rank": "inner"
+        },
+        "weapon": {
+          "cost": 90,
+          "rank": "inner"
+        },
+        "robe": {
+          "cost": 70,
+          "rank": "outer"
+        }
+      },
+      "setBonus": {
+        "wit": 1,
+        "def": 3
+      },
+      "room": {
+        "stat": "wit",
+        "bonus": 1
+      }
+    },
     "price": {
       "sealedLips": {}
     },
     "art": {
       "gate": "bg/bg_sect_star_wheel.webp",
-      "emblem": "icon/sect_star_wheel.webp"
+      "emblem": "icon/sect_star_wheel.webp",
+      "weapon": "icon/w_sect_sword.webp",
+      "robe": "icon/a_sect_robe.webp",
+      "token": "icon/sect_star_wheel.webp"
     },
     "intro": "ไม่มีใครเห็นประตูหอนี้สองครั้งในที่เดิม ว่ากันว่ามันเปิดให้เฉพาะคนที่อ่านทางออกได้ก่อนก้าวเข้ามา"
   },
@@ -339,7 +843,40 @@
     "stat": "fame",
     "style": "รับลูกผู้มีฐานะ ซื้อทางลัดได้ด้วยเงิน",
     "examFactor": 0.8,
-    "signature": null,
+    "signature": {
+      "attack": "s_sect_gilded_gate_attack",
+      "guard": "s_sect_gilded_gate_guard",
+      "weapon": "w_sect_gilded_gate",
+      "robe": "robe_sect_gilded_gate",
+      "token": "token_sect_gilded_gate",
+      "effect": "ui/fx_sect_gilded_gate.webp",
+      "offers": {
+        "attack": {
+          "cost": 50,
+          "rank": "outer"
+        },
+        "guard": {
+          "cost": 50,
+          "rank": "inner"
+        },
+        "weapon": {
+          "cost": 90,
+          "rank": "inner"
+        },
+        "robe": {
+          "cost": 70,
+          "rank": "outer"
+        }
+      },
+      "setBonus": {
+        "luck": 1,
+        "hp": 30
+      },
+      "room": {
+        "stat": "luck",
+        "bonus": 1
+      }
+    },
     "price": {
       "examFee": {
         "coins": 60
@@ -347,7 +884,10 @@
     },
     "art": {
       "gate": "bg/bg_sect_gilded_gate.webp",
-      "emblem": "icon/sect_gilded_gate.webp"
+      "emblem": "icon/sect_gilded_gate.webp",
+      "weapon": "icon/w_sect_sword.webp",
+      "robe": "icon/a_sect_robe.webp",
+      "token": "icon/sect_gilded_gate.webp"
     },
     "intro": "ประตูทองเปิดให้ทุกคนที่จ่ายไหว ชื่อเสียงของสำนักซื้อได้ด้วยเงิน และเงินก็ซื้อทางลัดได้เช่นกัน"
   }

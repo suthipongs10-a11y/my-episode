@@ -27,6 +27,7 @@ import {
   runFight,
   RUN_SAVE_VERSION,
   sectTable,
+  signatureOffers,
   sectView,
   serializeGame,
   serializeLegacy,
@@ -126,8 +127,10 @@ describe("the world's data", () => {
     const home = world.cities.find((c) => c.id === WORLD.homeCity);
     expect(home?.branchSect).toBe(WORLD.homeSect);
     const p = profile(WORLD.homeSect);
-    expect(p).toMatchObject({ city: WORLD.homeCity, standing: "nine", examFactor: 1, signature: null, price: null });
-    expect(sectTable(BRANCH, p)).toEqual(BRANCH);
+    // ON-03 gave every sect its own skills and gear: the home sect's table is
+    // the branch table with those four offers after it, and nothing else.
+    expect(p).toMatchObject({ city: WORLD.homeCity, standing: "nine", examFactor: 1, price: null });
+    expect(sectTable(BRANCH, p)).toEqual({ ...BRANCH, exchange: [...BRANCH.exchange, ...signatureOffers(p.signature)] });
   });
 
   it("every sect outside the nine asks one price and has an easier exam; the five kinds of price are all used", () => {
@@ -192,7 +195,7 @@ describe("a life in every city reaches the exam of every sect of its city", () =
     const city = "c_amber_sand";
     const [first, second] = citySects(data, city);
     // no qi, a weak body: at most the wit stage passes
-    const weak = atYard(city, { cultivatedQi: 0, stats: { body: 1, qi: 1, mind: 1, wit: 1, luck: 1 }, loadout: [null, null, null, null], equipment: { weapon: null, armor: "a_cloth_robe", accessory: null } });
+    const weak = atYard(city, { cultivatedQi: 0, stats: { body: 1, qi: 1, mind: 1, wit: 1, luck: 1 }, loadout: [null, null, null, null], equipment: { weapon: null, armor: "a_cloth_robe", accessory: null, sectToken: null } });
     const started = act(weak, { type: "sect_exam", sect: first!.id });
     expect(started.state.sect.id).toBe(first!.id);
     const failed = runFight(started.state, data, () => ({ kind: "guard" }), 400).state;
@@ -226,7 +229,9 @@ describe("the price of each sect outside the nine is enforced", () => {
     const p = priced("exchangeMarkup");
     const pct = p.price && "exchangeMarkup" in p.price ? p.price.exchangeMarkup.percent : 0;
     const v = sectView(discipleOf(p.id, { contribution: 1000 }), data)!;
-    expect(v.exchange.map((o) => o.cost)).toEqual(BRANCH.exchange.map((o) => Math.ceil((o.cost * (100 + pct)) / 100)));
+    // ON-03: the sect's own offers come after the branch's, at the same markup
+    const offers = [...BRANCH.exchange, ...signatureOffers(p.signature)];
+    expect(v.exchange.map((o) => o.cost)).toEqual(offers.map((o) => Math.ceil((o.cost * (100 + pct)) / 100)));
     const offer = BRANCH.exchange.find((o) => o.item !== undefined)!;
     const s = discipleOf(p.id, { contribution: 1000 });
     const after = act(s, { type: "sect_exchange", offer: offer.item! }).state;
@@ -436,8 +441,8 @@ function asRunV10(s: GameState): string {
 describe("the run migration 10 -> 11", () => {
   const base = newGame(data, { seed: 4, protagonist: "p_male" });
 
-  it("the run version is 11", () => {
-    expect(RUN_SAVE_VERSION).toBe(11);
+  it("the run version is 12 (ON-03 raised it from 11)", () => {
+    expect(RUN_SAVE_VERSION).toBe(12); // ON-03 added the sect token and stigma (migrateRunV11toV12)
   });
 
   it("a run of version 10 comes to the home city; a disciple and an exam in progress to the home sect", () => {

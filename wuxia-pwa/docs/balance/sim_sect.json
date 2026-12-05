@@ -1,0 +1,549 @@
+{
+  "seeds": 200,
+  "foes": [
+    "m09_tiger_flamestripe",
+    "h02_rival_disciple"
+  ],
+  "rows": [
+    {
+      "sect": "f_jade_cloud",
+      "name": "สำนักหยกเมฆา",
+      "attack": "s_sect_jade_cloud_attack",
+      "guard": "s_sect_jade_cloud_guard",
+      "results": {
+        "m09_tiger_flamestripe": {
+          "baseline": {
+            "wins": 200,
+            "turns": 7.4
+          },
+          "skills": {
+            "wins": 200,
+            "turns": 6.9
+          },
+          "set": {
+            "wins": 200,
+            "turns": 6.2
+          }
+        },
+        "h02_rival_disciple": {
+          "baseline": {
+            "wins": 200,
+            "turns": 6.8
+          },
+          "skills": {
+            "wins": 200,
+            "turns": 6.4
+          },
+          "set": {
+            "wins": 200,
+            "turns": 5.9
+          }
+        }
+      }
+    },
+    {
+      "sect": "f_clear_stream",
+      "name": "สำนักธารใส",
+      "attack": "s_sect_clear_stream_attack",
+      "guard": "s_sect_clear_stream_guard",
+      "results": {
+        "m09_tiger_flamestripe": {
+          "baseline": {
+            "wins": 200,
+            "turns": 7.4
+          },
+          "skills": {
+            "wins": 200,
+            "turns": 8
+          },
+          "set": {
+            "wins": 200,
+            "turns": 7.2
+          }
+        },
+        "h02_rival_disciple": {
+          "baseline": {
+            "wins": 200,
+            "turns": 6.8
+          },
+          "skills": {
+            "wins": 200,
+            "turns": 7.6
+          },
+          "set": {
+            "wins": 200,
+            "turns": 6.7
+          }
+        }
+      }
+    },
+    {
+      "sect": "f_black_flame",
+      "name": "สำนักเพลิงทมิฬ",
+      "attack": "s_sect_black_flame_attack",
+      "guard": "s_sect_black_flame_guard",
+      "results": {
+        "m09_tiger_flamestripe": {
+          "baseline": {
+            "wins": 200,
+            "turns": 7.4
+          },
+          "skills": {
+            "wins": 200,
+            "turns": 6.1
+          },
+          "set": {
+            "wins": 200,
+            "turns": 4.9
+          }
+        },
+        "h02_rival_disciple": {
+          "baseline": {
+            "wins": 200,
+            "turns": 6.8
+          },
+          "skills": {
+            "wins": 200,
+            "turns": 5.8
+          },
+          "set": {
+            "wins": 200,
+            "turns": 3.9
+          }
+        }
+      }
+    },
+    {
+      "sect": "f_iron_peak",
+      "name": "สำนักขุนเขาเหล็ก",
+      "attack": "s_sect_iron_peak_attack",
+      "guard": "s_sect_iron_peak_guard",
+      "results": {
+        "m09_tiger_flamestripe": {
+          "baseline": {
+            "wins": 200,
+            "turns": 7.4
+          },
+          "skills": {
+            "wins": 200,
+            "turns": 6.5
+          },
+          "set": {
+            "wins": 200,
+            "turns": 5
+          }
+        },
+        "h02_rival_disciple": {
+          "baseline": {
+            "wins": 200,
+            "turns": 6.8
+          },
+          "skills": {
+            "wins": 200,
+            "turns": 5.1
+          },
+          "set": {
+            "wins": 200,
+            "turns": 4
+          }
+        }
+      }
+    },
+    {
+      "sect": "f_silent_snow",
+      "name": "สำนักหิมะเงียบ",
+      "attack": "s_sect_silent_snow_attack",
+      "guard": "s_sect_silent_snow_guard",
+      "results": {
+        "m09_tiger_flamestripe": {
+          "baseline": {
+            "wins": 200,
+            "turns": 7.4
+          },
+          "skills": {
+            "wins": 200,
+            "turns": 7.2
+          },
+          "set": {
+            "wins": 200,
+            "turns": 7
+          }
+        },
+        "h02_rival_disciple": {
+          "baseline": {
+            "wins": 200,
+            "turns": 6.8
+          },
+          "skills": {
+            "wins": 200,
+            "turns": 6.4
+          },
+          "set": {
+            "wins": 200,
+            "turns": 6.3
+          }
+        }
+      }
+    },
+    {
+      "sect": "f_tiger_banner",
+      "name": "สำนักธงพยัคฆ์",
+      "attack": "s_sect_tiger_banner_attack",
+      "guard": "s_sect_tiger_banner_guard",
+      "results": {
+        "m09_tiger_flamestripe": {
+          "baseline": {
+            "wins": 200,
+            "turns": 7.4
+          },
+          "skills": {
+            "wins": 200,
+            "turns": 7.8
+          },
+          "set": {
+            "wins": 200,
+            "turns": 8.4
+          }
+        },
+        "h02_rival_disciple": {
+          "baseline": {
+            "wins": 200,
+            "turns": 6.8
+          },
+          "skills": {
+            "wins": 200,
+            "turns": 7.3
+          },
+          "set": {
+            "wins": 200,
+            "turns": 7.9
+          }
+        }
+      }
+    },
+    {
+      "sect": "f_amber_sun",
+      "name": "สำนักตะวันอำพัน",
+      "attack": "s_sect_amber_sun_attack",
+      "guard": "s_sect_amber_sun_guard",
+      "results": {
+        "m09_tiger_flamestripe": {
+          "baseline": {
+            "wins": 200,
+            "turns": 7.4
+          },
+          "skills": {
+            "wins": 200,
+            "turns": 4.4
+          },
+          "set": {
+            "wins": 200,
+            "turns": 3.9
+          }
+        },
+        "h02_rival_disciple": {
+          "baseline": {
+            "wins": 200,
+            "turns": 6.8
+          },
+          "skills": {
+            "wins": 200,
+            "turns": 4
+          },
+          "set": {
+            "wins": 200,
+            "turns": 3.4
+          }
+        }
+      }
+    },
+    {
+      "sect": "f_wind_bell",
+      "name": "สำนักระฆังลม",
+      "attack": "s_sect_wind_bell_attack",
+      "guard": "s_sect_wind_bell_guard",
+      "results": {
+        "m09_tiger_flamestripe": {
+          "baseline": {
+            "wins": 200,
+            "turns": 7.4
+          },
+          "skills": {
+            "wins": 200,
+            "turns": 10.1
+          },
+          "set": {
+            "wins": 200,
+            "turns": 12.3
+          }
+        },
+        "h02_rival_disciple": {
+          "baseline": {
+            "wins": 200,
+            "turns": 6.8
+          },
+          "skills": {
+            "wins": 200,
+            "turns": 9.2
+          },
+          "set": {
+            "wins": 200,
+            "turns": 13
+          }
+        }
+      }
+    },
+    {
+      "sect": "f_sand_shadow",
+      "name": "สำนักเงาทราย",
+      "attack": "s_sect_sand_shadow_attack",
+      "guard": "s_sect_sand_shadow_guard",
+      "results": {
+        "m09_tiger_flamestripe": {
+          "baseline": {
+            "wins": 200,
+            "turns": 7.4
+          },
+          "skills": {
+            "wins": 200,
+            "turns": 6.6
+          },
+          "set": {
+            "wins": 200,
+            "turns": 6.4
+          }
+        },
+        "h02_rival_disciple": {
+          "baseline": {
+            "wins": 200,
+            "turns": 6.8
+          },
+          "skills": {
+            "wins": 200,
+            "turns": 6.3
+          },
+          "set": {
+            "wins": 200,
+            "turns": 6.1
+          }
+        }
+      }
+    },
+    {
+      "sect": "f_lotus_mist",
+      "name": "สำนักบัวหมอก",
+      "attack": "s_sect_lotus_mist_attack",
+      "guard": "s_sect_lotus_mist_guard",
+      "results": {
+        "m09_tiger_flamestripe": {
+          "baseline": {
+            "wins": 200,
+            "turns": 7.4
+          },
+          "skills": {
+            "wins": 200,
+            "turns": 9.6
+          },
+          "set": {
+            "wins": 200,
+            "turns": 8.3
+          }
+        },
+        "h02_rival_disciple": {
+          "baseline": {
+            "wins": 200,
+            "turns": 6.8
+          },
+          "skills": {
+            "wins": 200,
+            "turns": 9.5
+          },
+          "set": {
+            "wins": 200,
+            "turns": 7.6
+          }
+        }
+      }
+    },
+    {
+      "sect": "f_hundred_fang",
+      "name": "สำนักร้อยเขี้ยว",
+      "attack": "s_sect_hundred_fang_attack",
+      "guard": "s_sect_hundred_fang_guard",
+      "results": {
+        "m09_tiger_flamestripe": {
+          "baseline": {
+            "wins": 200,
+            "turns": 7.4
+          },
+          "skills": {
+            "wins": 200,
+            "turns": 6
+          },
+          "set": {
+            "wins": 200,
+            "turns": 5.3
+          }
+        },
+        "h02_rival_disciple": {
+          "baseline": {
+            "wins": 200,
+            "turns": 6.8
+          },
+          "skills": {
+            "wins": 200,
+            "turns": 5
+          },
+          "set": {
+            "wins": 200,
+            "turns": 4
+          }
+        }
+      }
+    },
+    {
+      "sect": "f_thousand_serpent",
+      "name": "สำนักพันอสรพิษ",
+      "attack": "s_sect_thousand_serpent_attack",
+      "guard": "s_sect_thousand_serpent_guard",
+      "results": {
+        "m09_tiger_flamestripe": {
+          "baseline": {
+            "wins": 200,
+            "turns": 7.4
+          },
+          "skills": {
+            "wins": 200,
+            "turns": 8.9
+          },
+          "set": {
+            "wins": 200,
+            "turns": 8.2
+          }
+        },
+        "h02_rival_disciple": {
+          "baseline": {
+            "wins": 200,
+            "turns": 6.8
+          },
+          "skills": {
+            "wins": 200,
+            "turns": 8.7
+          },
+          "set": {
+            "wins": 200,
+            "turns": 8
+          }
+        }
+      }
+    },
+    {
+      "sect": "f_azure_sword",
+      "name": "สำนักกระบี่ฟ้าคราม",
+      "attack": "s_sect_azure_sword_attack",
+      "guard": "s_sect_azure_sword_guard",
+      "results": {
+        "m09_tiger_flamestripe": {
+          "baseline": {
+            "wins": 200,
+            "turns": 7.4
+          },
+          "skills": {
+            "wins": 200,
+            "turns": 6.6
+          },
+          "set": {
+            "wins": 200,
+            "turns": 6
+          }
+        },
+        "h02_rival_disciple": {
+          "baseline": {
+            "wins": 200,
+            "turns": 6.8
+          },
+          "skills": {
+            "wins": 200,
+            "turns": 6.4
+          },
+          "set": {
+            "wins": 200,
+            "turns": 5.6
+          }
+        }
+      }
+    },
+    {
+      "sect": "f_star_wheel",
+      "name": "สำนักจักรดารา",
+      "attack": "s_sect_star_wheel_attack",
+      "guard": "s_sect_star_wheel_guard",
+      "results": {
+        "m09_tiger_flamestripe": {
+          "baseline": {
+            "wins": 200,
+            "turns": 7.4
+          },
+          "skills": {
+            "wins": 200,
+            "turns": 8.2
+          },
+          "set": {
+            "wins": 200,
+            "turns": 8.5
+          }
+        },
+        "h02_rival_disciple": {
+          "baseline": {
+            "wins": 200,
+            "turns": 6.8
+          },
+          "skills": {
+            "wins": 200,
+            "turns": 8
+          },
+          "set": {
+            "wins": 200,
+            "turns": 7.8
+          }
+        }
+      }
+    },
+    {
+      "sect": "f_gilded_gate",
+      "name": "สำนักประตูทอง",
+      "attack": "s_sect_gilded_gate_attack",
+      "guard": "s_sect_gilded_gate_guard",
+      "results": {
+        "m09_tiger_flamestripe": {
+          "baseline": {
+            "wins": 200,
+            "turns": 7.4
+          },
+          "skills": {
+            "wins": 200,
+            "turns": 9.7
+          },
+          "set": {
+            "wins": 200,
+            "turns": 8.9
+          }
+        },
+        "h02_rival_disciple": {
+          "baseline": {
+            "wins": 200,
+            "turns": 6.8
+          },
+          "skills": {
+            "wins": 200,
+            "turns": 9.2
+          },
+          "set": {
+            "wins": 200,
+            "turns": 8.8
+          }
+        }
+      }
+    }
+  ]
+}

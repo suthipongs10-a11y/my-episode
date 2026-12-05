@@ -17,8 +17,14 @@ export const CORE_STATS = ["body", "qi", "mind", "wit", "luck"] as const;
  * Combat statuses. P2-01 replaced "guard" (guarding is a command, not a status)
  * with the two the combat rules need: bind (cannot use the dodge command) and
  * blind (attacks and skills miss more often).
+ *
+ * ON-03 added two for the sects' signature skills:
+ *   frost    the holder's own clock stops: its actions are not counted (so its
+ *            cooldowns, turn-triggered ultimates and gathered moves all wait),
+ *            and it acts after the other side whatever its speed
+ *   silence  the holder can use no skill and start no ultimate: plain blows only
  */
-export const COMBAT_STATUSES = ["poison", "burn", "stun", "slow", "bind", "blind"] as const;
+export const COMBAT_STATUSES = ["poison", "burn", "stun", "slow", "bind", "blind", "frost", "silence"] as const;
 export const EVENT_TEMPLATES = [
   "T01", "T02", "T03", "T04", "T05", "T06", "T07",
   "T08", "T09", "T10", "T11", "T12", "T13",

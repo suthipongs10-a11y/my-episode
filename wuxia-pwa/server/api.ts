@@ -93,6 +93,9 @@ export const CLIENT_ACTIONS: Readonly<Record<ActionType, boolean>> = {
   sect_breakthrough: true,
   tournament_enter: true,
   tournament_next: true,
+  // ON-03: leaving the sect; neither carries a number the client could forge
+  sect_leave: true,
+  sect_betray: true,
   feed_pet: true,
   train_stat: true,
 };

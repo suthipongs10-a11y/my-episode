@@ -5,6 +5,8 @@ import type { ActionOf } from "../action";
 import type { ActionHandler } from "../handler";
 import { BREAKTHROUGH, SECT } from "../rules";
 import {
+  depart,
+  departReason,
   doDuty,
   dutyReason,
   enterTournament,
@@ -79,6 +81,21 @@ export const tournamentEnter: ActionHandler<ActionOf<"tournament_enter">> = {
   slots: 0,
   check: (state, data) => tournamentReason(state, data),
   apply: (draft, data, _a, ctx) => enterTournament(draft, data, ctx),
+};
+
+// ON-03: leaving the sect. The screen shows departureView() and asks first.
+export const sectLeave: ActionHandler<ActionOf<"sect_leave">> = {
+  at: null,
+  slots: 0,
+  check: (state, data) => departReason(state, data),
+  apply: (draft, data, _a, ctx) => depart(draft, data, "left", ctx),
+};
+
+export const sectBetray: ActionHandler<ActionOf<"sect_betray">> = {
+  at: null,
+  slots: 0,
+  check: (state, data) => departReason(state, data),
+  apply: (draft, data, _a, ctx) => depart(draft, data, "betrayed", ctx),
 };
 
 export const tournamentNext: ActionHandler<ActionOf<"tournament_next">> = {
