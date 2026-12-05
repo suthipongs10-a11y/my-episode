@@ -4,7 +4,7 @@
   "template": "T08",
   "title": "ผู้มาเยือนจากเมืองธารหยก",
   "npc": "n03_old_apothecary",
-  "art": "bg/bg_apothecary.webp",
+  "art": "cg/cg_ev_guild_buyer.webp",
   "when": {
    "location": "apothecary",
    "slots": [
@@ -88,7 +88,7 @@
   "template": "T13",
   "title": "ครกบดยาของหมอเฒ่า",
   "npc": "n03_old_apothecary",
-  "art": "bg/bg_apothecary.webp",
+  "art": "cg/cg_ev_grind_herbs.webp",
   "when": {
    "location": "apothecary",
    "slots": [
@@ -174,7 +174,7 @@
   "template": "T10",
   "title": "ไข้ของเด็กน้อย",
   "npc": "n03_old_apothecary",
-  "art": "bg/bg_apothecary.webp",
+  "art": "cg/cg_ev_fever_child.webp",
   "when": {
    "location": "apothecary",
    "slots": [
@@ -255,7 +255,7 @@
   "id": "t10_wounded_black_flame",
   "template": "T10",
   "title": "ศิษย์ดำที่ถูกทิ้งไว้กลางป่า",
-  "art": "bg/bg_forest_outer.webp",
+  "art": "cg/cg_ev_wounded_disciple.webp",
   "when": {
    "location": "forest",
    "depth": 1,
@@ -327,7 +327,7 @@
   "id": "t07_black_red_camp",
   "template": "T07",
   "title": "ค่ายไฟชุดดำขลิบแดง",
-  "art": "bg/bg_forest_outer.webp",
+  "art": "cg/cg_ev_black_red_camp.webp",
   "when": {
    "location": "forest",
    "depth": 1,
@@ -403,7 +403,7 @@
   "id": "t04_herb_patch_tracks",
   "template": "T04",
   "title": "ดงยาริมลำธาร",
-  "art": "bg/bg_forest_outer.webp",
+  "art": "cg/cg_ev_herb_tracks.webp",
   "when": {
    "location": "forest",
    "depth": 1,
@@ -483,7 +483,7 @@
   "id": "t10_snared_fox",
   "template": "T10",
   "title": "จิ้งจอกในบ่วงพราน",
-  "art": "bg/bg_forest_outer.webp",
+  "art": "cg/cg_ev_snared_fox.webp",
   "when": {
    "location": "forest",
    "depth": 1,
@@ -552,7 +552,7 @@
   "id": "t10_silver_pup_in_trap",
   "template": "T10",
   "title": "ลูกหมาป่าในหลุมดัก",
-  "art": "bg/bg_forest_outer.webp",
+  "art": "cg/cg_ev_silver_pup.webp",
   "when": {
    "location": "forest",
    "depth": 1,
@@ -628,7 +628,7 @@
   "id": "t13_neighbor_soup",
   "template": "T13",
   "title": "ชามแกงข้ามรั้ว",
-  "art": "bg/bg_home_lv1.webp",
+  "art": "cg/cg_ev_neighbor_soup.webp",
   "when": {
    "location": "home",
    "slots": [
@@ -699,7 +699,7 @@
   "id": "t13_rice_jar_rats",
   "template": "T13",
   "title": "เสียงแทะในไหข้าวสาร",
-  "art": "bg/bg_home_lv1.webp",
+  "art": "cg/cg_ev_rice_rats.webp",
   "when": {
    "location": "home",
    "slots": [
@@ -768,7 +768,7 @@
   "id": "t09_scroll_by_lamplight",
   "template": "T09",
   "title": "ม้วนกระดาษใต้แสงตะเกียง",
-  "art": "bg/bg_home_lv1.webp",
+  "art": "cg/cg_ev_scroll_lamp.webp",
   "when": {
    "location": "home",
    "slots": [
@@ -841,7 +841,7 @@
   "id": "t13_storm_before_dawn",
   "template": "T13",
   "title": "พายุมาก่อนรุ่งสาง",
-  "art": "bg/bg_home_lv1.webp",
+  "art": "cg/cg_ev_storm_dawn.webp",
   "when": {
    "location": "home",
    "slots": [
@@ -915,7 +915,7 @@
   "template": "T13",
   "title": "จานกองโตหลังหอสุรา",
   "npc": "n02_innkeeper",
-  "art": "bg/bg_inn.webp",
+  "art": "cg/cg_ev_short_hands.webp",
   "when": {
    "location": "inn",
    "slots": [
@@ -1002,7 +1002,7 @@
   "template": "T03",
   "title": "นักดาบเมาในหอสุรา",
   "npc": "n02_innkeeper",
-  "art": "bg/bg_inn.webp",
+  "art": "cg/cg_ev_drunk_swordsman.webp",
   "when": {
    "location": "inn",
    "slots": [
@@ -1091,7 +1091,7 @@
   "id": "t13_storyteller_night",
   "template": "T13",
   "title": "นิทานยามค่ำที่หอสุรา",
-  "art": "bg/bg_inn.webp",
+  "art": "cg/cg_ev_storyteller.webp",
   "when": {
    "location": "inn",
    "slots": [
@@ -1157,7 +1157,7 @@
   "id": "t07_stranger_buys_directions",
   "template": "T07",
   "title": "คนแปลกหน้าซื้อทางป่า",
-  "art": "bg/bg_inn.webp",
+  "art": "cg/cg_ev_stranger_coins.webp",
   "when": {
    "location": "inn",
    "slots": [
@@ -1229,7 +1229,7 @@
   "template": "T13",
   "title": "หญิงชุดขาวบนเนินรุ่งสาง",
   "npc": "n09_mysterious_lady",
-  "art": "bg/bg_home_lv1.webp",
+  "art": "cg/cg_ev_lady_ridge.webp",
   "when": {
    "location": "home",
    "slots": [
@@ -1311,7 +1311,7 @@
   "id": "t09_fake_pill_stall",
   "template": "T09",
   "title": "แผงยาเม็ดสีสวย",
-  "art": "bg/bg_market.webp",
+  "art": "cg/cg_ev_fake_pills.webp",
   "when": {
    "location": "market",
    "slots": [
@@ -1391,7 +1391,7 @@
   "id": "t01_last_whetstone",
   "template": "T01",
   "title": "หินลับมีดก้อนสุดท้าย",
-  "art": "bg/bg_market.webp",
+  "art": "cg/cg_ev_whetstone.webp",
   "when": {
    "location": "market",
    "slots": [
@@ -1468,7 +1468,7 @@
   "template": "T10",
   "title": "ห่อผ้าหลังแผงพ่อค้าเร่",
   "npc": "n04_peddler",
-  "art": "bg/bg_market.webp",
+  "art": "cg/cg_ev_peddler_bundle.webp",
   "when": {
    "location": "market",
    "slots": [
@@ -1551,7 +1551,7 @@
   "template": "T01",
   "title": "ราคาคบไฟขึ้นในคืนเดียว",
   "npc": "n04_peddler",
-  "art": "bg/bg_market.webp",
+  "art": "cg/cg_ev_torch_price.webp",
   "when": {
    "location": "market",
    "slots": [
@@ -1635,7 +1635,7 @@
   "id": "t03_market_cutpurse",
   "template": "T03",
   "title": "มือเบาในตลาด",
-  "art": "bg/bg_market.webp",
+  "art": "cg/cg_ev_cutpurse.webp",
   "when": {
    "location": "market",
    "slots": [
@@ -1718,7 +1718,7 @@
   "id": "t13_pet_at_market",
   "template": "T13",
   "title": "เจ้าตัวเล็กไม่ยอมเดินต่อ",
-  "art": "bg/bg_market.webp",
+  "art": "cg/cg_ev_pet_market.webp",
   "when": {
    "location": "market",
    "slots": [
@@ -1840,7 +1840,7 @@
   "template": "T13",
   "title": "ผู้ส่งสารจากเขาหยกเมฆา",
   "npc": "n05_branch_master",
-  "art": "bg/bg_sect_yard.webp",
+  "art": "cg/cg_ev_messenger.webp",
   "when": {
    "location": "sect_yard",
    "slots": [
@@ -1924,7 +1924,7 @@
   "template": "T10",
   "title": "จดหมายที่ขยำทิ้ง",
   "npc": "n07_friend_disciple",
-  "art": "bg/bg_sect_yard.webp",
+  "art": "cg/cg_ev_letter_home.webp",
   "when": {
    "location": "sect_yard",
    "slots": [
@@ -2005,7 +2005,7 @@
   "template": "T13",
   "title": "ท่ารำที่พลาดไปหนึ่งจังหวะ",
   "npc": "n05_branch_master",
-  "art": "bg/bg_sect_yard.webp",
+  "art": "cg/cg_ev_morning_form.webp",
   "when": {
    "location": "sect_yard",
    "slots": [
@@ -2081,7 +2081,7 @@
   "template": "T08",
   "title": "คำถามของอาจารย์ชุดขาว",
   "npc": "n05_branch_master",
-  "art": "bg/bg_village_square.webp",
+  "art": "cg/cg_ev_recruiter.webp",
   "when": {
    "location": "village_square",
    "slots": [
@@ -2164,7 +2164,7 @@
   "id": "t03_inner_disciple_table",
   "template": "T03",
   "title": "โต๊ะเนื้อกับโต๊ะข้าวต้ม",
-  "art": "bg/bg_sect_yard.webp",
+  "art": "cg/cg_ev_inner_table.webp",
   "when": {
    "location": "sect_yard",
    "slots": [
@@ -2245,7 +2245,7 @@
   "template": "T13",
   "title": "คัดเมล็ดใต้ต้นไม้",
   "npc": "n01_elder_chief",
-  "art": "bg/bg_village_square.webp",
+  "art": "cg/cg_ev_seed_sorting.webp",
   "when": {
    "location": "village_square",
    "slots": [
@@ -2412,7 +2412,7 @@
   "id": "t08_ten_thousand_li_scout",
   "template": "T08",
   "title": "โต๊ะรับซื้อกลางลาน",
-  "art": "bg/bg_village_square.webp",
+  "art": "cg/cg_ev_ten_thousand_li.webp",
   "when": {
    "location": "village_square",
    "slots": [
@@ -2482,7 +2482,7 @@
   "id": "t01_notice_missing_hunter",
   "template": "T01",
   "title": "ป้ายประกาศตามหาพราน",
-  "art": "bg/bg_village_square.webp",
+  "art": "cg/cg_ev_missing_hunter.webp",
   "when": {
    "location": "village_square",
    "slots": [
@@ -2549,7 +2549,7 @@
   "id": "t03_boundary_quarrel",
   "template": "T03",
   "title": "รั้วนากลางลาน",
-  "art": "bg/bg_village_square.webp",
+  "art": "cg/cg_ev_boundary_quarrel.webp",
   "when": {
    "location": "village_square",
    "slots": [
@@ -2707,7 +2707,7 @@
   "id": "t13_well_rope",
   "template": "T13",
   "title": "เชือกบ่อน้ำขาด",
-  "art": "bg/bg_village_square.webp",
+  "art": "cg/cg_ev_well_rope.webp",
   "when": {
    "location": "village_square",
    "slots": [

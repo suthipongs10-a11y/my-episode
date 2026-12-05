@@ -576,10 +576,25 @@
       "height": 1024,
       "bytes": 281056
     },
+    "cg/cg_ev_black_red_camp.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 249232
+    },
+    "cg/cg_ev_boundary_quarrel.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 354012
+    },
     "cg/cg_ev_caravan_mist.webp": {
       "width": 1536,
       "height": 1024,
       "bytes": 224356
+    },
+    "cg/cg_ev_cutpurse.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 371154
     },
     "cg/cg_ev_dice_table.webp": {
       "width": 1536,
@@ -591,10 +606,25 @@
       "height": 1024,
       "bytes": 335940
     },
+    "cg/cg_ev_drunk_swordsman.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 311882
+    },
+    "cg/cg_ev_fake_pills.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 325330
+    },
     "cg/cg_ev_fence_watching.webp": {
       "width": 1536,
       "height": 1024,
       "bytes": 282862
+    },
+    "cg/cg_ev_fever_child.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 255730
     },
     "cg/cg_ev_fire_chick.webp": {
       "width": 1536,
@@ -611,40 +641,135 @@
       "height": 1024,
       "bytes": 350324
     },
+    "cg/cg_ev_grind_herbs.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 343938
+    },
+    "cg/cg_ev_guild_buyer.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 319486
+    },
+    "cg/cg_ev_herb_tracks.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 305834
+    },
+    "cg/cg_ev_inner_table.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 322568
+    },
     "cg/cg_ev_lady_at_gate.webp": {
       "width": 1536,
       "height": 1024,
       "bytes": 330660
+    },
+    "cg/cg_ev_lady_ridge.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 346186
     },
     "cg/cg_ev_leaky_roof.webp": {
       "width": 1536,
       "height": 1024,
       "bytes": 298348
     },
+    "cg/cg_ev_letter_home.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 286216
+    },
     "cg/cg_ev_market_stone.webp": {
       "width": 1536,
       "height": 1024,
       "bytes": 365036
+    },
+    "cg/cg_ev_messenger.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 349664
+    },
+    "cg/cg_ev_missing_hunter.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 331382
+    },
+    "cg/cg_ev_morning_form.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 373066
+    },
+    "cg/cg_ev_neighbor_soup.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 291822
+    },
+    "cg/cg_ev_peddler_bundle.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 303916
     },
     "cg/cg_ev_pet_first_night.webp": {
       "width": 1536,
       "height": 1024,
       "bytes": 175498
     },
+    "cg/cg_ev_pet_market.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 325394
+    },
+    "cg/cg_ev_recruiter.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 382014
+    },
+    "cg/cg_ev_rice_rats.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 220752
+    },
     "cg/cg_ev_road_ambush.webp": {
       "width": 1536,
       "height": 1024,
       "bytes": 305342
+    },
+    "cg/cg_ev_scroll_lamp.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 223048
+    },
+    "cg/cg_ev_seed_sorting.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 392064
     },
     "cg/cg_ev_senior_water.webp": {
       "width": 1536,
       "height": 1024,
       "bytes": 379504
     },
+    "cg/cg_ev_short_hands.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 365728
+    },
+    "cg/cg_ev_silver_pup.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 287460
+    },
     "cg/cg_ev_smith_forge.webp": {
       "width": 1536,
       "height": 1024,
       "bytes": 334898
+    },
+    "cg/cg_ev_snared_fox.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 346846
     },
     "cg/cg_ev_spirit_grass.webp": {
       "width": 1536,
@@ -655,6 +780,31 @@
       "width": 1536,
       "height": 1024,
       "bytes": 265938
+    },
+    "cg/cg_ev_storm_dawn.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 397380
+    },
+    "cg/cg_ev_storyteller.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 248118
+    },
+    "cg/cg_ev_stranger_coins.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 197246
+    },
+    "cg/cg_ev_ten_thousand_li.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 361708
+    },
+    "cg/cg_ev_torch_price.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 361258
     },
     "cg/cg_ev_tournament_notice.webp": {
       "width": 1536,
@@ -676,6 +826,16 @@
       "height": 1024,
       "bytes": 234544
     },
+    "cg/cg_ev_well_rope.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 382118
+    },
+    "cg/cg_ev_whetstone.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 282844
+    },
     "cg/cg_ev_whitemist_fruit.webp": {
       "width": 1536,
       "height": 1024,
@@ -690,6 +850,11 @@
       "width": 1536,
       "height": 1024,
       "bytes": 312016
+    },
+    "cg/cg_ev_wounded_disciple.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 317878
     },
     "cg/cg_first_qi.webp": {
       "width": 1536,
