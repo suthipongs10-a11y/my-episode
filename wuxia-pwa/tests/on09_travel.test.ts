@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import { combatStats, type GameState, journeyOptions, loadRun, newGame, RUN_SAVE_VERSION, serializeRun, step, type StepEvent } from "../src/engine";
 import { huntPool } from "../src/engine/combat/hunting";
 import { routeBetween } from "../src/engine/journey";
+import { placeRefusal, stepPlace } from "../src/engine/quest";
 import { eggFinds } from "../src/engine/pet";
 import { migrateRunV14toV15 } from "../src/engine/save";
 import { inCityToday } from "../src/engine/wanderer";
@@ -201,6 +202,22 @@ describe("ON-09 refusals (criterion 8)", () => {
   it("a journey starts only at the village square, and never to a city that is not in the data", () => {
     expect(refusal(born("c_jade_stream", { location: "market" }), { type: "journey", to: "c_iron_cliff" })).toMatchObject({ code: "wrong_location" });
     expect(refusal(born("c_jade_stream"), { type: "journey", to: "c_nowhere" })).toEqual({ code: "unknown_city", city: "c_nowhere" });
+  });
+
+  it("a quest step set in a yard closed to the player is met at the square; the yard stays closed", () => {
+    const yard = data.locations.find((l) => l.sect !== undefined)!;
+    const stepAt = { n: 1, place: yard.id, city: "c_iron_cliff", time: ["dawn", "morning", "noon", "afternoon", "evening", "night"] } as unknown as Quest["steps"][number];
+    const away = act(born("c_jade_stream"), { type: "journey", to: "c_iron_cliff" }).state;
+    expect(stepPlace(away, data, stepAt)).toBe(SQUARE);
+    expect(placeRefusal(away, { kind: "relic" }, stepAt, data)).toBeNull();
+    expect(refusal(away, { type: "travel", to: yard.id })?.code).toBe("not_your_sect");
+    // A native of the city does the step in the yard itself, not at the square.
+    expect(stepPlace(born("c_iron_cliff"), data, stepAt)).toBe(yard.id);
+    expect(placeRefusal(born("c_iron_cliff"), { kind: "relic" }, stepAt, data)).toMatchObject({ code: "wrong_place", need: yard.id });
+  });
+
+  it("no quest step is set in the house, which no visitor can enter", () => {
+    for (const q of serverQuests.lines) for (const s of q.steps) expect(`${q.id}:${s.place}`).not.toBe(`${q.id}:home`);
   });
 
   it("not_your_sect: another city's sect yard is closed to a player who is not its disciple", () => {

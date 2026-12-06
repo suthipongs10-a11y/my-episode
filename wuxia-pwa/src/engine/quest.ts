@@ -25,6 +25,7 @@ import type { ItemQty, Quest, QuestChoice, QuestCost, QuestCounter, QuestFactKin
 import type { RelicTier } from "../schema/relic";
 import { bagCapacity, bagUsed, combatStats, countItem, findItem } from "./derived";
 import { spareItems } from "./events/choices";
+import { awayRefusal, travelOf } from "./journey";
 import { discipleOf, findRelic } from "./relic";
 import type { StepEvent } from "./results";
 import { DAY_SLOTS, VIRTUE_MAX, VIRTUE_MIN } from "./rules";
@@ -246,24 +247,35 @@ export function midLineRefusal(state: GameState, data: GameData, quest: Quest): 
   return null;
 }
 
+/**
+ * Where the player stands to do the step. A step set in a place that is closed
+ * to them in that city (another sect's yard, away from home) is met at the
+ * gate instead: the square journeys leave from. The yard itself stays closed.
+ */
+export function stepPlace(state: GameState, data: GameData, step: QuestStep): string {
+  if (currentCity(state) !== step.city) return step.place;
+  return awayRefusal(state, data, step.place) === null ? step.place : travelOf(data).from;
+}
+
 /** Why the player is not where and when the step happens, or null. A riddle tells nothing about which part is wrong. */
-export function placeRefusal(state: GameState, quest: Pick<Quest, "kind">, step: QuestStep): QuestRefusal | null {
+export function placeRefusal(state: GameState, quest: Pick<Quest, "kind">, step: QuestStep, data?: GameData): QuestRefusal | null {
   const wrong = (r: QuestRefusal): QuestRefusal => (quest.kind === "riddle" ? { code: "nothing_here" } : r);
-  if (state.location !== step.place) return wrong({ code: "wrong_place", need: step.place });
+  const place = data ? stepPlace(state, data, step) : step.place;
+  if (state.location !== place) return wrong({ code: "wrong_place", need: place });
   if (currentCity(state) !== step.city) return wrong({ code: "wrong_city", need: step.city });
   if (state.slot >= DAY_SLOTS.length || !step.time.includes(slotName(state.slot))) return wrong({ code: "wrong_time", need: [...step.time] as DaySlotName[] });
   return null;
 }
 
 /** Whether the player stands where and when the step happens (a riddle's step: at its answer). */
-export const atStep = (state: GameState, step: QuestStep): boolean => placeRefusal(state, { kind: "relic" }, step) === null;
+export const atStep = (state: GameState, step: QuestStep, data?: GameData): boolean => placeRefusal(state, { kind: "relic" }, step, data) === null;
 
 /** Why the choice cannot be made here and now, or null: band floor, sect, busy, place, city, time, cost. */
 export function choiceRefusal(state: GameState, data: GameData, quest: Quest, step: QuestStep, choice: number): QuestRefusal | null {
   const line = midLineRefusal(state, data, quest);
   if (line) return line;
   if (state.fight !== null || state.pendingEvent !== null) return { code: "busy_in_story" };
-  const where = placeRefusal(state, quest, step);
+  const where = placeRefusal(state, quest, step, data);
   if (where) return where;
   const c = step.choices[choice];
   if (!c) return { code: "no_such_choice", choice };

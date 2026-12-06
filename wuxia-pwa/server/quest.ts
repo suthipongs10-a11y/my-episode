@@ -75,6 +75,7 @@ import {
 } from "../src/engine/quest";
 import { serverDay } from "../src/engine/arena";
 import type { ItemQty, Quest, QuestBook, QuestCost, QuestGain, QuestStep, Wanderer } from "../src/schema/quest";
+import type { GameData } from "../src/schema";
 import { appearsNow, greetingOf, makeTrade, tradeRefusal, wandererHits } from "../src/engine/wanderer";
 import type { RelicTier } from "../src/schema/relic";
 import { authed, clientState, type Deps, fail, json, type Loaded, readJson, seedFrom } from "./api";
@@ -128,9 +129,9 @@ interface QuestRow {
 const QUEST_COLUMNS = "quest, status, step, progress_json, ending, ver";
 
 /** A step as the player may see it. A riddle's step tells its verse; the rest only where `state` stands at the answer. */
-function stepView(q: Quest, s: QuestStep, state: GameState | null): QuestStepView {
+function stepView(data: GameData, q: Quest, s: QuestStep, state: GameState | null): QuestStepView {
   const hidden = q.kind === "riddle";
-  const found = !hidden || (state !== null && atStep(state, s));
+  const found = !hidden || (state !== null && atStep(state, s, data));
   return {
     n: s.n,
     text: found ? s.text : (s.riddle ?? ""),
@@ -143,7 +144,7 @@ function stepView(q: Quest, s: QuestStep, state: GameState | null): QuestStepVie
   };
 }
 
-function questView(q: Quest, r: QuestRow, state: GameState | null): QuestView {
+function questView(data: GameData, q: Quest, r: QuestRow, state: GameState | null): QuestView {
   const active = r.status === "active";
   const s = active ? q.steps[Number(r.step) - 1] : undefined;
   return {
@@ -151,7 +152,7 @@ function questView(q: Quest, r: QuestRow, state: GameState | null): QuestView {
     kind: q.kind,
     title: q.title,
     status: active ? "active" : "done",
-    step: s ? stepView(q, s, state) : null,
+    step: s ? stepView(data, q, s, state) : null,
     ending: active ? null : r.ending,
   };
 }
@@ -514,7 +515,7 @@ async function list(request: Request, deps: Deps, db: MarketDb): Promise<Respons
   );
   const quests = rows.flatMap((r) => {
     const q = book.lines.find((x) => x.id === r.quest);
-    return q ? [questView(q, r, loaded.run?.state ?? null)] : [];
+    return q ? [questView(deps.data, q, r, loaded.run?.state ?? null)] : [];
   });
   return json(200, { ok: true, code: "ok", quests });
 }
@@ -620,7 +621,7 @@ async function choose(request: Request, deps: Deps, db: MarketDb): Promise<Respo
         ok: true,
         code: "chosen",
         result: made.choice.result,
-        quest: nextStep ? questView(q, { ...row, step: nextStep.n }, state) : null,
+        quest: nextStep ? questView(deps.data, q, { ...row, step: nextStep.n }, state) : null,
         ending: ending ? { kind: ending.kind, text: ending.kind === "consolation" ? q.endings.consolation : q.endings.good } : null,
         reward: ending
           ? { items: ending.items, relic: born?.id ?? null, serial: born ? await lastSerial(db, loaded.accountId, born.id) : null }
