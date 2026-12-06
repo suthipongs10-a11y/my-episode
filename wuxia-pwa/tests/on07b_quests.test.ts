@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { combatStats, type GameState, newGame, RUN_SAVE_VERSION, serializeRun } from "../src/engine";
+import type { GameState } from "../src/engine";
 import {
   advance,
   chosenTrigger,
@@ -25,13 +25,14 @@ import {
   reached,
   triggerHit,
 } from "../src/engine/quest";
-import type { Quest, QuestBook } from "../src/schema/quest";
+import type { Quest } from "../src/schema/quest";
 import { validateQuestFiles } from "../src/schema/quest";
 import { type Deps, handle } from "../server/api";
 import { serverGameData } from "../server/data";
 import { seedOf } from "../server/quest";
 import { QUEST_LINE_FILES, serverQuests } from "../server/questData";
-import { type D1Database, type D1PreparedStatement, d1Store, memoryStore, type Store } from "../server/store";
+import { memoryStore } from "../server/store";
+import { answers, base, begin, births, call, counterBytes, makeWorld, type Player, player, put, questRow, runOf, START } from "./quest_helpers";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(here, "..");
@@ -44,21 +45,22 @@ const TIGER = line("quest_tiger_banner"); // high
 const FORGE = line("relic_forge_fire_gauntlet"); // mid, any city, realm 2..5
 const DAY = 86_400_000;
 const FRAG = rules.fragmentItem;
+/** What the smith takes for a mid relic besides its fragments (ruling 4, rules.json tiers.mid.forge). */
+const MID_FORGE = rules.tiers.mid.forge!;
+const midMats = (times = 1): Record<string, number> => Object.fromEntries(MID_FORGE.items.map((x) => [x.item, x.qty * times]));
 
 // ---------------------------------------------------------------------------
 // The pure rules
 
-function base(extra: Partial<GameState> = {}): GameState {
-  const s = newGame(data, { seed: 7, protagonist: "p_male", city: "c_iron_cliff" });
-  const max = combatStats({ ...s, realm: extra.realm ?? 4 }, data);
-  return { ...s, realm: 4, hp: max.maxHp, cultivatedQi: 500, coins: 2000, homeLevel: 3, ...extra };
-}
-
 describe("ON-07b quest rules (engine)", () => {
   it("the three sample lines are one of each relic tier, the tier taken from relics.json", () => {
-    const tiers = book.lines.map((q) => data.relics.find((r) => r.id === q.reward.relic)!.tier).sort();
+    const relicLines = book.lines.filter((q) => q.reward.relic !== undefined);
+    const tiers = relicLines.map((q) => data.relics.find((r) => r.id === q.reward.relic)!.tier).sort();
     expect(tiers).toEqual(["high", "legend", "mid"]);
-    expect(book.lines).toHaveLength(3);
+    expect(relicLines).toHaveLength(3);
+    // b2 adds the two riddle samples.
+    expect(book.lines.filter((q) => q.kind === "riddle")).toHaveLength(2);
+    expect(book.lines).toHaveLength(5);
   });
 
   it("band: inside may start, before it may not yet, past it never (criterion 1)", () => {
@@ -147,7 +149,7 @@ describe("ON-07b quest rules (engine)", () => {
   });
 
   it("the smith needs the place, the fragments and a relic that is made to order", () => {
-    const s = base({ location: "market", bag: { [FRAG]: 8 } });
+    const s = base({ location: "market", bag: { [FRAG]: 8, ...midMats() } });
     expect(forgeRefusal(s, data, rules, "relic_forge_fire_gauntlet")).toBeNull();
     expect(forgeRefusal({ ...s, location: "inn" }, data, rules, "relic_forge_fire_gauntlet")?.code).toBe("not_at_smith");
     expect(forgeRefusal({ ...s, bag: { [FRAG]: 7 } }, data, rules, "relic_forge_fire_gauntlet")?.code).toBe("not_enough_items");
@@ -157,172 +159,6 @@ describe("ON-07b quest rules (engine)", () => {
 
 // ---------------------------------------------------------------------------
 // The server on SQLite
-
-interface SqliteDb {
-  exec(sql: string): void;
-  prepare(sql: string): { run(...v: unknown[]): { changes: number | bigint }; get(...v: unknown[]): unknown; all(...v: unknown[]): unknown[] };
-}
-
-async function sqlite(): Promise<SqliteDb | null> {
-  try {
-    const mod = (await import("node:sqlite")) as unknown as { DatabaseSync: new (p: string) => SqliteDb };
-    return new mod.DatabaseSync(":memory:");
-  } catch {
-    return null;
-  }
-}
-
-type Stmt = D1PreparedStatement & { sql: string; values: unknown[] };
-
-interface Hooks {
-  beforeBatch?: (statements: readonly Stmt[]) => void | Promise<void>;
-}
-
-/** D1 over SQLite: a batch runs with no await inside, as one transaction; rows are counted when committed. */
-function d1Of(db: SqliteDb, count: { rows: number }, hooks: Hooks = {}): D1Database {
-  const statement = (sql: string, values: unknown[] = []): Stmt => ({
-    sql,
-    values,
-    bind: (...v: unknown[]) => statement(sql, v),
-    first: async <T,>() => (db.prepare(sql).get(...values) ?? null) as T | null,
-    run: async () => {
-      const changes = Number(db.prepare(sql).run(...values).changes);
-      if (!/^\s*CREATE/i.test(sql)) count.rows += changes;
-      return { meta: { changes } };
-    },
-    all: async <T,>() => ({ results: db.prepare(sql).all(...values) as T[] }),
-  });
-  return {
-    prepare: (sql) => statement(sql),
-    batch: async (statements) => {
-      await hooks.beforeBatch?.(statements as Stmt[]);
-      db.exec("BEGIN");
-      let rows = 0;
-      try {
-        const out = (statements as Stmt[]).map((s) => {
-          const changes = Number(db.prepare(s.sql).run(...s.values).changes);
-          if (!/^\s*CREATE/i.test(s.sql)) rows += changes;
-          return { meta: { changes } };
-        });
-        db.exec("COMMIT");
-        count.rows += rows;
-        return out;
-      } catch (err) {
-        db.exec("ROLLBACK");
-        throw err;
-      }
-    },
-  };
-}
-
-function counterBytes(start: number): Deps["randomBytes"] {
-  let c = start >>> 0;
-  return (n) => {
-    const out = new Uint8Array(n);
-    for (let i = 0; i < n; i++) {
-      c = (Math.imul(c, 1103515245) + 12345) >>> 0;
-      out[i] = c >>> 24;
-    }
-    return out;
-  };
-}
-
-interface World {
-  deps: Deps & { store: Store };
-  db: SqliteDb;
-  writes: () => number;
-  clock: { now: number };
-  gate: { want: number; held: (() => void)[] };
-}
-
-const START = 1_800_000_000_000;
-
-async function makeWorld(quests: QuestBook = book): Promise<World | null> {
-  const db = await sqlite();
-  if (!db) return null;
-  const count = { rows: 0 };
-  const gate = { want: 0, held: [] as (() => void)[] };
-  const store = d1Store(
-    d1Of(db, count, {
-      beforeBatch: () => {
-        if (gate.want === 0) return;
-        return new Promise<void>((release) => {
-          gate.held.push(release);
-          if (gate.held.length >= gate.want) {
-            gate.want = 0;
-            for (const r of gate.held.splice(0)) r();
-          }
-        });
-      },
-    }),
-  );
-  await store.ensureSchema(true);
-  await store.ensureSchema(true); // add-only, re-runnable
-  const clock = { now: START };
-  return { deps: { store, data, now: () => clock.now, randomBytes: counterBytes(3), quests }, db, writes: () => count.rows, clock, gate };
-}
-
-/** Every answer the quest routes gave in this file: checked for what must never be sent. */
-const answers: string[] = [];
-
-async function call(w: World, path: string, opts: { body?: unknown; token?: string; method?: string } = {}) {
-  const headers: Record<string, string> = { "content-type": "application/json" };
-  if (opts.token) headers.authorization = `Bearer ${opts.token}`;
-  const route = path === "/api/session" ? "session" : path === "/api/run/new" ? "run_new" : path === "/api/act" ? "act" : path.startsWith("/api/quest") ? "quest" : "market";
-  const method = opts.method ?? (opts.body === undefined && route === "quest" ? "GET" : "POST");
-  const res = await handle(route, new Request(`https://example.test${path}`, { method, headers, body: opts.body === undefined ? undefined : JSON.stringify(opts.body) }), w.deps);
-  const text = await res.text();
-  if (route === "quest" || route === "act") answers.push(text);
-  return { status: res.status, text, body: JSON.parse(text) as Record<string, any> };
-}
-
-interface Player {
-  token: string;
-  accountId: string;
-}
-
-async function player(w: World, state: GameState): Promise<Player> {
-  const s = await call(w, "/api/session");
-  const p = { token: s.body.token as string, accountId: s.body.accountId as string };
-  const made = await call(w, "/api/run/new", { token: p.token, body: { protagonist: "p_male", name: "ผู้ตามรอย" } });
-  expect(made.status).toBe(201);
-  await put(w, p, state);
-  return p;
-}
-
-/** Stores `state` as the player's run (the test's god hand), at the next rev. */
-async function put(w: World, p: Player, state: GameState): Promise<number> {
-  const loaded = await w.deps.store.loadGame(p.accountId);
-  const rev = loaded.run!.rev + 1;
-  const ok = await w.deps.store.saveStep(p.accountId, {
-    run: { version: RUN_SAVE_VERSION, stateJson: serializeRun(state) },
-    legacy: loaded.legacy!,
-    expectedRev: loaded.run!.rev,
-    rev,
-    now: 0,
-    member: { city: state.city, sect: null },
-  });
-  expect(ok).toBe(true);
-  return rev;
-}
-
-async function runOf(w: World, p: Player): Promise<{ state: GameState; rev: number }> {
-  const loaded = await w.deps.store.loadGame(p.accountId);
-  return { state: JSON.parse(loaded.run!.stateJson).state as GameState, rev: loaded.run!.rev };
-}
-
-/** Puts the player at `step` of a line that has begun (the test's god hand). */
-function begin(w: World, p: Player, quest: string, step: number): void {
-  w.db.prepare(
-    "INSERT INTO quest_lines (account_id, quest, status, step, progress_json, ending, ver, started_at, updated_at, ended_at) VALUES (?, ?, 'active', ?, '{}', NULL, 1, 0, 0, NULL)",
-  ).run(p.accountId, quest, step);
-}
-
-const questRow = (w: World, p: Player, quest: string) =>
-  w.db.prepare("SELECT status, step, ending, ver FROM quest_lines WHERE account_id = ? AND quest = ?").get(p.accountId, quest) as
-    | { status: string; step: number; ending: string | null; ver: number }
-    | undefined;
-const births = (w: World, relic: string) => w.db.prepare("SELECT serial, owner, young, source FROM relics WHERE relic = ?").all(relic) as { serial: number; owner: string; young: number; source: string }[];
 
 /** A copy of a line whose three triggers are all "arrive at the market", with a sure roll. */
 function easy(q: Quest, chance = 1): Quest {
@@ -586,7 +422,7 @@ describe("ON-07b quests on SQLite (D1)", () => {
   it("the smith makes a relic from fragments: taken and given at once, each relic with its own serial", async () => {
     const w = await makeWorld();
     if (!w) return;
-    const p = await player(w, base({ location: "market", bag: { a_cloth_robe: 1, [FRAG]: 17 } }));
+    const p = await player(w, base({ location: "market", bag: { a_cloth_robe: 1, [FRAG]: 17, ...midMats(2) } }));
     const forge = async () => call(w, "/api/quest/forge", { token: p.token, body: { relic: "relic_forge_fire_gauntlet", rev: (await runOf(w, p)).rev } });
     const a = await forge();
     expect(a.body.code, a.text).toBe("forged");
@@ -599,7 +435,7 @@ describe("ON-07b quests on SQLite (D1)", () => {
     expect((await forge()).body.code).toBe("not_enough_items");
     expect(births(w, "relic_forge_fire_gauntlet").map((x) => x.source)).toEqual(["forge", "forge"]);
     // Two forges at once from one rev: once.
-    const q = await player(w, base({ location: "market", bag: { a_cloth_robe: 1, [FRAG]: 8 } }));
+    const q = await player(w, base({ location: "market", bag: { a_cloth_robe: 1, [FRAG]: 8, ...midMats() } }));
     const rev = (await runOf(w, q)).rev;
     w.gate.want = 2;
     const two = await Promise.all([0, 1].map(() => call(w, "/api/quest/forge", { token: q.token, body: { relic: "relic_forge_fire_gauntlet", rev } })));
@@ -644,7 +480,7 @@ describe("ON-07b quests on SQLite (D1)", () => {
     const c = await player(v, ironLast());
     begin(v, c, IRON.id, 4);
     await vrows("finish, consolation", async () => call(v, "/api/quest/choose", { token: c.token, body: { quest: IRON.id, step: 4, choice: 2, rev: (await runOf(v, c)).rev } }));
-    const f = await player(v, base({ location: "market", bag: { a_cloth_robe: 1, [FRAG]: 8 } }));
+    const f = await player(v, base({ location: "market", bag: { a_cloth_robe: 1, [FRAG]: 8, ...midMats() } }));
     await vrows("forge (mid: no announcement)", async () =>
       call(v, "/api/quest/forge", { token: f.token, body: { relic: "relic_forge_fire_gauntlet", rev: (await runOf(v, f)).rev } }),
     );
@@ -683,8 +519,9 @@ describe("ON-07b quest data", () => {
   const drafts = filesUnder(join(ROOT, "docs/forge_drafts/F03"));
 
   it("chapter 1 never names what it must not, in any quest file or draft (criterion 12)", () => {
-    expect(questFiles.length).toBe(4);
-    expect(drafts.length).toBe(48);
+    // rules.json, 3 b1 lines, 2 riddle lines (b2), 6 wanderers (b2)
+    expect(questFiles.length).toBe(12);
+    expect(drafts.length).toBe(49);
     for (const f of [...questFiles, ...drafts]) {
       const text = readFileSync(f, "utf8");
       for (const word of FORBIDDEN) expect(text.includes(word), `${f}: ${word}`).toBe(false);
@@ -700,7 +537,7 @@ describe("ON-07b quest data", () => {
   it("the validator passes the real files and catches a broken line", () => {
     const input: Record<string, string> = {};
     for (const f of filesUnder(join(ROOT, "src/data"))) if (f.endsWith(".json")) input[f.slice(join(ROOT, "src/data").length + 1)] = readFileSync(f, "utf8");
-    expect(validateQuestFiles(input)).toEqual({ problems: [], lines: 3 });
+    expect(validateQuestFiles(input)).toEqual({ problems: [], lines: 5, wanderers: 6 });
     const name = "quests/lines/relic_sect_iron_peak.json";
     const broken = (change: (q: any) => void) => {
       const q = JSON.parse(input[name]!);
@@ -735,7 +572,11 @@ describe("ON-07b: the client bundle holds no quest", () => {
         "consecutive",
         "fragmentItem",
         "forgePlaces",
-        ...book.lines.flatMap((q) => [q.title, ...q.steps.flatMap((s) => [s.text, ...s.choices.flatMap((c) => [c.label, c.result])]), q.endings.good, q.endings.consolation]),
+        ...book.lines.flatMap((q) => [q.title, ...q.steps.flatMap((s) => [s.text, ...(s.riddle ? [s.riddle] : []), ...s.choices.flatMap((c) => [c.label, c.result])]), q.endings.good, q.endings.consolation]),
+        // b2: the wanderers are server-only too (their words, where they walk and what calls them)
+        ...(book.wanderers ?? []).flatMap((w) => [w.title, w.look, w.rumor, ...w.greetings, ...w.trades.flatMap((t) => [t.label, t.wants, t.line])]),
+        "coinCap",
+        "itemValueCap",
         ...rules.counters.map((c) => `"${c.id}"`).filter((id) => !/"(visit|rest|work|explore|craft|listen)"/.test(id)),
       ];
       const found = secrets.filter((s) => text.includes(s));

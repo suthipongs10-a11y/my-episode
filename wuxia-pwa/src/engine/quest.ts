@@ -9,7 +9,13 @@
 //   facts      what a step did that a counter can count (questFacts)
 //   triggers   the account's seed picks one of a line's three (chosenTrigger);
 //              its progress advances on each matching fact (advance)
-//   band       a line can be started only within its band; past it, never
+//   band       a line can be started only within its band; past it, never.
+//              Once begun, a breakthrough past the band does not stop it
+//              (owner's ruling 1, 2026-12-06): only the start is judged
+//   city       a step happens in the city its line names (ruling 5), judged
+//              against where the player is now (currentCity)
+//   riddle     a riddle's step is found by standing at its answer; anywhere
+//              else the answer is the same "nothing here" for every mismatch
 //   choose     a step's checks (place, city, time slot, band, cost) and its
 //              change (cost paid, gain given), all decided here
 //   quota      whether a good ending may give its relic (quotaAllows)
@@ -46,6 +52,14 @@ export interface QuestFact {
   day: number;
 }
 
+/**
+ * The city the player is in now. Owner's ruling 5: a step happens in the city
+ * its line names and the player must get there. The game has no travel between
+ * cities yet, so the player is always in the city of their birth; when such
+ * travel lands, this is the one place that changes.
+ */
+export const currentCity = (state: Pick<GameState, "city">): string => state.city;
+
 /** The slot name of a state's slot; a day that is over counts as night. */
 export const slotName = (slot: number): DaySlotName => DAY_SLOTS[Math.min(slot, DAY_SLOTS.length - 1)] ?? "night";
 
@@ -55,10 +69,10 @@ export const slotName = (slot: number): DaySlotName => DAY_SLOTS[Math.min(slot, 
  * player arrived; everything else where and when it was begun.
  */
 export function questFacts(data: GameData, before: GameState, after: GameState, action: Action, events: readonly StepEvent[]): QuestFact[] {
-  const at = { place: before.location, city: before.city, time: slotName(before.slot), day: before.day };
+  const at = { place: before.location, city: currentCity(before), time: slotName(before.slot), day: before.day };
   const out: QuestFact[] = [{ kind: "act", action: action.type, ...at }];
   if (action.type === "travel" && after.location !== before.location) {
-    out.push({ kind: "arrive", place: after.location, city: after.city, time: slotName(after.slot), day: after.day });
+    out.push({ kind: "arrive", place: after.location, city: currentCity(after), time: slotName(after.slot), day: after.day });
   }
   if (action.type === "buy" || action.type === "sell") {
     out.push({ kind: action.type, item: action.item, category: findItem(data, action.item)?.kind ?? "", ...at });
@@ -94,8 +108,8 @@ export function triggerHit(rules: QuestRules, trigger: QuestTrigger, fact: Quest
 // ---------------------------------------------------------------------------
 // The account's trigger
 
-/** A 32-bit mix of the account's seed and a line's id. */
-function mix(seed: number, text: string): number {
+/** A 32-bit mix of the account's seed and a text (a line's id, a wanderer's day). */
+export function mix(seed: number, text: string): number {
   let h = (0x811c9dc5 ^ seed) >>> 0;
   for (let i = 0; i < text.length; i++) {
     h ^= text.charCodeAt(i);
@@ -126,6 +140,20 @@ export interface Progress {
 }
 
 export const NO_PROGRESS: Progress = { n: 0, last: null, days: [] };
+
+/**
+ * Whether the progress still holds on game day `day`: a window counts only
+ * the hit days still inside it, a run of days in a row must not have broken
+ * (a hit today or yesterday). Used for a wanderer's condition (b2).
+ */
+export function holdsOn(p: Progress, trigger: Pick<QuestTrigger, "count" | "withinDays" | "consecutive">, day: number): boolean {
+  if (trigger.consecutive) return p.n >= trigger.count && p.last !== null && p.last >= day - 1;
+  if (trigger.withinDays !== undefined) {
+    const from = day - trigger.withinDays + 1;
+    return p.days.filter((d) => d >= from && d <= day).length >= trigger.count;
+  }
+  return p.n >= trigger.count;
+}
 
 /** The progress after one hit on game day `day`. */
 export function advance(p: Progress, trigger: QuestTrigger, day: number): Progress {
@@ -170,6 +198,8 @@ export type QuestRefusal =
   | { code: "wrong_place"; need: string }
   | { code: "wrong_city"; need: string }
   | { code: "wrong_time"; need: DaySlotName[] }
+  /** A riddle's step away from its answer: one answer for every mismatch, telling nothing. */
+  | { code: "nothing_here" }
   | { code: "no_such_choice"; choice: number }
   | { code: "not_enough_coins"; need: number; have: number }
   | { code: "not_enough_hp"; need: number; have: number }
@@ -183,7 +213,7 @@ export const inBand = (state: Pick<GameState, "realm">, quest: Pick<Quest, "band
 /** Whether the run has gone past the line's band: it can never start it (owner's ruling). */
 export const pastBand = (state: Pick<GameState, "realm">, quest: Pick<Quest, "band">): boolean => state.realm > quest.band.maxRealm;
 
-/** Why the run cannot start (or go on with) the line now, or null. */
+/** Why the run cannot start the line now, or null. The band is judged here, at the start only. */
 export function lineRefusal(state: GameState, data: GameData, quest: Quest): QuestRefusal | null {
   if (!inBand(state, quest)) return { code: "out_of_band", ...quest.band, realm: state.realm };
   if (quest.requires && discipleOf(state, data) !== quest.requires.sect) return { code: "wrong_sect", sect: quest.requires.sect };
@@ -203,14 +233,37 @@ export const rollPasses = (u: number, chance: number): boolean => u < chance;
 // ---------------------------------------------------------------------------
 // A step's choice
 
-/** Why the choice cannot be made here and now, or null: band, sect, busy, place, city, time, cost. */
+/**
+ * Why a line that has begun cannot go on, or null. Owner's ruling 1: the band
+ * is judged when the line starts; a player who breaks through past its top
+ * mid-line plays it to the end. A realm under the band's floor (which play
+ * cannot reach: a realm never falls) is still refused.
+ */
+export function midLineRefusal(state: GameState, data: GameData, quest: Quest): QuestRefusal | null {
+  if (state.realm < quest.band.minRealm) return { code: "out_of_band", ...quest.band, realm: state.realm };
+  if (quest.requires && discipleOf(state, data) !== quest.requires.sect) return { code: "wrong_sect", sect: quest.requires.sect };
+  return null;
+}
+
+/** Why the player is not where and when the step happens, or null. A riddle tells nothing about which part is wrong. */
+export function placeRefusal(state: GameState, quest: Pick<Quest, "kind">, step: QuestStep): QuestRefusal | null {
+  const wrong = (r: QuestRefusal): QuestRefusal => (quest.kind === "riddle" ? { code: "nothing_here" } : r);
+  if (state.location !== step.place) return wrong({ code: "wrong_place", need: step.place });
+  if (currentCity(state) !== step.city) return wrong({ code: "wrong_city", need: step.city });
+  if (state.slot >= DAY_SLOTS.length || !step.time.includes(slotName(state.slot))) return wrong({ code: "wrong_time", need: [...step.time] as DaySlotName[] });
+  return null;
+}
+
+/** Whether the player stands where and when the step happens (a riddle's step: at its answer). */
+export const atStep = (state: GameState, step: QuestStep): boolean => placeRefusal(state, { kind: "relic" }, step) === null;
+
+/** Why the choice cannot be made here and now, or null: band floor, sect, busy, place, city, time, cost. */
 export function choiceRefusal(state: GameState, data: GameData, quest: Quest, step: QuestStep, choice: number): QuestRefusal | null {
-  const line = lineRefusal(state, data, quest);
+  const line = midLineRefusal(state, data, quest);
   if (line) return line;
   if (state.fight !== null || state.pendingEvent !== null) return { code: "busy_in_story" };
-  if (state.location !== step.place) return { code: "wrong_place", need: step.place };
-  if (step.city !== "any" && state.city !== step.city) return { code: "wrong_city", need: step.city };
-  if (state.slot >= DAY_SLOTS.length || !step.time.includes(slotName(state.slot))) return { code: "wrong_time", need: [...step.time] as DaySlotName[] };
+  const where = placeRefusal(state, quest, step);
+  if (where) return where;
   const c = step.choices[choice];
   if (!c) return { code: "no_such_choice", choice };
   return costRefusal(state, c.cost);
@@ -260,7 +313,7 @@ export function grantItems(state: GameState, data: GameData, items: readonly Ite
 }
 
 /** Pays the cost (the caller checked it with costRefusal). */
-function payCost(state: GameState, cost: readonly QuestCost[]): GameState {
+export function payCost(state: GameState, cost: readonly QuestCost[]): GameState {
   const next = copyRun(state);
   for (const c of cost) {
     if ("coins" in c) next.coins -= c.coins;
@@ -347,22 +400,48 @@ export type ForgeRefusal =
   | { code: "not_at_smith"; need: string }
   | { code: "busy_in_story" }
   | { code: "not_forgeable"; relic: string }
-  | { code: "not_enough_items"; item: string; need: number; have: number };
+  | { code: "not_enough_coins"; need: number; have: number }
+  | { code: "not_enough_items"; item: string; need: number; have: number }
+  /** The relic's world quota for this period is used up (for an old account: its share of it). Nothing is taken. */
+  | { code: "quota_full"; relic: string };
 
-/** Why the smith cannot make the relic now, or null. */
-export function forgeRefusal(state: GameState, data: GameData, rules: QuestRules, relicId: string): ForgeRefusal | null {
+/**
+ * What the smith takes for the relic (owner's ruling 4, 2026-12-06): its
+ * fragments, and its tier's coins and materials (rules.json
+ * tiers.<tier>.forge). null when the relic is not made to order.
+ */
+export function forgeCost(data: GameData, rules: QuestRules, relicId: string): QuestCost[] | null {
+  const relic = findRelic(data, relicId);
+  const tier = relic ? rules.tiers[relic.tier].forge : undefined;
+  if (!relic || relic.fragmentCost === null || !tier) return null;
+  return [{ take: rules.fragmentItem, qty: relic.fragmentCost }, { coins: tier.coins }, ...tier.items.map((x) => ({ take: x.item, qty: x.qty }))];
+}
+
+/**
+ * Why the smith cannot make the relic now, or null. `quota` is what was born
+ * of the relic this period (from quests and the smith alike) and whether the
+ * account is young; when given, a full quota refuses. The server always gives it.
+ */
+export function forgeRefusal(
+  state: GameState,
+  data: GameData,
+  rules: QuestRules,
+  relicId: string,
+  quota?: { count: QuotaCount; young: boolean },
+): ForgeRefusal | null {
   if (!rules.forgePlaces.includes(state.location)) return { code: "not_at_smith", need: rules.forgePlaces[0] ?? "" };
   if (state.fight !== null || state.pendingEvent !== null) return { code: "busy_in_story" };
   const relic = findRelic(data, relicId);
-  if (!relic || relic.fragmentCost === null) return { code: "not_forgeable", relic: relicId };
-  const have = spareItems(state, rules.fragmentItem);
-  if (have < relic.fragmentCost) return { code: "not_enough_items", item: rules.fragmentItem, need: relic.fragmentCost, have };
+  const cost = forgeCost(data, rules, relicId);
+  if (!relic || !cost) return { code: "not_forgeable", relic: relicId };
+  const short = costRefusal(state, cost);
+  if (short?.code === "not_enough_coins" || short?.code === "not_enough_items") return short;
+  if (quota && !quotaAllows(rules, relic.tier, quota.count, quota.young)) return { code: "quota_full", relic: relicId };
   return null;
 }
 
-/** The smith makes the relic: the fragments taken, the relic given (or mailed). forgeRefusal() returned null. Never fails. */
+/** The smith makes the relic: fragments, coins and materials taken, the relic given (or mailed). forgeRefusal() returned null. Never fails. */
 export function forgeRelic(state: GameState, data: GameData, rules: QuestRules, relicId: string): { state: GameState; mail: ItemQty[] } {
-  const cost = findRelic(data, relicId)?.fragmentCost ?? 0;
-  const paid = payCost(state, [{ take: rules.fragmentItem, qty: cost }]);
+  const paid = payCost(state, forgeCost(data, rules, relicId) ?? []);
   return grantItems(paid, data, [{ item: relicId, qty: 1 }]);
 }

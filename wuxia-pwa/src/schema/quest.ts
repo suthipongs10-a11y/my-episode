@@ -31,6 +31,9 @@ import { idSchema, keyedUnion, nonZeroInt, positiveInt, slotSchema, chanceSchema
 import { RELIC_TIERS } from "./relic";
 
 export const QUEST_KINDS = ["relic", "riddle", "shadow"] as const;
+
+const itemQty = z.strictObject({ item: idSchema, qty: positiveInt });
+export type ItemQty = z.infer<typeof itemQty>;
 export type QuestKind = (typeof QUEST_KINDS)[number];
 
 /**
@@ -119,16 +122,25 @@ export type QuestChoice = z.infer<typeof questChoiceSchema>;
 export const questStepSchema = z.strictObject({
   n: positiveInt,
   place: idSchema,
-  /** A city id (world/cities.json), or "any". */
+  /**
+   * The city (world/cities.json id) the step happens in. Never "any" and never
+   * the player's birth city by default: the line names it, and the player must
+   * be there (owner's ruling 5, 2026-12-06).
+   */
   city: idSchema,
   time: timeList,
+  /** A riddle's step: the scene, shown only once the player stands at the answer. Otherwise the step's text. */
   text: thaiText,
+  /**
+   * ON-07b b2: a riddle line's verse, the only thing shown before the player
+   * finds the step. For a riddle, the step's place, city and time are the
+   * answer: they never leave the server. Only riddle lines have it.
+   */
+  riddle: thaiText.optional(),
   choices: z.array(questChoiceSchema).min(1).max(4),
 });
 export type QuestStep = z.infer<typeof questStepSchema>;
 
-const itemQty = z.strictObject({ item: idSchema, qty: positiveInt });
-export type ItemQty = z.infer<typeof itemQty>;
 
 export const questSchema = z
   .strictObject({
@@ -156,6 +168,10 @@ export const questSchema = z
         }
       });
     });
+    q.steps.forEach((s, i) => {
+      if (q.kind === "riddle" && s.riddle === undefined) ctx.addIssue({ code: "custom", path: ["steps", i, "riddle"], message: "a riddle line's step has its verse" });
+      if (q.kind !== "riddle" && s.riddle !== undefined) ctx.addIssue({ code: "custom", path: ["steps", i, "riddle"], message: "only a riddle line's step has a verse" });
+    });
     if (q.reward.relic === undefined && (q.reward.items ?? []).length === 0) ctx.addIssue({ code: "custom", path: ["reward"], message: "a reward gives a relic or items" });
     if (q.kind === "relic" && q.reward.relic === undefined) ctx.addIssue({ code: "custom", path: ["reward", "relic"], message: "a relic line rewards a relic" });
     if (q.reward.relic === undefined && q.chance === undefined) ctx.addIssue({ code: "custom", path: ["chance"], message: "a line with no relic names its own chance" });
@@ -181,6 +197,12 @@ const tierRules = z.strictObject({
   chance: chanceSchema,
   /** Fragments the good ending gives instead when the quota is full. */
   fullFragments: positiveInt,
+  /**
+   * What the smith asks besides the relic's fragments (owner's ruling 4,
+   * 2026-12-06): coins and materials. A forged relic counts against the same
+   * world quota as one born from a quest. A tier without it is never forged.
+   */
+  forge: z.strictObject({ coins: positiveInt, items: z.array(itemQty).min(1) }).optional(),
 });
 
 export const questRulesSchema = z.strictObject({
@@ -205,13 +227,83 @@ export const questRulesSchema = z.strictObject({
   forgePlaces: z.array(idSchema).min(1),
   /** The mailbox's line for what a full bag could not take (%item% its name, %qty% how many). */
   words: z.strictObject({ mailed: thaiText }),
+  /**
+   * ON-07b b2: what one wanderer's trade may give at most. coins: the coins of
+   * its gain; itemValue: the shop price (items.json price) of its items; qi:
+   * cultivated qi. Checked by the validator and again by the server.
+   */
+  wanderer: z.strictObject({ coinCap: positiveInt, itemValueCap: positiveInt, qiCap: positiveInt }),
 });
 export type QuestRules = z.infer<typeof questRulesSchema>;
+
+// ---------------------------------------------------------------------------
+// ON-07b b2: wanderers (src/data/quests/wanderers/). Server-only like the lines.
+//
+// A wanderer is somebody who is at a place of a city at some time slots, when
+// the account's behaviour (a counter, like a line's trigger) says so, and on
+// the days a roll from the account's secret seed says so. The server decides
+// all of it. Each trade is taken once per account: the cost paid and the gain
+// given in one batch. A trade's gain is bounded by rules.json `wanderer`.
+
+/** A counter condition, like a line's trigger without its id. */
+export const wandererWhenSchema = z
+  .strictObject({
+    counter: idSchema,
+    place: idSchema.optional(),
+    city: idSchema.optional(),
+    time: timeList.optional(),
+    count: positiveInt,
+    withinDays: positiveInt.optional(),
+    consecutive: z.literal(true).optional(),
+  })
+  .refine((t) => !(t.withinDays !== undefined && t.consecutive), { message: "a condition is consecutive or within days, not both" });
+export type WandererWhen = z.infer<typeof wandererWhenSchema>;
+
+export const wandererAppearSchema = z.strictObject({
+  /** A city id, or "any" (wherever the player is). */
+  city: idSchema,
+  place: idSchema,
+  time: timeList,
+  /** The account's counter that must hold for the wanderer to be there. */
+  when: wandererWhenSchema.optional(),
+  /** The chance, per game day and account, that the wanderer is there at all (drawn from the account's seed). */
+  chance: chanceSchema.optional(),
+});
+export type WandererAppear = z.infer<typeof wandererAppearSchema>;
+
+export const wandererTradeSchema = z.strictObject({
+  id: idSchema,
+  label: thaiText,
+  /** What the wanderer asks for, as the player reads it. */
+  wants: thaiText,
+  /** What the wanderer says when the trade is made. */
+  line: thaiText,
+  cost: z.array(questCostSchema).min(1),
+  gain: z.array(questGainSchema).min(1),
+});
+export type WandererTrade = z.infer<typeof wandererTradeSchema>;
+
+export const wandererSchema = z
+  .strictObject({
+    id: idSchema,
+    title: thaiText,
+    look: thaiText,
+    appears: z.array(wandererAppearSchema).min(1),
+    greetings: z.array(thaiText).min(1),
+    rumor: thaiText,
+    trades: z.array(wandererTradeSchema).min(1).max(6),
+  })
+  .superRefine((w, ctx) => {
+    if (new Set(w.trades.map((t) => t.id)).size !== w.trades.length) ctx.addIssue({ code: "custom", path: ["trades"], message: "trade ids repeat" });
+  });
+export type Wanderer = z.infer<typeof wandererSchema>;
 
 /** The quest data the server holds. */
 export interface QuestBook {
   rules: QuestRules;
   lines: Quest[];
+  /** ON-07b b2: the wanderers ([] when absent). */
+  wanderers?: Wanderer[];
 }
 
 // ---------------------------------------------------------------------------
@@ -219,6 +311,7 @@ export interface QuestBook {
 
 export const QUEST_RULES_FILE = "quests/rules.json";
 export const QUEST_LINE_PATTERN = /^quests\/lines\/[^/]+\.json$/;
+export const WANDERER_PATTERN = /^quests\/wanderers\/[^/]+\.json$/;
 
 export interface QuestProblem {
   file: string;
@@ -241,7 +334,7 @@ const ids = (input: Readonly<Record<string, string>>, file: string, key = "id"):
  * Checks src/data/quests/: the rules and every line, their shape and every id
  * they name. `input` is every data file by its path under src/data/.
  */
-export function validateQuestFiles(input: Readonly<Record<string, string>>): { problems: QuestProblem[]; lines: number } {
+export function validateQuestFiles(input: Readonly<Record<string, string>>): { problems: QuestProblem[]; lines: number; wanderers: number } {
   const problems: QuestProblem[] = [];
   const add = (file: string, path: readonly (string | number)[], message: string) => problems.push({ file, path: path.join("."), message });
   const parse = (file: string): unknown => {
@@ -276,6 +369,11 @@ export function validateQuestFiles(input: Readonly<Record<string, string>>): { p
       if (c.monsters && c.fact !== "kill" && c.fact !== "lose") add(QUEST_RULES_FILE, ["counters", i, "monsters"], "only kill and lose counters name monsters");
     });
     if (!items.has(r.fragmentItem)) add(QUEST_RULES_FILE, ["fragmentItem"], `unknown item "${r.fragmentItem}"`);
+    for (const tier of RELIC_TIERS) {
+      (r.tiers[tier].forge?.items ?? []).forEach((x, j) => {
+        if (!items.has(x.item) || relics.has(x.item)) add(QUEST_RULES_FILE, ["tiers", tier, "forge", "items", j], `unknown item "${x.item}"`);
+      });
+    }
     for (const p of r.forgePlaces) if (!locations.has(p)) add(QUEST_RULES_FILE, ["forgePlaces"], `unknown place "${p}"`);
   }
 
@@ -300,7 +398,8 @@ export function validateQuestFiles(input: Readonly<Record<string, string>>): { p
     });
     q.steps.forEach((s, i) => {
       if (!locations.has(s.place)) add(file, ["steps", i, "place"], `unknown place "${s.place}"`);
-      if (s.city !== "any" && !cities.has(s.city)) add(file, ["steps", i, "city"], `unknown city "${s.city}"`);
+      if (s.city === "any") add(file, ["steps", i, "city"], 'a step names its city, never "any" (ruling 5)');
+      else if (!cities.has(s.city)) add(file, ["steps", i, "city"], `unknown city "${s.city}"`);
       s.choices.forEach((c, k) => {
         c.cost.forEach((x, j) => {
           if ("take" in x && !items.has(x.take)) add(file, ["steps", i, "choices", k, "cost", j], `unknown item "${x.take}"`);
@@ -324,5 +423,51 @@ export function validateQuestFiles(input: Readonly<Record<string, string>>): { p
     const sect = relic && typeof relic.sect === "string" ? relic.sect : undefined;
     if (q.requires && sect !== undefined && q.requires.sect !== sect) add(file, ["requires", "sect"], "requires a sect other than its relic's");
   }
-  return { problems, lines: files.length };
+
+  // ON-07b b2: the wanderers.
+  const caps = rulesParsed.success ? rulesParsed.data.wanderer : undefined;
+  const wfiles = Object.keys(input).filter((f) => WANDERER_PATTERN.test(f)).sort();
+  const wseen = new Set<string>();
+  for (const file of wfiles) {
+    const parsed = wandererSchema.safeParse(parse(file));
+    if (!parsed.success) {
+      for (const i of parsed.error.issues) add(file, i.path as (string | number)[], i.message);
+      continue;
+    }
+    const w = parsed.data;
+    if (wseen.has(w.id)) add(file, ["id"], `wanderer id "${w.id}" repeats`);
+    wseen.add(w.id);
+    if (`quests/wanderers/${w.id}.json` !== file) add(file, ["id"], "the file is named after the wanderer id");
+    w.appears.forEach((a, i) => {
+      if (!locations.has(a.place)) add(file, ["appears", i, "place"], `unknown place "${a.place}"`);
+      if (a.city !== "any" && !cities.has(a.city)) add(file, ["appears", i, "city"], `unknown city "${a.city}"`);
+      if (a.when) {
+        if (!counters.has(a.when.counter)) add(file, ["appears", i, "when", "counter"], `unknown counter "${a.when.counter}" (rules.json counters)`);
+        if (a.when.place !== undefined && !locations.has(a.when.place)) add(file, ["appears", i, "when", "place"], `unknown place "${a.when.place}"`);
+        if (a.when.city !== undefined && !cities.has(a.when.city)) add(file, ["appears", i, "when", "city"], `unknown city "${a.when.city}"`);
+      }
+    });
+    w.trades.forEach((t, k) => {
+      t.cost.forEach((x, j) => {
+        if ("take" in x && (!items.has(x.take) || relics.has(x.take))) add(file, ["trades", k, "cost", j], `unknown item "${x.take}"`);
+      });
+      let coins = 0;
+      let qi = 0;
+      let value = 0;
+      t.gain.forEach((x, j) => {
+        if ("give" in x) {
+          if (relics.has(x.give)) add(file, ["trades", k, "gain", j], "a wanderer never gives a relic");
+          else if (!items.has(x.give)) add(file, ["trades", k, "gain", j], `unknown item "${x.give}"`);
+          else value += Number(items.get(x.give)?.price ?? 0) * x.qty;
+        } else if ("coins" in x) coins += x.coins;
+        else if ("qi" in x) qi += x.qi;
+      });
+      if (caps) {
+        if (coins > caps.coinCap) add(file, ["trades", k, "gain"], `gives ${coins} coins, over the cap of ${caps.coinCap}`);
+        if (qi > caps.qiCap) add(file, ["trades", k, "gain"], `gives ${qi} qi, over the cap of ${caps.qiCap}`);
+        if (value > caps.itemValueCap) add(file, ["trades", k, "gain"], `gives items worth ${value}, over the cap of ${caps.itemValueCap}`);
+      }
+    });
+  }
+  return { problems, lines: files.length, wanderers: wfiles.length };
 }

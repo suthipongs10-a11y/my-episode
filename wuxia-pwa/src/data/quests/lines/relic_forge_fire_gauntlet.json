@@ -11,6 +11,7 @@
       "id": "a",
       "counter": "visit",
       "place": "market",
+      "city": "c_iron_cliff",
       "time": [
         "dawn"
       ],
@@ -21,6 +22,7 @@
       "id": "b",
       "counter": "sell_material",
       "place": "market",
+      "city": "c_iron_cliff",
       "count": 3,
       "withinDays": 7
     },
@@ -28,6 +30,7 @@
       "id": "c",
       "counter": "visit",
       "place": "market",
+      "city": "c_iron_cliff",
       "time": [
         "night"
       ],
@@ -39,7 +42,7 @@
     {
       "n": 1,
       "place": "market",
-      "city": "any",
+      "city": "c_iron_cliff",
       "time": [
         "dawn",
         "morning"
@@ -92,7 +95,7 @@
     {
       "n": 2,
       "place": "forest",
-      "city": "any",
+      "city": "c_iron_cliff",
       "time": [
         "afternoon",
         "evening"
@@ -137,7 +140,7 @@
     {
       "n": 3,
       "place": "market",
-      "city": "any",
+      "city": "c_iron_cliff",
       "time": [
         "night"
       ],

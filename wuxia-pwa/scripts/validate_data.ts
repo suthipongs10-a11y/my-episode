@@ -38,7 +38,7 @@ if (eventFiles.length === 0) console.log(`ok   ${"events/".padEnd(width)}    0 f
 
 // ON-07b: the secret quests (server-only), checked on their own.
 const quests = validateQuestFiles(input);
-console.log(`${quests.problems.length === 0 ? "ok  " : "FAIL"} ${"quests/".padEnd(width)} ${String(quests.lines).padStart(4)} lines`);
+console.log(`${quests.problems.length === 0 ? "ok  " : "FAIL"} ${"quests/".padEnd(width)} ${String(quests.lines).padStart(4)} lines, ${quests.wanderers} wanderers`);
 
 if (!report.ok || quests.problems.length > 0) {
   console.error(`\nvalidate: ${report.problems.length + quests.problems.length} problem(s)`);

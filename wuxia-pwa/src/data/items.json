@@ -1051,6 +1051,7 @@
     "id": "relic_fragment",
     "kind": "material",
     "name": "ชิ้นส่วนศาสตรา",
+    "untradable": true,
     "art": "icon/relic_fragment.webp"
   }
 ]

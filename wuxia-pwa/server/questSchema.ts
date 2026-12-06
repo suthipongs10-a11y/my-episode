@@ -44,4 +44,23 @@ export const QUEST_SCHEMA_STATEMENTS: readonly string[] = [
 )`,
   `CREATE INDEX IF NOT EXISTS relics_quota ON relics (relic, period, source, young)`,
   `CREATE INDEX IF NOT EXISTS relics_owner ON relics (owner)`,
+  // ON-07b b2: the progress of a wanderer's counter condition per account
+  // (mark: src/engine/wanderer.ts markKey). Moved by /api/act with the step.
+  `CREATE TABLE IF NOT EXISTS wanderer_marks (
+  account_id TEXT NOT NULL REFERENCES accounts(id),
+  mark TEXT NOT NULL,
+  progress_json TEXT NOT NULL,
+  ver INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  PRIMARY KEY (account_id, mark)
+)`,
+  // ON-07b b2: each wanderer's offer is taken once per account. The row is the
+  // proof: the trade's batch writes it under a guard that it is not there yet.
+  `CREATE TABLE IF NOT EXISTS wanderer_trades (
+  account_id TEXT NOT NULL REFERENCES accounts(id),
+  wanderer TEXT NOT NULL,
+  offer TEXT NOT NULL,
+  at INTEGER NOT NULL,
+  PRIMARY KEY (account_id, wanderer, offer)
+)`,
 ];

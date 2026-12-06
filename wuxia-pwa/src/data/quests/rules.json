@@ -15,13 +15,14 @@
     { "id": "craft", "fact": "craft" }
   ],
   "tiers": {
-    "mid": { "quota": 20, "chance": 0.5, "fullFragments": 4 },
-    "high": { "quota": 5, "chance": 0.35, "fullFragments": 8 },
+    "mid": { "quota": 20, "chance": 0.5, "fullFragments": 4, "forge": { "coins": 300, "items": [{ "item": "mat_beast_core_mid", "qty": 2 }] } },
+    "high": { "quota": 5, "chance": 0.35, "fullFragments": 8, "forge": { "coins": 1500, "items": [{ "item": "mat_beast_core_mid", "qty": 4 }, { "item": "mat_stone_heart", "qty": 1 }] } },
     "legend": { "quota": 2, "chance": 0.2, "fullFragments": 12 }
   },
   "quota": { "periodDays": 30, "youngDays": 30, "youngShare": 0.5 },
   "announceFrom": "high",
   "fragmentItem": "relic_fragment",
   "forgePlaces": ["market"],
-  "words": { "mailed": "ถุงของเจ้าเต็ม %item% %qty% ชิ้นจึงฝากไว้ที่ตู้รับของ" }
+  "words": { "mailed": "ถุงของเจ้าเต็ม %item% %qty% ชิ้นจึงฝากไว้ที่ตู้รับของ" },
+  "wanderer": { "coinCap": 200, "itemValueCap": 200, "qiCap": 50 }
 }
