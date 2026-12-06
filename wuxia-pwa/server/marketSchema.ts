@@ -71,6 +71,14 @@ export const MARKET_SCHEMA_STATEMENTS: readonly string[] = [
   `CREATE INDEX IF NOT EXISTS lots_due ON lots (status, ends_at)`,
   `CREATE INDEX IF NOT EXISTS lots_seller ON lots (seller, status)`,
   `CREATE INDEX IF NOT EXISTS lots_bidder ON lots (top_bidder, status)`,
+  // Audit 2026-12-06: the reads below scanned every lot or listing ever made
+  // (the last round's results; a filter by item with no category), or sorted
+  // every open listing for each page of the market's front page.
+  `CREATE INDEX IF NOT EXISTS lots_round ON lots (round_at, status)`,
+  `CREATE INDEX IF NOT EXISTS lots_item ON lots (status, item, ends_at)`,
+  `CREATE INDEX IF NOT EXISTS listings_item ON listings (status, item, unit_price)`,
+  `CREATE INDEX IF NOT EXISTS listings_price ON listings (status, unit_price)`,
+  `CREATE INDEX IF NOT EXISTS listings_time ON listings (status, created_at)`,
   // What waits for a player: goods bought or returned, coins from a sale or a
   // refund. kind: coins | item | beast. claimed_at is set once, by a claim
   // saved with the run.

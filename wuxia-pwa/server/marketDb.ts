@@ -18,9 +18,14 @@ export interface Sql {
 
 export const sql = (text: string, ...args: unknown[]): Sql => ({ sql: text, args });
 
-/** A guard: the batch fails unless `condition` (bound with `args`) holds when it runs. */
+/**
+ * A guard: the batch fails unless `condition` (bound with `args`) holds when
+ * it runs. A condition that comes out NULL (a NULL bound, a MAX() over no
+ * rows) counts as not holding: bare `NOT (NULL)` is NULL, the SELECT would
+ * yield no row, and the guard would pass by accident.
+ */
 export const guard = (condition: string, ...args: unknown[]): Sql => ({
-  sql: `INSERT INTO market_guard (ok) SELECT NULL WHERE NOT (${condition})`,
+  sql: `INSERT INTO market_guard (ok) SELECT NULL WHERE NOT COALESCE((${condition}), 0)`,
   args,
 });
 

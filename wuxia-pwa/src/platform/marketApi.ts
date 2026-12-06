@@ -213,6 +213,7 @@ export function createMarketApi(options: MarketApiOptions): MarketApi {
     bid: (rev, id, amount) =>
       change("/api/auction/bid", { rev, id, amount }, (b) => (isObject(b.lot) ? { lot: b.lot as unknown as LotView, extended: b.extended === true } : null)),
 
+
     mailbox: () => read("/api/mailbox", "GET", undefined, (b) => (Array.isArray(b.mail) ? { mail: b.mail as MailView[], more: b.more === true } : null)),
 
     claim: (rev, ids) =>

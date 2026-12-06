@@ -146,6 +146,16 @@ CREATE INDEX IF NOT EXISTS lots_seller ON lots (seller, status);
 
 CREATE INDEX IF NOT EXISTS lots_bidder ON lots (top_bidder, status);
 
+CREATE INDEX IF NOT EXISTS lots_round ON lots (round_at, status);
+
+CREATE INDEX IF NOT EXISTS lots_item ON lots (status, item, ends_at);
+
+CREATE INDEX IF NOT EXISTS listings_item ON listings (status, item, unit_price);
+
+CREATE INDEX IF NOT EXISTS listings_price ON listings (status, unit_price);
+
+CREATE INDEX IF NOT EXISTS listings_time ON listings (status, created_at);
+
 CREATE TABLE IF NOT EXISTS mailbox (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   account_id TEXT NOT NULL REFERENCES accounts(id),

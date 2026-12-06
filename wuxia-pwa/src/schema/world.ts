@@ -468,6 +468,7 @@ export const marketSchema = z
       won: thaiText,
       auctionSold: thaiText,
       unsold: thaiText,
+      withdrawn: thaiText,
     }),
     refusals: z.record(z.string().regex(/^[a-z_]+$/), thaiText),
   })

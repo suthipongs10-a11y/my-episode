@@ -10,6 +10,7 @@
 //   GET  /api/auction?view=open|mine|bidding|past&category=&item=&page=
 //   POST /api/auction/deposit { rev?, offer, opening }
 //   POST /api/auction/bid     { rev?, id, amount }
+//   POST /api/auction/withdraw { id }   (the seller's own lot, while it has no bid)
 //   GET  /api/mailbox
 //   POST /api/mailbox/claim   { rev?, ids } | { rev?, all: true }
 //
@@ -29,8 +30,13 @@
 // mailbox read after the time settles up to `settlePerRequest` of each, each
 // in its own batch guarded on the lot's ver, so a second settle writes nothing.
 //
+// A client that sends its rev is held to it on every try: a second copy of one
+// request (a double tap, a retry while the first was in flight, a lost answer
+// sent again) is answered stale_rev, never run twice. A request without a rev
+// is planned against the run as it stands, so sending it twice does it twice.
+//
 // Write budget (rows): list 3, buy 6, cancel 2, deposit 3, bid at most 5,
-// claim (mails + 2), a sold lot's close 6, an unsold one 3.
+// withdraw 2, claim (mails + 2), a sold lot's close 6, an unsold one 3.
 import { z } from "zod";
 import {
   aliasFor,
@@ -123,7 +129,8 @@ export interface LotView {
   /** The round's scheduled close, and this lot's (later after a late bid). */
   roundAt: number;
   endsAt: number;
-  status: "open" | "sold" | "unsold";
+  /** withdrawn: taken back by its seller before any bid. */
+  status: "open" | "sold" | "unsold" | "withdrawn";
   seller: TraderView;
   mine: boolean;
   /** The viewer holds the top bid. */
@@ -262,7 +269,7 @@ function lotView(deps: Deps, r: LotRow, viewer: string | null): LotView {
     topName: r.top_name,
     roundAt: Number(r.round_at),
     endsAt: Number(r.ends_at),
-    status: (["open", "sold", "unsold"].includes(r.status) ? r.status : "open") as LotView["status"],
+    status: (["open", "sold", "unsold", "withdrawn"].includes(r.status) ? r.status : "open") as LotView["status"],
     seller: { name: r.seller_name, publicId: r.seller_pub },
     mine: viewer !== null && r.seller === viewer,
     leading: viewer !== null && r.top_bidder === viewer,
@@ -374,7 +381,19 @@ function checkRev(loaded: Loaded, rev: number | undefined): void {
   if (rev !== undefined && rev !== run.rev) throw fail(409, "stale_rev", { rev: run.rev, state: clientState(run.state) });
 }
 
-const reload = (deps: Deps, loaded: Loaded): Promise<Loaded> => loadAccount(loaded.accountId, loaded.name, deps);
+/**
+ * The account as stored now, for another try after a write came first. The
+ * client's rev, when it sent one, still holds the request to the run it saw:
+ * if the run moved on (the same request's other copy, a double tap, a retry
+ * while the first was in flight, or an /api/act), this request is answered
+ * stale_rev instead of being planned again from a run the player never saw.
+ * Without this, two copies of one buy both succeeded.
+ */
+async function retry(deps: Deps, loaded: Loaded, rev: number | undefined): Promise<Loaded> {
+  const now = await loadAccount(loaded.accountId, loaded.name, deps);
+  checkRev(now, rev);
+  return now;
+}
 
 /** The name a trader is shown by: the hidden sect's disciples by their alias, with no card to open. */
 async function traderOf(deps: Deps, loaded: Loaded, state: GameState): Promise<TraderView> {
@@ -462,12 +481,27 @@ function expireListingPlan(deps: Deps, r: ListingRow, now: number): Sql[] {
   ];
 }
 
+/**
+ * One settlement; false when it was not written. A guard that does not hold
+ * (another request settled it first) is false from commit(); any other
+ * failure is logged and also false, so one row that cannot be written does
+ * not stop the rest, nor turn every market read into a 500 while it stays due.
+ */
+async function settleOne(db: MarketDb, plan: readonly Sql[], what: string): Promise<boolean> {
+  try {
+    return await db.commit(plan);
+  } catch (err) {
+    console.error("market settle failed", what, err);
+    return false;
+  }
+}
+
 /** Closes the lots and expires the listings whose time has come (a few per request). Safe to run any number of times. */
 export async function settleDue(deps: Deps, db: MarketDb, now: number): Promise<void> {
   const n = marketOf(deps.data).settlePerRequest;
   const lots = await db.all<LotRow>(sql(`SELECT ${LOT_COLUMNS} FROM lots WHERE status = 'open' AND ends_at <= ? ORDER BY ends_at, id LIMIT ?`, now, n));
   for (const r of lots) {
-    if ((await db.commit(closeLotPlan(deps, r, now))) && r.top_bidder !== null && Number(r.top_bid) >= marketOf(deps.data).auction.announceFrom) {
+    if ((await settleOne(db, closeLotPlan(deps, r, now), `lot ${r.id}`)) && r.top_bidder !== null && Number(r.top_bid) >= marketOf(deps.data).auction.announceFrom) {
       await announceHighValueSale(deps, {
         item: r.item,
         kind: kindOf(r.goods_kind),
@@ -482,7 +516,7 @@ export async function settleDue(deps: Deps, db: MarketDb, now: number): Promise<
   const listings = await db.all<ListingRow>(
     sql(`SELECT ${LISTING_COLUMNS} FROM listings WHERE status = 'open' AND expires_at <= ? ORDER BY expires_at, id LIMIT ?`, now, n),
   );
-  for (const r of listings) await db.commit(expireListingPlan(deps, r, now));
+  for (const r of listings) await settleOne(db, expireListingPlan(deps, r, now), `listing ${r.id}`);
 }
 
 // ---------------------------------------------------------------------------
@@ -508,7 +542,11 @@ async function browse(request: Request, deps: Deps, db: MarketDb): Promise<Respo
   if (mine && !viewer) throw fail(401, "unauthorized");
   const size = marketOf(deps.data).fixed.pageSize;
   const page = pageOf(url);
-  const where = ["status = 'open'", "expires_at > ?"];
+  // `+expires_at`: the unary plus keeps SQLite from choosing listings_due for
+  // this term, which would sort every open listing for each page; the
+  // indexes on (status, [category | item,] unit_price) and (status,
+  // created_at) walk in page order instead.
+  const where = ["status = 'open'", "+expires_at > ?"];
   const args: unknown[] = [now];
   const category = url.searchParams.get("category");
   if (category !== null && idParam.safeParse(category).success) {
@@ -553,7 +591,7 @@ async function list(request: Request, deps: Deps, db: MarketDb): Promise<Respons
   const offer = body.data.offer as Offer;
   if (offer.kind === "item" && offer.qty > rules.fixed.maxQty) refuse({ code: "qty_out_of_range", max: rules.fixed.maxQty });
   for (let i = 0; i < TRIES; i++) {
-    if (i > 0) loaded = await reload(deps, loaded);
+    if (i > 0) loaded = await retry(deps, loaded, body.data.rev);
     const run = runOfLoaded(loaded);
     const now = deps.now();
     const found = offerGoods(run.state, offer);
@@ -613,7 +651,7 @@ async function buy(request: Request, deps: Deps, db: MarketDb): Promise<Response
   checkRev(loaded, body.data.rev);
   const { id, qty } = body.data;
   for (let i = 0; i < TRIES; i++) {
-    if (i > 0) loaded = await reload(deps, loaded);
+    if (i > 0) loaded = await retry(deps, loaded, body.data.rev);
     const run = runOfLoaded(loaded);
     const now = deps.now();
     const r = await db.first<ListingRow>(sql(`SELECT ${LISTING_COLUMNS} FROM listings WHERE id = ?`, id));
@@ -752,7 +790,7 @@ async function deposit(request: Request, deps: Deps, db: MarketDb): Promise<Resp
   const offer = body.data.offer as Offer;
   if (offer.kind === "item" && offer.qty > rules.auction.maxQty) refuse({ code: "qty_out_of_range", max: rules.auction.maxQty });
   for (let i = 0; i < TRIES; i++) {
-    if (i > 0) loaded = await reload(deps, loaded);
+    if (i > 0) loaded = await retry(deps, loaded, body.data.rev);
     const run = runOfLoaded(loaded);
     const now = deps.now();
     const found = offerGoods(run.state, offer);
@@ -816,7 +854,7 @@ async function bid(request: Request, deps: Deps, db: MarketDb): Promise<Response
   checkRev(loaded, body.data.rev);
   const { id, amount } = body.data;
   for (let i = 0; i < TRIES; i++) {
-    if (i > 0) loaded = await reload(deps, loaded);
+    if (i > 0) loaded = await retry(deps, loaded, body.data.rev);
     const run = runOfLoaded(loaded);
     const now = deps.now();
     const r = await db.first<LotRow>(sql(`SELECT ${LOT_COLUMNS} FROM lots WHERE id = ?`, id));
@@ -862,6 +900,43 @@ async function bid(request: Request, deps: Deps, db: MarketDb): Promise<Response
   throw fail(409, "busy");
 }
 
+const withdrawBody = z.object({ id: z.int().positive() });
+
+/**
+ * POST /api/auction/withdraw: the seller takes back a lot nobody has bid on
+ * (owner's ruling, 2026-12-06). The deposit fee stays paid; the goods go to
+ * the seller's mailbox. Guarded on the lot's ver with no bid and its end not
+ * reached, so a bid landing at the same moment and the withdrawal cannot both
+ * be written: whichever commits first moves the ver and the other's guard
+ * fails (the bid is then answered lot_closed, the withdrawal lot_has_bids).
+ */
+async function withdraw(request: Request, deps: Deps, db: MarketDb): Promise<Response> {
+  const loaded = await authed(request, deps);
+  const body = withdrawBody.safeParse(await readJson(request));
+  if (!body.success) throw fail(400, "bad_request");
+  for (let i = 0; i < TRIES; i++) {
+    const now = deps.now();
+    const r = await db.first<LotRow>(sql(`SELECT ${LOT_COLUMNS} FROM lots WHERE id = ?`, body.data.id));
+    if (!r) throw fail(404, "no_such_lot");
+    if (r.seller !== loaded.accountId) throw fail(409, "not_yours");
+    if (r.status !== "open" || Number(r.ends_at) <= now) throw fail(409, "lot_closed");
+    if (Number(r.bids) > 0 || r.top_bidder !== null) throw fail(409, "lot_has_bids");
+    const goods = goodsOfRow(r);
+    const statements = [
+      guard(
+        "EXISTS (SELECT 1 FROM lots WHERE id = ? AND ver = ? AND status = 'open' AND bids = 0 AND top_bidder IS NULL AND ends_at > ?)",
+        r.id,
+        r.ver,
+        now,
+      ),
+      sql("UPDATE lots SET status = 'withdrawn', closed_at = ?, ver = ver + 1 WHERE id = ?", now, r.id),
+      mailInsert(loaded.accountId, now, goods, words(deps, "withdrawn", { item: goodsName(deps.data, goods), qty: goods.qty })),
+    ];
+    if (await db.commit(statements)) return json(200, { ok: true, code: "ok", id: Number(r.id) });
+  }
+  throw fail(409, "busy");
+}
+
 // ---------------------------------------------------------------------------
 // The mailbox
 
@@ -888,7 +963,7 @@ async function claim(request: Request, deps: Deps, db: MarketDb): Promise<Respon
   checkRev(loaded, body.data.rev);
   const ids = "ids" in body.data ? [...new Set(body.data.ids)] : null;
   for (let i = 0; i < TRIES; i++) {
-    if (i > 0) loaded = await reload(deps, loaded);
+    if (i > 0) loaded = await retry(deps, loaded, body.data.rev);
     const run = runOfLoaded(loaded);
     const now = deps.now();
     const rows = ids
@@ -937,6 +1012,7 @@ const ROUTES: Record<string, { GET?: Handler; POST?: Handler }> = {
   "/api/auction": { GET: auctions },
   "/api/auction/deposit": { POST: deposit },
   "/api/auction/bid": { POST: bid },
+  "/api/auction/withdraw": { POST: withdraw },
   "/api/mailbox": { GET: mailbox },
   "/api/mailbox/claim": { POST: claim },
 };
