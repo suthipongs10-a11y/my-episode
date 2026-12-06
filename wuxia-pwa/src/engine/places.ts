@@ -33,7 +33,9 @@ export type PanelId =
   | "sect_exam"
   | "sect_train"
   | "sect_exchange"
-  | "tournament";
+  | "tournament"
+  // ON-09: the list of cities from the village square
+  | "journey";
 
 /** Full screens a `screen` place action opens (P3-08); each is a screen id of the UI as well. */
 export type PlaceScreenId = "breakthrough" | "training";
@@ -83,4 +85,7 @@ export const PLACE_ACTIONS: { readonly [K in LocationActionId]: PlaceActionSpec 
   explore: { kind: "panel", panel: "explore" },
   // tomb
   delve: { kind: "closed", phase: 5 },
+  // ON-09: the village square's road list; the inn's bed for a player away from home
+  journey: { kind: "panel", panel: "journey" },
+  inn_rest: { kind: "act", action: { type: "inn_rest" } },
 };

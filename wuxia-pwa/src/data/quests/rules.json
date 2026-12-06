@@ -1,7 +1,7 @@
 {
   "counters": [
     { "id": "visit", "fact": "arrive" },
-    { "id": "rest", "fact": "act", "actions": ["sleep", "meditate"] },
+    { "id": "rest", "fact": "act", "actions": ["sleep", "meditate", "inn_rest"] },
     { "id": "work", "fact": "act", "actions": ["work"] },
     { "id": "listen", "fact": "act", "actions": ["rumors", "buy_news", "talk"] },
     { "id": "explore", "fact": "act", "actions": ["explore"] },

@@ -8,6 +8,12 @@ export const QUEST_SCHEMA_STATEMENTS: readonly string[] = [
   account_id TEXT PRIMARY KEY REFERENCES accounts(id),
   seed INTEGER NOT NULL
 )`,
+  // ON-09: the world's own secret seed, one row for good: it decides on which
+  // days a wanderer with a daily chance is in a city, the same for everyone.
+  `CREATE TABLE IF NOT EXISTS world_seed (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  seed INTEGER NOT NULL
+)`,
   // One row per account and line, once the account's trigger first counted.
   //   status    counting | active | done
   //   step      the step waiting for a choice while active; 0 otherwise

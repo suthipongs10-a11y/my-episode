@@ -5,7 +5,8 @@
     "actions": [
       {"id": "work", "label": "รับงานจากผู้เฒ่า"},
       {"id": "talk", "label": "คุยกับชาวบ้าน"},
-      {"id": "board", "label": "ป้ายประกาศ"}
+      {"id": "board", "label": "ป้ายประกาศ"},
+      {"id": "journey", "label": "ออกเดินทาง"}
     ],
     "unlock": {},
     "art": "bg/bg_village_square.webp"
@@ -37,7 +38,8 @@
     "actions": [
       {"id": "buy_news", "label": "ซื้อข่าวอสูร"},
       {"id": "quests", "label": "รับภารกิจ"},
-      {"id": "rumors", "label": "ฟังข่าวลือ"}
+      {"id": "rumors", "label": "ฟังข่าวลือ"},
+      {"id": "inn_rest", "label": "เช่าห้องพักค้างคืน"}
     ],
     "unlock": {},
     "art": "bg/bg_inn.webp"

@@ -52,12 +52,12 @@ export function discipleSectId(state: GameState, data: GameData): string | null 
 }
 
 /**
- * F02: whether the world keys of an event's `when` hold: the birth city, the
+ * F02: whether the world keys of an event's `when` hold: the city (ON-09: the one the player is in now), the
  * sect the player is a disciple of, being a disciple at all, and the stigma.
  * Absent keys hold, so every event written before F02 behaves as it did.
  */
 export function worldConditionHolds(w: EventWorldCondition, state: GameState, data: GameData): boolean {
-  if (w.city !== undefined && state.city !== w.city) return false;
+  if (w.city !== undefined && state.cityNow !== w.city) return false;
   if (w.sect !== undefined || w.sectMember !== undefined) {
     const sect = discipleSectId(state, data);
     if (w.sect !== undefined && sect !== w.sect) return false;

@@ -27,6 +27,7 @@ import type { CoreStats, GameState, Protagonist } from "./state";
 import { buyable, saleOpen, shopOf } from "./shop";
 import { buyPrice } from "./sectLaw";
 import { canDo } from "./step";
+import { innPrice, routeBetween, travelOf } from "./journey";
 import { carriedFoundationPills, nextRealmOf, requirementsWith } from "./breakthrough";
 import { evaluateCondition } from "./conditions";
 import { mapLook, type MapLook, placeLook, type PlaceLook } from "./world";
@@ -71,7 +72,7 @@ export function travelOptions(state: GameState, data: GameData): TravelOption[] 
     location,
     here: location.id === state.location,
     status: canDo(state, data, { type: "travel", to: location.id }),
-    look: placeLook(data, state.city, location.id, state.homeLevel) ?? {
+    look: placeLook(data, state.cityNow, location.id, state.homeLevel) ?? {
       location: location.id,
       name: location.name,
       art: location.art,
@@ -265,8 +266,8 @@ export function playerView(state: GameState, data: GameData): PlayerView {
     protagonist: state.origin.protagonist,
     time: timeOf(state),
     location: findLocation(data, state.location) ?? null,
-    place: placeLook(data, state.city, state.location, state.homeLevel),
-    map: mapLook(data, state.city),
+    place: placeLook(data, state.cityNow, state.location, state.homeLevel),
+    map: mapLook(data, state.cityNow),
     realm: findRealm(data, state.realm) ?? null,
     nextRealm: findRealm(data, state.realm + 1) ?? null,
     breakthroughReady: readiness(state, data),
@@ -367,4 +368,41 @@ export function shopView(state: GameState, data: GameData): ShopView {
     return [{ item, qty, price: buyable(item) ? sellPrice(item) : null, verdict: canDo(state, data, { type: "sell", item: id, qty: 1 }) }];
   });
   return { place: shop ? state.location : null, buy, sell };
+}
+
+/** ON-09: one city on the road list of the village square. */
+export interface JourneyOption {
+  city: string;
+  /** The city's name from the data. */
+  name: string;
+  /** The city the player stands in: no road, no button. */
+  here: boolean;
+  /** The player's home city. */
+  home: boolean;
+  /** Days on the road and the coins paid on leaving; 0 for the city here. */
+  days: number;
+  coins: number;
+  /** canDo() of the journey, the same check step() runs. */
+  status: Verdict;
+}
+
+/** ON-09: every city with its road from where the player stands, in data order. */
+export function journeyOptions(state: GameState, data: GameData): JourneyOption[] {
+  return data.world.cities.map((c) => {
+    const road = routeBetween(data, state.cityNow, c.id);
+    return {
+      city: c.id,
+      name: c.name,
+      here: c.id === state.cityNow,
+      home: c.id === state.city,
+      days: road?.days ?? 0,
+      coins: road?.coins ?? 0,
+      status: canDo(state, data, { type: "journey", to: c.id }),
+    };
+  });
+}
+
+/** ON-09: what a night at the inn costs the player now, and whether they can take it. */
+export function innRestView(state: GameState, data: GameData): { price: number; listed: number; status: Verdict } {
+  return { price: innPrice(state, data), listed: travelOf(data).inn.coins, status: canDo(state, data, { type: "inn_rest" }) };
 }

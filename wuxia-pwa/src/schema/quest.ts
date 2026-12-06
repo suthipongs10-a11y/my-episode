@@ -289,6 +289,13 @@ export const wandererSchema = z
     title: thaiText,
     look: thaiText,
     appears: z.array(wandererAppearSchema).min(1),
+    /**
+     * ON-09: the chance, per game day and city, that the wanderer is in the
+     * city at all. Drawn from the world's seed (server only), the city and the
+     * day: everyone in that city that day gets the same answer, and asking
+     * again never changes it. Absent: there every day its appearances allow.
+     */
+    dailyChance: chanceSchema.optional(),
     greetings: z.array(thaiText).min(1),
     rumor: thaiText,
     trades: z.array(wandererTradeSchema).min(1).max(6),

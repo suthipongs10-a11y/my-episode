@@ -386,9 +386,9 @@ describe("each city meets only its own beasts", () => {
       expect(depthReason(d1, data, 2), city).toBeNull();
       const d2 = { ...d1, defeats: { ...d1.defeats, ...Object.fromEntries(own(2, "elite").map((m) => [m.id, 1])) } };
       expect(depthReason(d2, data, 3), city).toBeNull();
-      // the same wins in another city open nothing there
+      // the same wins in another city open nothing there (ON-09: the city the player stands in)
       const elsewhere = [HOME_CITY, ...CITIES].find((c) => c !== city) ?? HOME_CITY;
-      expect(depthReason({ ...d2, city: elsewhere }, data, 2)?.code, `${city} wins in ${elsewhere}`).toBe("depth_locked");
+      expect(depthReason({ ...d2, cityNow: elsewhere }, data, 2)?.code, `${city} wins in ${elsewhere}`).toBe("depth_locked");
     }
   });
 

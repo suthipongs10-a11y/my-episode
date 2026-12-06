@@ -2,7 +2,9 @@
 import type { ActionOf } from "../action";
 import { combatStats, findHomeLevel } from "../derived";
 import { passDayStatuses } from "../events/statuses";
-import type { ActionHandler } from "../handler";
+import type { GameData } from "../../schema";
+import type { ActionHandler, StepContext } from "../handler";
+import type { GameState } from "../state";
 import { changeCoins, changeCultivatedQi } from "../mutate";
 import { HOME, SLOTS_PER_ACTION } from "../rules";
 import { passPetDay } from "../pet";
@@ -18,23 +20,37 @@ export const meditate: ActionHandler<ActionOf<"meditate">> = {
   },
 };
 
+/**
+ * The next day begins at dawn: the day's counts cleared, statuses, the sect's
+ * day and the stable's day passed. ON-09: sleeping, a night at the inn and
+ * every day of a journey all go through this, so a day on the road is a day.
+ */
+export function beginNewDay(draft: GameState, data: GameData, ctx: StepContext): void {
+  draft.day += 1;
+  draft.slot = 0;
+  draft.daily = {};
+  ctx.emit({ type: "new_day", day: draft.day });
+  passDayStatuses(draft, ctx);
+  passSectDay(draft, data, ctx);
+  passPetDay(draft, data, ctx);
+}
+
+/** hp and casting qi full: what a night in a bed gives. */
+export function restore(draft: GameState, data: GameData, ctx: StepContext): void {
+  const max = combatStats(draft, data);
+  draft.hp = max.maxHp;
+  draft.castingQi = max.maxCastingQi;
+  ctx.emit({ type: "restored", hp: draft.hp, castingQi: draft.castingQi });
+}
+
 /** Any slot, even after the night one: the next day at dawn, hp and casting qi full. */
 export const sleep: ActionHandler<ActionOf<"sleep">> = {
   at: HOME,
   slots: 0,
   check: () => null,
   apply(draft, data, _action, ctx) {
-    draft.day += 1;
-    draft.slot = 0;
-    draft.daily = {};
-    ctx.emit({ type: "new_day", day: draft.day });
-    passDayStatuses(draft, ctx);
-    passSectDay(draft, data, ctx);
-    passPetDay(draft, data, ctx);
-    const max = combatStats(draft, data);
-    draft.hp = max.maxHp;
-    draft.castingQi = max.maxCastingQi;
-    ctx.emit({ type: "restored", hp: draft.hp, castingQi: draft.castingQi });
+    beginNewDay(draft, data, ctx);
+    restore(draft, data, ctx);
   },
 };
 

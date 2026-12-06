@@ -54,6 +54,15 @@ export type FightCommandKind = FightCommand["kind"];
 export const actionSchema = z.discriminatedUnion("type", [
   /** Walk to another place of the village. Free. */
   z.object({ type: z.literal("travel"), to: idSchema }),
+  // ON-09: between the cities
+  /**
+   * Journey to city `to` (world/cities.json id), from the village square: the
+   * road's coins paid, its days spent (each a new day, as sleeping starts one,
+   * without the rest), then standing at the square of `to` at dawn.
+   */
+  z.object({ type: z.literal("journey"), to: idSchema }),
+  /** A night at the inn for its price: the next day at dawn, hp and casting qi full, as sleeping at home. */
+  z.object({ type: z.literal("inn_rest") }),
   /** Take a job from the elder, at the village square. One slot. */
   z.object({ type: z.literal("work") }),
   /** Sitting practice at home. One slot; adds cultivated qi. */

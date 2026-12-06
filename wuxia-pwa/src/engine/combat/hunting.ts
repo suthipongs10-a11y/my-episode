@@ -13,9 +13,9 @@ import { findMonster, knowledgeLevel, winsAgainst } from "./knowledge";
 import { skillNow } from "../relic";
 import { carried, findPlayerSkill, hasStatus, isBeltItem } from "./numbers";
 
-/** ON-08: whether a habitat is in the player's city (a habitat naming no city is in every one). */
+/** ON-08: whether a habitat is in the player's city (a habitat naming no city is in every one). ON-09: the city the player is in now. */
 export function inCity(h: Habitat, state: GameState): boolean {
-  return h.city === undefined || h.city === state.city;
+  return h.city === undefined || h.city === state.cityNow;
 }
 
 /** Whether a habitat covers this place, depth and the current slot, in the player's city. */

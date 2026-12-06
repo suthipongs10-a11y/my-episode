@@ -20,7 +20,11 @@ const data = serverGameData;
 const book = serverQuests;
 const rules = book.rules;
 const line = (id: string): Quest => book.lines.find((q) => q.id === id)!;
-const wanderer = (id: string): Wanderer => book.wanderers!.find((w) => w.id === id)!;
+// ON-09: the debt collector and the fortune teller carry a daily chance from
+// the world's seed; these tests pin where and when a wanderer sits, so they
+// run on a book whose wanderers are there every day (on09 tests the chance).
+const STEADY: QuestBook = { ...book, wanderers: book.wanderers!.map(({ dailyChance: _daily, ...w }) => w) };
+const wanderer = (id: string): Wanderer => STEADY.wanderers!.find((w) => w.id === id)!;
 const IRON = line("relic_sect_iron_peak"); // legend, c_iron_cliff, realm 4..7
 const FORGE = line("relic_forge_fire_gauntlet"); // mid, c_iron_cliff, realm 2..5
 const STEPS = line("riddle_counting_steps"); // c_jade_stream, realm 3..6
@@ -258,7 +262,7 @@ describe("b2: riddle lines", () => {
     const s1 = MARSH.steps[0]!; // inn, c_emerald_marsh, evening or night
     const at = born("c_emerald_marsh", { location: s1.place, slot: SLOT.evening, realm: 3 });
     expect(placeRefusal(at, MARSH, s1)).toBeNull();
-    for (const off of [{ location: "market" }, { slot: SLOT.dawn }, { city: "c_iron_cliff" }]) {
+    for (const off of [{ location: "market" }, { slot: SLOT.dawn }, { cityNow: "c_iron_cliff" }]) {
       expect(placeRefusal({ ...at, ...off }, MARSH, s1)).toEqual({ code: "nothing_here" });
       expect(choiceRefusal({ ...at, ...off }, data, MARSH, s1, 0)).toEqual({ code: "nothing_here" });
     }
@@ -404,7 +408,7 @@ describe("b2: wanderers on SQLite (D1)", () => {
   }
 
   it("appearance is decided on the server from the counters /api/act keeps; the answer never says what calls them", async () => {
-    const w = await makeWorld();
+    const w = await makeWorld(STEADY);
     if (!w) return;
     const p = await player(w, base({ location: "market", slot: SLOT.evening }));
     const ids = async () => (await call(w, "/api/quest/wanderer", { token: p.token })).body.wanderers.map((x: { id: string }) => x.id).sort();
@@ -428,7 +432,7 @@ describe("b2: wanderers on SQLite (D1)", () => {
   });
 
   it("a trade: the cost taken and the gain given at once, once per account; a replay is stale_rev; elsewhere nobody_here", async () => {
-    const w = await makeWorld();
+    const w = await makeWorld(STEADY);
     if (!w) return;
     const p = await player(w, base({ location: "market", slot: SLOT.evening, bag: { a_cloth_robe: 1 } }));
     const start = await runOf(w, p);
@@ -456,7 +460,7 @@ describe("b2: wanderers on SQLite (D1)", () => {
   });
 
   it("short of what is wanted: refused, nothing moves", async () => {
-    const w = await makeWorld();
+    const w = await makeWorld(STEADY);
     if (!w) return;
     const p = await player(w, base({ location: "market", slot: SLOT.evening, coins: 59 }));
     const { rev } = await runOf(w, p);
@@ -467,7 +471,7 @@ describe("b2: wanderers on SQLite (D1)", () => {
   });
 
   it("two trades at once (criterion 7): the same offer twice, then two offers at once from one rev; nothing doubled, nothing lost", async () => {
-    const w = await makeWorld();
+    const w = await makeWorld(STEADY);
     if (!w) return;
     const p = await player(w, base({ location: "market", slot: SLOT.evening, fame: 10 }));
     const begin1 = await runOf(w, p);
@@ -502,7 +506,7 @@ describe("b2: wanderers on SQLite (D1)", () => {
   });
 
   it("rows written per action (criterion 11): a wanderer trade, a step that moves a wanderer's counter, a forge", async () => {
-    const w = await makeWorld();
+    const w = await makeWorld(STEADY);
     if (!w) return;
     const measured: Record<string, number> = {};
     const rows = async (what: string, f: () => Promise<unknown>) => {

@@ -92,6 +92,9 @@ export const NAME_MAX = 16;
  */
 export const CLIENT_ACTIONS: Readonly<Record<ActionType, boolean>> = {
   travel: true,
+  // ON-09: a journey and a night at the inn, judged by step() like the rest (roads and prices are the data's)
+  journey: true,
+  inn_rest: true,
   work: true,
   meditate: true,
   sleep: true,

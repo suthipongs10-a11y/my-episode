@@ -444,7 +444,7 @@ describe("the run migration 10 -> 11", () => {
   const base = newGame(data, { seed: 4, protagonist: "p_male" });
 
   it("the run version is 12 (ON-03 raised it from 11)", () => {
-    expect(RUN_SAVE_VERSION).toBe(14); // ON-03 added the sect token and stigma (migrateRunV11toV12); ON-07a the relic slot (migrateRunV13toV14)
+    expect(RUN_SAVE_VERSION).toBe(15); // ON-03 added the sect token and stigma (migrateRunV11toV12); ON-07a the relic slot (migrateRunV13toV14); ON-09 the city the player is in
   });
 
   it("a run of version 10 comes to the home city; a disciple and an exam in progress to the home sect", () => {

@@ -48,6 +48,8 @@ export const LOCATION_ACTION_IDS = [
   "sect_exam", "sect_train", "sect_exchange", "tournament", "sect_train_stat",
   "hunt", "gather", "explore",
   "delve",
+  // ON-09: the road to another city (village square) and a bed at the inn away from home
+  "journey", "inn_rest",
 ] as const;
 
 export const locationActionIdSchema = z.enum(LOCATION_ACTION_IDS);

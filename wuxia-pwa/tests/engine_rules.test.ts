@@ -333,6 +333,8 @@ describe("placeActions: what the buttons of a place show", () => {
       // talk opens in P3-01; the board stays closed.
       { ok: true },
       { ok: false, reason: { code: "not_open_yet", phase: 3 } },
+      // ON-09: the road list opens as a panel.
+      { ok: true },
     ]);
     const forest = placeActions(run(s, { type: "travel", to: "forest" }), data);
     // The hunt button opens the hunting screen (P2-03); explore opens its depth list (P3-01); gather is still closed.

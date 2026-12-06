@@ -4,6 +4,7 @@ import { BrewScreen } from "./BrewScreen";
 import { CraftScreen } from "./CraftScreen";
 import { ExploreScreen } from "./ExploreScreen";
 import { HuntScreen } from "./HuntScreen";
+import { JourneyScreen } from "./JourneyScreen";
 import { MarketScreen } from "./MarketScreen";
 import { NewsScreen } from "./NewsScreen";
 import { RecipesScreen } from "./RecipesScreen";
@@ -39,6 +40,9 @@ export function PanelScreen() {
       return <TournamentScreen />;
     case "trade":
       return <MarketScreen />;
+    // ON-09: the village square's road list
+    case "journey":
+      return <JourneyScreen />;
     default:
       return <BagScreen />;
   }

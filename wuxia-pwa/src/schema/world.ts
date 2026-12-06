@@ -41,7 +41,103 @@ export const empireSchema = z.strictObject({
   chat: z.lazy(() => chatSchema),
   /** ON-07a: how far a relic's awakened forms may go, per tier. */
   relic: relicRulesSchema,
+  /** ON-09: the roads between the cities, the inn's bed, and the travel screen's words. */
+  travel: z.lazy(() => travelSchema),
 });
+
+/**
+ * ON-09: the words of travel, with placeholders the screens fill (written
+ * %name%, apart from the story's {name} placeholders):
+ *   %city% a city's name   %days% days on the road   %coins% coins paid
+ *   %place% a place of the village, as the city the player is in names it
+ */
+export const TRAVEL_WORDS = [
+  // the panel the village square's button opens
+  "title",
+  "back",
+  "hint",
+  "days",
+  "coins",
+  "go",
+  "here",
+  // the status bar, away from the home city
+  "away",
+  // what a journey and a night at the inn say
+  "journeyed",
+  "innRested",
+  "carriedAway",
+  // the day-over panel away from the home city
+  "goInn",
+  "restInn",
+  // why not
+  "unknownCity",
+  "sameCity",
+  "noCoins",
+  "busy",
+  "notYourSect",
+  "notHomeCity",
+  // the same, small enough for inside a button
+  "unknownShort",
+  "busyShort",
+  "sectShort",
+  "homeShort",
+] as const;
+export type TravelWord = (typeof TRAVEL_WORDS)[number];
+
+export const travelRouteSchema = z.strictObject({
+  /** Two cities of cities.json; the road is the same both ways. */
+  between: z.tuple([idSchema, idSchema]),
+  /** Whole days on the road: 1 between neighbours, never more than TRAVEL_MAX_DAYS. */
+  days: positiveInt,
+  /** Coins paid on leaving. */
+  coins: positiveInt,
+});
+export type TravelRoute = z.infer<typeof travelRouteSchema>;
+
+/** ON-09: the longest road, in days (work order ON-09 b.1). */
+export const TRAVEL_MAX_DAYS = 3;
+
+export const travelSchema = z.strictObject({
+  /** The place of the village a journey leaves from and arrives at (the village square). */
+  from: idSchema,
+  /** One road for every pair of cities (checked by travelIssues). */
+  routes: z.array(travelRouteSchema).min(1),
+  /** A night at the inn, the only bed away from the home city: its place and price. */
+  inn: z.strictObject({ place: idSchema, coins: positiveInt }),
+  words: z.strictObject(Object.fromEntries(TRAVEL_WORDS.map((k) => [k, thaiText])) as Record<TravelWord, typeof thaiText>),
+});
+export type Travel = z.infer<typeof travelSchema>;
+
+/**
+ * ON-09: what is wrong with the road table, as [path, message] pairs: a road
+ * to an unknown city or to itself, a pair given twice, a pair of cities with
+ * no road, a road longer than TRAVEL_MAX_DAYS, a place that is not in the
+ * village. Empty when the table is whole.
+ */
+export function travelIssues(travel: Travel, cityIds: readonly string[], locationIds: ReadonlySet<string>): [(string | number)[], string][] {
+  const out: [(string | number)[], string][] = [];
+  const key = (a: string, b: string) => [a, b].sort().join("|");
+  const seen = new Set<string>();
+  travel.routes.forEach((r, i) => {
+    const [a, b] = r.between;
+    for (const [j, c] of [a, b].entries()) if (!cityIds.includes(c)) out.push([["routes", i, "between", j], `city "${c}" is not in world/cities.json`]);
+    if (a === b) out.push([["routes", i, "between"], "a road joins two different cities"]);
+    const k = key(a, b);
+    if (seen.has(k)) out.push([["routes", i, "between"], `the road between "${a}" and "${b}" is given twice`]);
+    seen.add(k);
+    if (r.days > TRAVEL_MAX_DAYS) out.push([["routes", i, "days"], `a road takes at most ${TRAVEL_MAX_DAYS} days`]);
+  });
+  for (let i = 0; i < cityIds.length; i++) {
+    for (let j = i + 1; j < cityIds.length; j++) {
+      const a = cityIds[i]!;
+      const b = cityIds[j]!;
+      if (!seen.has(key(a, b))) out.push([["routes"], `no road between "${a}" and "${b}"`]);
+    }
+  }
+  if (!locationIds.has(travel.from)) out.push([["from"], `place "${travel.from}" is not in locations.json`]);
+  if (!locationIds.has(travel.inn.place)) out.push([["inn", "place"], `place "${travel.inn.place}" is not in locations.json`]);
+  return out;
+}
 
 /**
  * ON-03: the consequences a confirmation lists before leaving (`leave`) or

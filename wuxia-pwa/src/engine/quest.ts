@@ -54,11 +54,11 @@ export interface QuestFact {
 
 /**
  * The city the player is in now. Owner's ruling 5: a step happens in the city
- * its line names and the player must get there. The game has no travel between
- * cities yet, so the player is always in the city of their birth; when such
- * travel lands, this is the one place that changes.
+ * its line names and the player must get there. ON-09: a journey takes the
+ * player there (handlers/journey.ts); this is the city they stand in, not the
+ * one they were born in.
  */
-export const currentCity = (state: Pick<GameState, "city">): string => state.city;
+export const currentCity = (state: Pick<GameState, "cityNow">): string => state.cityNow;
 
 /** The slot name of a state's slot; a day that is over counts as night. */
 export const slotName = (slot: number): DaySlotName => DAY_SLOTS[Math.min(slot, DAY_SLOTS.length - 1)] ?? "night";
@@ -71,7 +71,8 @@ export const slotName = (slot: number): DaySlotName => DAY_SLOTS[Math.min(slot, 
 export function questFacts(data: GameData, before: GameState, after: GameState, action: Action, events: readonly StepEvent[]): QuestFact[] {
   const at = { place: before.location, city: currentCity(before), time: slotName(before.slot), day: before.day };
   const out: QuestFact[] = [{ kind: "act", action: action.type, ...at }];
-  if (action.type === "travel" && after.location !== before.location) {
+  // ON-09: a journey arrives at its city's square, though the place's id may be the one left.
+  if ((action.type === "travel" && after.location !== before.location) || (action.type === "journey" && currentCity(after) !== currentCity(before))) {
     out.push({ kind: "arrive", place: after.location, city: currentCity(after), time: slotName(after.slot), day: after.day });
   }
   if (action.type === "buy" || action.type === "sell") {

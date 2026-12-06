@@ -191,6 +191,11 @@ CREATE TABLE IF NOT EXISTS quest_seeds (
   seed INTEGER NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS world_seed (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  seed INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS quest_lines (
   account_id TEXT NOT NULL REFERENCES accounts(id),
   quest TEXT NOT NULL,

@@ -177,7 +177,7 @@ describe("criterion 1 / task 1: data, schema and the validator", () => {
 
 describe("criterion 3: saves and replays", () => {
   it("version 8; a version 7 save with pets unlocked gets the first one as its companion, fed that day", () => {
-    expect(SAVE_VERSION).toBe(14); // P4-08 added the training points; A0 split the save; ON-02 the world (city, sect id); ON-03 the sect token and stigma; ON-08 the stable; ON-07a the relic slot
+    expect(SAVE_VERSION).toBe(15); // P4-08 added the training points; A0 split the save; ON-02 the world (city, sect id); ON-03 the sect token and stigma; ON-08 the stable; ON-07a the relic slot; ON-09 the city the player is in
     const s = withPet(null);
     const { pets: _pet, activePet: _a, nest: _n, petArrivals: _w, ...v7 } = singleStateOf(s) as ReturnType<typeof singleStateOf> & { unlocked: { pets: string[] } };
     void [_pet, _a, _n, _w];

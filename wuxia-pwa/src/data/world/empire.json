@@ -214,5 +214,46 @@
       "legend": { "power": 0.5, "cost": 0.3, "statusChance": 0.5, "turns": 2, "extras": 1, "opening": 0.5 }
     },
     "formName": "%skill% ร่างตื่น"
+  },
+  "travel": {
+    "from": "village_square",
+    "routes": [
+      { "between": ["c_dragon_heart", "c_jade_stream"], "days": 1, "coins": 30 },
+      { "between": ["c_dragon_heart", "c_iron_cliff"], "days": 1, "coins": 30 },
+      { "between": ["c_dragon_heart", "c_amber_sand"], "days": 1, "coins": 30 },
+      { "between": ["c_dragon_heart", "c_emerald_marsh"], "days": 1, "coins": 30 },
+      { "between": ["c_jade_stream", "c_iron_cliff"], "days": 1, "coins": 30 },
+      { "between": ["c_iron_cliff", "c_amber_sand"], "days": 1, "coins": 30 },
+      { "between": ["c_amber_sand", "c_emerald_marsh"], "days": 1, "coins": 30 },
+      { "between": ["c_emerald_marsh", "c_jade_stream"], "days": 1, "coins": 30 },
+      { "between": ["c_jade_stream", "c_amber_sand"], "days": 2, "coins": 60 },
+      { "between": ["c_iron_cliff", "c_emerald_marsh"], "days": 2, "coins": 60 }
+    ],
+    "inn": { "place": "inn", "coins": 10 },
+    "words": {
+      "title": "ออกเดินทาง",
+      "back": "กลับ",
+      "hint": "ออกเดินทางได้จากลานหมู่บ้านแห่งเดียว ทุกวันบนถนนนับเป็นวันจริง",
+      "days": "%days% วัน",
+      "coins": "%coins% อีแปะ",
+      "go": "ไป%city%",
+      "here": "เจ้าอยู่ที่นี่",
+      "away": "เยือน%city%",
+      "journeyed": "เจ้ารอนแรมอยู่ %days% วัน จ่ายค่าเดินทาง %coins% อีแปะ จนถึง%city%",
+      "innRested": "เจ้าพักค้างคืนที่%place% จ่ายค่าห้อง %coins% อีแปะ",
+      "carriedAway": "มีคนหามเจ้าไปฝากไว้ที่%place% อีแปะหายไป %coins%",
+      "goInn": "ไปพักที่%place%",
+      "restInn": "พักค้างคืนที่%place%",
+      "unknownCity": "ไม่มีเมืองนั้นในแผ่นดินนี้",
+      "sameCity": "เจ้าอยู่ที่%city%อยู่แล้ว",
+      "noCoins": "อีแปะไม่พอ ต้องใช้ %coins% อีแปะ",
+      "busy": "เจ้ายังมีธุระค้างอยู่ ออกเดินทางตอนนี้ไม่ได้",
+      "notYourSect": "ลานนี้เปิดเฉพาะศิษย์ของสำนักที่ตั้งสาขาไว้ในเมืองนี้",
+      "notHomeCity": "เรือนพักของเจ้าอยู่ที่%city% ที่นี่เจ้าพักได้ที่%place%",
+      "unknownShort": "ไม่มีเมืองนี้",
+      "busyShort": "ยังมีธุระ",
+      "sectShort": "เฉพาะศิษย์",
+      "homeShort": "ไม่ใช่เรือนเจ้า"
+    }
   }
 }

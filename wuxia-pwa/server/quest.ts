@@ -183,7 +183,18 @@ export async function seedOf(deps: Deps, db: MarketDb, accountId: string): Promi
   return Number(now.seed);
 }
 
-const RUN_AT_REV = "EXISTS (SELECT 1 FROM runs WHERE account_id = ? AND rev = ?)";
+/** ON-09: the world's secret seed, drawn and kept the first time it is needed (one row, once for the world). */
+export async function worldSeedOf(deps: Deps, db: MarketDb): Promise<number> {
+  const read = () => db.first<{ seed: number }>(sql("SELECT seed FROM world_seed WHERE id = 1"));
+  const row = await read();
+  if (row) return Number(row.seed);
+  await db.commit([sql("INSERT OR IGNORE INTO world_seed (id, seed) VALUES (1, ?)", seedFrom(deps))]);
+  const now = await read();
+  if (!now) throw new Error("no world seed");
+  return Number(now.seed);
+}
+
+const RUN_AT_REV ="EXISTS (SELECT 1 FROM runs WHERE account_id = ? AND rev = ?)";
 
 function mailInserts(deps: Deps, accountId: string, at: number, items: readonly ItemQty[]): Sql[] {
   const words = questBook(deps).rules.words;
@@ -415,9 +426,11 @@ async function wanderersPresent(deps: Deps, db: MarketDb, accountId: string, sta
   const maybe = all.filter((w) => appearsNow(w, state, 0, new Map(), true) >= 0);
   if (maybe.length === 0) return { wanderers: [], seed: 0 };
   const seed = await seedOf(deps, db, accountId);
+  // ON-09: the world's seed only when a wanderer here comes on some days only.
+  const world = maybe.some((w) => w.dailyChance !== undefined) ? await worldSeedOf(deps, db) : undefined;
   const rows = await db.all<MarkRow>(sql("SELECT mark, progress_json, ver FROM wanderer_marks WHERE account_id = ?", accountId));
   const marks = new Map(rows.map((r) => [r.mark, readProgress(r.progress_json)] as const));
-  return { wanderers: maybe.filter((w) => appearsNow(w, state, seed, marks) >= 0), seed };
+  return { wanderers: maybe.filter((w) => appearsNow(w, state, seed, marks, false, world) >= 0), seed };
 }
 
 async function takenOffers(db: MarketDb, accountId: string): Promise<Set<string>> {
@@ -543,7 +556,7 @@ async function endingPlan(deps: Deps, db: MarketDb, loaded: Loaded, q: Quest, en
   }
   const items = [{ item: relic.id, qty: 1 }, ...extra];
   const g = grantItems(state, deps.data, items);
-  const statements = [...quotaGuards(deps, relic.id, relic.tier, period, young), birthInsert(relic.id, loaded.accountId, "quest", q.id, period, young, now, state.city)];
+  const statements = [...quotaGuards(deps, relic.id, relic.tier, period, young), birthInsert(relic.id, loaded.accountId, "quest", q.id, period, young, now, state.cityNow)];
   return { kind: "good", state: g.state, items, mail: g.mail, relic: { id: relic.id, tier: relic.tier }, statements };
 }
 
@@ -601,7 +614,7 @@ async function choose(request: Request, deps: Deps, db: MarketDb): Promise<Respo
     statements.push(...runWrites(loaded.accountId, run.rev, state, now), ...mailInserts(deps, loaded.accountId, now, mail));
     if (await db.commit(statements)) {
       const born = ending?.relic ?? null;
-      if (born) await announceBirth(deps, born.tier, state.city);
+      if (born) await announceBirth(deps, born.tier, state.cityNow);
       const nextStep = typeof next === "number" ? q.steps[next - 1] : undefined;
       return json(200, {
         ok: true,
@@ -649,11 +662,11 @@ async function forge(request: Request, deps: Deps, db: MarketDb): Promise<Respon
       runAt(loaded.accountId, run.rev),
       ...quotaGuards(deps, relicId, relic.tier, period, young),
       ...runWrites(loaded.accountId, run.rev, made.state, now),
-      birthInsert(relicId, loaded.accountId, "forge", null, period, young, now, run.state.city),
+      birthInsert(relicId, loaded.accountId, "forge", null, period, young, now, run.state.cityNow),
       ...mailInserts(deps, loaded.accountId, now, made.mail),
     ];
     if (await db.commit(statements)) {
-      await announceBirth(deps, relic.tier, run.state.city);
+      await announceBirth(deps, relic.tier, run.state.cityNow);
       return json(200, {
         ok: true,
         code: "forged",

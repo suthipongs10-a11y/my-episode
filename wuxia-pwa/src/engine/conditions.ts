@@ -24,7 +24,7 @@ export function defeatProgress(cond: DefeatCondition, state: GameState, data: Ga
   return cond.distinct !== undefined ? wins.filter((w) => w > 0).length : wins.reduce((a, b) => a + b, 0);
 }
 
-/** ON-08: the monsters a `defeat` condition counts: only those met there in the player's city. */
+/** ON-08: the monsters a `defeat` condition counts: only those met there in the player's city (ON-09: the one they are in now). */
 function defeatMatching(cond: DefeatCondition, state: GameState, data: GameData) {
   return data.monsters.filter(
     (m) =>
@@ -32,7 +32,7 @@ function defeatMatching(cond: DefeatCondition, state: GameState, data: GameData)
       m.habitats.some(
         (h) =>
           h.location === cond.location &&
-          (h.city === undefined || h.city === state.city) &&
+          (h.city === undefined || h.city === state.cityNow) &&
           (cond.depth === undefined || h.depth === undefined || h.depth === cond.depth),
       ),
   );

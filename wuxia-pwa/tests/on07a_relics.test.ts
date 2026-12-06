@@ -321,7 +321,7 @@ describe("wearing a relic, binding it, saving it", () => {
     const { relic: _r, ...equipment } = s.equipment;
     const v13 = { ...rest, equipment };
     expect(migrateRunV13toV14(v13)).toEqual({ ...v13, equipment: { ...equipment, relic: null }, relicsBound: [] });
-    expect(RUN_SAVE_VERSION).toBe(14);
+    expect(RUN_SAVE_VERSION).toBe(15); // ON-09 the city the player is in
   });
 });
 

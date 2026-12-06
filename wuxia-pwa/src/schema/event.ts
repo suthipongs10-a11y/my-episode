@@ -208,7 +208,7 @@ export const choiceSchema = pickUnion(
  * in events/happen.ts, next to the place and the hour.
  */
 export const eventWorldConditionShape = {
-  /** The birth city (world/cities.json id) is this one. */
+  /** The city the player is in now (world/cities.json id) is this one (ON-09; before it, the birth city, which was the same). */
   city: idSchema.optional(),
   /** The player is a disciple (rank above "none") of this sect (world/sects.json id). Taking its exam is not enough. */
   sect: idSchema.optional(),

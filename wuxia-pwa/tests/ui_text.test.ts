@@ -165,10 +165,18 @@ const REASONS: { [K in ReasonCode]: Extract<Reason, { code: K }> } = {
   stigma_refused: { code: "stigma_refused", sect: "f_jade_cloud", stigma: 3 },
   skill_sealed: { code: "skill_sealed", skill: "s_sect_jade_cloud_attack" },
   silenced: { code: "silenced" },
+  unknown_city: { code: "unknown_city", city: "c_nowhere" },
+  same_city: { code: "same_city", city: "c_iron_cliff" },
+  no_coins: { code: "no_coins", need: 30, have: 5 },
+  busy: { code: "busy" },
+  not_your_sect: { code: "not_your_sect", city: "c_iron_cliff" },
+  not_home_city: { code: "not_home_city", city: "c_jade_stream" },
 };
 
 const EVENTS: { [K in StepEventType]: Extract<StepEvent, { type: K }> } = {
   traveled: { type: "traveled", from: "home", to: "village_square" },
+  journeyed: { type: "journeyed", from: "c_jade_stream", to: "c_iron_cliff", days: 1, coins: 30 },
+  inn_rested: { type: "inn_rested", place: "inn", coins: 10 },
   time_passed: { type: "time_passed", day: 1, slot: "morning" },
   new_day: { type: "new_day", day: 2 },
   restored: { type: "restored", hp: 100, castingQi: 50 },
@@ -367,6 +375,8 @@ describe("events and actions", () => {
         "train_stat",
         // ON-03
         "sect_leave", "sect_betray",
+        // ON-09
+        "journey", "inn_rest",
       ].sort(),
     );
     for (const t of types) if (ACTION_LEAD[t] !== null) expectPlayerText(ACTION_LEAD[t]);

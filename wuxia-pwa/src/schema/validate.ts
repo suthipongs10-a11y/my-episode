@@ -10,7 +10,7 @@ import type { z } from "zod";
 import type { Condition } from "./conditions";
 import type { EventEffect, GameEvent, Outcome } from "./event";
 import { ART_MANIFEST_FILE, ART_MANIFEST_SCHEMA, EMPIRE_FILE, EMPIRE_SCHEMA, EVENT_FILE_PATTERN, EVENT_SCHEMA, LIST_FILES, WORDFILTER_FILE, WORDFILTER_SCHEMA } from "./files";
-import type { City, SectProfile } from "./world";
+import { type City, type SectProfile, travelIssues } from "./world";
 import type { Item } from "./item";
 import type { Location } from "./location";
 import { POOL_FILES, type PoolFile, REQUIRED_POOL_FILES } from "./pool";
@@ -731,6 +731,10 @@ export function validateData(input: Readonly<Record<string, string>>): Validatio
   const skillById = new Map(rawOf("skills.json").filter(isRecord).map((r) => [r.id, r]));
   const empireParsed = rawEmpire === undefined ? undefined : EMPIRE_SCHEMA.safeParse(rawEmpire);
   const caps = empireParsed?.success ? empireParsed.data.relic.caps : undefined;
+  // ON-09: a road between every two cities, none longer than the most days.
+  if (empireParsed?.success) {
+    for (const [path, message] of travelIssues(empireParsed.data.travel, [...cityIdsAll], locationIds)) add(EMPIRE_FILE, ["travel", ...path], message);
+  }
   for (const e of relics) {
     const r = e.value;
     if (itemIds.has(r.id)) fail(at(e, "id"), `relic id "${r.id}" is also an item of items.json`);

@@ -34,7 +34,7 @@ export const SINGLE_SAVE_LAST_VERSION = 9;
 export const SPLIT_RUN_VERSION = 10;
 export const SPLIT_LEGACY_VERSION = 1;
 /** The run part's version. It goes on from the single save's numbers. */
-export const RUN_SAVE_VERSION = 14;
+export const RUN_SAVE_VERSION = 15;
 /** The legacy part's version. */
 export const LEGACY_SAVE_VERSION = 1;
 /** The run's version, the one the game's saves are known by. */
@@ -251,12 +251,28 @@ export function migrateRunV13toV14(state: unknown): unknown {
   return { relicsBound: [], ...state, equipment };
 }
 
+/**
+ * ON-09: version 15 tells the city the player is in (`cityNow`) from the home
+ * city (`city`). A run saved before it never left home: it stands there.
+ * cityNow goes right after city, the schema's order.
+ */
+export function migrateRunV14toV15(state: unknown): unknown {
+  if (!isObject(state) || !Object.hasOwn(state, "city")) return state;
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(state)) {
+    out[k] = v;
+    if (k === "city") out.cityNow = v;
+  }
+  return out;
+}
+
 /** RUN_MIGRATIONS[n] upgrades a run of version n (10 and up) to n + 1. */
 export const RUN_MIGRATIONS: Readonly<Record<number, Migration>> = {
   10: migrateRunV10toV11,
   11: migrateRunV11toV12,
   12: migrateRunV12toV13,
   13: migrateRunV13toV14,
+  14: migrateRunV14toV15,
 };
 
 /** LEGACY_MIGRATIONS[n] upgrades a legacy of version n to n + 1. */

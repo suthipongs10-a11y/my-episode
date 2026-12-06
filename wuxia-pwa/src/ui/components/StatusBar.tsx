@@ -7,6 +7,7 @@ import { ONLINE_TEXT } from "../text/online";
 import { DAY_OVER_NAME, RESOURCE_NAME, STATUS_UI, TESTER_TEXT, TIME_SLOT_NAME } from "../text/thai";
 import { placeView } from "../world/worldView";
 import { WORLD_UI } from "../text/world";
+import { cityNameOf, travelText } from "../text/travel";
 import { Art } from "./Art";
 import { Crest } from "./Crest";
 import { Meter } from "./Meter";
@@ -65,6 +66,12 @@ export function StatusBar() {
         {place?.sect ? (
           <span className="status-crest" data-part="status-place" role="img" aria-label={WORLD_UI.barLabel(place.city, place.sect.name)} title={WORLD_UI.barLabel(place.city, place.sect.name)}>
             <Crest face={place.sect} size={22} />
+          </span>
+        ) : null}
+        {/* ON-09: the city the player stands in, shown only away from home. */}
+        {game.cityNow !== game.city ? (
+          <span className="status-chip is-away" data-part="status-away">
+            <span>{travelText(data, "away", { city: cityNameOf(data, game.cityNow) })}</span>
           </span>
         ) : null}
         <Meter label="เลือด" value={view.hp} max={view.combat.maxHp} tone="hp" />

@@ -34,6 +34,7 @@ import { changeCoins, changeCultivatedQi, changeItem } from "../mutate";
 import type { FightOutcome, ItemQty, Side, TurnKind } from "../results";
 import type { Rng } from "../rng";
 import { COMBAT, DAY_SLOTS, HOME, KNOWLEDGE, SECOND_PHASE, STREAK } from "../rules";
+import { carriedTo } from "../journey";
 import { abilityAt, canFight, fightPetOf, findPet, follower, petLevel, petWonFight } from "../pet";
 import type { GameState } from "../state";
 import type { FightKind, FightState, FoeState, LossRule, SideState } from "./fightState";
@@ -590,9 +591,10 @@ function loseFight(draft: GameState, data: GameData, ctx: StepContext): void {
   draft.outing = {};
   ctx.emit({ type: "outing_lost", items: taken });
   draft.hp = COMBAT.lossHp;
-  draft.location = HOME;
+  // ON-09: away from the home city there is no house: the inn takes the player in.
+  draft.location = carriedTo(draft, data);
   draft.slot = DAY_SLOTS.length;
-  ctx.emit({ type: "carried_home", coinsLost });
+  ctx.emit(draft.location === HOME ? { type: "carried_home", coinsLost } : { type: "carried_home", coinsLost, place: draft.location });
 }
 
 // ---------------------------------------------------------------------------

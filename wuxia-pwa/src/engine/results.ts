@@ -258,7 +258,21 @@ export type Reason =
   /** A skill sealed when its sect was left: still known, never used or set. */
   | { code: "skill_sealed"; skill: string }
   /** A skill under silence (the status): only plain blows, guard, dodge, items and running. */
-  | { code: "silenced" };
+  | { code: "silenced" }
+
+  // ON-09: between the cities
+  /** journey.to names no city of world/cities.json. */
+  | { code: "unknown_city"; city: string }
+  /** journey.to is the city the player is in. */
+  | { code: "same_city"; city: string }
+  /** Fewer coins than the road (or the inn's bed) costs. */
+  | { code: "no_coins"; need: number; have: number }
+  /** Something holds the player where they are: the sect's exam or tournament on. */
+  | { code: "busy" }
+  /** The sect yard of a city not the player's home, whose sects the player is no disciple of. */
+  | { code: "not_your_sect"; city: string }
+  /** The house, away from the home city (`city`): the inn is the bed there. */
+  | { code: "not_home_city"; city: string };
 
 /** An item short of what is needed (P4-01). */
 export interface ItemLack {
@@ -290,6 +304,10 @@ export type Verdict = { ok: true } | { ok: false; reason: Reason };
 
 export type StepEvent =
   | { type: "traveled"; from: string; to: string }
+  /** ON-09: a journey from city `from` reached city `to` after `days` days on the road, `coins` paid. */
+  | { type: "journeyed"; from: string; to: string; days: number; coins: number }
+  /** ON-09: a night at the inn `place`, `coins` paid (the new day and the rest follow as their own events). */
+  | { type: "inn_rested"; place: string; coins: number }
   /** A slot was used. `slot` is the slot now current, null when the day is over. */
   | { type: "time_passed"; day: number; slot: TimeSlot | null }
   /** Slept into a new day at dawn. */
@@ -367,8 +385,12 @@ export type StepEvent =
   | { type: "loot_lost"; item: string; qty: number }
   /** Knowledge of an opponent reached `level` (0: met for the first time). */
   | { type: "knowledge"; monster: string; level: number }
-  /** Lost a fight: carried home, the day is over. */
-  | { type: "carried_home"; coinsLost: number }
+  /**
+   * Lost a fight: carried home, the day is over. ON-09: away from the home
+   * city there is no house to be carried to; `place` is where the player was
+   * carried instead (the inn), absent at home.
+   */
+  | { type: "carried_home"; coinsLost: number; place?: string }
   /** A streak is over. hpLost counts from before the first fight. */
   | { type: "streak_summary"; monster: string; planned: number; fought: number; won: number; hpLost: number; lost: boolean }
   | { type: "skill_learned"; skill: string }

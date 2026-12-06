@@ -19,6 +19,7 @@ import type { ContributionSource, ExamStage, PetAbilityKind, PetAbilityNow, Sect
 import { fillWorld, homeWorldWords, type WorldWords } from "../../engine";
 import type { gameData } from "../../data";
 import { P, placeNameOf } from "../world/places";
+import { arrivalLine, cityNameOf, travelText } from "./travel";
 import type { ElementName } from "../battle/fx";
 import type { ReportKind } from "../store/fightReport";
 
@@ -745,6 +746,31 @@ export const REASON_TEXT: { [K in ReasonCode]: ReasonSpec<Extract<Reason, { code
     sentence: () => "ลมปราณของเจ้าถูกสะกด ใช้วิชาไม่ได้ ได้แต่โจมตีธรรมดา",
     short: () => "ถูกสะกดลมปราณ",
   },
+  // ON-09: every line is the data's (world/empire.json travel.words)
+  unknown_city: {
+    sentence: (_r, c) => travelText(c.data, "unknownCity"),
+    short: (_r, c) => travelText(c.data, "unknownShort"),
+  },
+  same_city: {
+    sentence: (r, c) => travelText(c.data, "sameCity", { city: cityNameOf(c.data, r.city) }),
+    short: (_r, c) => travelText(c.data, "here"),
+  },
+  no_coins: {
+    sentence: (r, c) => travelText(c.data, "noCoins", { coins: r.need }),
+    short: (r, c) => travelText(c.data, "coins", { coins: r.need }),
+  },
+  busy: {
+    sentence: (_r, c) => travelText(c.data, "busy"),
+    short: (_r, c) => travelText(c.data, "busyShort"),
+  },
+  not_your_sect: {
+    sentence: (_r, c) => travelText(c.data, "notYourSect"),
+    short: (_r, c) => travelText(c.data, "sectShort"),
+  },
+  not_home_city: {
+    sentence: (r, c) => travelText(c.data, "notHomeCity", { city: cityNameOf(c.data, r.city), place: placeName(c, c.data.world.empire.travel.inn.place) }),
+    short: (_r, c) => travelText(c.data, "homeShort"),
+  },
 };
 
 type AnySpec = ReasonSpec<Reason>;
@@ -936,6 +962,10 @@ export function tickLine(e: Ev<"fight_tick">, c: TextCtx): string {
 
 export const EVENT_TEXT: { [K in StepEventType]: (e: Extract<StepEvent, { type: K }>, c: TextCtx) => string } = {
   traveled: (e, c) => `เจ้าเดินทางถึง${placeName(c, e.to)}`,
+  // ON-09: the road's line, then what the city says to whoever arrives
+  journeyed: (e, c) =>
+    [travelText(c.data, "journeyed", { days: e.days, coins: e.coins, city: cityNameOf(c.data, e.to) }), arrivalLine(c.data, e.to)].filter((x) => x !== "").join(" "),
+  inn_rested: (e, c) => travelText(c.data, "innRested", { place: placeName(c, e.place), coins: e.coins }),
   time_passed: (e) =>
     e.slot === null ? "ฟ้ามืดสนิท ยามของวันนี้หมดแล้ว" : `เวลาล่วงไป บัดนี้ยาม${TIME_SLOT_NAME[e.slot]}`,
   new_day: (e) => `วันที่ ${e.day} เริ่มต้นขึ้น`,
@@ -994,7 +1024,8 @@ export const EVENT_TEXT: { [K in StepEventType]: (e: Extract<StepEvent, { type: 
   loot_lost: (e, c) => `สัมภาระเต็ม เจ้าต้องทิ้ง${itemName(c, e.item)}ไว้`,
   knowledge: (e, c) =>
     e.level === 0 ? `เจ้าพบ${monsterName(c, e.monster)}เป็นครั้งแรก` : `เจ้ารู้จัก${monsterName(c, e.monster)}มากขึ้น ขั้น ${e.level}`,
-  carried_home: (e) => `มีคนหามเจ้ากลับเรือนพัก อีแปะหายไป ${e.coinsLost}`,
+  carried_home: (e, c) =>
+    e.place === undefined ? `มีคนหามเจ้ากลับเรือนพัก อีแปะหายไป ${e.coinsLost}` : travelText(c.data, "carriedAway", { place: placeName(c, e.place), coins: e.coinsLost }),
   streak_summary: (e, c) =>
     `ล่า${monsterName(c, e.monster)}ต่อเนื่อง ชนะ ${e.won} จาก ${e.fought} ครั้ง เสียเลือด ${e.hpLost}`,
   skill_learned: (e, c) => `เจ้าเรียนรู้${skillName(c, e.skill)}`,
@@ -1166,6 +1197,9 @@ export function petFightLine(e: StepEvent, c: TextCtx): string | null {
 /** The first line of the story of an action, before what happened. null: the events say it all. */
 export const ACTION_LEAD: { [K in ActionType]: string | null } = {
   travel: null,
+  // ON-09: the events say it all (the road's line, the inn's line)
+  journey: null,
+  inn_rest: null,
   work: "เจ้ารับงานจากผู้เฒ่าประจำหมู่บ้าน",
   meditate: "เจ้านั่งสงบจิต รวบรวมลมปราณ",
   sleep: "เจ้าล้มตัวลงนอนจนฟ้าสาง",

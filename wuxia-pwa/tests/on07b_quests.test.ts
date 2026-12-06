@@ -129,7 +129,7 @@ describe("ON-07b quest rules (engine)", () => {
     const ok = base({ location: "market", slot: 1 });
     expect(choiceRefusal(ok, data, IRON, s1, 0)).toBeNull();
     expect(choiceRefusal({ ...ok, location: "inn" }, data, IRON, s1, 0)?.code).toBe("wrong_place");
-    expect(choiceRefusal({ ...ok, city: "c_jade_stream" }, data, IRON, s1, 0)?.code).toBe("wrong_city");
+    expect(choiceRefusal({ ...ok, cityNow: "c_jade_stream" }, data, IRON, s1, 0)?.code).toBe("wrong_city");
     expect(choiceRefusal({ ...ok, slot: 5 }, data, IRON, s1, 0)?.code).toBe("wrong_time");
     expect(choiceRefusal({ ...ok, coins: 10 }, data, IRON, s1, 0)?.code).toBe("not_enough_coins");
     expect(choiceRefusal({ ...ok, realm: 3 }, data, IRON, s1, 0)?.code).toBe("out_of_band");
@@ -270,7 +270,7 @@ describe("ON-07b quests on SQLite (D1)", () => {
       ["a line that does not exist", { quest: "no_such_line" }, null, "no_such_quest"],
       ["no such choice", { choice: 7 }, null, "no_such_choice"],
       ["wrong place", {}, { location: "inn" }, "wrong_place"],
-      ["wrong city", {}, { city: "c_jade_stream" }, "wrong_city"],
+      ["wrong city", {}, { cityNow: "c_jade_stream" }, "wrong_city"],
       ["wrong time", {}, { slot: 4 }, "wrong_time"],
       ["short of coins", {}, { coins: 149 }, "not_enough_coins"],
       ["out of band", {}, { realm: 3 }, "out_of_band"],

@@ -223,8 +223,18 @@ const runShape = {
   /**
    * ON-02 (save version 11): the birth city (world/cities.json id). The
    * village's sect yard is the branch of this city's sects. Never changes in a life.
+   * ON-09: the home city. What belongs to who the player is reads it: the
+   * boards, the city's chat, the world's member row, the feed, the ladders,
+   * the sect yard's exam and the house.
    */
   city: idSchema,
+  /**
+   * ON-09 (save version 15): the city the player is in now, changed only by a
+   * journey (handlers/journey.ts). What belongs to where the player stands
+   * reads it: the places' names and pictures, the hunting ground's beasts and
+   * eggs, the wanderers, a quest's steps, the town's events.
+   */
+  cityNow: idSchema,
 
   /** Realm `order` in realms.json. */
   realm: z.int().min(1),
@@ -475,6 +485,7 @@ export function newGame(data: GameData, setup: NewGameSetup): GameState {
     slot: 0,
     location: START_LOCATION,
     city,
+    cityNow: city,
     realm: START_REALM,
     stats: { body: START_STAT, qi: START_STAT, mind: START_STAT, wit: START_STAT, luck: START_STAT },
     hp: 0,

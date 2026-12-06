@@ -77,7 +77,7 @@ export function BattleScreen() {
           protagonist: game.origin.protagonist,
           armed: me.equipment.weapon != null,
           location: game.location,
-          city: game.city,
+          city: game.cityNow,
           waiting: false,
           send: (command, say) => {
             if (!gameActions().perform({ type: "fight", command })) say(gameActions().narration?.lines[0] ?? null);

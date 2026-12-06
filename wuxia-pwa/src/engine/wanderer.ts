@@ -9,6 +9,8 @@
 //            slots, when its counter condition holds for the account, and on
 //            the game days a roll from the account's seed lets it. The same
 //            account sees the same answer all day; asking again draws nothing.
+//            ON-09: a wanderer with a daily chance is in a city only on the
+//            days the world's seed lets it, the same for everyone there.
 //   trade    each offer once per account (the server's row says whether it
 //            was taken); the cost paid and the gain given together. A gain
 //            over the caps of rules.json `wanderer` is refused, whatever the
@@ -47,12 +49,25 @@ export function appearRoll(seed: number, wanderer: string, appear: number, day: 
 }
 
 /**
+ * ON-09: whether a wanderer with a daily chance is in `city` on game day
+ * `day`, drawn from the world's seed: the same for everyone there that day,
+ * and the same however often it is asked.
+ */
+export function inCityToday(worldSeed: number, wanderer: string, city: string, day: number, chance: number | undefined): boolean {
+  if (chance === undefined) return true;
+  return mix(worldSeed, `${wanderer}@${city}#${day}`) / 4_294_967_296 < chance;
+}
+
+/**
  * The index of the appearance by which the wanderer is with the player now,
  * or -1. `marks` is the account's progress of each condition, by markKey.
  * `placeOnly` judges the place, city and slot alone (a first, cheap pass).
+ * ON-09: `worldSeed` is the server's world seed for a wanderer with a daily
+ * chance (Wanderer.dailyChance); without one, such a wanderer is never there.
  */
-export function appearsNow(w: Wanderer, state: GameState, seed: number, marks: ReadonlyMap<string, Progress>, placeOnly = false): number {
+export function appearsNow(w: Wanderer, state: GameState, seed: number, marks: ReadonlyMap<string, Progress>, placeOnly = false, worldSeed?: number): number {
   if (state.slot >= DAY_SLOTS.length) return -1;
+  if (!placeOnly && w.dailyChance !== undefined && (worldSeed === undefined || !inCityToday(worldSeed, w.id, currentCity(state), state.day, w.dailyChance))) return -1;
   const time = slotName(state.slot);
   for (let i = 0; i < w.appears.length; i++) {
     const a = w.appears[i]!;

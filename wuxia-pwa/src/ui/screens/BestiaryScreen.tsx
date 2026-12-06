@@ -37,8 +37,8 @@ export function BestiaryScreen() {
 
   const store = gameActions();
   const mastered = entries.filter((e) => e.card.level >= KNOWLEDGE.max).length;
-  const cities = [...data.world.cities].sort((a, b) => Number(b.id === game.city) - Number(a.id === game.city));
-  const current = section ?? game.city;
+  const cities = [...data.world.cities].sort((a, b) => Number(b.id === game.cityNow) - Number(a.id === game.cityNow));
+  const current = section ?? game.cityNow;
   const inSection = entries.filter((e) => {
     const cs = citiesOf(e.card.id);
     return current === GENERAL ? cs.length === 0 : cs.includes(current);

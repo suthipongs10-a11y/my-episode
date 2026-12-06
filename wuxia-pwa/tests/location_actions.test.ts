@@ -9,11 +9,11 @@ const locations = JSON.parse(realData["locations.json"] ?? "[]") as { id: string
 describe("locations.json actions", () => {
   it("have the ids of the work order, in order, with the original labels", () => {
     expect(Object.fromEntries(locations.map((l) => [l.id, l.actions.map((a) => `${a.id}=${a.label}`)]))).toEqual({
-      village_square: ["work=รับงานจากผู้เฒ่า", "talk=คุยกับชาวบ้าน", "board=ป้ายประกาศ"],
+      village_square: ["work=รับงานจากผู้เฒ่า", "talk=คุยกับชาวบ้าน", "board=ป้ายประกาศ", "journey=ออกเดินทาง"],
       // P3-08 added the breakthrough, which opens its own screen.
       // P4-08 added training a core stat, at home and at the sect yard (an id each: ids are unique in the file).
       home: ["meditate=นั่งฝึก", "sleep=นอน", "storage=เก็บของ", "upgrade_home=อัปเกรดเรือน", "breakthrough=ทะลวงขั้น", "home_brew=ปรุงยาที่เตาเรือน", "train_stat=ฝึกค่าพลัง"],
-      inn: ["buy_news=ซื้อข่าวอสูร", "quests=รับภารกิจ", "rumors=ฟังข่าวลือ"],
+      inn: ["buy_news=ซื้อข่าวอสูร", "quests=รับภารกิจ", "rumors=ฟังข่าวลือ", "inn_rest=เช่าห้องพักค้างคืน"],
       market: ["trade=ซื้อขายของ อาวุธ วัตถุดิบ", "craft=สั่งทำของกับช่าง"],
       apothecary: ["learn_recipe=เรียนสูตร", "brew=ปรุงยา", "sell_pills=ขายยา"],
       sect_yard: ["sect_exam=สอบเข้า", "sect_train=ฝึก", "sect_exchange=แลกวิชา", "tournament=ประลอง", "sect_train_stat=ฝึกค่าพลัง"],

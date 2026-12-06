@@ -153,7 +153,7 @@ describe("the token: given on passing the exam, worn in its own slot, never take
     text.version = 11;
     const loaded = loadRun(JSON.stringify(text));
     expect(loaded.ok && loaded.fromVersion).toBe(11);
-    expect(RUN_SAVE_VERSION).toBe(14); // ON-07a the relic slot
+    expect(RUN_SAVE_VERSION).toBe(15); // ON-07a the relic slot; ON-09 the city the player is in
     if (!loaded.ok) return;
     const slept = act({ ...loaded.run, legacy: s.legacy, location: "home", slot: 5 } as GameState, { type: "sleep" }).state;
     expect(slept.equipment.sectToken).toBe(profile(NINE[0]!.id).signature.token);

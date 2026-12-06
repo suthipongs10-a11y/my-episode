@@ -58,7 +58,7 @@ export function citySectsFor(state: GameState, data: GameData): SectProfile[] {
   return data.world.sects.filter((p) => (p.city === state.city || takesEveryCity(p)) && sectSeen(state, p));
 }
 
-/** The player's birth city; undefined when the data does not have it. */
+/** The player's birth (home) city; undefined when the data does not have it. ON-09: where they stand is `cityNow`. */
 export function cityOf(state: GameState, data: GameData): City | undefined {
   return findCity(data, state.city);
 }
@@ -204,10 +204,10 @@ export function placeLook(data: GameData, cityId: string, location: string, home
   return { location, name: face?.name ?? place.name, art: own ?? fallback, fallbackArt: fallback, intro: face?.intro ?? null };
 }
 
-/** Every place of the village as the player's city shows it, in the order of locations.json. */
+/** Every place of the village as the city the player is in (ON-09) shows it, in the order of locations.json. */
 export function placesFor(state: GameState, data: GameData): PlaceLook[] {
   return data.locations.flatMap((l) => {
-    const look = placeLook(data, state.city, l.id, state.homeLevel);
+    const look = placeLook(data, state.cityNow, l.id, state.homeLevel);
     return look ? [look] : [];
   });
 }
@@ -337,11 +337,14 @@ export function wordsOf(
   return { empire: empire.name, city: city.name, village: city.village, sect: sect.name, sectSeat: sect.seat, sectRobe: sect.robe, ...places };
 }
 
-/** The words for this player: their city, and their sect (the branch sect before they join one). */
+/**
+ * The words for this player: the city they stand in (ON-09: its name, village
+ * and places, where the story happens), and their sect (the branch sect of
+ * their home city before they join one).
+ */
 export function worldWords(state: GameState, data: GameData): WorldWords | null {
-  const city = cityOf(state, data);
-  const sectId = memberSectId(state, data) ?? city?.branchSect;
-  return wordsOf(data.world.empire, city, sectId === undefined ? undefined : findSectProfile(data, sectId), data.locations);
+  const sectId = memberSectId(state, data) ?? cityOf(state, data)?.branchSect;
+  return wordsOf(data.world.empire, findCity(data, state.cityNow), sectId === undefined ? undefined : findSectProfile(data, sectId), data.locations);
 }
 
 /** The words of the home city and its branch sect: a local game's, and the default where no state is at hand. */

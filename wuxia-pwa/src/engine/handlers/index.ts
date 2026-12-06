@@ -39,11 +39,14 @@ import {
 } from "./sect";
 import { eggIncubate, feedPet, petArrival, petFollow, petRelease, petSell } from "./pet";
 import { trainStat } from "./training";
+import { innRest, journey } from "./journey";
 import { travel } from "./travel";
 import { work } from "./work";
 
 export const HANDLERS: HandlerTable = {
   travel,
+  journey,
+  inn_rest: innRest,
   work,
   meditate,
   sleep,

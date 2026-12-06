@@ -53,8 +53,9 @@ export type {
 } from "./results";
 
 // What screens draw from
-export { timeOf, travelOptions, placeActions, playerView, bagView, shopView } from "./queries";
+export { timeOf, travelOptions, placeActions, playerView, bagView, shopView, journeyOptions, innRestView } from "./queries";
 export type {
+  JourneyOption,
   TimeView,
   TravelOption,
   PlaceAction,

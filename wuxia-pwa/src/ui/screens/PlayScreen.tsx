@@ -13,6 +13,7 @@ import { data } from "../store/instance";
 import { P } from "../world/places";
 import { gameActions, useGame } from "../store/useGame";
 import { CHAT_UI } from "../text/feed";
+import { travelText } from "../text/travel";
 
 export function PlayScreen() {
   const game = useGame((s) => s.game);
@@ -52,7 +53,16 @@ export function PlayScreen() {
 
   const dayOver = view.time.dayOver;
   const atHome = view.location?.id === "home";
-  const endDay = () => gameActions().perform(atHome ? { type: "sleep" } : { type: "travel", to: "home" });
+  // ON-09: away from home the bed is the inn's, for its price: walk there, then take the room.
+  const away = game !== null && game.cityNow !== game.city;
+  const innPlace = data.world.empire.travel.inn.place;
+  const atInn = view.location?.id === innPlace;
+  const innName = data.locations.find((l) => l.id === innPlace)?.name ?? "";
+  const endDay = () =>
+    gameActions().perform(
+      away ? (atInn ? { type: "inn_rest" } : { type: "travel", to: innPlace }) : atHome ? { type: "sleep" } : { type: "travel", to: "home" },
+    );
+  const endDayLabel = away ? travelText(data, atInn ? "restInn" : "goInn", { place: innName }) : atHome ? DO.sleep : P(DO.goHome);
 
   // At the hut the hero stands in front of it; everywhere else the place alone.
   const art = placeHeroArt(view, (game?.bag[SCROLL_ITEM] ?? 0) > 0) ?? heroSceneArt("home", view) ?? sceneArtFor(view);
@@ -75,7 +85,7 @@ export function PlayScreen() {
           <h3>{DO.title}</h3>
           <p>{DO.body}</p>
           <button type="button" className="btn btn-primary" onClick={endDay}>
-            {atHome ? DO.sleep : P(DO.goHome)}
+            {endDayLabel}
           </button>
         </Panel>
       ) : null}

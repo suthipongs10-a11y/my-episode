@@ -492,9 +492,9 @@ export function hatchNest(draft: GameState, data: GameData, ctx: StepContext): v
   gainPet(draft, data, hatch.pet, ctx);
 }
 
-/** The eggs exploring the current city's hunting ground can turn up, each with its chance. */
+/** The eggs exploring the hunting ground of the city the player is in (ON-09) can turn up, each with its chance. */
 export function eggFinds(state: GameState, data: GameData): { egg: string; chance: number }[] {
-  return data.items.flatMap((it) => (it.kind === "egg" && it.find?.city === state.city ? [{ egg: it.id, chance: it.find.explore }] : []));
+  return data.items.flatMap((it) => (it.kind === "egg" && it.find?.city === state.cityNow ? [{ egg: it.id, chance: it.find.explore }] : []));
 }
 
 /** After exploring: each egg of this city's ground is found with its chance (one draw each). */
