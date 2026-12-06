@@ -37,6 +37,7 @@
 //
 // Write budget (rows): list 3, buy 6, cancel 2, deposit 3, bid at most 5,
 // withdraw 2, claim (mails + 2), a sold lot's close 6, an unsold one 3.
+import { announce } from "./feed";
 import { z } from "zod";
 import {
   aliasFor,
@@ -439,8 +440,14 @@ export interface HighValueSale {
  * Wire it to the feed helper (server/feed.ts) once it exists; the names are
  * already the public ones (aliases in the hidden sect).
  */
-export async function announceHighValueSale(_deps: Deps, _sale: HighValueSale): Promise<void> {
-  // Intentionally empty until ON-04's feed is merged.
+export async function announceHighValueSale(deps: Deps, sale: HighValueSale): Promise<void> {
+  // The feed is news, not money: a failure here must never undo or block a settlement.
+  try {
+    const name = goodsName(deps.data, { kind: sale.kind, item: sale.item, qty: sale.qty } as Parameters<typeof goodsName>[1]);
+    await announce(deps, { kind: "auction_sale", scope: "empire", text: words(deps, "announce", { item: name, price: sale.price, name: sale.buyer }) });
+  } catch (err) {
+    console.error("market: announce failed", err);
+  }
 }
 
 function closeLotPlan(deps: Deps, r: LotRow, now: number): Sql[] {

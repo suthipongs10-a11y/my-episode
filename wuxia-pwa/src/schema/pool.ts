@@ -30,6 +30,8 @@ export const ANNOUNCE_KINDS = [
   "tournament_empire",
   "rare_pill",
   "egg_hatch",
+  // ON-07c: a lot closed at or above market.auction.announceFrom
+  "auction_sale",
 ] as const;
 
 /** Which moment of a challenge between two players a line is for. */

@@ -469,6 +469,8 @@ export const marketSchema = z
       auctionSold: thaiText,
       unsold: thaiText,
       withdrawn: thaiText,
+      /** Told to the whole realm when a lot closes at or above auction.announceFrom. */
+      announce: thaiText,
     }),
     refusals: z.record(z.string().regex(/^[a-z_]+$/), thaiText),
   })

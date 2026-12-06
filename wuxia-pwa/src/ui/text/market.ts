@@ -163,6 +163,7 @@ export const AUCTION_UI = {
   yourLot: "ของที่เจ้าฝาก",
   resultSold: (price: number) => `เคาะที่ ${price} อีแปะ`,
   resultUnsold: "ไม่มีผู้ประมูล ของกลับคืนผู้ฝาก",
+  resultWithdrawn: "ผู้ฝากถอนของคืนก่อนมีผู้ประมูล",
   // the bid sheet
   bidTitle: (name: string) => `ประมูล${name}`,
   bidAmount: "เงินประมูลของเจ้า (อีแปะ)",

@@ -46,7 +46,7 @@ export function LotRow({ lot, now, view, onBid, onSeller, onWithdraw }: { lot: L
         </span>
         {view === "past" || !open ? (
           <small className="mk-result" data-part="result">
-            {lot.status === "sold" ? A.resultSold(lot.topBid) : lot.status === "unsold" ? A.resultUnsold : A.ended}
+            {lot.status === "sold" ? A.resultSold(lot.topBid) : lot.status === "unsold" ? A.resultUnsold : lot.status === "withdrawn" ? A.resultWithdrawn : A.ended}
           </small>
         ) : (
           <span className="mk-time" data-part="time-left">

@@ -32,7 +32,7 @@ describe("validateData on the real data", () => {
       "world/sects.json": 15,
       "world/wordfilter.json": 24, // ON-04: the words the chat refuses (Thai and Latin)
       // F02: the text pools (the place intros count every line of the four cities that have them)
-      "pools/announce.json": 48, // ON-04: four lines for a rare beast hatching
+      "pools/announce.json": 49, // ON-04: four lines for a rare beast hatching; ON-07c: one for a high auction sale
       "pools/challenge.json": 52,
       "pools/names_f.json": 120,
       "pools/place_intros.json": 32,
