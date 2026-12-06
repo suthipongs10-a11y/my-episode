@@ -10,7 +10,7 @@ describe("gameData", () => {
     expect(Object.keys(gameData).sort()).toEqual(
       ["artManifest", "events", "items", "locations", "monsters", "npcs", "pets", "realms", "recipes", "relics", "skills", "statuses", "world"], // ON-02: world; ON-07a: relics
     );
-    expect(gameData.items).toHaveLength(114); // P4-01: 14 pieces of gear, two foundation grades; P4-02: four skill manuals; ON-03: 45 sect pieces (weapon, robe, token of 15 sects); ON-08: 8 regional materials and 5 eggs
+    expect(gameData.items).toHaveLength(115); // P4-01: 14 pieces of gear, two foundation grades; P4-02: four skill manuals; ON-03: 45 sect pieces (weapon, robe, token of 15 sects); ON-08: 8 regional materials and 5 eggs; ON-07b: the relic fragment
     expect(gameData.locations).toHaveLength(8);
   });
 

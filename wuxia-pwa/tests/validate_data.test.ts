@@ -17,7 +17,7 @@ describe("validateData on the real data", () => {
     // imported, and a test that fails on new art teaches people to ignore it.
     expect(Object.fromEntries(report.files.map((f) => [f.file, f.entries]))).toEqual({
       "art-manifest.json": expect.any(Number),
-      "items.json": 114, // P4-01: 14 pieces of gear and two foundation pill grades; P4-02: four skill manuals; ON-03: 45 sect pieces; ON-08: 8 materials, 5 eggs
+      "items.json": 115, // P4-01: 14 pieces of gear and two foundation pill grades; P4-02: four skill manuals; ON-03: 45 sect pieces; ON-08: 8 materials, 5 eggs; ON-07b: the relic fragment
       "locations.json": 8,
       "monsters.json": 60, // P4-02: the training dummy and the new disciple; ON-08: 36 regional beasts
       "npcs.json": 8,
@@ -33,7 +33,7 @@ describe("validateData on the real data", () => {
       "world/sects.json": 15,
       "world/wordfilter.json": 24, // ON-04: the words the chat refuses (Thai and Latin)
       // F02: the text pools (the place intros count every line of the four cities that have them)
-      "pools/announce.json": 49, // ON-04: four lines for a rare beast hatching; ON-07c: one for a high auction sale
+      "pools/announce.json": 52, // ON-04: four lines for a rare beast hatching; ON-07c: one for a high auction sale; ON-07b: three for a relic born
       "pools/challenge.json": 52,
       "pools/names_f.json": 120,
       "pools/place_intros.json": 32,
@@ -73,7 +73,7 @@ describe("validateData: one thing broken at a time (acceptance 2)", () => {
 
   it("a duplicate id in one file", () => {
     const p = only(problemsWith("items.json", (d) => { d.push(structuredClone(d[4])); }));
-    expect(p).toMatchObject({ file: "items.json", path: "[114].id", entry: "a_leather_armor" });
+    expect(p).toMatchObject({ file: "items.json", path: "[115].id", entry: "a_leather_armor" }); // ON-07b: one more item
     expect(p.message).toContain("duplicate");
     expect(p.message).toContain("[4]");
   });

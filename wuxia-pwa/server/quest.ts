@@ -1,0 +1,513 @@
+// ON-07b part 1 on the server: the secret quest engine.
+//
+//   GET  /api/quest                                 the lines this account has begun: the current step only
+//   POST /api/quest/choose { quest, step, choice, rev }   one choice of the current step
+//   POST /api/quest/forge  { relic, rev }           the smith makes a relic from fragments
+//
+// The rules and every number are the engine's (src/engine/quest.ts) and the
+// data's (src/data/quests/). This file reads the rows, draws the random
+// numbers, plans each change and writes it as one D1 batch guarded on every
+// row it read (server/marketDb.ts), like the market:
+//
+//   counters  a step through /api/act that the account's trigger of a line
+//             counts moves that line's row in the step's own batch, on the
+//             condition that the run is still at the step's rev; a step that
+//             is not saved counts nothing. When the count is reached the
+//             server rolls (random bytes, never the game's RNG): the line
+//             begins, or the count starts over.
+//   seed      each account's secret seed (quest_seeds) picks one trigger of
+//             each line for good. It never leaves the server.
+//   choose    the client names the line, the step it saw, the choice and its
+//             rev; place, city, time slot, band, sect and cost are judged
+//             here. A copy of the same request (same rev) is answered
+//             stale_rev, never run twice.
+//   endings   a good ending reserves the world quota and gives the relic in
+//             one batch: the quota's guards, the run, the line and the relic's
+//             birth (with its serial) commit together or not at all. When the
+//             quota is full the ending gives fragments instead. Half of each
+//             quota (rounded up) is kept for accounts at most youngDays old.
+//   forge     fragments taken and the relic given in one batch; never fails.
+//
+// Write budget (rows): a counted step +1 per line counted; a choice 3
+// (+1 per item mailed); a good ending with its relic 4; a forge 3.
+import { z } from "zod";
+import { arenaOf, findRelic, fillLine, type GameState, type StepEvent } from "../src/engine";
+import { findItem } from "../src/engine/derived";
+import type { Action } from "../src/engine/action";
+import {
+  advance,
+  announced,
+  choiceRefusal,
+  chosenTrigger,
+  forgeRefusal,
+  forgeRelic,
+  grantItems,
+  lineRefusal,
+  makeChoice,
+  NO_PROGRESS,
+  type Progress,
+  questFacts,
+  quotaAllows,
+  quotaOf,
+  quotaPeriod,
+  reached,
+  readProgress,
+  rollPasses,
+  startChance,
+  triggerHit,
+  youngAccount,
+} from "../src/engine/quest";
+import { serverDay } from "../src/engine/arena";
+import type { ItemQty, Quest, QuestBook, QuestCost, QuestStep } from "../src/schema/quest";
+import type { RelicTier } from "../src/schema/relic";
+import { authed, clientState, type Deps, fail, json, type Loaded, readJson, seedFrom } from "./api";
+import { announce } from "./feed";
+import { checkRev, retry, runAt, runOfLoaded, runWrites, TRIES } from "./market";
+import { guard, type MarketDb, type Sql, sql } from "./marketDb";
+import { serverQuests } from "./questData";
+
+export const questBook = (deps: Deps): QuestBook => deps.quests ?? serverQuests;
+
+// ---------------------------------------------------------------------------
+// What the client sees
+
+/** A line this account has begun, as GET /api/quest shows it. Never its triggers, later steps or results. */
+export interface QuestView {
+  quest: string;
+  kind: Quest["kind"];
+  title: string;
+  status: "active" | "done";
+  /** The step waiting for a choice (active only). */
+  step: QuestStepView | null;
+  /** How it ended (done only): good | good_full (the quota was full: fragments) | consolation. */
+  ending: string | null;
+}
+
+export interface QuestStepView {
+  n: number;
+  text: string;
+  /** Where and when it is done. A riddle's step does not tell (ON-07b b2): null. */
+  place: string | null;
+  city: string | null;
+  time: string[] | null;
+  choices: { label: string; cost: QuestCost[] }[];
+}
+
+interface QuestRow {
+  quest: string;
+  status: string;
+  step: number;
+  progress_json: string;
+  ending: string | null;
+  ver: number;
+}
+
+const QUEST_COLUMNS = "quest, status, step, progress_json, ending, ver";
+
+function stepView(q: Quest, s: QuestStep): QuestStepView {
+  const hidden = q.kind === "riddle";
+  return {
+    n: s.n,
+    text: s.text,
+    place: hidden ? null : s.place,
+    city: hidden ? null : s.city,
+    time: hidden ? null : [...s.time],
+    choices: s.choices.map((c) => ({ label: c.label, cost: c.cost })),
+  };
+}
+
+function questView(q: Quest, r: QuestRow): QuestView {
+  const active = r.status === "active";
+  const s = active ? q.steps[Number(r.step) - 1] : undefined;
+  return {
+    quest: q.id,
+    kind: q.kind,
+    title: q.title,
+    status: active ? "active" : "done",
+    step: s ? stepView(q, s) : null,
+    ending: active ? null : r.ending,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Helpers
+
+function dbOf(deps: Deps): MarketDb {
+  const db = deps.store.market?.();
+  if (!db) throw fail(503, "quest_unavailable");
+  return db;
+}
+
+const idParam = z.string().regex(/^[a-z][a-z0-9_]*$/).max(64);
+
+/** A random number in [0, 1) from the server's random bytes. */
+function unit(deps: Deps): number {
+  return seedFrom(deps) / 4_294_967_296;
+}
+
+/** The account's secret seed, drawn and kept the first time it is needed (one row, once per account). */
+export async function seedOf(deps: Deps, db: MarketDb, accountId: string): Promise<number> {
+  const read = () => db.first<{ seed: number }>(sql("SELECT seed FROM quest_seeds WHERE account_id = ?", accountId));
+  const row = await read();
+  if (row) return Number(row.seed);
+  await db.commit([sql("INSERT OR IGNORE INTO quest_seeds (account_id, seed) VALUES (?, ?)", accountId, seedFrom(deps))]);
+  const now = await read();
+  if (!now) throw new Error(`no quest seed for ${accountId}`);
+  return Number(now.seed);
+}
+
+const RUN_AT_REV = "EXISTS (SELECT 1 FROM runs WHERE account_id = ? AND rev = ?)";
+
+function mailInserts(deps: Deps, accountId: string, at: number, items: readonly ItemQty[]): Sql[] {
+  const words = questBook(deps).rules.words;
+  return items.map(({ item, qty }) =>
+    sql(
+      "INSERT INTO mailbox (account_id, at, kind, item, qty, coins, text) VALUES (?, ?, 'item', ?, ?, 0, ?)",
+      accountId,
+      at,
+      item,
+      qty,
+      fillLine(words.mailed, { item: findItem(deps.data, item)?.name ?? item, qty }),
+    ),
+  );
+}
+
+function cityName(deps: Deps, city: string): string {
+  return deps.data.world.cities.find((c) => c.id === city)?.name ?? city;
+}
+
+/** Tells the realm a relic was born in a city. News, not money: it never undoes or blocks what was saved. */
+async function announceBirth(deps: Deps, tier: RelicTier, city: string): Promise<void> {
+  if (!announced(questBook(deps).rules, tier)) return;
+  try {
+    await announce(deps, { kind: "relic_born", scope: "empire", words: { city: cityName(deps, city) } });
+  } catch (err) {
+    console.error("quest: announce failed", err);
+  }
+}
+
+async function accountCreatedAt(db: MarketDb, accountId: string): Promise<number> {
+  const r = await db.first<{ created_at: number }>(sql("SELECT created_at FROM accounts WHERE id = ?", accountId));
+  return Number(r?.created_at ?? 0);
+}
+
+/** The relic's birth row (its serial is the row's id), for the quota and its history. */
+function birthInsert(relic: string, owner: string, source: "quest" | "forge", quest: string | null, period: number, young: boolean, now: number, city: string): Sql {
+  return sql(
+    "INSERT INTO relics (relic, owner, source, quest, period, young, born_at, born_city) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+    relic,
+    owner,
+    source,
+    quest,
+    period,
+    young ? 1 : 0,
+    now,
+    city,
+  );
+}
+
+async function lastSerial(db: MarketDb, owner: string, relic: string): Promise<number | null> {
+  const r = await db.first<{ serial: number }>(sql("SELECT serial FROM relics WHERE owner = ? AND relic = ? ORDER BY serial DESC LIMIT 1", owner, relic));
+  return r ? Number(r.serial) : null;
+}
+
+// ---------------------------------------------------------------------------
+// Counters: called by /api/act with each step
+
+/**
+ * The quest rows a step moves, each conditional on the run still being at
+ * `rev` (the step's own batch carries them). [] when the step counts for no
+ * line: then nothing is read either, unless some line's trigger could count it.
+ */
+export async function questCounterPlan(
+  deps: Deps,
+  accountId: string,
+  rev: number,
+  before: GameState,
+  after: GameState,
+  action: Action,
+  events: readonly StepEvent[],
+): Promise<Sql[]> {
+  const db = deps.store.market?.();
+  if (!db) return [];
+  const book = questBook(deps);
+  const facts = questFacts(deps.data, before, after, action, events);
+  const hit = (t: Quest["triggers"][number]) => facts.filter((f) => triggerHit(book.rules, t, f));
+  // Lines the run may start now whose triggers (any of the three) this step could count.
+  const open = book.lines.filter((q) => lineRefusal(after, deps.data, q) === null && q.triggers.some((t) => hit(t).length > 0));
+  if (open.length === 0) return [];
+  const seed = await seedOf(deps, db, accountId);
+  const mine = open.flatMap((q) => {
+    const t = q.triggers[chosenTrigger(seed, q)];
+    const hits = t ? hit(t) : [];
+    return t && hits.length > 0 ? [{ q, t, hits }] : [];
+  });
+  if (mine.length === 0) return [];
+  const rows = await db.all<QuestRow>(
+    sql(`SELECT ${QUEST_COLUMNS} FROM quest_lines WHERE account_id = ? AND quest IN (${mine.map(() => "?").join(", ")})`, accountId, ...mine.map((m) => m.q.id)),
+  );
+  const now = deps.now();
+  const out: Sql[] = [];
+  for (const { q, t, hits } of mine) {
+    const row = rows.find((r) => r.quest === q.id);
+    if (row && row.status !== "counting") continue;
+    let p: Progress = row ? readProgress(row.progress_json) : NO_PROGRESS;
+    for (const f of hits) p = advance(p, t, f.day);
+    let status = "counting";
+    let step = 0;
+    if (reached(p, t)) {
+      p = NO_PROGRESS;
+      if (rollPasses(unit(deps), startChance(deps.data, book.rules, q))) {
+        status = "active";
+        step = 1;
+      }
+    }
+    const started = status === "active" ? now : null;
+    const progress = JSON.stringify(p);
+    if (!row) {
+      out.push(
+        sql(
+          `INSERT INTO quest_lines (account_id, quest, status, step, progress_json, ending, ver, started_at, updated_at, ended_at)
+           SELECT ?, ?, ?, ?, ?, NULL, 1, ?, ?, NULL WHERE ${RUN_AT_REV}
+           ON CONFLICT (account_id, quest) DO NOTHING`,
+          accountId,
+          q.id,
+          status,
+          step,
+          progress,
+          started,
+          now,
+          accountId,
+          rev,
+        ),
+      );
+    } else {
+      out.push(
+        sql(
+          `UPDATE quest_lines SET status = ?, step = ?, progress_json = ?, ver = ver + 1, started_at = ?, updated_at = ?
+           WHERE account_id = ? AND quest = ? AND ver = ? AND status = 'counting' AND ${RUN_AT_REV}`,
+          status,
+          step,
+          progress,
+          started,
+          now,
+          accountId,
+          q.id,
+          row.ver,
+          accountId,
+          rev,
+        ),
+      );
+    }
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// GET /api/quest
+
+async function list(request: Request, deps: Deps, db: MarketDb): Promise<Response> {
+  const loaded = await authed(request, deps);
+  const book = questBook(deps);
+  const rows = await db.all<QuestRow>(
+    sql(`SELECT ${QUEST_COLUMNS} FROM quest_lines WHERE account_id = ? AND status IN ('active', 'done') ORDER BY quest`, loaded.accountId),
+  );
+  const quests = rows.flatMap((r) => {
+    const q = book.lines.find((x) => x.id === r.quest);
+    return q ? [questView(q, r)] : [];
+  });
+  return json(200, { ok: true, code: "ok", quests });
+}
+
+// ---------------------------------------------------------------------------
+// POST /api/quest/choose
+
+const chooseBody = z.object({ quest: idParam, step: z.int().positive(), choice: z.int().nonnegative().max(16), rev: z.int().nonnegative() });
+
+/** What a good or consolation ending gives, planned against the run after the choice. */
+interface EndingPlan {
+  kind: "good" | "good_full" | "consolation";
+  state: GameState;
+  items: ItemQty[];
+  mail: ItemQty[];
+  /** The relic born, its tier, and the quota guards that must hold for it. */
+  relic: { id: string; tier: RelicTier } | null;
+  statements: Sql[];
+}
+
+async function endingPlan(deps: Deps, db: MarketDb, loaded: Loaded, q: Quest, end: "end_good" | "end_consolation", state: GameState, now: number): Promise<EndingPlan> {
+  const book = questBook(deps);
+  const rules = book.rules;
+  if (end === "end_consolation") {
+    const g = grantItems(state, deps.data, q.consolation.items);
+    return { kind: "consolation", state: g.state, items: q.consolation.items, mail: g.mail, relic: null, statements: [] };
+  }
+  const extra = q.reward.items ?? [];
+  const relic = q.reward.relic === undefined ? undefined : findRelic(deps.data, q.reward.relic);
+  if (!relic) {
+    const g = grantItems(state, deps.data, extra);
+    return { kind: "good", state: g.state, items: extra, mail: g.mail, relic: null, statements: [] };
+  }
+  const period = quotaPeriod(rules, serverDay(now, arenaOf(deps.data)));
+  const young = youngAccount(rules, await accountCreatedAt(db, loaded.accountId), now);
+  const count = await db.first<{ total: number; old: number }>(
+    sql(
+      "SELECT COUNT(*) AS total, COALESCE(SUM(CASE WHEN young = 0 THEN 1 ELSE 0 END), 0) AS old FROM relics WHERE relic = ? AND period = ? AND source = 'quest'",
+      relic.id,
+      period,
+    ),
+  );
+  const counted = { total: Number(count?.total ?? 0), old: Number(count?.old ?? 0) };
+  if (!quotaAllows(rules, relic.tier, counted, young)) {
+    const items = [{ item: rules.fragmentItem, qty: rules.tiers[relic.tier].fullFragments }, ...extra];
+    const g = grantItems(state, deps.data, items);
+    return { kind: "good_full", state: g.state, items, mail: g.mail, relic: null, statements: [] };
+  }
+  const items = [{ item: relic.id, qty: 1 }, ...extra];
+  const g = grantItems(state, deps.data, items);
+  const { quota, reserved } = quotaOf(rules, relic.tier);
+  const statements = [
+    guard("(SELECT COUNT(*) FROM relics WHERE relic = ? AND period = ? AND source = 'quest') < ?", relic.id, period, quota),
+    ...(young ? [] : [guard("(SELECT COUNT(*) FROM relics WHERE relic = ? AND period = ? AND source = 'quest' AND young = 0) < ?", relic.id, period, quota - reserved)]),
+    birthInsert(relic.id, loaded.accountId, "quest", q.id, period, young, now, state.city),
+  ];
+  return { kind: "good", state: g.state, items, mail: g.mail, relic: { id: relic.id, tier: relic.tier }, statements };
+}
+
+async function choose(request: Request, deps: Deps, db: MarketDb): Promise<Response> {
+  let loaded = await authed(request, deps);
+  const body = chooseBody.safeParse(await readJson(request));
+  if (!body.success) throw fail(400, "bad_request");
+  const { quest, step, choice, rev } = body.data;
+  checkRev(loaded, rev);
+  const book = questBook(deps);
+  for (let i = 0; i < TRIES; i++) {
+    if (i > 0) loaded = await retry(deps, loaded, rev);
+    const run = runOfLoaded(loaded);
+    const now = deps.now();
+    const row = await db.first<QuestRow>(sql(`SELECT ${QUEST_COLUMNS} FROM quest_lines WHERE account_id = ? AND quest = ?`, loaded.accountId, quest));
+    const q = book.lines.find((x) => x.id === quest);
+    // A line not begun answers exactly like one that does not exist.
+    if (!row || row.status !== "active" || !q) throw fail(404, "no_such_quest");
+    if (Number(row.step) !== step) throw fail(409, "wrong_step", { step: Number(row.step) });
+    const s = q.steps[step - 1];
+    if (!s) throw fail(404, "no_such_quest");
+    const no = choiceRefusal(run.state, deps.data, q, s, choice);
+    if (no) throw fail(409, no.code, { reason: no });
+    const made = makeChoice(run.state, deps.data, s, choice);
+    const next = made.choice.next;
+    const statements: Sql[] = [
+      runAt(loaded.accountId, run.rev),
+      guard("EXISTS (SELECT 1 FROM quest_lines WHERE account_id = ? AND quest = ? AND ver = ? AND status = 'active' AND step = ?)", loaded.accountId, quest, row.ver, step),
+    ];
+    let state = made.state;
+    let mail = made.mail;
+    let ending: EndingPlan | null = null;
+    if (typeof next === "number") {
+      statements.push(
+        sql("UPDATE quest_lines SET step = ?, ver = ver + 1, updated_at = ? WHERE account_id = ? AND quest = ?", next, now, loaded.accountId, quest),
+      );
+    } else {
+      ending = await endingPlan(deps, db, loaded, q, next, state, now);
+      state = ending.state;
+      mail = [...mail, ...ending.mail];
+      statements.push(
+        ...ending.statements,
+        sql(
+          "UPDATE quest_lines SET status = 'done', step = 0, ending = ?, ver = ver + 1, updated_at = ?, ended_at = ? WHERE account_id = ? AND quest = ?",
+          ending.kind,
+          now,
+          now,
+          loaded.accountId,
+          quest,
+        ),
+      );
+    }
+    statements.push(...runWrites(loaded.accountId, run.rev, state, now), ...mailInserts(deps, loaded.accountId, now, mail));
+    if (await db.commit(statements)) {
+      const born = ending?.relic ?? null;
+      if (born) await announceBirth(deps, born.tier, state.city);
+      const nextStep = typeof next === "number" ? q.steps[next - 1] : undefined;
+      return json(200, {
+        ok: true,
+        code: "chosen",
+        result: made.choice.result,
+        quest: nextStep ? questView(q, { ...row, step: nextStep.n }) : null,
+        ending: ending ? { kind: ending.kind, text: ending.kind === "consolation" ? q.endings.consolation : q.endings.good } : null,
+        reward: ending
+          ? { items: ending.items, relic: born?.id ?? null, serial: born ? await lastSerial(db, loaded.accountId, born.id) : null }
+          : null,
+        mailed: mail,
+        rev: run.rev + 1,
+        state: clientState(state),
+      });
+    }
+  }
+  throw fail(409, "busy");
+}
+
+// ---------------------------------------------------------------------------
+// POST /api/quest/forge
+
+const forgeBody = z.object({ relic: idParam, rev: z.int().nonnegative() });
+
+async function forge(request: Request, deps: Deps, db: MarketDb): Promise<Response> {
+  let loaded = await authed(request, deps);
+  const body = forgeBody.safeParse(await readJson(request));
+  if (!body.success) throw fail(400, "bad_request");
+  const { relic: relicId, rev } = body.data;
+  checkRev(loaded, rev);
+  const rules = questBook(deps).rules;
+  for (let i = 0; i < TRIES; i++) {
+    if (i > 0) loaded = await retry(deps, loaded, rev);
+    const run = runOfLoaded(loaded);
+    const now = deps.now();
+    const no = forgeRefusal(run.state, deps.data, rules, relicId);
+    if (no) throw fail(409, no.code, { reason: no });
+    const relic = findRelic(deps.data, relicId);
+    if (!relic) throw fail(409, "not_forgeable");
+    const made = forgeRelic(run.state, deps.data, rules, relicId);
+    const period = quotaPeriod(rules, serverDay(now, arenaOf(deps.data)));
+    const young = youngAccount(rules, await accountCreatedAt(db, loaded.accountId), now);
+    const statements = [
+      runAt(loaded.accountId, run.rev),
+      ...runWrites(loaded.accountId, run.rev, made.state, now),
+      birthInsert(relicId, loaded.accountId, "forge", null, period, young, now, run.state.city),
+      ...mailInserts(deps, loaded.accountId, now, made.mail),
+    ];
+    if (await db.commit(statements)) {
+      await announceBirth(deps, relic.tier, run.state.city);
+      return json(200, {
+        ok: true,
+        code: "forged",
+        relic: relicId,
+        serial: await lastSerial(db, loaded.accountId, relicId),
+        mailed: made.mail,
+        rev: run.rev + 1,
+        state: clientState(made.state),
+      });
+    }
+  }
+  throw fail(409, "busy");
+}
+
+// ---------------------------------------------------------------------------
+// The route
+
+type Handler = (request: Request, deps: Deps, db: MarketDb) => Promise<Response>;
+
+const ROUTES: Record<string, { GET?: Handler; POST?: Handler }> = {
+  "/api/quest": { GET: list },
+  "/api/quest/choose": { POST: choose },
+  "/api/quest/forge": { POST: forge },
+};
+
+/** Every quest request (api.ts route "quest"). */
+export async function questRoute(request: Request, deps: Deps): Promise<Response> {
+  const path = new URL(request.url).pathname.replace(/\/+$/, "");
+  const route = ROUTES[path];
+  if (!route) throw fail(404, "not_found");
+  const handler = request.method === "GET" ? route.GET : request.method === "POST" ? route.POST : undefined;
+  if (!handler) throw fail(405, "method_not_allowed");
+  return handler(request, deps, dbOf(deps));
+}

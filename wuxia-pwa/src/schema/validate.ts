@@ -47,6 +47,9 @@ export interface ValidationReport {
 
 export const REQUIRED_FILES: readonly string[] = [...Object.keys(LIST_FILES), ART_MANIFEST_FILE, EMPIRE_FILE, WORDFILTER_FILE, ...REQUIRED_POOL_FILES];
 
+/** ON-07b: data files under src/data/ that only the server reads, checked elsewhere (see validateData). */
+export const SERVER_ONLY_FILES = /^quests\//;
+
 type Segment = PropertyKey;
 
 /** ["drops", 0, "item"] prefixed by entry 3 -> "[3].drops[0].item". */
@@ -109,6 +112,10 @@ export function validateData(input: Readonly<Record<string, string>>): Validatio
   const pools = new Map<PoolFile, unknown>();
 
   for (const name of Object.keys(input).sort()) {
+    // ON-07b: the secret quests are server-only and checked on their own by
+    // src/schema/quest.ts validateQuestFiles (scripts/validate_data.ts runs
+    // both). This file must not import it: it is part of the client bundle.
+    if (SERVER_ONLY_FILES.test(name)) continue;
     const isList = Object.hasOwn(LIST_FILES, name);
     const isEvents = EVENT_FILE_PATTERN.test(name);
     const isPool = Object.hasOwn(POOL_FILES, name);

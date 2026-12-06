@@ -13,7 +13,7 @@
 //
 // State is stored as the engine's save text (serializeRun / serializeLegacy),
 // so the engine's migrations apply to what the server keeps too.
-import { d1MarketDb, type MarketDb } from "./marketDb";
+import { d1MarketDb, type MarketDb, type Sql } from "./marketDb";
 import { d1Feed, type FeedBatch, type FeedStore, feedStatements, type MemoryFeed, memoryFeed } from "./feedStore";
 import { SCHEMA_STATEMENTS } from "./schema";
 
@@ -169,6 +169,13 @@ export interface Store {
       scores?: BoardWrite[];
       /** ON-04: the announcements the step earned, with the step. */
       feed?: FeedBatch;
+      /**
+       * ON-07b: the secret quests' counters the step moved (server/quest.ts).
+       * Each statement holds its own condition that the run is still at
+       * `expectedRev`, so it is written exactly when the step is. Only D1 has
+       * them: the memory store has no quests and is never given any.
+       */
+      quest?: readonly Sql[];
     },
   ): Promise<boolean>;
   // ON-03 ---------------------------------------------------------------
@@ -342,6 +349,8 @@ export function d1Store(db: D1Database): Store {
       }
       // ON-04: the announcements, on the same condition.
       if (w.feed) statements.push(...feedStatements(db, w.feed, runAtRev, [accountId, w.expectedRev]));
+      // ON-07b: the quest counters, each conditional on the run's rev itself.
+      for (const q of w.quest ?? []) statements.push(db.prepare(q.sql).bind(...q.args));
       const runAt = statements.length;
       statements.push(
         db

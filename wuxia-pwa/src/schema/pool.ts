@@ -32,6 +32,8 @@ export const ANNOUNCE_KINDS = [
   "egg_hatch",
   // ON-07c: a lot closed at or above market.auction.announceFrom
   "auction_sale",
+  // ON-07b: a relic of rules.json announceFrom or above was born (the city is told, never the name)
+  "relic_born",
 ] as const;
 
 /** Which moment of a challenge between two players a line is for. */

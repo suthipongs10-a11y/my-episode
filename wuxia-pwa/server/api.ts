@@ -35,6 +35,8 @@ import type { ArenaPools } from "../src/engine";
 import type { AnnounceLine, GameData, WordFilter } from "../src/schema";
 import { board, challenge, duelGet, duelPost, inbox, leaveLadder, placeAfterSleep, profile, scoresFor, shadowRowFor } from "./arena";
 import { market } from "./market";
+import { questCounterPlan, questRoute } from "./quest";
+import type { QuestBook } from "../src/schema/quest";
 import { chatGet, chatPost, chatReport } from "./chat";
 import { feed, feedForStep, feedHits } from "./feed";
 import type { MemberRow, ShadowRow, Store } from "./store";
@@ -51,6 +53,8 @@ export interface Deps {
   /** ON-04: the announcement lines (server/data.ts serverAnnounce when absent) and the chat's word filter (serverWordFilter). */
   announce?: readonly AnnounceLine[];
   wordFilter?: WordFilter;
+  /** ON-07b: the secret quests (server/questData.ts serverQuests when absent). Server-only data. */
+  quests?: QuestBook;
 }
 
 export type Route =
@@ -66,6 +70,8 @@ export type Route =
   | "inbox"
   // ON-07c: /api/market/*, /api/auction/*, /api/mailbox/* (server/market.ts picks the sub-route)
   | "market"
+  // ON-07b: /api/quest, /api/quest/choose, /api/quest/forge (server/quest.ts picks the sub-route)
+  | "quest"
   // ON-04
   | "feed"
   | "chat"
@@ -398,6 +404,15 @@ async function act(request: Request, deps: Deps): Promise<Response> {
   const scores = scoresFor(run.state, next, parsed.data, result.events, deps, after.sect);
   // ON-04: what the step announces to the realm, written with it.
   const feedBatch = await feedForStep(deps, loaded.accountId, loaded.name ?? "", next.city, feedHits(deps, run.state, next, result.events, before.sect, after.sect));
+  // ON-07b: the secret quests' counters this step moves, written with it (a
+  // step that is not saved counts nothing). Counting is not money: a failure
+  // to read is logged and the step goes on uncounted.
+  let questBatch: Awaited<ReturnType<typeof questCounterPlan>> = [];
+  try {
+    questBatch = await questCounterPlan(deps, loaded.accountId, run.rev, run.state, next, parsed.data, result.events);
+  } catch (err) {
+    console.error("quest counters failed", err);
+  }
   const saved = await deps.store.saveStep(loaded.accountId, {
     run: { version: RUN_SAVE_VERSION, stateJson: serializeRun(next) },
     legacy: { version: LEGACY_SAVE_VERSION, stateJson: serializeLegacy(next.legacy) },
@@ -408,6 +423,7 @@ async function act(request: Request, deps: Deps): Promise<Response> {
     ...(shadow ? { shadow } : {}),
     ...(scores.length > 0 ? { scores } : {}),
     ...(feedBatch ? { feed: feedBatch } : {}),
+    ...(questBatch.length > 0 ? { quest: questBatch } : {}),
   });
   if (!saved) {
     // Another request from the same rev was saved first.
@@ -432,6 +448,7 @@ const METHODS: Record<Route, readonly string[]> = {
   duel: ["GET", "POST"],
   inbox: ["GET"],
   market: ["GET", "POST"],
+  quest: ["GET", "POST"],
   feed: ["GET"],
   chat: ["GET", "POST"],
   chat_report: ["POST"],
@@ -465,6 +482,8 @@ export async function handle(route: Route, request: Request, deps: Deps): Promis
         return await inbox(request, deps);
       case "market":
         return await market(request, deps);
+      case "quest":
+        return await questRoute(request, deps);
       case "feed":
         return await feed(request, deps);
       case "chat":

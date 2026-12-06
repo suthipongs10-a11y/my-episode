@@ -186,6 +186,43 @@ CREATE TABLE IF NOT EXISTS trade_log (
 
 CREATE INDEX IF NOT EXISTS trade_log_at ON trade_log (at);
 
+CREATE TABLE IF NOT EXISTS quest_seeds (
+  account_id TEXT PRIMARY KEY REFERENCES accounts(id),
+  seed INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS quest_lines (
+  account_id TEXT NOT NULL REFERENCES accounts(id),
+  quest TEXT NOT NULL,
+  status TEXT NOT NULL,
+  step INTEGER NOT NULL,
+  progress_json TEXT NOT NULL,
+  ending TEXT,
+  ver INTEGER NOT NULL,
+  started_at INTEGER,
+  updated_at INTEGER NOT NULL,
+  ended_at INTEGER,
+  PRIMARY KEY (account_id, quest)
+);
+
+CREATE INDEX IF NOT EXISTS quest_lines_status ON quest_lines (account_id, status);
+
+CREATE TABLE IF NOT EXISTS relics (
+  serial INTEGER PRIMARY KEY AUTOINCREMENT,
+  relic TEXT NOT NULL,
+  owner TEXT NOT NULL REFERENCES accounts(id),
+  source TEXT NOT NULL,
+  quest TEXT,
+  period INTEGER NOT NULL,
+  young INTEGER NOT NULL,
+  born_at INTEGER NOT NULL,
+  born_city TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS relics_quota ON relics (relic, period, source, young);
+
+CREATE INDEX IF NOT EXISTS relics_owner ON relics (owner);
+
 CREATE TABLE IF NOT EXISTS feed (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   at INTEGER NOT NULL,

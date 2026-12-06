@@ -1,0 +1,27 @@
+{
+  "counters": [
+    { "id": "visit", "fact": "arrive" },
+    { "id": "rest", "fact": "act", "actions": ["sleep", "meditate"] },
+    { "id": "work", "fact": "act", "actions": ["work"] },
+    { "id": "listen", "fact": "act", "actions": ["rumors", "buy_news", "talk"] },
+    { "id": "explore", "fact": "act", "actions": ["explore"] },
+    { "id": "buy_material", "fact": "buy", "categories": ["material"] },
+    { "id": "buy_pill", "fact": "buy", "categories": ["pill"] },
+    { "id": "buy_any", "fact": "buy" },
+    { "id": "sell_material", "fact": "sell", "categories": ["material"] },
+    { "id": "sell_any", "fact": "sell" },
+    { "id": "hunt_kill", "fact": "kill" },
+    { "id": "lose_fight", "fact": "lose" },
+    { "id": "craft", "fact": "craft" }
+  ],
+  "tiers": {
+    "mid": { "quota": 20, "chance": 0.5, "fullFragments": 4 },
+    "high": { "quota": 5, "chance": 0.35, "fullFragments": 8 },
+    "legend": { "quota": 2, "chance": 0.2, "fullFragments": 12 }
+  },
+  "quota": { "periodDays": 30, "youngDays": 30, "youngShare": 0.5 },
+  "announceFrom": "high",
+  "fragmentItem": "relic_fragment",
+  "forgePlaces": ["market"],
+  "words": { "mailed": "ถุงของเจ้าเต็ม %item% %qty% ชิ้นจึงฝากไว้ที่ตู้รับของ" }
+}

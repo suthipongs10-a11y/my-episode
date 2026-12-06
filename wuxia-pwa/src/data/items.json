@@ -1046,5 +1046,11 @@
     "find": {"city": "c_dragon_heart", "explore": 0.03},
     "desc": "ไข่ขาวดังปุยเมฆ เบาราวไม่มีน้ำหนัก ต้องกกถึง 7 วัน เล่ากันว่าบางฟองให้กำเนิดสัตว์แห่งฟ้า",
     "art": "icon/egg_cloud.webp"
+  },
+  {
+    "id": "relic_fragment",
+    "kind": "material",
+    "name": "ชิ้นส่วนศาสตรา",
+    "art": "icon/relic_fragment.webp"
   }
 ]

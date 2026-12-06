@@ -75,7 +75,7 @@ import { serverPools } from "./data";
 import { guard, type MarketDb, type Sql, sql } from "./marketDb";
 
 /** How many times a change is planned again after another write came first. */
-const TRIES = 4;
+export const TRIES = 4;
 /** Mailbox entries in one answer, and in one claim. */
 export const MAIL_PAGE = 50;
 const MAX_PAGE = 1000;
@@ -298,7 +298,7 @@ const LOT_COLUMNS =
 const MAIL_COLUMNS = "id, account_id, at, kind, item, qty, coins, text";
 
 /** The guard that the run (and the legacy that moves with it) is still at `rev`. */
-const runAt = (accountId: string, rev: number): Sql =>
+export const runAt = (accountId: string, rev: number): Sql =>
   guard(
     "EXISTS (SELECT 1 FROM runs WHERE account_id = ? AND rev = ?) AND EXISTS (SELECT 1 FROM legacy WHERE account_id = ? AND rev = ?)",
     accountId,
@@ -308,7 +308,7 @@ const runAt = (accountId: string, rev: number): Sql =>
   );
 
 /** The run's new state at rev + 1, and its legacy's rev with it (the legacy's state does not change here). */
-function runWrites(accountId: string, rev: number, next: GameState, now: number): Sql[] {
+export function runWrites(accountId: string, rev: number, next: GameState, now: number): Sql[] {
   return [
     sql(
       "UPDATE runs SET version = ?, state_json = ?, rev = ?, updated_at = ? WHERE account_id = ? AND rev = ?",
@@ -371,13 +371,13 @@ function dbOf(deps: Deps): MarketDb {
   return db;
 }
 
-function runOfLoaded(loaded: Loaded): { state: GameState; rev: number } {
+export function runOfLoaded(loaded: Loaded): { state: GameState; rev: number } {
   if (!loaded.run) throw fail(404, "no_run");
   return loaded.run;
 }
 
 /** The client's rev, when it sent one, must be the run's: like /api/act, a stale view is answered with the stored one. */
-function checkRev(loaded: Loaded, rev: number | undefined): void {
+export function checkRev(loaded: Loaded, rev: number | undefined): void {
   const run = runOfLoaded(loaded);
   if (rev !== undefined && rev !== run.rev) throw fail(409, "stale_rev", { rev: run.rev, state: clientState(run.state) });
 }
@@ -390,7 +390,7 @@ function checkRev(loaded: Loaded, rev: number | undefined): void {
  * stale_rev instead of being planned again from a run the player never saw.
  * Without this, two copies of one buy both succeeded.
  */
-async function retry(deps: Deps, loaded: Loaded, rev: number | undefined): Promise<Loaded> {
+export async function retry(deps: Deps, loaded: Loaded, rev: number | undefined): Promise<Loaded> {
   const now = await loadAccount(loaded.accountId, loaded.name, deps);
   checkRev(now, rev);
   return now;

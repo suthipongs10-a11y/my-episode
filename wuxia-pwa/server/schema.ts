@@ -7,6 +7,7 @@
 // request started from, so of two requests made from the same rev exactly one
 // is saved, run and legacy together. rev never goes back, across lives too.
 import { MARKET_SCHEMA_STATEMENTS } from "./marketSchema";
+import { QUEST_SCHEMA_STATEMENTS } from "./questSchema";
 
 export const SCHEMA_STATEMENTS: readonly string[] = [
   `CREATE TABLE IF NOT EXISTS accounts (
@@ -100,6 +101,8 @@ export const SCHEMA_STATEMENTS: readonly string[] = [
 )`,
   `CREATE INDEX IF NOT EXISTS inbox_account ON inbox (account_id, id)`,
   ...MARKET_SCHEMA_STATEMENTS,
+  // ON-07b: the secret quests and the relics born (after the market: they use market_guard)
+  ...QUEST_SCHEMA_STATEMENTS,
   // ON-04: the announcements. Written only by the server, with the step that
   // earned them; scope is 'empire' or a city id. The oldest are deleted as new
   // ones are written (empire.json feed.keep).
