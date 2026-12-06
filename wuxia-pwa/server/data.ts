@@ -29,7 +29,7 @@ import alias from "../src/data/pools/alias.json";
 import challengeLines from "../src/data/pools/challenge.json";
 import namesF from "../src/data/pools/names_f.json";
 import namesM from "../src/data/pools/names_m.json";
-import type { ChallengeLine } from "../src/schema";
+import type { AnnounceLine, ChallengeLine, WordFilter } from "../src/schema";
 import f01Village from "../src/data/events/f01_village.json";
 import f02World from "../src/data/events/f02_world.json";
 import p304Opening from "../src/data/events/p3_04_opening.json";
@@ -48,6 +48,8 @@ import statuses from "../src/data/statuses.json";
 import cities from "../src/data/world/cities.json";
 import empire from "../src/data/world/empire.json";
 import sects from "../src/data/world/sects.json";
+import wordFilter from "../src/data/world/wordfilter.json";
+import announce from "../src/data/pools/announce.json";
 
 /** src/data/events/*.json by file name, sorted. */
 export const EVENT_FILES: Readonly<Record<string, unknown[]>> = {
@@ -91,3 +93,7 @@ export const serverPools: ArenaPools = {
   alias,
   challenge: challengeLines as unknown as ChallengeLine[],
 };
+
+/** ON-04: the lines announcements are drawn from (pools/announce.json) and the chat word filter (world/wordfilter.json). */
+export const serverAnnounce: readonly AnnounceLine[] = announce as unknown as AnnounceLine[];
+export const serverWordFilter: WordFilter = wordFilter;

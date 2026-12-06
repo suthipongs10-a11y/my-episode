@@ -175,3 +175,42 @@ CREATE TABLE IF NOT EXISTS trade_log (
 );
 
 CREATE INDEX IF NOT EXISTS trade_log_at ON trade_log (at);
+
+CREATE TABLE IF NOT EXISTS feed (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  at INTEGER NOT NULL,
+  kind TEXT NOT NULL,
+  scope TEXT NOT NULL,
+  payload_json TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS feed_scope ON feed (scope, id);
+
+CREATE TABLE IF NOT EXISTS feed_firsts (
+  subject TEXT PRIMARY KEY,
+  at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS chat (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  at INTEGER NOT NULL,
+  channel TEXT NOT NULL,
+  account_id TEXT NOT NULL REFERENCES accounts(id),
+  name TEXT NOT NULL,
+  text TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS chat_channel ON chat (channel, id);
+
+CREATE INDEX IF NOT EXISTS chat_account ON chat (account_id, at);
+
+CREATE TABLE IF NOT EXISTS reports (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  at INTEGER NOT NULL,
+  reporter TEXT NOT NULL REFERENCES accounts(id),
+  chat_id INTEGER NOT NULL,
+  reason TEXT NOT NULL,
+  UNIQUE (reporter, chat_id)
+);
+
+CREATE INDEX IF NOT EXISTS reports_chat ON reports (chat_id);

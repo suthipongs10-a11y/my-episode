@@ -4,6 +4,8 @@ import { DaySheet } from "./components/DaySheet";
 import { KnowledgeToast } from "./components/KnowledgeToast";
 import { StatusBar } from "./components/StatusBar";
 import { InboxSheet } from "./arena/Inbox";
+import { FeedSheet, FeedTicker } from "./feed/FeedTicker";
+import { chatStore, feedStore } from "./store/instance";
 import { DuelScreen } from "./screens/DuelScreen";
 import { EndSheet } from "./battle/EndSheet";
 import { SceneScreen } from "./scene/SceneScreen";
@@ -59,6 +61,11 @@ export function App() {
   useEffect(() => {
     if (inWorld) void arenaActions().enter();
     else arenaActions().reset();
+    // ON-04: the announcements and the chat belong to the online world only.
+    if (!inWorld) {
+      feedStore.getState().reset();
+      chatStore.getState().reset();
+    }
   }, [inWorld]);
 
   const def = SCREENS[hasGame ? (inFight ? "battle" : screen) : screen === "newGame" ? "newGame" : "title"];
@@ -119,6 +126,7 @@ export function App() {
   return (
     <div className={appClass}>
       <StatusBar />
+      <FeedTicker />
       {inEvent ? null : <ArrivalHost sheetAllowed={!hatching && !daySheetOpen} />}
       <div className="app-main" key={inEvent ? eventKey : screen}>
         {inEvent ? <EventScreen /> : <Screen />}
@@ -129,6 +137,7 @@ export function App() {
       <KnowledgeToast />
       {streakSheet ? <EndSheet /> : null}
       <InboxSheet />
+      <FeedSheet />
       <OnlineNotice />
     </div>
   );

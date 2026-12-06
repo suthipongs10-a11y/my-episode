@@ -1,9 +1,12 @@
 // The store the app runs on: the real data, the real save slot, a random seed.
 import { gameData } from "../../data";
 import { createArenaApi } from "../../platform/arenaApi";
+import { createFeedApi } from "../../platform/feedApi";
 import { createSaveStore } from "../../platform/saveStore";
 import { readDevMode } from "../dev";
 import { createArenaStore } from "./arena";
+import { createChatStore } from "./chat";
+import { createFeedStore } from "./feed";
 import { createGameStore } from "./gameStore";
 import { trackWorld } from "../world/places";
 import { createHttpApi } from "./online";
@@ -59,6 +62,11 @@ export const arenaStore = createArenaStore({
     },
   },
 });
+
+/** ON-04: the announcements and the chat, on the same token. */
+export const feedApi = createFeedApi({ token: () => onlineApi.recoveryCode() });
+export const feedStore = createFeedStore({ api: feedApi, pageSize: data.world.empire.feed.pageSize });
+export const chatStore = createChatStore({ api: feedApi });
 
 // Keep the place words of the life on screen where the text layer can read them.
 gameStore.subscribe((s) => trackWorld(s.game, data));

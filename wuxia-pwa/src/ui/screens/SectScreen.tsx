@@ -74,7 +74,8 @@ function SectChoiceCard({ card, onPick }: { card: SectCard; onPick: (sect: strin
     <li>
       <section className="sect-card" data-sect={face.id} data-nine={face.nine ? "1" : "0"} aria-label={face.name}>
         <SectStrip face={face} part="card-head" />
-        <SectPieceStrip sect={face.id} />
+        {/* ON-04: the hidden sect keeps its own pieces from anyone who is not its disciple yet. */}
+        {face.opaque ? null : <SectPieceStrip sect={face.id} />}
         <p className="sect-card-strong" data-part="strong">
           {W.strong(face.stat, face.style)}
         </p>

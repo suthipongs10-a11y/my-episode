@@ -15,6 +15,7 @@ import { OnlineSettings } from "../online/OnlineSettings";
 import { ONLINE_TEXT } from "../text/online";
 import { SCENE_TEXT } from "../text/scenes";
 import { gameActions, useGame } from "../store/useGame";
+import { FeedSetting } from "../feed/FeedTicker";
 import { gearSpecialLine, PET_UI, SECT_UI } from "../text/phase4";
 import {
   alchemyLevelName,
@@ -374,6 +375,7 @@ export function CharacterScreen() {
       <Group id="settings" title={SCENE_TEXT.settingsTitle} open={false}>
         <Panel className="stat-panel">
           <SceneSpeedSetting />
+          <FeedSetting />
         </Panel>
       </Group>
       <Group id="online" title={ONLINE_TEXT.settingsOnlineTitle} open={false}>

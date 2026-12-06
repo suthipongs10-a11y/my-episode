@@ -88,6 +88,8 @@ export function challengeText(r: ChallengeReply): string {
           return "เจ้าจะท้าประลองกับตัวเองไม่ได้";
         case "not_a_traitor":
           return "ผู้นั้นไม่ใช่ผู้ทรยศสำนักของเจ้า จะตามล่าไม่ได้";
+        case "below_tier":
+          return "ผู้ทรยศผู้นั้นอยู่ขั้นต่ำกว่าเจ้า ตามล่าไม่ได้ ต้องเป็นผู้ที่ขั้นเท่ากันหรือสูงกว่าเจ้า";
         case "quota":
           return x && x.code === "quota" ? `วันนี้เจ้าท้าครบ ${x.daily} ครั้งแล้ว รอฟ้าสางจึงท้าได้อีก` : "วันนี้เจ้าท้าครบแล้ว รอฟ้าสางจึงท้าได้อีก";
         default:

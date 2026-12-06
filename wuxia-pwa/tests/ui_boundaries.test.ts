@@ -35,6 +35,7 @@ const OUTSIDE_OK = [
   /^src\/platform\/saveStore$/,
   /^src\/platform\/arenaApi$/, // ON-03: the arena routes
   /^src\/platform\/marketApi$/, // ON-07c: the market, the auction house and the mailbox
+  /^src\/platform\/feedApi$/, // ON-04: the feed and chat routes
 ];
 
 describe("src/ui imports", () => {

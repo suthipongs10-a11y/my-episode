@@ -9,7 +9,7 @@
 import type { z } from "zod";
 import type { Condition } from "./conditions";
 import type { EventEffect, GameEvent, Outcome } from "./event";
-import { ART_MANIFEST_FILE, ART_MANIFEST_SCHEMA, EMPIRE_FILE, EMPIRE_SCHEMA, EVENT_FILE_PATTERN, EVENT_SCHEMA, LIST_FILES } from "./files";
+import { ART_MANIFEST_FILE, ART_MANIFEST_SCHEMA, EMPIRE_FILE, EMPIRE_SCHEMA, EVENT_FILE_PATTERN, EVENT_SCHEMA, LIST_FILES, WORDFILTER_FILE, WORDFILTER_SCHEMA } from "./files";
 import type { City, SectProfile } from "./world";
 import type { Item } from "./item";
 import type { Location } from "./location";
@@ -44,7 +44,7 @@ export interface ValidationReport {
   problems: Problem[];
 }
 
-export const REQUIRED_FILES: readonly string[] = [...Object.keys(LIST_FILES), ART_MANIFEST_FILE, EMPIRE_FILE, ...REQUIRED_POOL_FILES];
+export const REQUIRED_FILES: readonly string[] = [...Object.keys(LIST_FILES), ART_MANIFEST_FILE, EMPIRE_FILE, WORDFILTER_FILE, ...REQUIRED_POOL_FILES];
 
 type Segment = PropertyKey;
 
@@ -111,7 +111,7 @@ export function validateData(input: Readonly<Record<string, string>>): Validatio
     const isList = Object.hasOwn(LIST_FILES, name);
     const isEvents = EVENT_FILE_PATTERN.test(name);
     const isPool = Object.hasOwn(POOL_FILES, name);
-    if (!isList && !isEvents && !isPool && name !== ART_MANIFEST_FILE && name !== EMPIRE_FILE) {
+    if (!isList && !isEvents && !isPool && name !== ART_MANIFEST_FILE && name !== EMPIRE_FILE && name !== WORDFILTER_FILE) {
       add(name, [], "no schema covers this file; every .json file under src/data/ must have one, so move or delete it");
       continue;
     }
@@ -135,6 +135,13 @@ export function validateData(input: Readonly<Record<string, string>>): Validatio
     if (name === EMPIRE_FILE) {
       rawEmpire = data;
       counts.set(name, 1);
+      continue;
+    }
+    if (name === WORDFILTER_FILE) {
+      // ON-04: one object; its count is the words it refuses.
+      const result = WORDFILTER_SCHEMA.safeParse(data);
+      if (!result.success) for (const issue of result.error.issues) add(name, issue.path, issue.message);
+      counts.set(name, result.success ? result.data.thai.length + result.data.latin.length : 0);
       continue;
     }
     if (name === ART_MANIFEST_FILE) {

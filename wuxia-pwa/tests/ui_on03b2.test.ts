@@ -118,6 +118,7 @@ describe("the Thai of the arena", () => {
     { code: "not_above", rank: 9, mine: 4 },
     { code: "out_of_reach", rank: 1, mine: 9, reach: 3 },
     { code: "not_a_traitor" },
+    { code: "below_tier" },
     { code: "self" },
     { code: "quota", used: 5, daily: 5, resetsAt: 1 },
   ];

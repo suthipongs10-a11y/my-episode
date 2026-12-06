@@ -277,6 +277,7 @@ export {
   fillLine,
   findBoard,
   hasArt,
+  huntBelowTier,
   ladderChallengeRefusal,
   ladderTiers,
   LOOK_ORDER,
@@ -320,6 +321,9 @@ export type {
 } from "./arena";
 export type { Arena, Board, BoardMeasure, BoardMeasureKind, BoardScope } from "../schema";
 export { BOARD_SCOPES } from "../schema";
+// ON-04: the chat's channels, named once in the schema.
+export { CHAT_CHANNELS } from "../schema";
+export type { ChatChannel } from "../schema";
 export { sectRoomBonus, trainPointsFor } from "./training";
 
 // ON-02: the world

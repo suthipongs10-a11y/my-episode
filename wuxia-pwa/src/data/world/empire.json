@@ -148,5 +148,30 @@
       "bag_full": "ถุงของเจ้าเต็มแล้ว",
       "stable_full": "คอกของเจ้าเต็มแล้ว ไม่มีที่ให้สัตว์ตัวใหม่"
     }
+  },
+  "feed": {
+    "keep": 200,
+    "pageSize": 20,
+    "pollSeconds": 20,
+    "tickerSeconds": 7,
+    "tickerCount": 5,
+    "words": { "sealedSect": "สำนักลี้ลับ", "anon": "ผู้ปิดนาม", "top": "หนึ่ง" },
+    "rules": [
+      { "kind": "breakthrough", "scope": "empire", "trigger": { "type": "tier_break" } },
+      { "kind": "boss_first", "scope": "empire", "trigger": { "type": "foe_beaten", "tiers": ["king", "boss"], "firstOnly": true } },
+      { "kind": "join_sect", "scope": "city", "trigger": { "type": "sect_joined" } },
+      { "kind": "ladder_top", "scope": "city", "trigger": { "type": "ladder_top" } },
+      { "kind": "betray", "scope": "empire", "trigger": { "type": "betrayal" } },
+      { "kind": "egg_hatch", "scope": "empire", "trigger": { "type": "egg_grade", "grades": ["superb", "legend"] } }
+    ]
+  },
+  "chat": {
+    "maxChars": 120,
+    "keep": 300,
+    "pageSize": 30,
+    "pollSeconds": 8,
+    "rate": { "windowSeconds": 60, "max": 5 },
+    "minDays": { "empire": 3, "city": 2, "sect": 2 },
+    "reports": { "hideAt": 3, "reasons": ["abuse", "spam", "other"] }
   }
 }

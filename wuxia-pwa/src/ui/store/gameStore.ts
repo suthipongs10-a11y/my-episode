@@ -65,6 +65,8 @@ export type ScreenId =
   /** ON-03: a sect's ladder, and the hall of boards. */
   | "ladder"
   | "boards"
+  /** ON-04: the realm's chat. */
+  | "chat"
   /** Drawn whenever a fight is on (App.tsx), whatever screen the store names. */
   | "battle";
 

@@ -324,6 +324,8 @@ export type ChallengeRefusal =
   | { code: "not_above"; rank: number; mine: number }
   | { code: "out_of_reach"; rank: number; mine: number; reach: number }
   | { code: "not_a_traitor" }
+  /** ON-04: a traitor below the hunter's tier may not be hunted. */
+  | { code: "below_tier" }
   | { code: "self" }
   | { code: "quota"; used: number; daily: number; resetsAt: number };
 
@@ -345,6 +347,15 @@ export function ladderChallengeRefusal(arena: Arena, mine: number | null, target
 /** A shadow betrayed `sect`: that sect's disciples may challenge it with no rank limit. */
 export const traitorTo = (shadow: Pick<ShadowPayload, "betrayed" | "stigma">, sect: string | null): boolean =>
   sect !== null && shadow.stigma > 0 && shadow.betrayed.includes(sect);
+
+/**
+ * ON-04: a traitor is hunted only by a disciple at their tier or below it: the
+ * prey's tier must be the hunter's or higher (ladderTiers order).
+ */
+export function huntBelowTier(data: GameData, hunterTier: string, preyTier: string): boolean {
+  const tiers = ladderTiers(data);
+  return tiers.indexOf(preyTier) < tiers.indexOf(hunterTier);
+}
 
 /** Challenges used today: the stored count when it is today's, else none. */
 export const quotaUsed = (stored: { day: number; used: number } | null, today: number): number =>

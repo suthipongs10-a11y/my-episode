@@ -100,6 +100,44 @@ export const SCHEMA_STATEMENTS: readonly string[] = [
 )`,
   `CREATE INDEX IF NOT EXISTS inbox_account ON inbox (account_id, id)`,
   ...MARKET_SCHEMA_STATEMENTS,
+  // ON-04: the announcements. Written only by the server, with the step that
+  // earned them; scope is 'empire' or a city id. The oldest are deleted as new
+  // ones are written (empire.json feed.keep).
+  `CREATE TABLE IF NOT EXISTS feed (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  at INTEGER NOT NULL,
+  kind TEXT NOT NULL,
+  scope TEXT NOT NULL,
+  payload_json TEXT NOT NULL
+)`,
+  `CREATE INDEX IF NOT EXISTS feed_scope ON feed (scope, id)`,
+  // ON-04: announcements that may be written once (the first to beat a boss).
+  `CREATE TABLE IF NOT EXISTS feed_firsts (
+  subject TEXT PRIMARY KEY,
+  at INTEGER NOT NULL
+)`,
+  // ON-04: the chat. channel is 'empire', 'city:<id>' or 'sect:<id>'.
+  `CREATE TABLE IF NOT EXISTS chat (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  at INTEGER NOT NULL,
+  channel TEXT NOT NULL,
+  account_id TEXT NOT NULL REFERENCES accounts(id),
+  name TEXT NOT NULL,
+  text TEXT NOT NULL
+)`,
+  `CREATE INDEX IF NOT EXISTS chat_channel ON chat (channel, id)`,
+  `CREATE INDEX IF NOT EXISTS chat_account ON chat (account_id, at)`,
+  // ON-04: one report per account and message; a message reported by enough
+  // accounts is hidden from everyone.
+  `CREATE TABLE IF NOT EXISTS reports (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  at INTEGER NOT NULL,
+  reporter TEXT NOT NULL REFERENCES accounts(id),
+  chat_id INTEGER NOT NULL,
+  reason TEXT NOT NULL,
+  UNIQUE (reporter, chat_id)
+)`,
+  `CREATE INDEX IF NOT EXISTS reports_chat ON reports (chat_id)`,
 ];
 
 /** The statements as one SQL file, as server/schema.sql holds them. */

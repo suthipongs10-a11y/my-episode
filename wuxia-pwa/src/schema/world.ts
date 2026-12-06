@@ -11,8 +11,10 @@
 // its exam factor, its signature offer and, for a sect outside the nine, its
 // price. src/engine/world.ts builds it.
 import { z } from "zod";
-import { artPath, chanceSchema, coreStatSchema, idSchema, nonNegativeInt, positiveInt, thaiText } from "./common";
+import { artPath, chanceSchema, coreStatSchema, idSchema, nonNegativeInt, positiveInt, thaiText, TIERS } from "./common";
 import { bonusSchema } from "./item";
+import { PET_GRADES } from "./pet";
+import { ANNOUNCE_KINDS } from "./pool";
 
 /** A colour token: #rrggbb. */
 export const colorTokenSchema = z.string().regex(/^#[0-9a-f]{6}$/, { message: "a colour must look like #rrggbb (lower case)" });
@@ -33,6 +35,9 @@ export const empireSchema = z.strictObject({
   arena: z.lazy(() => arenaSchema),
   /** ON-07c: the central market, the auction house and the mailbox (online only). */
   market: z.lazy(() => marketSchema),
+  /** ON-04: what the server announces to the whole realm, and the realm's chat. */
+  feed: z.lazy(() => feedSchema),
+  chat: z.lazy(() => chatSchema),
 });
 
 /**
@@ -478,3 +483,97 @@ export const marketSchema = z
     }
   });
 export type MarketRules = z.infer<typeof marketSchema>;
+// ON-04: the feed (announcements) and the chat
+
+/**
+ * What a step's results must show for a rule to announce. A new rule of an
+ * existing trigger is data only.
+ *   tier_break  a realm reached that starts a new tier (a major breakthrough)
+ *   foe_beaten  a foe of one of `tiers` beaten; with `firstOnly`, only the first
+ *               time anyone on the server beats that foe
+ *   sect_joined the exam passed and a sect joined
+ *   ladder_top  a duel won that takes the first place of a sect's ladder
+ *   betrayal    a sect betrayed (left with a stigma)
+ *   egg_grade   an egg hatched into a beast of one of `grades`
+ */
+export const feedTriggerSchema = z.discriminatedUnion("type", [
+  z.strictObject({ type: z.literal("tier_break") }),
+  z.strictObject({ type: z.literal("foe_beaten"), tiers: z.array(z.enum(TIERS)).min(1), firstOnly: z.boolean() }),
+  z.strictObject({ type: z.literal("sect_joined") }),
+  z.strictObject({ type: z.literal("ladder_top") }),
+  z.strictObject({ type: z.literal("betrayal") }),
+  z.strictObject({ type: z.literal("egg_grade"), grades: z.array(z.enum(PET_GRADES)).min(1) }),
+]);
+export type FeedTrigger = z.infer<typeof feedTriggerSchema>;
+
+export const FEED_SCOPES = ["city", "empire"] as const;
+export type FeedScope = (typeof FEED_SCOPES)[number];
+
+/** One announcement: when `trigger` shows in a step, a line of pools/announce.json of `kind` is told in `scope`. */
+export const feedRuleSchema = z.strictObject({
+  kind: z.enum(ANNOUNCE_KINDS),
+  scope: z.enum(FEED_SCOPES),
+  trigger: feedTriggerSchema,
+});
+export type FeedRule = z.infer<typeof feedRuleSchema>;
+
+/**
+ * ON-04: the feed.
+ *   keep           rows kept; older ones are deleted as new ones are written
+ *   pageSize       rows in one answer
+ *   pollSeconds    how often an open game asks for new rows
+ *   tickerSeconds  the least time the running line gives one announcement
+ *   tickerCount    how many of the newest announcements the running line goes round
+ *   words          what stands in for what must not be told: a sealed sect's
+ *                  name, and the name of a sealed disciple who has no alias yet
+ *   rules          what is announced, in the order checked
+ */
+export const feedSchema = z.strictObject({
+  keep: positiveInt,
+  pageSize: positiveInt,
+  pollSeconds: positiveInt,
+  tickerSeconds: positiveInt,
+  tickerCount: positiveInt,
+  words: z.strictObject({ sealedSect: thaiText, anon: thaiText, top: thaiText }),
+  rules: z.array(feedRuleSchema).min(1),
+});
+export type Feed = z.infer<typeof feedSchema>;
+
+export const CHAT_CHANNELS = ["empire", "city", "sect"] as const;
+export type ChatChannel = (typeof CHAT_CHANNELS)[number];
+
+/**
+ * ON-04: the chat.
+ *   maxChars     a message is at most this many characters, after repeated spaces are cut
+ *   keep         messages kept in each channel; older ones are deleted as new ones come
+ *   pageSize     messages in one answer
+ *   pollSeconds  how often an open chat asks for new messages
+ *   rate         at most `max` messages from one account in `windowSeconds`
+ *   minDays      the game day a life must have reached before it speaks in each channel
+ *   reports      a message reported by `hideAt` different accounts is hidden from everyone;
+ *                `reasons` are the reasons a report may give (the client writes their words)
+ */
+export const chatSchema = z.strictObject({
+  maxChars: positiveInt,
+  keep: positiveInt,
+  pageSize: positiveInt,
+  pollSeconds: positiveInt,
+  rate: z.strictObject({ windowSeconds: positiveInt, max: positiveInt }),
+  minDays: z.strictObject({ empire: positiveInt, city: positiveInt, sect: positiveInt }),
+  reports: z.strictObject({ hideAt: positiveInt, reasons: z.array(idSchema).min(1) }),
+});
+export type Chat = z.infer<typeof chatSchema>;
+
+/**
+ * ON-04: the words the chat refuses. `thai` entries match anywhere inside the
+ * message once spaces and invisible characters are taken out (Thai has no
+ * spaces between words); `latin` entries match whole words, ignoring case and
+ * letters repeated more than twice; `fragments` (lower case) refuse a link
+ * wherever they appear. Add a word to its list and it is refused; nothing else changes.
+ */
+export const wordFilterSchema = z.strictObject({
+  thai: z.array(z.string().min(1)).min(1),
+  latin: z.array(z.string().regex(/^[a-z]+$/, { message: "a latin word is lower case letters only" })).min(1),
+  fragments: z.array(z.string().min(1)).min(1),
+});
+export type WordFilter = z.infer<typeof wordFilterSchema>;

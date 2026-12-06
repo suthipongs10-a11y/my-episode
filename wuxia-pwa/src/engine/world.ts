@@ -44,9 +44,18 @@ export function sectSeen(state: GameState, profile: SectProfile): boolean {
   return profile.standing !== "hidden" || state.flags.includes(WORLD.hiddenFlag) || state.sect.id === profile.id || state.sect.past.some((p) => p.id === profile.id);
 }
 
-/** ON-02C: the sects of the player's city this life sees, in the order of world/sects.json. */
+/**
+ * ON-04: a sect that takes disciples from every birth city, once this life has
+ * met it (the hidden sect). Every other sect takes its own city's only.
+ */
+export const takesEveryCity = (profile: SectProfile): boolean => profile.standing === "hidden";
+
+/**
+ * ON-02C: the sects this life may sit the exam of, in the order of world/sects.json:
+ * those of its birth city it sees; ON-04: and a sect that takes every city, once met.
+ */
 export function citySectsFor(state: GameState, data: GameData): SectProfile[] {
-  return citySects(data, state.city).filter((p) => sectSeen(state, p));
+  return data.world.sects.filter((p) => (p.city === state.city || takesEveryCity(p)) && sectSeen(state, p));
 }
 
 /** The player's birth city; undefined when the data does not have it. */
@@ -67,13 +76,13 @@ export function memberSectId(state: GameState, data: GameData): string | null {
 
 /**
  * The sect an exam is taken for: `asked`, or the city's branch sect; undefined
- * when it is not a sect of the player's city, or (ON-02C) one this life has
- * not seen.
+ * when it is not a sect of the player's city (ON-04: or one that takes every
+ * city), or (ON-02C) one this life has not seen.
  */
 export function examSectOf(state: GameState, data: GameData, asked: string | undefined): SectProfile | undefined {
   const id = asked ?? cityOf(state, data)?.branchSect;
   const profile = id === undefined ? undefined : findSectProfile(data, id);
-  return profile && profile.city === state.city && sectSeen(state, profile) ? profile : undefined;
+  return profile && (profile.city === state.city || takesEveryCity(profile)) && sectSeen(state, profile) ? profile : undefined;
 }
 
 // ---------------------------------------------------------------------------

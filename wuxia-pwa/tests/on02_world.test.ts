@@ -166,10 +166,12 @@ describe("a life in every city reaches the exam of every sect of its city", () =
       expect(fresh.city).toBe(city.id);
       expect(fresh.origin.city).toBe(city.id);
       expect(fresh.sect.id).toBeNull();
-      // ON-02C: a life that has met the hidden sect sees and may sit every sect of its city
+      // ON-02C: a life that has met the hidden sect sees and may sit every sect of its city;
+      // ON-04: and the hidden sect of any city, which takes disciples from every birth city
       const met = { flags: [WORLD.hiddenFlag] };
-      expect(examChoices(atYard(city.id, met), data).map((e) => e.sect)).toEqual(citySects(data, city.id).map((s) => s.id));
-      for (const sect of citySects(data, city.id)) {
+      const open = world.sects.filter((s) => s.city === city.id || s.standing === "hidden");
+      expect(examChoices(atYard(city.id, met), data).map((e) => e.sect)).toEqual(open.map((s) => s.id));
+      for (const sect of open) {
         const s = atYard(city.id, met);
         expect(canDo(s, data, { type: "sect_exam", sect: sect.id }), sect.id).toEqual({ ok: true });
         const { state, events } = sitExam(s, sect.id);

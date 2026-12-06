@@ -12,7 +12,7 @@ import { realmSchema, type Realm } from "./realm";
 import { recipeSchema, type Recipe } from "./recipe";
 import { skillSchema, type Skill } from "./skill";
 import { statusSchema, type Status } from "./status";
-import { citySchema, empireSchema, type World, sectProfileSchema } from "./world";
+import { citySchema, empireSchema, type World, sectProfileSchema, wordFilterSchema } from "./world";
 
 /**
  * The data files under src/data/ and the schema of one entry of each. Every
@@ -39,6 +39,10 @@ export const ART_MANIFEST_SCHEMA = artManifestSchema;
 /** ON-02: the empire, one object. */
 export const EMPIRE_FILE = "world/empire.json";
 export const EMPIRE_SCHEMA = empireSchema;
+
+/** ON-04: the chat's word filter, one object. */
+export const WORDFILTER_FILE = "world/wordfilter.json";
+export const WORDFILTER_SCHEMA = wordFilterSchema;
 
 /** Event files: src/data/events/<name>.json, each an array of events. */
 export const EVENT_FILE_PATTERN = /^events\/[^/]+\.json$/;

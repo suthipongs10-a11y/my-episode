@@ -32,9 +32,11 @@ import {
   withoutSecrets,
 } from "../src/engine";
 import type { ArenaPools } from "../src/engine";
-import type { GameData } from "../src/schema";
+import type { AnnounceLine, GameData, WordFilter } from "../src/schema";
 import { board, challenge, duelGet, duelPost, inbox, leaveLadder, placeAfterSleep, profile, scoresFor, shadowRowFor } from "./arena";
 import { market } from "./market";
+import { chatGet, chatPost, chatReport } from "./chat";
+import { feed, feedForStep, feedHits } from "./feed";
 import type { MemberRow, ShadowRow, Store } from "./store";
 
 export interface Deps {
@@ -46,6 +48,9 @@ export interface Deps {
   randomBytes(n: number): Uint8Array;
   /** ON-03: the name pools (server/data.ts serverPools when absent). */
   pools?: ArenaPools;
+  /** ON-04: the announcement lines (server/data.ts serverAnnounce when absent) and the chat's word filter (serverWordFilter). */
+  announce?: readonly AnnounceLine[];
+  wordFilter?: WordFilter;
 }
 
 export type Route =
@@ -61,6 +66,10 @@ export type Route =
   | "inbox"
   // ON-07c: /api/market/*, /api/auction/*, /api/mailbox/* (server/market.ts picks the sub-route)
   | "market"
+  // ON-04
+  | "feed"
+  | "chat"
+  | "chat_report"
   | "not_found";
 
 /** The largest request body accepted, in bytes. */
@@ -387,6 +396,8 @@ async function act(request: Request, deps: Deps): Promise<Response> {
   const oldShadow: ShadowRow | null = sleeping || sectMoved ? await deps.store.loadShadow(loaded.accountId) : null;
   const shadow = sleeping ? shadowRowFor(loaded.accountId, next, loaded.name ?? "", deps) : undefined;
   const scores = scoresFor(run.state, next, parsed.data, result.events, deps, after.sect);
+  // ON-04: what the step announces to the realm, written with it.
+  const feedBatch = await feedForStep(deps, loaded.accountId, loaded.name ?? "", next.city, feedHits(deps, run.state, next, result.events, before.sect, after.sect));
   const saved = await deps.store.saveStep(loaded.accountId, {
     run: { version: RUN_SAVE_VERSION, stateJson: serializeRun(next) },
     legacy: { version: LEGACY_SAVE_VERSION, stateJson: serializeLegacy(next.legacy) },
@@ -396,6 +407,7 @@ async function act(request: Request, deps: Deps): Promise<Response> {
     ...(sectMoved ? { member: after } : {}),
     ...(shadow ? { shadow } : {}),
     ...(scores.length > 0 ? { scores } : {}),
+    ...(feedBatch ? { feed: feedBatch } : {}),
   });
   if (!saved) {
     // Another request from the same rev was saved first.
@@ -420,6 +432,9 @@ const METHODS: Record<Route, readonly string[]> = {
   duel: ["GET", "POST"],
   inbox: ["GET"],
   market: ["GET", "POST"],
+  feed: ["GET"],
+  chat: ["GET", "POST"],
+  chat_report: ["POST"],
   not_found: [],
 };
 
@@ -450,6 +465,12 @@ export async function handle(route: Route, request: Request, deps: Deps): Promis
         return await inbox(request, deps);
       case "market":
         return await market(request, deps);
+      case "feed":
+        return await feed(request, deps);
+      case "chat":
+        return await (request.method === "GET" ? chatGet(request, deps) : chatPost(request, deps));
+      case "chat_report":
+        return await chatReport(request, deps);
     }
   } catch (err) {
     if (err instanceof Answer) return json(err.status, err.body);

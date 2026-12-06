@@ -11,9 +11,11 @@ import { heroSceneArt, placeHeroArt, sceneArtFor, SCROLL_ITEM } from "../layout/
 import { data } from "../store/instance";
 import { P } from "../world/places";
 import { gameActions, useGame } from "../store/useGame";
+import { CHAT_UI } from "../text/feed";
 
 export function PlayScreen() {
   const game = useGame((s) => s.game);
+  const online = useGame((s) => s.mode === "online");
   const narration = useGame((s) => s.narration);
   const saveFailed = useGame((s) => s.saveFailed);
 
@@ -78,6 +80,11 @@ export function PlayScreen() {
       ) : null}
 
       <InboxButton />
+      {online ? (
+        <button type="button" className="btn chat-link" data-part="to-chat" onClick={() => gameActions().go("chat")}>
+          {CHAT_UI.title}
+        </button>
+      ) : null}
 
       {atHome && stable && (stable.pets.length > 0 || stable.nest !== null || stable.eggs.length > 0) ? (
         <button type="button" className="btn stable-link" data-part="to-stable" onClick={() => gameActions().go("stable")}>

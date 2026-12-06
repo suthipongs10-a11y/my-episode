@@ -16,7 +16,7 @@ export const POOL_TEXT_MAX = 120;
 export const POOL_NAME_MAX = 12;
 
 /** The placeholders an announcement or a challenge line may use, filled in when it is drawn. */
-export const POOL_PLACEHOLDERS = ["name", "sect", "city", "realm", "rank", "boss"] as const;
+export const POOL_PLACEHOLDERS = ["name", "sect", "city", "realm", "rank", "boss", "pet"] as const;
 
 /** What happened, for an announcement of the world's news. */
 export const ANNOUNCE_KINDS = [
@@ -29,6 +29,7 @@ export const ANNOUNCE_KINDS = [
   "tournament_city",
   "tournament_empire",
   "rare_pill",
+  "egg_hatch",
 ] as const;
 
 /** Which moment of a challenge between two players a line is for. */

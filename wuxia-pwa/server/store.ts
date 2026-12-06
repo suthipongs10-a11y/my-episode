@@ -14,6 +14,7 @@
 // State is stored as the engine's save text (serializeRun / serializeLegacy),
 // so the engine's migrations apply to what the server keeps too.
 import { d1MarketDb, type MarketDb } from "./marketDb";
+import { d1Feed, type FeedBatch, type FeedStore, feedStatements, type MemoryFeed, memoryFeed } from "./feedStore";
 import { SCHEMA_STATEMENTS } from "./schema";
 
 export interface AccountRow {
@@ -121,6 +122,8 @@ export interface DuelEnd {
   news?: NewsRow;
   newsNeedsLadder?: boolean;
   scores?: (BoardWrite & { accountId: string })[];
+  /** ON-04: announcements, written like `news` (and only when the ladder is still at `ladder.expectedVer`, when there is a ladder). */
+  feed?: FeedBatch;
 }
 
 export interface StoredGame {
@@ -164,6 +167,8 @@ export interface Store {
       shadow?: ShadowRow;
       /** ON-03: the scores the step earned, with the step. */
       scores?: BoardWrite[];
+      /** ON-04: the announcements the step earned, with the step. */
+      feed?: FeedBatch;
     },
   ): Promise<boolean>;
   // ON-03 ---------------------------------------------------------------
@@ -198,6 +203,8 @@ export interface Store {
   cityCounts(): Promise<Record<string, number>>;
   /** ON-07c: the market's transactions (server/marketDb.ts); absent on a store that has none (the memory store). */
   market?(): MarketDb;
+  /** ON-04: the feed, the chat and the reports. */
+  feed: FeedStore;
 }
 
 // ---------------------------------------------------------------------------
@@ -230,6 +237,8 @@ async function createTables(db: D1Database): Promise<void> {
 
 export function d1Store(db: D1Database): Store {
   return {
+    feed: d1Feed(db),
+
     async ensureSchema(force = false) {
       if (!schemaReady || force) await createTables(db);
     },
@@ -331,6 +340,8 @@ export function d1Store(db: D1Database): Store {
       for (const b of w.scores ?? []) {
         statements.push(boardStatement(db, { ...b, accountId }, w.now, runAtRev, [accountId, w.expectedRev]));
       }
+      // ON-04: the announcements, on the same condition.
+      if (w.feed) statements.push(...feedStatements(db, w.feed, runAtRev, [accountId, w.expectedRev]));
       const runAt = statements.length;
       statements.push(
         db
@@ -467,6 +478,11 @@ export function d1Store(db: D1Database): Store {
         statements.push(newsStatement(db, end.news, cond, args));
       }
       for (const s of end?.scores ?? []) statements.push(boardStatement(db, s, row.updatedAt, atSeq, seqArgs));
+      if (end?.feed) {
+        const cond = lad ? `${atSeq} AND ${atVer}` : atSeq;
+        const args = lad ? [...seqArgs, lad.row.sect, lad.row.tier, lad.expectedVer] : seqArgs;
+        statements.push(...feedStatements(db, end.feed, cond, args));
+      }
       let ladderAt = -1;
       if (lad) {
         ladderAt = statements.length;
@@ -613,6 +629,8 @@ export interface MemoryStore extends Store {
     ladders: LadderRow[];
     boards: { board: string; scope: string; accountId: string; score: number; updatedAt: number }[];
     inbox: (NewsRow & { id: number })[];
+    /** ON-04: the announcements, chat lines, reports and first-time keys. */
+    feedRows: ReturnType<MemoryFeed["dump"]>;
   };
 }
 
@@ -629,6 +647,7 @@ export function memoryStore(): MemoryStore {
   const boards = new Map<string, BoardRow>();
   const inboxRows: (NewsRow & { id: number })[] = [];
   let inboxId = 0;
+  const memFeed = memoryFeed((accountId) => shadows.get(accountId)?.publicId ?? null);
 
   const putShadow = (s: ShadowRow): void => {
     const old = shadows.get(s.accountId);
@@ -644,6 +663,8 @@ export function memoryStore(): MemoryStore {
     [...boards.values()].filter((r) => r.board === board && (scope === null || r.scope === scope) && r.score > 0);
 
   return {
+    feed: memFeed.store,
+
     async ensureSchema() {},
 
     async createAccount({ id, tokenHash, createdAt, legacy }) {
@@ -693,6 +714,7 @@ export function memoryStore(): MemoryStore {
       if (w.member && member) member.sect = w.member.sect;
       if (w.shadow) putShadow(w.shadow);
       for (const b of w.scores ?? []) putScore({ ...b, accountId }, w.now);
+      if (w.feed) memFeed.apply(w.feed);
       return true;
     },
 
@@ -753,6 +775,7 @@ export function memoryStore(): MemoryStore {
       const ladderAt = lad !== undefined && ladders.get(key)?.ver === lad.expectedVer;
       if (end?.news && (!end.newsNeedsLadder || !lad || ladderAt)) inboxRows.push({ ...end.news, id: ++inboxId });
       for (const s of end?.scores ?? []) putScore(s, row.updatedAt);
+      if (end?.feed && (!lad || ladderAt)) memFeed.apply(end.feed);
       if (lad && ladderAt) {
         ladders.set(key, { ...lad.row });
         ladder = true;
@@ -794,6 +817,7 @@ export function memoryStore(): MemoryStore {
 
     dump() {
       return {
+        feedRows: memFeed.dump(),
         accounts: [...accounts.values()].map((a) => ({ ...a })),
         runs: [...runs.entries()].map(([accountId, r]) => ({ accountId, ...r })),
         legacies: [...legacies.entries()].map(([accountId, l]) => ({ accountId, ...l })),

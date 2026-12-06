@@ -35,6 +35,7 @@ import {
   type FightView,
   fillLine,
   findBoard,
+  huntBelowTier,
   findSectProfile,
   type GameState,
   type Ladder,
@@ -64,6 +65,7 @@ import {
 import type { BoardScope, GameData, SectRank } from "../src/schema";
 import { authed, type Deps, fail, json, optionalAuth, readJson, seedFrom, toBase64Url } from "./api";
 import { serverPools } from "./data";
+import { feedForLadderTop } from "./feed";
 import { type BoardWrite, type DuelEnd, type DuelRow, type LadderRow, type NewsRow, SEALED_SCOPE, type ShadowRow } from "./store";
 
 const poolsOf = (deps: Deps) => deps.pools ?? serverPools;
@@ -637,6 +639,8 @@ export async function challenge(request: Request, deps: Deps): Promise<Response>
       // A hunt: a traitor of the challenger's sect, wherever they stand.
       const p = parsePayload(row);
       if (!traitorTo(p, mySect)) refused(409, { code: "not_a_traitor" });
+      // ON-04: only a traitor of the hunter's tier or higher may be hunted.
+      if (huntBelowTier(data, me.tier, p.tier)) refused(409, { code: "below_tier" });
       mode = "hunt";
       target = { kind: "player", accountId: row.accountId, publicId: row.publicId };
       payload = p;
@@ -749,6 +753,8 @@ export async function duelPost(request: Request, deps: Deps): Promise<Response> 
       end.ladder = { row: swap.row, expectedVer: swap.expectedVer };
       result.swapped = true;
       result.rank = swap.myNewRank;
+      // ON-04: taking the first place of a ladder is announced, with the swap.
+      if (swap.myNewRank === 1) end.feed = await feedForLadderTop(deps, loaded.accountId, loaded.name ?? "", loaded.run?.state.city ?? "", doc.sect);
     } else {
       result.ladderMoved = true;
     }
@@ -790,6 +796,10 @@ export async function duelPost(request: Request, deps: Deps): Promise<Response> 
     result.swapped = again !== null;
     result.ladderMoved = again === null;
     result.rank = again ?? doc.myRank;
+    if (again === 1) {
+      const late = await feedForLadderTop(deps, loaded.accountId, loaded.name ?? "", loaded.run?.state.city ?? "", doc.sect);
+      if (late) await deps.store.feed.add(late);
+    }
   }
   return json(200, { ok: true, code: "ok", duel: duelView(deps, next, { ...doc, result }), events });
 }
