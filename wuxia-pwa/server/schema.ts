@@ -6,6 +6,8 @@
 // with it in the same transaction. Both writes are conditional on the rev the
 // request started from, so of two requests made from the same rev exactly one
 // is saved, run and legacy together. rev never goes back, across lives too.
+import { MARKET_SCHEMA_STATEMENTS } from "./marketSchema";
+
 export const SCHEMA_STATEMENTS: readonly string[] = [
   `CREATE TABLE IF NOT EXISTS accounts (
   id TEXT PRIMARY KEY,
@@ -97,6 +99,7 @@ export const SCHEMA_STATEMENTS: readonly string[] = [
   payload_json TEXT NOT NULL
 )`,
   `CREATE INDEX IF NOT EXISTS inbox_account ON inbox (account_id, id)`,
+  ...MARKET_SCHEMA_STATEMENTS,
 ];
 
 /** The statements as one SQL file, as server/schema.sql holds them. */

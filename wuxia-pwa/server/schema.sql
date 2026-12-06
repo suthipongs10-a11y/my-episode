@@ -82,3 +82,96 @@ CREATE TABLE IF NOT EXISTS inbox (
 );
 
 CREATE INDEX IF NOT EXISTS inbox_account ON inbox (account_id, id);
+
+CREATE TABLE IF NOT EXISTS market_guard (
+  ok INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS listings (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  seller TEXT NOT NULL REFERENCES accounts(id),
+  seller_name TEXT NOT NULL,
+  seller_pub TEXT,
+  goods_kind TEXT NOT NULL,
+  item TEXT NOT NULL,
+  category TEXT NOT NULL,
+  qty INTEGER NOT NULL,
+  qty_listed INTEGER NOT NULL,
+  unit_price INTEGER NOT NULL,
+  list_fee INTEGER NOT NULL,
+  sale_pct INTEGER NOT NULL,
+  status TEXT NOT NULL,
+  ver INTEGER NOT NULL,
+  created_at INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL,
+  closed_at INTEGER
+);
+
+CREATE INDEX IF NOT EXISTS listings_browse ON listings (status, category, unit_price);
+
+CREATE INDEX IF NOT EXISTS listings_due ON listings (status, expires_at);
+
+CREATE INDEX IF NOT EXISTS listings_seller ON listings (seller, status);
+
+CREATE TABLE IF NOT EXISTS lots (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  seller TEXT NOT NULL REFERENCES accounts(id),
+  seller_name TEXT NOT NULL,
+  seller_pub TEXT,
+  goods_kind TEXT NOT NULL,
+  item TEXT NOT NULL,
+  category TEXT NOT NULL,
+  qty INTEGER NOT NULL,
+  opening INTEGER NOT NULL,
+  bid_max INTEGER NOT NULL,
+  deposit_fee INTEGER NOT NULL,
+  close_pct INTEGER NOT NULL,
+  round_at INTEGER NOT NULL,
+  ends_at INTEGER NOT NULL,
+  top_bid INTEGER NOT NULL,
+  top_bidder TEXT,
+  top_name TEXT,
+  bids INTEGER NOT NULL,
+  status TEXT NOT NULL,
+  ver INTEGER NOT NULL,
+  created_at INTEGER NOT NULL,
+  closed_at INTEGER
+);
+
+CREATE INDEX IF NOT EXISTS lots_browse ON lots (status, category, round_at);
+
+CREATE INDEX IF NOT EXISTS lots_due ON lots (status, ends_at);
+
+CREATE INDEX IF NOT EXISTS lots_seller ON lots (seller, status);
+
+CREATE INDEX IF NOT EXISTS lots_bidder ON lots (top_bidder, status);
+
+CREATE TABLE IF NOT EXISTS mailbox (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  account_id TEXT NOT NULL REFERENCES accounts(id),
+  at INTEGER NOT NULL,
+  kind TEXT NOT NULL,
+  item TEXT,
+  qty INTEGER NOT NULL,
+  coins INTEGER NOT NULL,
+  text TEXT NOT NULL,
+  claimed_at INTEGER
+);
+
+CREATE INDEX IF NOT EXISTS mailbox_account ON mailbox (account_id, claimed_at, id);
+
+CREATE TABLE IF NOT EXISTS trade_log (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  at INTEGER NOT NULL,
+  venue TEXT NOT NULL,
+  ref INTEGER NOT NULL,
+  seller TEXT NOT NULL,
+  buyer TEXT NOT NULL,
+  goods_kind TEXT NOT NULL,
+  item TEXT NOT NULL,
+  qty INTEGER NOT NULL,
+  price INTEGER NOT NULL,
+  fee INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS trade_log_at ON trade_log (at);

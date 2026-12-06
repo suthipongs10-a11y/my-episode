@@ -96,6 +96,8 @@ const base = {
    * buys it, whatever its price.
    */
   story: z.literal(true).optional(),
+  /** ON-07c: never listed on the central market nor deposited at the auction house. */
+  untradable: z.literal(true).optional(),
   art: artPath("icon"),
 };
 

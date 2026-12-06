@@ -31,6 +31,8 @@ export const empireSchema = z.strictObject({
   law: z.lazy(() => sectLawSchema),
   /** ON-03: the sects' ladders, challenges between disciples, and the boards. */
   arena: z.lazy(() => arenaSchema),
+  /** ON-07c: the central market, the auction house and the mailbox (online only). */
+  market: z.lazy(() => marketSchema),
 });
 
 /**
@@ -380,3 +382,99 @@ export function migrateSectStanding(raw: unknown): unknown {
   }
   return out;
 }
+
+// ---------------------------------------------------------------------------
+// ON-07c: the central market and the auction house
+
+/** A price multiple of an item's reference price (0.5 = half of it). */
+const priceMult = z.number().positive();
+
+/**
+ * ON-07c: trading between players, online only (src/engine/market.ts).
+ *   places      the run must be at one of these locations to list, buy, deposit or bid
+ *   tradable    item kinds that may be traded (a new kind, e.g. relics, is added here),
+ *               whether beasts may be, and item ids that never may. Story items,
+ *               sect pieces bought with standing (`contribution`, a sect's signature)
+ *               and items marked `untradable` never may, whatever their kind.
+ *   refPrices   reference prices of items with no shop price (id -> coins)
+ *   beastRefMult a beast's reference price: its level-1 sale price times this
+ *   fixed       the central market: fees in percent (listFee paid up front, at least
+ *               listFeeMin, never returned; saleFee taken from the seller's coins
+ *               when it sells), the unit price bounds as multiples of the reference
+ *               price, open listings per account, hours a listing stays, page size
+ *   auction     the auction house: deposit fee (up front, at least depositFeeMin),
+ *               closeFee from the closing price; the opening price at least `openMin`
+ *               x the stack's reference, no bid above `bidMax` x it; the rounds close
+ *               at `closesAt` (minutes after the server calendar's midnight, arena
+ *               `calendar`) and stop taking lots `cutoffMinutes` before; a bid beats
+ *               the current one by `increment` (percent, at least `min` coins); a bid
+ *               in the last `snipe.windowMinutes` adds `snipe.extendMinutes`; a sale
+ *               of `announceFrom` coins or more is announced (when the feed exists)
+ *   stigma      percent points added to every fee per point of stigma, at most `cap`
+ *   settlePerRequest  lots and listings settled lazily per request, at most
+ *   words       mailbox and inbox lines (%item% %qty% %price% %fee% %net% %name%)
+ *   refusals    the Thai sentence for each refusal code the routes answer
+ */
+export const marketSchema = z
+  .strictObject({
+    places: z.array(idSchema).min(1),
+    tradable: z.strictObject({
+      kinds: z.array(idSchema).min(1),
+      beasts: z.boolean(),
+      untradable: z.array(idSchema),
+    }),
+    refPrices: z.record(idSchema, positiveInt),
+    beastRefMult: priceMult,
+    fixed: z.strictObject({
+      listFeePercent: nonNegativeInt,
+      listFeeMin: nonNegativeInt,
+      saleFeePercent: nonNegativeInt,
+      priceMin: priceMult,
+      priceMax: priceMult,
+      maxQty: positiveInt,
+      maxOpen: positiveInt,
+      hours: positiveInt,
+      pageSize: positiveInt,
+    }),
+    auction: z.strictObject({
+      depositFeePercent: nonNegativeInt,
+      depositFeeMin: nonNegativeInt,
+      closeFeePercent: nonNegativeInt,
+      openMin: priceMult,
+      bidMax: priceMult,
+      closesAt: z.array(z.int().min(0).max(1439)).min(1),
+      cutoffMinutes: nonNegativeInt,
+      increment: z.strictObject({ percent: nonNegativeInt, min: positiveInt }),
+      snipe: z.strictObject({ windowMinutes: positiveInt, extendMinutes: positiveInt }),
+      maxQty: positiveInt,
+      maxOpen: positiveInt,
+      pageSize: positiveInt,
+      announceFrom: positiveInt,
+    }),
+    stigma: z.strictObject({ percentPerPoint: nonNegativeInt, cap: nonNegativeInt }),
+    settlePerRequest: positiveInt,
+    words: z.strictObject({
+      bought: thaiText,
+      sold: thaiText,
+      returned: thaiText,
+      expired: thaiText,
+      refund: thaiText,
+      outbid: thaiText,
+      won: thaiText,
+      auctionSold: thaiText,
+      unsold: thaiText,
+    }),
+    refusals: z.record(z.string().regex(/^[a-z_]+$/), thaiText),
+  })
+  .superRefine((m, ctx) => {
+    if (m.fixed.priceMin > m.fixed.priceMax) ctx.addIssue({ code: "custom", path: ["fixed"], message: "priceMin must not be above priceMax" });
+    if (m.auction.openMin > m.auction.bidMax) ctx.addIssue({ code: "custom", path: ["auction"], message: "openMin must not be above bidMax" });
+    const closes = m.auction.closesAt;
+    if (closes.some((c, i) => i > 0 && c <= (closes[i - 1] ?? -1))) {
+      ctx.addIssue({ code: "custom", path: ["auction", "closesAt"], message: "closesAt must rise through the day" });
+    }
+    if (m.auction.cutoffMinutes >= 1440 / closes.length) {
+      ctx.addIssue({ code: "custom", path: ["auction", "cutoffMinutes"], message: "cutoff would close every round to new lots" });
+    }
+  });
+export type MarketRules = z.infer<typeof marketSchema>;

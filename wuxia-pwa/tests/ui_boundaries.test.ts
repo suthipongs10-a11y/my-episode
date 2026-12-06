@@ -34,6 +34,7 @@ const OUTSIDE_OK = [
   /^src\/data\/art-manifest\.json$/, // the registry <Art> reads
   /^src\/platform\/saveStore$/,
   /^src\/platform\/arenaApi$/, // ON-03: the arena routes
+  /^src\/platform\/marketApi$/, // ON-07c: the market, the auction house and the mailbox
 ];
 
 describe("src/ui imports", () => {

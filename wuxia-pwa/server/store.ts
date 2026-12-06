@@ -13,6 +13,7 @@
 //
 // State is stored as the engine's save text (serializeRun / serializeLegacy),
 // so the engine's migrations apply to what the server keeps too.
+import { d1MarketDb, type MarketDb } from "./marketDb";
 import { SCHEMA_STATEMENTS } from "./schema";
 
 export interface AccountRow {
@@ -195,6 +196,8 @@ export interface Store {
   ensureMember(accountId: string, member: MemberRow, now: number): Promise<void>;
   /** ON-02: how many accounts live in each city (cities with none are absent). */
   cityCounts(): Promise<Record<string, number>>;
+  /** ON-07c: the market's transactions (server/marketDb.ts); absent on a store that has none (the memory store). */
+  market?(): MarketDb;
 }
 
 // ---------------------------------------------------------------------------
@@ -523,6 +526,9 @@ export function d1Store(db: D1Database): Store {
         .all<{ kind: string; n: number }>();
       return Object.fromEntries(results.map((r) => [r.kind, Number(r.n)]));
     },
+
+    // ON-07c
+    market: () => d1MarketDb(db),
   };
 }
 

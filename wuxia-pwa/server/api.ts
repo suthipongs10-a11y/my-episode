@@ -34,6 +34,7 @@ import {
 import type { ArenaPools } from "../src/engine";
 import type { GameData } from "../src/schema";
 import { board, challenge, duelGet, duelPost, inbox, leaveLadder, placeAfterSleep, profile, scoresFor, shadowRowFor } from "./arena";
+import { market } from "./market";
 import type { MemberRow, ShadowRow, Store } from "./store";
 
 export interface Deps {
@@ -58,6 +59,8 @@ export type Route =
   | "challenge"
   | "duel"
   | "inbox"
+  // ON-07c: /api/market/*, /api/auction/*, /api/mailbox/* (server/market.ts picks the sub-route)
+  | "market"
   | "not_found";
 
 /** The largest request body accepted, in bytes. */
@@ -416,6 +419,7 @@ const METHODS: Record<Route, readonly string[]> = {
   challenge: ["POST"],
   duel: ["GET", "POST"],
   inbox: ["GET"],
+  market: ["GET", "POST"],
   not_found: [],
 };
 
@@ -444,6 +448,8 @@ export async function handle(route: Route, request: Request, deps: Deps): Promis
         return await (request.method === "GET" ? duelGet(request, deps) : duelPost(request, deps));
       case "inbox":
         return await inbox(request, deps);
+      case "market":
+        return await market(request, deps);
     }
   } catch (err) {
     if (err instanceof Answer) return json(err.status, err.body);

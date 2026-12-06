@@ -398,3 +398,36 @@ export type { TrainingView, TrainingStatView, StatEffect, StatEffectKind, Requir
 export type { RequirementPart, NextMajorView } from "./breakthroughView";
 export { placesBuying } from "./shop";
 export { TRAINING } from "./rules";
+
+// ON-07c: the central market and the auction house (online only)
+export {
+  marketOf,
+  goodsId,
+  goodsCategory,
+  goodsName,
+  referencePrice,
+  tradeRefusal,
+  tradable,
+  percentOf,
+  stigmaSurcharge,
+  closingFee,
+  fixedBounds,
+  auctionBounds,
+  listingQuote,
+  depositQuote,
+  roundFor,
+  lastClose,
+  minBid,
+  bidRefusal,
+  endAfterBid,
+  busyRefusal,
+  tradeHereRefusal,
+  offerGoods,
+  takeOffer,
+  payCoins,
+  claimRefusal,
+  claimMail,
+  holdings,
+} from "./market";
+export type { GoodsRef, Goods, Offer, MailGoods, MarketRefusal, MarketRefusalCode, PriceBounds, ListingQuote, DepositQuote, AuctionRound } from "./market";
+export type { MarketRules } from "../schema";

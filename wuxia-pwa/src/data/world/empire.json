@@ -66,5 +66,87 @@
       { "id": "wealthy", "name": "ทำเนียบเศรษฐี", "scopes": ["city"], "measure": { "kind": "wealth" } },
       { "id": "outlaws", "name": "ทำเนียบคนนอกกฎ", "scopes": ["empire"], "measure": { "kind": "outlaw", "perStigma": 10, "perBetrayal": 5 } }
     ]
+  },
+  "market": {
+    "places": ["market"],
+    "tradable": {
+      "kinds": ["weapon", "armor", "accessory", "pill", "material", "misc", "egg"],
+      "beasts": true,
+      "untradable": []
+    },
+    "refPrices": {},
+    "beastRefMult": 2,
+    "fixed": {
+      "listFeePercent": 2,
+      "listFeeMin": 1,
+      "saleFeePercent": 5,
+      "priceMin": 0.5,
+      "priceMax": 10,
+      "maxQty": 999,
+      "maxOpen": 10,
+      "hours": 48,
+      "pageSize": 20
+    },
+    "auction": {
+      "depositFeePercent": 2,
+      "depositFeeMin": 5,
+      "closeFeePercent": 5,
+      "openMin": 0.5,
+      "bidMax": 20,
+      "closesAt": [720, 1260],
+      "cutoffMinutes": 30,
+      "increment": { "percent": 5, "min": 1 },
+      "snipe": { "windowMinutes": 2, "extendMinutes": 2 },
+      "maxQty": 999,
+      "maxOpen": 5,
+      "pageSize": 20,
+      "announceFrom": 5000
+    },
+    "stigma": { "percentPerPoint": 1, "cap": 5 },
+    "settlePerRequest": 8,
+    "words": {
+      "bought": "เจ้าซื้อ%item% %qty% ชิ้นจากตลาดกลาง จ่ายไป %price% อีแปะ ของรอเจ้ามารับอยู่ที่นี่",
+      "sold": "%item% %qty% ชิ้นของเจ้าขายออกที่ตลาดกลาง ได้ %price% อีแปะ หักค่าธรรมเนียม %fee% เหลือ %net% อีแปะ",
+      "returned": "เจ้าถอน%item% %qty% ชิ้นออกจากแผง ของกลับมารอเจ้าอยู่ที่นี่",
+      "expired": "%item% %qty% ชิ้นวางแผงจนหมดเวลาไม่มีผู้ใดซื้อ ของกลับมารอเจ้าอยู่ที่นี่",
+      "refund": "มีผู้ประมูล%item%สูงกว่าเจ้า เงินประมูล %price% อีแปะคืนมารอเจ้าอยู่ที่นี่",
+      "outbid": "%name%ประมูล%item%ทับเจ้าด้วยเงิน %price% อีแปะ เงินที่เจ้ากันไว้คืนเข้ากล่องรับของแล้ว",
+      "won": "ค้อนหอประมูลหมื่นทิศเคาะแล้ว เจ้าได้%item% %qty% ชิ้นด้วยเงิน %price% อีแปะ",
+      "auctionSold": "%item% %qty% ชิ้นของเจ้าปิดประมูลที่ %price% อีแปะ หักค่าธรรมเนียม %fee% เหลือ %net% อีแปะ",
+      "unsold": "%item% %qty% ชิ้นของเจ้าไม่มีผู้ใดประมูล หอประมูลคืนของให้เจ้าแล้ว"
+    },
+    "refusals": {
+      "market_unavailable": "ตลาดกลางและหอประมูลเปิดเฉพาะผู้ท่องยุทธภพออนไลน์",
+      "not_at_market": "เจ้าต้องไปถึงตลาดของเมืองก่อนจึงจะค้าขายได้",
+      "busy_in_story": "เรื่องตรงหน้ายังไม่จบ เจ้ายังค้าขายไม่ได้",
+      "stale_rev": "สิ่งที่เจ้าเห็นไม่ใช่ล่าสุดแล้ว ดูใหม่อีกครั้ง",
+      "busy": "ผู้คนเบียดเสียดเกินไป ลองใหม่อีกครั้ง",
+      "unknown_item": "ไม่มีของสิ่งนี้ในยุทธภพ",
+      "untradable": "ของสิ่งนี้ซื้อขายระหว่างผู้คนไม่ได้",
+      "no_reference_price": "ยังไม่มีผู้ใดตีราคาของสิ่งนี้ได้ จึงวางขายไม่ได้",
+      "not_enough_items": "ของในถุงของเจ้าไม่พอ",
+      "item_equipped": "เจ้าสวมของชิ้นนี้อยู่ ถอดออกก่อน",
+      "unknown_beast": "ไม่มีสัตว์ตัวนี้ในคอกของเจ้า",
+      "pet_is_follower": "สัตว์ตัวนี้ติดตามเจ้าอยู่ ให้มันพักในคอกก่อน",
+      "not_enough_coins": "อีแปะของเจ้าไม่พอ",
+      "price_out_of_range": "ราคานี้อยู่นอกช่วงที่ตลาดยอมรับ",
+      "qty_out_of_range": "จำนวนนี้ใช้ไม่ได้",
+      "too_many_listings": "เจ้าวางแผงเต็มจำนวนแล้ว",
+      "too_many_lots": "เจ้าฝากของไว้ที่หอประมูลเต็มจำนวนแล้ว",
+      "no_such_listing": "ไม่มีรายการนี้ในตลาด",
+      "listing_closed": "รายการนี้ปิดไปแล้ว",
+      "own_listing": "เจ้าซื้อของของตัวเองไม่ได้",
+      "not_enough_left": "ของบนแผงเหลือไม่พอตามที่เจ้าต้องการ",
+      "not_yours": "รายการนี้ไม่ใช่ของเจ้า",
+      "no_such_lot": "ไม่มีของชิ้นนี้ในหอประมูล",
+      "lot_closed": "การประมูลชิ้นนี้ปิดแล้ว",
+      "own_lot": "เจ้าประมูลของของตัวเองไม่ได้",
+      "bid_too_low": "เงินประมูลของเจ้ายังต่ำกว่าขั้นที่ต้องเพิ่ม",
+      "bid_too_high": "เงินประมูลสูงเกินกว่าที่หอประมูลยอมรับ",
+      "no_such_mail": "ไม่มีของรายการนี้ในกล่องรับของ",
+      "nothing_to_claim": "กล่องรับของว่างเปล่า",
+      "bag_full": "ถุงของเจ้าเต็มแล้ว",
+      "stable_full": "คอกของเจ้าเต็มแล้ว ไม่มีที่ให้สัตว์ตัวใหม่"
+    }
   }
 }
