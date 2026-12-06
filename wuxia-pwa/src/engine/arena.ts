@@ -32,6 +32,7 @@ import type { Action } from "./action";
 import { type BeginResult, beginFight } from "./combat/auto";
 import { findPlayerSkill } from "./combat/numbers";
 import { findMonster } from "./combat/knowledge";
+import { awakenSkill, findRelic, formOf, openingOf, relicAwakensFor, relicRulesOf } from "./relic";
 import { type CombatStats, combatStats, findItem, findRealm } from "./derived";
 import { newLegacy } from "./legacy";
 import { follower, petLevel } from "./pet";
@@ -367,6 +368,8 @@ export const quotaUsed = (stored: { day: number; used: number } | null, today: n
 /** The opponent id of a duel; only a duel's own data holds it. */
 export const DUEL_FOE = "shadow_foe";
 const DUEL_SKILL_PREFIX = "shadow_";
+/** ON-07a: a shadow's relic opening, before the skill id. */
+const OPENING_PREFIX = "open_";
 
 export interface DuelFoe {
   monster: Monster;
@@ -382,9 +385,29 @@ export interface DuelFoe {
 export function duelFoe(shadow: ShadowPayload, data: GameData, art: string): DuelFoe {
   const arena = arenaOf(data);
   const skills: MonsterSkill[] = [];
+  // ON-07a: the shadow's relic awakens its skills as it would the player's
+  const relicId = shadow.equipment.relic ?? null;
+  const relic = relicId === null ? undefined : findRelic(data, relicId);
+  const awake = relic !== undefined && relicAwakensFor(relic, shadow.sect);
   for (const id of shadow.loadout) {
-    const s = id === null ? undefined : findPlayerSkill(data, id);
-    if (!s || skills.some((x) => x.id === DUEL_SKILL_PREFIX + s.id)) continue;
+    const plain = id === null ? undefined : findPlayerSkill(data, id);
+    if (!plain || skills.some((x) => x.id === DUEL_SKILL_PREFIX + plain.id)) continue;
+    const form = awake ? formOf(relic, plain.id) : undefined;
+    const s = form ? awakenSkill(plain, form, relicRulesOf(data)) : plain;
+    // its opening: the same move, harder, once a fight and as soon as it can
+    if (form && openingOf(form) > 0 && s.mult !== null) {
+      const o = awakenSkill(plain, form, relicRulesOf(data), true);
+      skills.push({
+        id: DUEL_SKILL_PREFIX + OPENING_PREFIX + plain.id,
+        owner: "monster",
+        name: o.name,
+        note: "",
+        mult: o.mult,
+        effects: o.effects.filter((e) => e.kind !== "pet"),
+        use: { oncePerFight: true },
+        priority: true,
+      });
+    }
     skills.push({
       id: DUEL_SKILL_PREFIX + s.id,
       owner: "monster",
@@ -508,6 +531,16 @@ export function portraitOf(look: LookInput, manifest: ArtManifest): string {
     if (path !== null && hasArt(manifest, path)) return path;
   }
   return `char/${look.protagonist}.webp`;
+}
+
+/**
+ * ON-07a: the worn slots another player is shown. The hidden sect's disciples
+ * (sealedLips) show no relic.
+ */
+export function shownEquipment(shadow: Pick<ShadowPayload, "equipment" | "sect">, data: GameData): Record<string, string | null> {
+  const equipment = { ...shadow.equipment };
+  if (sealedLips(data, shadow.sect) && "relic" in equipment) equipment.relic = null;
+  return equipment;
 }
 
 /** The sect whose robe the shadow wears (its armour is that sect's signature robe). */

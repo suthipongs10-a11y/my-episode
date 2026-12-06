@@ -15,6 +15,7 @@ import { artPath, chanceSchema, coreStatSchema, idSchema, nonNegativeInt, positi
 import { bonusSchema } from "./item";
 import { PET_GRADES } from "./pet";
 import { ANNOUNCE_KINDS } from "./pool";
+import { relicRulesSchema } from "./relic";
 
 /** A colour token: #rrggbb. */
 export const colorTokenSchema = z.string().regex(/^#[0-9a-f]{6}$/, { message: "a colour must look like #rrggbb (lower case)" });
@@ -38,6 +39,8 @@ export const empireSchema = z.strictObject({
   /** ON-04: what the server announces to the whole realm, and the realm's chat. */
   feed: z.lazy(() => feedSchema),
   chat: z.lazy(() => chatSchema),
+  /** ON-07a: how far a relic's awakened forms may go, per tier. */
+  relic: relicRulesSchema,
 });
 
 /**

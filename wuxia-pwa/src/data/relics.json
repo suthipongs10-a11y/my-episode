@@ -1,0 +1,792 @@
+[
+  {
+    "id": "relic_sect_jade_cloud",
+    "kind": "relic",
+    "name": "กระบี่เมฆหยกพันชั้น",
+    "tier": "legend",
+    "slot": "weapon",
+    "sect": "f_jade_cloud",
+    "awakens": [
+      {
+        "skill": "s_sect_jade_cloud_attack",
+        "form": {
+          "mods": [
+            {
+              "kind": "power",
+              "value": 0.5
+            },
+            {
+              "kind": "tempo",
+              "turns": 1
+            },
+            {
+              "kind": "opening",
+              "value": 0.5
+            }
+          ]
+        }
+      }
+    ],
+    "legend": "กล่าวกันว่ากระบี่เมฆหยกพันชั้นถูกตีขึ้นให้ผู้นำสำนักหยกเมฆารุ่นแรก คมกระบี่ซ้อนกันเป็นชั้นเหมือนเมฆบนยอดเขา ยิ่งผู้ถือใจนิ่งเท่าใด ชั้นเมฆก็ยิ่งเปิดเผยมากเท่านั้น วันที่กระบี่หายจากลานสำนัก ผู้เฒ่าเล่าว่าเมฆเหนือเมืองธารหยกจางไปสามวันสามคืน แต่ไม่มีใครรู้ว่าเกิดเรื่องใดกันแน่",
+    "fragmentCost": null,
+    "art": "icon/relic_sect_jade_cloud.webp"
+  },
+  {
+    "id": "relic_sect_clear_stream",
+    "kind": "relic",
+    "name": "พัดธารไร้ก้น",
+    "tier": "high",
+    "slot": "weapon",
+    "sect": "f_clear_stream",
+    "awakens": [
+      {
+        "skill": "s_sect_clear_stream_attack",
+        "form": {
+          "mods": [
+            {
+              "kind": "power",
+              "value": 0.35
+            },
+            {
+              "kind": "cost",
+              "value": -0.3
+            }
+          ]
+        }
+      }
+    ],
+    "legend": "เล่ากันว่าผู้ก่อตั้งสำนักธารใสใช้พัดเล่มนี้โบกสายน้ำให้ไหลกลับต้นน้ำได้ทั้งสาย ปลายพัดแตะน้ำครั้งใด น้ำใต้พัดลึกลงไปไม่มีวันถึงก้น พัดหายไปตั้งแต่ครั้งสำนักเสื่อมเมื่อหลายชั่วอายุคน และผู้เฒ่าธารใสยังสอนศิษย์ว่าพัดจะกลับมาหาผู้ที่รู้จักให้น้ำก่อนรับน้ำ",
+    "fragmentCost": 20,
+    "art": "icon/relic_sect_clear_stream.webp"
+  },
+  {
+    "id": "relic_sect_black_flame",
+    "kind": "relic",
+    "name": "ดาบเถ้าราตรี",
+    "tier": "high",
+    "slot": "weapon",
+    "sect": "f_black_flame",
+    "awakens": [
+      {
+        "skill": "s_sect_black_flame_attack",
+        "form": {
+          "mods": [
+            {
+              "kind": "power",
+              "value": 0.35
+            },
+            {
+              "kind": "retarget",
+              "effect": 1,
+              "to": "enemy"
+            }
+          ]
+        }
+      }
+    ],
+    "legend": "ดาบเถ้าราตรีว่ากันว่าหลอมจากเถ้าของเตาแรกที่สำนักเพลิงทมิฬจุดขึ้น และไม่เคยสะท้อนแสงจันทร์ ผู้ถือคนสุดท้ายหายไปในคืนที่ไฟทุกดวงในป่าธารหยกดับพร้อมกัน ตั้งแต่นั้นมาดาบก็รอผู้ที่ยอมเสียสิ่งที่หวงที่สุดให้ไฟเท่านั้น",
+    "fragmentCost": 20,
+    "art": "icon/relic_sect_black_flame.webp"
+  },
+  {
+    "id": "relic_sect_iron_peak",
+    "kind": "relic",
+    "name": "สนับมือรากภูผา",
+    "tier": "legend",
+    "slot": "weapon",
+    "sect": "f_iron_peak",
+    "awakens": [
+      {
+        "skill": "s_sect_iron_peak_attack",
+        "form": {
+          "mods": [
+            {
+              "kind": "power",
+              "value": 0.4
+            },
+            {
+              "kind": "status",
+              "target": "enemy",
+              "status": "slow",
+              "turns": 2,
+              "chance": 0.5
+            },
+            {
+              "kind": "opening",
+              "value": 0.3
+            }
+          ]
+        }
+      }
+    ],
+    "legend": "กล่าวกันว่าช่างตีเหล็กรุ่นแรกของขุนเขาเหล็กหลอมสนับมือคู่หนึ่งจากแร่ที่หยั่งรากลึกถึงเส้นมังกร ผู้สวมมันหมัดจะหนักดั่งภูเขาและยืนมั่นไม่ล้มแม้แผ่นดินสั่น แต่สนับมือหายไปในคืนที่เหมืองเก่าถล่ม เหลือเพียงลายรากภูผาที่ช่างรุ่นหลังจำได้ไม่ลืม",
+    "fragmentCost": null,
+    "art": "icon/relic_sect_iron_peak.webp"
+  },
+  {
+    "id": "relic_sect_silent_snow",
+    "kind": "relic",
+    "name": "กระบี่เกล็ดเหมันต์",
+    "tier": "high",
+    "slot": "weapon",
+    "sect": "f_silent_snow",
+    "awakens": [
+      {
+        "skill": "s_sect_silent_snow_attack",
+        "form": {
+          "mods": [
+            {
+              "kind": "power",
+              "value": 0.35
+            },
+            {
+              "kind": "tempo",
+              "turns": 1
+            }
+          ]
+        }
+      }
+    ],
+    "legend": "กระบี่เกล็ดเหมันต์เป็นศาสตราประจำสำนักหิมะเงียบ ว่ากันว่าเมื่อชักออกจากฝัก หิมะจะหยุดตกชั่วหนึ่งลมหายใจ มันหายไปในคืนที่หิมะตกหนักที่สุดของผาเหล็ก ฝักถูกฝังอยู่ใต้ภูผา ส่วนตัวกระบี่ไม่มีใครเคยบอกได้ว่าไปอยู่ที่ใด เล่ากันว่ากระบี่เลือกผู้ถือเอง และไม่เคยเลือกคนที่ใจร้อน",
+    "fragmentCost": 20,
+    "art": "icon/relic_sect_silent_snow.webp"
+  },
+  {
+    "id": "relic_sect_tiger_banner",
+    "kind": "relic",
+    "name": "ธงศึกพยัคฆ์คำราม",
+    "tier": "high",
+    "slot": "charm",
+    "sect": "f_tiger_banner",
+    "awakens": [
+      {
+        "skill": "s_sect_tiger_banner_attack",
+        "form": {
+          "mods": [
+            {
+              "kind": "power",
+              "value": 0.35
+            },
+            {
+              "kind": "status",
+              "target": "enemy",
+              "status": "bind",
+              "turns": 1,
+              "chance": 0.3
+            }
+          ]
+        }
+      }
+    ],
+    "legend": "ธงผืนนี้ถูกย้อมด้วยเลือดศึกใต้ภูผาแห่งผาเหล็ก ก่อนจะกลายเป็นดวงใจของสำนักธงพยัคฆ์ ผู้เฒ่าเล่าว่าเมื่อโบกธงในยามศึก แม้ไร้ลมก็ได้ยินเสียงคำรามก้องไปทั่วหุบเขา ส่วนผู้ถือคนสุดท้ายหายไปพร้อมคำสั่งที่ไม่มีใครกล้าเอ่ยถึง",
+    "fragmentCost": 20,
+    "art": "icon/relic_sect_tiger_banner.webp"
+  },
+  {
+    "id": "relic_sect_amber_sun",
+    "kind": "relic",
+    "name": "ดาบตะวันไม่ตก",
+    "tier": "legend",
+    "slot": "weapon",
+    "sect": "f_amber_sun",
+    "awakens": [
+      {
+        "skill": "s_sect_amber_sun_attack",
+        "form": {
+          "mods": [
+            {
+              "kind": "power",
+              "value": 0.15
+            },
+            {
+              "kind": "cost",
+              "value": -0.1
+            },
+            {
+              "kind": "opening",
+              "value": 0.25
+            }
+          ]
+        }
+      }
+    ],
+    "legend": "ดาบตะวันไม่ตกถูกตีขึ้นจากทรายที่ถูกแดดเผาจนเป็นแก้วในวันที่ผู้ก่อตั้งสำนักตะวันอำพันข้ามทะเลทรายได้เป็นคนแรก เล่ากันว่าใบดาบยังร้อนอยู่แม้ในคืนที่เย็นที่สุด และผู้ถือมันไม่เคยหลงทางในทราย แต่แล้วดาบก็หายไปในคืนหนึ่ง สำนักเหลือเพียงฝักเปล่ากับคำสอนว่า ตะวันไม่ตกแต่ซ่อนตัวได้",
+    "fragmentCost": null,
+    "art": "icon/relic_sect_amber_sun.webp"
+  },
+  {
+    "id": "relic_sect_wind_bell",
+    "kind": "relic",
+    "name": "ระฆังเก้าทิศ",
+    "tier": "high",
+    "slot": "charm",
+    "sect": "f_wind_bell",
+    "awakens": [
+      {
+        "skill": "s_sect_wind_bell_attack",
+        "form": {
+          "mods": [
+            {
+              "kind": "power",
+              "value": 0.35
+            },
+            {
+              "kind": "tempo",
+              "turns": 1
+            }
+          ]
+        }
+      }
+    ],
+    "legend": "เล่าว่าระฆังเก้าทิศเป็นศาสตราที่ปรมาจารย์รุ่นแรกของสำนักระฆังลมหล่อขึ้น ทุกโทนเรียกทิศทางหนึ่ง ใช้นำกองคาราวานรอดจากพายุทรายครั้งใหญ่ ต่อมาโทนที่เก้าเงียบหายไปพร้อมระฆังใบหนึ่ง และไม่มีใครในสำนักกล้าเอ่ยว่ามันไปอยู่ที่ใด",
+    "fragmentCost": 20,
+    "art": "icon/relic_sect_wind_bell.webp"
+  },
+  {
+    "id": "relic_sect_sand_shadow",
+    "kind": "relic",
+    "name": "กริชเงาเที่ยงวัน",
+    "tier": "high",
+    "slot": "weapon",
+    "sect": "f_sand_shadow",
+    "awakens": [
+      {
+        "skill": "s_sect_sand_shadow_attack",
+        "form": {
+          "mods": [
+            {
+              "kind": "power",
+              "value": 0.35
+            },
+            {
+              "kind": "status",
+              "target": "enemy",
+              "status": "blind",
+              "turns": 1,
+              "chance": 0.4
+            }
+          ]
+        }
+      }
+    ],
+    "legend": "เล่าว่าปรมาจารย์ผู้ก่อตั้งสำนักเงาทรายหลอมกริชเล่มนี้ขึ้นกลางเที่ยงวันที่ไร้ลม จนใบกริชกลืนเงาของตนเองเข้าไป ผู้ถือกริชสามารถหายลับจากสายตาได้ชั่วหายใจเดียวใต้ตะวันกล้า แต่ต้องแลกด้วยเงาส่วนหนึ่งเสมอ ผ่านมาหลายชั่วคน ไม่มีผู้ใดบอกได้ว่ากริชเล่มนี้เลือกคนถือ หรือคนถือเลือกมัน",
+    "fragmentCost": 20,
+    "art": "icon/relic_sect_sand_shadow.webp"
+  },
+  {
+    "id": "relic_sect_lotus_mist",
+    "kind": "relic",
+    "name": "ไม้เท้าบัวคืนชีพ",
+    "tier": "legend",
+    "slot": "weapon",
+    "sect": "f_lotus_mist",
+    "awakens": [
+      {
+        "skill": "s_sect_lotus_mist_attack",
+        "form": {
+          "mods": [
+            {
+              "kind": "power",
+              "value": 0.5
+            },
+            {
+              "kind": "cost",
+              "value": -0.3
+            },
+            {
+              "kind": "opening",
+              "value": 0.3
+            }
+          ]
+        }
+      }
+    ],
+    "legend": "ไม้เท้าบัวคืนชีพเป็นศาสตราประจำสำนักบัวหมอก ว่ากันว่าปลายไม้เท้าผลิดอกบัวได้ครั้งเดียวต่อรุ่น แล้วดึงลมหายใจสุดท้ายของผู้ใกล้ตายกลับมา ผู้ถือคนสุดท้ายเดินเข้าหมอกพิษเมื่อหลายสิบปีก่อนและไม่เคยกลับออกมา เหล่าศิษย์จึงเล่าต่อกันว่าไม้เท้าไม่เลือกผู้แข็งแกร่งที่สุด แต่เลือกผู้ที่ยอมเสียบางสิ่งก่อนจะได้รับ",
+    "fragmentCost": null,
+    "art": "icon/relic_sect_lotus_mist.webp"
+  },
+  {
+    "id": "relic_sect_hundred_fang",
+    "kind": "relic",
+    "name": "ปลอกคอราชันอสูร",
+    "tier": "high",
+    "slot": "charm",
+    "sect": "f_hundred_fang",
+    "awakens": [
+      {
+        "skill": "s_sect_hundred_fang_attack",
+        "form": {
+          "mods": [
+            {
+              "kind": "power",
+              "value": 0.35
+            },
+            {
+              "kind": "cost",
+              "value": -0.3
+            }
+          ]
+        }
+      }
+    ],
+    "legend": "เล่าขานว่าปลอกคอราชันอสูรเคยอยู่บนคอของสัตว์เฒ่าตัวหนึ่งที่เฝ้าบึงมาก่อนสำนักร้อยเขี้ยวตั้งขึ้น ผู้ใดสวมมัน สัตว์ในหมอกพิษจะก้มหัวให้โดยไม่ต้องออกคำสั่ง แต่ผู้ฝึกสัตว์รุ่นเก่ามักเตือนว่าปลอกคอไม่เคยเลือกคนที่แข็งแรงที่สุด มันเลือกคนที่สัตว์ยอมเดินตามเอง",
+    "fragmentCost": 20,
+    "art": "icon/relic_sect_hundred_fang.webp"
+  },
+  {
+    "id": "relic_sect_thousand_serpent",
+    "kind": "relic",
+    "name": "แส้เขี้ยวมรกต",
+    "tier": "high",
+    "slot": "weapon",
+    "sect": "f_thousand_serpent",
+    "awakens": [
+      {
+        "skill": "s_sect_thousand_serpent_attack",
+        "form": {
+          "mods": [
+            {
+              "kind": "power",
+              "value": 0.35
+            },
+            {
+              "kind": "tempo",
+              "turns": 1
+            }
+          ]
+        }
+      }
+    ],
+    "legend": "เล่าว่าแส้เขี้ยวมรกตทำจากเขี้ยวของอสรพิษตัวแรกที่เฝ้าบึงมาตั้งแต่ก่อนเก้าสำนักตั้งตัว สำนักพันอสรพิษรักษาแส้ไว้ในมือผู้อาวุโสเพียงคนเดียวมาทุกชั่วคน และห้ามใครตั้งคำถามว่าได้มาจากไหน ว่ากันว่าเมื่อแส้สั่นโดยไม่มีลม แปลว่ามีบางสิ่งใต้ดินกำลังขยับ",
+    "fragmentCost": 20,
+    "art": "icon/relic_sect_thousand_serpent.webp"
+  },
+  {
+    "id": "relic_sect_azure_sword",
+    "kind": "relic",
+    "name": "กระบี่ครามผ่าเมฆ",
+    "tier": "legend",
+    "slot": "weapon",
+    "sect": "f_azure_sword",
+    "awakens": [
+      {
+        "skill": "s_sect_azure_sword_attack",
+        "form": {
+          "mods": [
+            {
+              "kind": "power",
+              "value": 0.35
+            },
+            {
+              "kind": "tempo",
+              "interrupt": true
+            },
+            {
+              "kind": "opening",
+              "value": 0.4
+            }
+          ]
+        }
+      }
+    ],
+    "legend": "เล่ากันว่ากระบี่ครามผ่าเมฆเคยผ่าเมฆดำเหนือนครใจมังกรให้แยกออกในคืนที่เก้าสำนักประชุมกัน ผู้อาวุโสของสำนักกระบี่ฟ้าครามเชื่อว่ากระบี่เลือกเจ้าของเอง มิใช่เจ้าของเลือกกระบี่ แต่ไม่มีผู้ใดอธิบายได้ว่าเหตุใดมันจึงหายไปในปีที่อสูรป่าเริ่มย้ายถิ่นผิดฤดู",
+    "fragmentCost": null,
+    "art": "icon/relic_sect_azure_sword.webp"
+  },
+  {
+    "id": "relic_sect_gilded_gate",
+    "kind": "relic",
+    "name": "เกราะประตูทองคำ",
+    "tier": "high",
+    "slot": "armor",
+    "sect": "f_gilded_gate",
+    "awakens": [
+      {
+        "skill": "s_sect_gilded_gate_attack",
+        "form": {
+          "mods": [
+            {
+              "kind": "power",
+              "value": 0.35
+            },
+            {
+              "kind": "cost",
+              "value": -0.3
+            }
+          ]
+        }
+      }
+    ],
+    "legend": "เล่าว่าผู้ก่อตั้งสำนักประตูทองหลอมเหรียญจากหนี้ที่ถูกชำระครบถ้วนมาตีเป็นเกราะ จึงว่ากันว่าผู้สวมจะไม่ถูกอาวุธของคนที่ตนไม่ได้ติดค้างทำร้ายได้ง่าย แต่เกราะเคยหายไปหลายสิบปี และไม่มีผู้ใดในสำนักยอมเล่าว่าหายไปเพราะอะไร",
+    "fragmentCost": 20,
+    "art": "icon/relic_sect_gilded_gate.webp"
+  },
+  {
+    "id": "relic_sect_star_wheel",
+    "kind": "relic",
+    "name": "จักรแปดซี่ดับดาว",
+    "tier": "legend",
+    "slot": "weapon",
+    "sect": "f_star_wheel",
+    "awakens": [
+      {
+        "skill": "s_sect_star_wheel_attack",
+        "form": {
+          "mods": [
+            {
+              "kind": "power",
+              "value": 0.5
+            },
+            {
+              "kind": "tempo",
+              "turns": 1
+            },
+            {
+              "kind": "opening",
+              "value": 0.5
+            }
+          ]
+        }
+      }
+    ],
+    "legend": "จักรแปดซี่ดับดาวเป็นของที่ศิษย์จักรดาราเล่าต่อกันว่ามีเจ็ดซี่ที่ส่องแสงเสมอ แต่ซี่ที่แปดไม่เคยมีใครเห็นสว่างเลย ผู้ที่เคยถือมันบางคนเล่าว่ามันหมุนเองเมื่อผู้ถืออยู่ใกล้เส้นมังกร บางคนบอกว่ามันเงียบเมื่อผู้ถือพูดชื่อจริง เหตุใดสำนักจึงเก็บมันไว้และมันถูกหล่อขึ้นเพื่ออะไร ไม่มีผู้ใดตอบได้ชัด",
+    "fragmentCost": null,
+    "art": "icon/relic_sect_star_wheel.webp"
+  },
+  {
+    "id": "relic_dragon_sleep_saber",
+    "kind": "relic",
+    "name": "ดาบมังกรหลับ",
+    "tier": "mid",
+    "slot": "weapon",
+    "awakens": [
+      {
+        "skill": "s_iron_palm",
+        "form": {
+          "mods": [
+            {
+              "kind": "power",
+              "value": 0.2
+            },
+            {
+              "kind": "tempo",
+              "turns": 1
+            }
+          ]
+        }
+      }
+    ],
+    "legend": "เล่าขานว่ามีดาบเล่มหนึ่งหลับใหลมานาน ไม่ยอมรับเลือดของศิษย์สำนักใด ชาวยุทธ์ปากแข็งว่าเป็นแค่นิทานปลอบใจคนไร้ที่พึ่ง แต่ทุกรุ่นก็มีคนเห็นฝักเปล่าเดินทางไปกับเจ้าของคนใหม่",
+    "fragmentCost": 8,
+    "art": "icon/relic_dragon_sleep_saber.webp"
+  },
+  {
+    "id": "relic_underworld_dagger",
+    "kind": "relic",
+    "name": "กริชยมทูต",
+    "tier": "mid",
+    "slot": "weapon",
+    "awakens": [
+      {
+        "skill": "s_qi_needle",
+        "form": {
+          "mods": [
+            {
+              "kind": "power",
+              "value": 0.2
+            },
+            {
+              "kind": "status",
+              "target": "enemy",
+              "status": "blind",
+              "turns": 1,
+              "chance": 0.3
+            }
+          ]
+        }
+      }
+    ],
+    "legend": "เล่าขานว่ากริชเล่มนี้เคยอยู่ในมือผู้นำทางวิญญาณ ไม่เคยมีสำนักใดกล้ารับมันเป็นสมบัติ ใครได้กริชไปจะมีเงาติดตามสามคืน ว่ากันว่าเงานั้นคือผู้ตรวจดูว่าเจ้าสมควรถือหรือไม่",
+    "fragmentCost": 8,
+    "art": "icon/relic_underworld_dagger.webp"
+  },
+  {
+    "id": "relic_black_dragon_mail",
+    "kind": "relic",
+    "name": "เกราะเกล็ดมังกรทมิฬ",
+    "tier": "mid",
+    "slot": "armor",
+    "awakens": [
+      {
+        "skill": "s_stone_skin",
+        "form": {
+          "mods": [
+            {
+              "kind": "tempo",
+              "turns": 1
+            }
+          ]
+        }
+      }
+    ],
+    "legend": "เล่ากันว่ามังกรดำตัวหนึ่งผลัดเกล็ดครั้งสุดท้ายใต้ภูผาเหล็ก ช่างตีเหล็กรุ่นแรกนำเกล็ดมาเรียงเป็นเกราะแล้วซ่อนไว้ ไม่ยอมให้สำนักใดครอบครอง เมื่อเกราะเลือกเจ้าของ ว่ากันว่าเกล็ดจะอุ่นขึ้นเองยามค่ำคืน",
+    "fragmentCost": 8,
+    "art": "icon/relic_black_dragon_mail.webp"
+  },
+  {
+    "id": "relic_storm_fang_spear",
+    "kind": "relic",
+    "name": "หอกเขี้ยวพายุ",
+    "tier": "mid",
+    "slot": "weapon",
+    "awakens": [
+      {
+        "skill": "s_vine_whip",
+        "form": {
+          "mods": [
+            {
+              "kind": "power",
+              "value": 0.2
+            },
+            {
+              "kind": "status",
+              "target": "enemy",
+              "status": "bind",
+              "turns": 1,
+              "chance": 0.3
+            }
+          ]
+        }
+      }
+    ],
+    "legend": "เล่าว่าคืนที่พายุทรายกลืนขบวนคาราวานทั้งสาย เสียงลมกรีดยาวราวเขี้ยวสัตว์ร้ายฉีกฟ้า เช้าวันรุ่งขึ้นเหลือเพียงรอยสะบัดบนเนินทรายเป็นแนวตรงยาวนับลี้ ผู้เฒ่าทะเลทรายว่าหอกที่ถูกทิ้งไว้ตรงปลายรอยนั้นยังจำเสียงพายุได้ และไม่เลือกว่าใครเป็นเจ้าของ",
+    "fragmentCost": 8,
+    "art": "icon/relic_storm_fang_spear.webp"
+  },
+  {
+    "id": "relic_sacred_stone_staff",
+    "kind": "relic",
+    "name": "กระบองหินศักดิ์สิทธิ์",
+    "tier": "mid",
+    "slot": "weapon",
+    "awakens": [
+      {
+        "skill": "s_rock_fall",
+        "form": {
+          "mods": [
+            {
+              "kind": "power",
+              "value": 0.2
+            },
+            {
+              "kind": "cost",
+              "value": -0.2
+            }
+          ]
+        }
+      }
+    ],
+    "legend": "เล่ากันว่าเมื่อภูผาแห่งนี้ถูกขุดเป็นเหมืองครั้งแรก มีแท่งหินแท่งหนึ่งที่สกัดเท่าไรก็ไม่บิ่น ผู้เฒ่าในเหมืองจึงห้ามแตะต้อง และบอกว่าหินเลือกมือของมันเอง ทุกคนที่ลองยกมันขึ้นจะรู้สึกว่ามันหนักเกินกว่าน้ำหนักจริง แต่ไม่มีใครบอกได้ว่าหนักเพราะอะไร",
+    "fragmentCost": 8,
+    "art": "icon/relic_sacred_stone_staff.webp"
+  },
+  {
+    "id": "relic_moon_shadow_bow",
+    "kind": "relic",
+    "name": "คันธนูเงาจันทร์",
+    "tier": "mid",
+    "slot": "weapon",
+    "awakens": [
+      {
+        "skill": "s_lion_roar",
+        "form": {
+          "mods": [
+            {
+              "kind": "power",
+              "value": 0.2
+            },
+            {
+              "kind": "status",
+              "target": "enemy",
+              "status": "silence",
+              "turns": 1,
+              "chance": 0.3
+            }
+          ]
+        }
+      }
+    ],
+    "legend": "เล่าขานกันว่าในคืนที่จันทร์ทอดเงาลงลำธารธารหยก จะมีเสียงสายธนูครางจากกลางป่า ทั้งที่ไม่มีใครน้าวสาย ผู้ที่ตามเสียงนั้นไปมักกลับมามือเปล่า มีเพียงบางคนที่เอ่ยว่าเห็นแสงเงินพาดอยู่บนกิ่งหลิว",
+    "fragmentCost": 8,
+    "art": "icon/relic_moon_shadow_bow.webp"
+  },
+  {
+    "id": "relic_forge_fire_gauntlet",
+    "kind": "relic",
+    "name": "ถุงมือเพลิงหลอม",
+    "tier": "mid",
+    "slot": "weapon",
+    "awakens": [
+      {
+        "skill": "s_flame_fist",
+        "form": {
+          "mods": [
+            {
+              "kind": "power",
+              "value": 0.2
+            },
+            {
+              "kind": "tempo",
+              "turns": 1
+            }
+          ]
+        }
+      }
+    ],
+    "legend": "เล่าว่าช่างผู้หนึ่งหลอมถุงมือคู่หนึ่งจากเถ้าถ่านของเตาที่ไม่เคยดับ ไม่ยอมสลักนามสำนักใดลงไป ผู้สวมได้จะกำเปลวไฟไว้ในมือได้ แต่เปลวนั้นจะเลือกคนถือเอง",
+    "fragmentCost": 8,
+    "art": "icon/relic_forge_fire_gauntlet.webp"
+  },
+  {
+    "id": "relic_hundred_life_needle",
+    "kind": "relic",
+    "name": "เข็มเงินร้อยชีพ",
+    "tier": "mid",
+    "slot": "weapon",
+    "awakens": [
+      {
+        "skill": "s_tree_breath",
+        "form": {
+          "mods": [
+            {
+              "kind": "cost",
+              "value": -0.2
+            }
+          ]
+        }
+      }
+    ],
+    "legend": "เล่าขานว่าเข็มเงินชุดหนึ่งเคยดึงคนกลับจากปากประตูผีได้ร้อยคน โดยไม่เคยถามว่าผู้ป่วยเป็นศิษย์สำนักใดหรือมีอีแปะติดตัวเท่าไร ผู้ใดถือเข็มนั้น ต้องรับน้ำหนักชีวิตทั้งร้อยไว้เอง ไม่มีใครรู้ว่าเข็มเล่มสุดท้ายถูกใช้ไปแล้วหรือยัง",
+    "fragmentCost": 8,
+    "art": "icon/relic_hundred_life_needle.webp"
+  },
+  {
+    "id": "relic_turtle_king_hide",
+    "kind": "relic",
+    "name": "เกราะหนังพญาเต่า",
+    "tier": "mid",
+    "slot": "armor",
+    "awakens": [
+      {
+        "skill": "s_stone_skin",
+        "form": {
+          "mods": [
+            {
+              "kind": "cost",
+              "value": -0.2
+            }
+          ]
+        }
+      }
+    ],
+    "legend": "เล่าขานในบึงมรกตว่าพญาเต่าอสูรเก่าแก่หลับอยู่ใต้ผืนน้ำมาหลายร้อยปี หนังของมันแข็งกว่าเหล็กและกันหมอกพิษได้ทุกชนิด ชาวบึงเชื่อว่าทุกครั้งที่มันลอกคราบ จะมีคนหนึ่งได้ของฝากจากบึง และอีกคนหนึ่งไม่ได้กลับ",
+    "fragmentCost": 8,
+    "art": "icon/relic_turtle_king_hide.webp"
+  },
+  {
+    "id": "relic_calm_mind_beads",
+    "kind": "relic",
+    "name": "สร้อยลูกปัดสงบจิต",
+    "tier": "mid",
+    "slot": "charm",
+    "awakens": [
+      {
+        "skill": "s_lion_roar",
+        "form": {
+          "mods": [
+            {
+              "kind": "cost",
+              "value": -0.2
+            }
+          ]
+        }
+      }
+    ],
+    "legend": "เล่ากันว่ามีสร้อยลูกปัดสายหนึ่งไม่เคยอยู่กับสำนักใด ด้ายที่ร้อยขาดทุกครั้งที่ผู้ถือใจร้อน ผู้ที่ร้อยจนครบโดยไม่หยุดมือ สร้อยจะอยู่บนข้อมือเขาอย่างเงียบ ๆ แล้วใจที่ปั่นป่วนก็สงบลง",
+    "fragmentCost": 8,
+    "art": "icon/relic_calm_mind_beads.webp"
+  },
+  {
+    "id": "relic_nameless_mask",
+    "kind": "relic",
+    "name": "หน้ากากไร้นาม",
+    "tier": "mid",
+    "slot": "charm",
+    "awakens": [
+      {
+        "skill": "s_flow_step",
+        "form": {
+          "mods": [
+            {
+              "kind": "tempo",
+              "turns": 1
+            }
+          ]
+        }
+      }
+    ],
+    "legend": "เล่ากันว่ามีหน้ากากไม้เปล่าใบหนึ่งผ่านมือคนทรยศมาหลายยุค ไม่เคยอยู่กับใครเกินหนึ่งฤดู คนที่สวมแล้วไม่มีใครจำได้ว่าเขาเคยเป็นใคร แต่ก็ไม่มีใครบอกได้ว่าเขาเป็นสุขหรือไม่",
+    "fragmentCost": 8,
+    "art": "icon/relic_nameless_mask.webp"
+  },
+  {
+    "id": "relic_cloud_step_boots",
+    "kind": "relic",
+    "name": "รองเท้าเหยียบเมฆ",
+    "tier": "mid",
+    "slot": "charm",
+    "awakens": [
+      {
+        "skill": "s_flow_step",
+        "form": {
+          "mods": [
+            {
+              "kind": "cost",
+              "value": -0.2
+            }
+          ]
+        }
+      }
+    ],
+    "legend": "เล่าว่านักเดินทางไร้สำนักผู้หนึ่งก้าวข้ามหมอกบึงโดยฝ่าเท้าไม่เปียก จนคนในบึงเชื่อว่าเขาเหยียบเมฆไปบนผืนน้ำ เมื่อเขาหายไป รองเท้าก็ถูกแยกเป็นสองข้างและไม่มีใครรู้ว่าใครเป็นผู้แยก",
+    "fragmentCost": 8,
+    "art": "icon/relic_cloud_step_boots.webp"
+  },
+  {
+    "id": "relic_qi_swallow_ring",
+    "kind": "relic",
+    "name": "แหวนกลืนปราณ",
+    "tier": "high",
+    "slot": "charm",
+    "awakens": [
+      {
+        "skill": "s_blazing_sun",
+        "form": {
+          "mods": [
+            {
+              "kind": "power",
+              "value": 0.35
+            },
+            {
+              "kind": "cost",
+              "value": -0.3
+            }
+          ]
+        }
+      }
+    ],
+    "legend": "เล่ากันว่าแหวนวงหนึ่งไม่เคยมีช่างตีหรือสำนักใดอ้างว่าเป็นผู้สร้าง มันเปลี่ยนมือไปทุกรุ่นโดยไม่มีผู้ใดสวมได้นานเกินสามปี คนแก่ในนครใจมังกรบอกว่ามันไม่ได้หิวลมปราณ แต่กำลังรอใครบางคนที่จะให้จนพอ",
+    "fragmentCost": 20,
+    "art": "icon/relic_qi_swallow_ring.webp"
+  }
+]

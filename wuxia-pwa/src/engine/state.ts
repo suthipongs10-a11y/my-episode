@@ -62,6 +62,8 @@ export const equipmentSchema = z.strictObject({
    * on passing the exam and taken back on leaving. Never emptied by the player.
    */
   sectToken: idSchema.nullable(),
+  /** ON-07a (save version 14): the relic worn, which awakens skills (src/engine/relic.ts). */
+  relic: idSchema.nullable(),
 });
 export type Equipment = z.infer<typeof equipmentSchema>;
 
@@ -338,6 +340,13 @@ const runShape = {
    */
   stigma: count,
 
+  // ON-07a (save version 14)
+  /**
+   * Relics bound to this character: awakened once, they can no longer be
+   * listed or deposited (src/engine/market.ts). Sorted, each once.
+   */
+  relicsBound: z.array(idSchema),
+
   /** Every action that succeeded, in order. */
   log: z.array(actionSchema),
 };
@@ -477,7 +486,7 @@ export function newGame(data: GameData, setup: NewGameSetup): GameState {
     virtue: 0,
     homeLevel: START_HOME_LEVEL,
     bag: { [START_ARMOR]: 1 },
-    equipment: { weapon: null, armor: START_ARMOR, accessory: null, sectToken: null },
+    equipment: { weapon: null, armor: START_ARMOR, accessory: null, sectToken: null, relic: null },
     flags: [],
     defeats: {},
     daily: {},
@@ -505,6 +514,7 @@ export function newGame(data: GameData, setup: NewGameSetup): GameState {
     petArrivals: [],
     training: { body: 0, qi: 0, mind: 0, wit: 0, luck: 0 },
     stigma: 0,
+    relicsBound: [],
     legacy: structuredClone(legacy),
     log: [],
   };

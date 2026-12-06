@@ -26,6 +26,7 @@ describe("validateData on the real data", () => {
       "recipes.json": 8,
       "skills.json": 118, // ON-03: two skills for each of the 15 sects; ON-08: 41 skills of the regional beasts
       "statuses.json": 1,
+      "relics.json": 28, // ON-07a
       // ON-02: the empire, five cities, fifteen sects
       "world/cities.json": 5,
       "world/empire.json": 1,

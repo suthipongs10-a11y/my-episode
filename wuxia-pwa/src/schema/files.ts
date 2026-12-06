@@ -10,6 +10,7 @@ import { npcSchema, type Npc } from "./npc";
 import { petSchema, type Pet } from "./pet";
 import { realmSchema, type Realm } from "./realm";
 import { recipeSchema, type Recipe } from "./recipe";
+import { relicSchema, type Relic } from "./relic";
 import { skillSchema, type Skill } from "./skill";
 import { statusSchema, type Status } from "./status";
 import { citySchema, empireSchema, type World, sectProfileSchema, wordFilterSchema } from "./world";
@@ -28,6 +29,8 @@ export const LIST_FILES = {
   "npcs.json": npcSchema,
   "pets.json": petSchema,
   "statuses.json": statusSchema,
+  // ON-07a: the relics, items of their own kind kept in their own file.
+  "relics.json": relicSchema,
   // ON-02: the world's cities and sects.
   "world/cities.json": citySchema,
   "world/sects.json": sectProfileSchema,
@@ -60,6 +63,8 @@ export interface GameData {
   pets: Pet[];
   /** Out-of-combat statuses (P3-01). */
   statuses: Status[];
+  /** ON-07a: the relics (relics.json); findItem finds them as items of kind "relic". */
+  relics: Relic[];
   events: GameEvent[];
   artManifest: ArtManifest;
   /** ON-02: the empire, its cities and their sects. */

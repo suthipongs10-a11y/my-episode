@@ -18,7 +18,7 @@ export type {
 } from "./state";
 
 // Actions
-export { EQUIP_SLOTS } from "./action";
+export { EQUIP_SLOTS, WEAR_SLOTS } from "./action";
 export type {
   Action,
   ActionType,
@@ -292,6 +292,7 @@ export {
   robeOf,
   sameEntry,
   sealedLips,
+  shownEquipment,
   sectKey,
   serverDay,
   serverDayEnds,
@@ -435,3 +436,20 @@ export {
 } from "./market";
 export type { GoodsRef, Goods, Offer, MailGoods, MarketRefusal, MarketRefusalCode, PriceBounds, ListingQuote, DepositQuote, AuctionRound } from "./market";
 export type { MarketRules } from "../schema";
+
+// ON-07a: relics
+export {
+  awakenSkill,
+  bindRelic,
+  discipleOf,
+  findRelic,
+  formOf,
+  openingOf,
+  relicActive,
+  relicAwakensFor,
+  relicBound,
+  relicRulesOf,
+  skillNow,
+  wornRelic,
+} from "./relic";
+export type { SkillNow } from "./relic";

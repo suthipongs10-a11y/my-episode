@@ -281,7 +281,7 @@ export function playerView(state: GameState, data: GameData): PlayerView {
     contribution: state.contribution,
     sectRank: state.sect.rank,
     virtue: state.virtue,
-    equipment: { weapon: worn("weapon"), armor: worn("armor"), accessory: worn("accessory") },
+    equipment: { weapon: worn("weapon"), armor: worn("armor"), accessory: worn("accessory"), relic: worn("relic") },
     home: findHomeLevel(data, state.homeLevel) ?? null,
     nextHome: findHomeLevel(data, state.homeLevel + 1) ?? null,
     statuses: Object.entries(state.dayStatuses).map(([id, daysLeft]) => ({ id, status: findStatus(data, id) ?? null, daysLeft })),

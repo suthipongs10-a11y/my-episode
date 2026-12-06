@@ -41,7 +41,7 @@ function playerFor(data: GameData, attack: string, guard: string, gear: { weapon
   s.stats = { ...spec.stats };
   s.skills = ["s_basic_strike", attack, guard];
   s.loadout = [attack, guard, null, null];
-  s.equipment = { weapon: gear.weapon, armor: gear.armor, accessory: null, sectToken: gear.token };
+  s.equipment = { weapon: gear.weapon, armor: gear.armor, accessory: null, sectToken: gear.token, relic: null };
   s.bag = { [gear.weapon]: 1, [gear.armor]: 1, ...(gear.token ? { [gear.token]: 1 } : {}) };
   s.belt = [null, null, null, null];
   s.location = "forest";

@@ -19,6 +19,7 @@ import type { Npc } from "./npc";
 import type { Pet } from "./pet";
 import type { Realm } from "./realm";
 import type { Recipe } from "./recipe";
+import type { Relic, RelicCap } from "./relic";
 
 export interface Problem {
   /** Relative to src/data/, e.g. "monsters.json" or "events/forest.json". */
@@ -185,6 +186,7 @@ export function validateData(input: Readonly<Record<string, string>>): Validatio
   const items: Entry<Item>[] = list("items.json");
   const pets: Entry<Pet>[] = list("pets.json");
   list("statuses.json");
+  const relics: Entry<Relic>[] = list("relics.json");
   const cities: Entry<City>[] = list("world/cities.json");
   const worldSects: Entry<SectProfile>[] = list("world/sects.json");
   if (rawEmpire !== undefined) {
@@ -708,6 +710,76 @@ export function validateData(input: Readonly<Record<string, string>>): Validatio
         if (!locationIds.has(id)) add("pools/place_intros.json", [city, id], `place "${id}" is not in locations.json`);
       }
     }
+  }
+
+  // ---- ON-07a: relics ---------------------------------------------------------
+  // A relic is an item of its own file: its id is no item's, and items.json
+  // holds no relic. Each awakens real player skills; a sect's relic belongs to
+  // a real sect and is named after it; only a legend is never made to order.
+  // Every form stays within its tier's caps (world/empire.json `relic`).
+  rawOf("items.json").forEach((r, index) => {
+    if (isRecord(r) && r.kind === "relic") add("items.json", [index, "kind"], "relics belong in relics.json", labelOf(r));
+  });
+  const sectIdsAll = idsOf("world/sects.json");
+  const skillById = new Map(rawOf("skills.json").filter(isRecord).map((r) => [r.id, r]));
+  const empireParsed = rawEmpire === undefined ? undefined : EMPIRE_SCHEMA.safeParse(rawEmpire);
+  const caps = empireParsed?.success ? empireParsed.data.relic.caps : undefined;
+  for (const e of relics) {
+    const r = e.value;
+    if (itemIds.has(r.id)) fail(at(e, "id"), `relic id "${r.id}" is also an item of items.json`);
+    if (!r.id.startsWith("relic_")) fail(at(e, "id"), 'a relic id starts with "relic_"');
+    if (r.sect !== undefined) {
+      if (!sectIdsAll.has(r.sect)) fail(at(e, "sect"), `sect "${r.sect}" is not in world/sects.json`);
+      else if (r.id !== `relic_sect_${r.sect.replace(/^f_/, "")}`) fail(at(e, "id"), `a sect's relic is named relic_sect_<sect>, got "${r.id}"`);
+    } else if (r.id.startsWith("relic_sect_")) fail(at(e, "sect"), "a relic named after a sect names its sect");
+    if ((r.fragmentCost === null) !== (r.tier === "legend")) {
+      fail(at(e, "fragmentCost"), "a legend is never made to order (null); every other relic has a fragment cost");
+    }
+    const cap: RelicCap | undefined = caps?.[r.tier];
+    r.awakens.forEach((a, i) => {
+      const where = at(e, "awakens", i);
+      const raw = skillById.get(a.skill);
+      if (!raw || raw.owner !== "player") {
+        fail(sub(where, "skill"), `skill "${a.skill}" is not a player skill of skills.json`);
+        return;
+      }
+      const attacks = typeof raw.mult === "number";
+      const effects = Array.isArray(raw.effects) ? (raw.effects as unknown[]) : [];
+      let extras = 0;
+      a.form.mods.forEach((m, j) => {
+        const mw = sub(where, "form", "mods", j);
+        switch (m.kind) {
+          case "power":
+          case "opening":
+            if (!attacks) fail(mw, `a ${m.kind} modifier needs a skill that attacks`);
+            if (cap && m.value > cap[m.kind]) fail(mw, `${m.kind} ${m.value} is above the ${r.tier} cap ${cap[m.kind]}`);
+            return;
+          case "cost":
+            extras += 1;
+            if (cap && -m.value > cap.cost) fail(mw, `a cost cut of ${-m.value} is above the ${r.tier} cap ${cap.cost}`);
+            if (raw.qiCost === 0) fail(mw, "a cost modifier needs a skill that costs qi");
+            return;
+          case "status":
+            extras += 1;
+            if (cap && (m.chance ?? 1) > cap.statusChance) fail(mw, `a status chance of ${m.chance ?? 1} is above the ${r.tier} cap ${cap.statusChance}`);
+            if (cap && (m.turns ?? 1) > cap.turns) fail(mw, `${m.turns ?? 1} turns is above the ${r.tier} cap ${cap.turns}`);
+            return;
+          case "retarget": {
+            extras += 1;
+            const target = effects[m.effect];
+            if (!isRecord(target) || typeof target.target !== "string") fail(mw, `the skill has no effect ${m.effect} with a target`);
+            else if (target.target === m.to) fail(mw, `effect ${m.effect} already aims at ${m.to}`);
+            return;
+          }
+          case "tempo":
+            extras += 1;
+            if (cap && (m.turns ?? 0) > cap.turns) fail(mw, `${m.turns ?? 0} turns is above the ${r.tier} cap ${cap.turns}`);
+            if (m.interrupt && raw.interrupt === true) fail(mw, "the skill already interrupts");
+            return;
+        }
+      });
+      if (cap && extras > cap.extras) fail(sub(where, "form", "mods"), `${extras} modifiers besides power and opening, the ${r.tier} cap is ${cap.extras}`);
+    });
   }
 
   // ---- summary --------------------------------------------------------------

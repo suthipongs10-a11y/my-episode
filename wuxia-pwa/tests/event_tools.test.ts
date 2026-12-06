@@ -282,7 +282,7 @@ describe("criterion 3: saves and replays", () => {
   });
 
   it("the version is 5; a version 4 save counts everyone with a relationship as met, loads and plays on", () => {
-    expect(SAVE_VERSION).toBe(13); // P4-03 added the companion beast; P4-08 the training points; A0 split the save; ON-02 the world (city, sect id); ON-03 the sect token and stigma; ON-08 the stable
+    expect(SAVE_VERSION).toBe(14); // P4-03 added the companion beast; P4-08 the training points; A0 split the save; ON-02 the world (city, sect id); ON-03 the sect token and stigma; ON-08 the stable; ON-07a the relic slot
     const s = start(gameData);
     const { met, ...v4 } = singleStateOf(s);
     void met;

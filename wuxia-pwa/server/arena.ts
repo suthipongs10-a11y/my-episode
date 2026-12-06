@@ -49,6 +49,7 @@ import {
   rankOf,
   sameEntry,
   sealedLips,
+  shownEquipment,
   sectSeen,
   serverDay,
   serverDayEnds,
@@ -345,7 +346,8 @@ export async function profile(request: Request, deps: Deps): Promise<Response> {
   }
   const duel = await deps.store.loadDuel(row.accountId);
   const def = await defenceRecord(deps, row.accountId);
-  const equipment = { ...p.equipment };
+  // ON-07a: the hidden sect's disciples show no relic
+  const equipment = shownEquipment(p, data);
   if (!visible && "sectToken" in equipment) equipment.sectToken = null;
   const view: ProfileView = {
     publicId,

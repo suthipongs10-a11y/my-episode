@@ -197,7 +197,7 @@ describe("a life in every city reaches the exam of every sect of its city", () =
     const city = "c_amber_sand";
     const [first, second] = citySects(data, city);
     // no qi, a weak body: at most the wit stage passes
-    const weak = atYard(city, { cultivatedQi: 0, stats: { body: 1, qi: 1, mind: 1, wit: 1, luck: 1 }, loadout: [null, null, null, null], equipment: { weapon: null, armor: "a_cloth_robe", accessory: null, sectToken: null } });
+    const weak = atYard(city, { cultivatedQi: 0, stats: { body: 1, qi: 1, mind: 1, wit: 1, luck: 1 }, loadout: [null, null, null, null], equipment: { weapon: null, armor: "a_cloth_robe", accessory: null, sectToken: null, relic: null } });
     const started = act(weak, { type: "sect_exam", sect: first!.id });
     expect(started.state.sect.id).toBe(first!.id);
     const failed = runFight(started.state, data, () => ({ kind: "guard" }), 400).state;
@@ -444,7 +444,7 @@ describe("the run migration 10 -> 11", () => {
   const base = newGame(data, { seed: 4, protagonist: "p_male" });
 
   it("the run version is 12 (ON-03 raised it from 11)", () => {
-    expect(RUN_SAVE_VERSION).toBe(13); // ON-03 added the sect token and stigma (migrateRunV11toV12)
+    expect(RUN_SAVE_VERSION).toBe(14); // ON-03 added the sect token and stigma (migrateRunV11toV12); ON-07a the relic slot (migrateRunV13toV14)
   });
 
   it("a run of version 10 comes to the home city; a disciple and an exam in progress to the home sect", () => {

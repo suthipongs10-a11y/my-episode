@@ -70,11 +70,40 @@
   "market": {
     "places": ["market"],
     "tradable": {
-      "kinds": ["weapon", "armor", "accessory", "pill", "material", "misc", "egg"],
+      "kinds": ["weapon", "armor", "accessory", "pill", "material", "misc", "egg", "relic"],
       "beasts": true,
       "untradable": []
     },
-    "refPrices": {},
+    "refPrices": {
+      "relic_sect_jade_cloud": 15000,
+      "relic_sect_clear_stream": 5000,
+      "relic_sect_black_flame": 5000,
+      "relic_sect_iron_peak": 15000,
+      "relic_sect_silent_snow": 5000,
+      "relic_sect_tiger_banner": 5000,
+      "relic_sect_amber_sun": 15000,
+      "relic_sect_wind_bell": 5000,
+      "relic_sect_sand_shadow": 5000,
+      "relic_sect_lotus_mist": 15000,
+      "relic_sect_hundred_fang": 5000,
+      "relic_sect_thousand_serpent": 5000,
+      "relic_sect_azure_sword": 15000,
+      "relic_sect_gilded_gate": 5000,
+      "relic_sect_star_wheel": 15000,
+      "relic_dragon_sleep_saber": 1500,
+      "relic_underworld_dagger": 1500,
+      "relic_black_dragon_mail": 1500,
+      "relic_storm_fang_spear": 1500,
+      "relic_sacred_stone_staff": 1500,
+      "relic_moon_shadow_bow": 1500,
+      "relic_forge_fire_gauntlet": 1500,
+      "relic_hundred_life_needle": 1500,
+      "relic_turtle_king_hide": 1500,
+      "relic_calm_mind_beads": 1500,
+      "relic_nameless_mask": 1500,
+      "relic_cloud_step_boots": 1500,
+      "relic_qi_swallow_ring": 5000
+    },
     "beastRefMult": 2,
     "fixed": {
       "listFeePercent": 2,
@@ -118,6 +147,7 @@
       "announce": "ค้อนหอประมูลหมื่นทิศเคาะแล้ว %item% ปิดที่ %price% อีแปะ ตกเป็นของ %name%"
     },
     "refusals": {
+      "relic_bound": "ศาสตราชิ้นนี้ตื่นและผูกกับเจ้าแล้ว จะวางขายหรือฝากประมูลไม่ได้",
       "market_unavailable": "ตลาดกลางและหอประมูลเปิดเฉพาะผู้ท่องยุทธภพออนไลน์",
       "not_at_market": "เจ้าต้องไปถึงตลาดของเมืองก่อนจึงจะค้าขายได้",
       "busy_in_story": "เรื่องตรงหน้ายังไม่จบ เจ้ายังค้าขายไม่ได้",
@@ -176,5 +206,13 @@
     "rate": { "windowSeconds": 60, "max": 5 },
     "minDays": { "empire": 3, "city": 2, "sect": 2 },
     "reports": { "hideAt": 3, "reasons": ["abuse", "spam", "other"] }
+  },
+  "relic": {
+    "caps": {
+      "mid": { "power": 0.2, "cost": 0.2, "statusChance": 0.3, "turns": 1, "extras": 1, "opening": 0 },
+      "high": { "power": 0.35, "cost": 0.3, "statusChance": 0.4, "turns": 2, "extras": 1, "opening": 0 },
+      "legend": { "power": 0.5, "cost": 0.3, "statusChance": 0.5, "turns": 2, "extras": 1, "opening": 0.5 }
+    },
+    "formName": "%skill% ร่างตื่น"
   }
 }

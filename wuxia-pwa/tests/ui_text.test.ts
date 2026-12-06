@@ -178,6 +178,7 @@ const EVENTS: { [K in StepEventType]: Extract<StepEvent, { type: K }> } = {
   home_upgraded: { type: "home_upgraded", level: 2 },
   equipped: { type: "equipped", slot: "weapon", item: "w_wood_sword", replaced: null },
   unequipped: { type: "unequipped", slot: "weapon", item: "w_wood_sword" },
+  relic_awakened: { type: "relic_awakened", relic: "relic_dragon_sleep_saber", skill: "s_iron_palm", opening: false, bound: true },
   // P2-01
   fight_started: { type: "fight_started", foe: "m01_rat_ironfang", kind: "hunt", night: false },
   foe_entered: { type: "foe_entered", foe: "m05_wolf_silverfur" },

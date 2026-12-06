@@ -34,7 +34,7 @@ export const SINGLE_SAVE_LAST_VERSION = 9;
 export const SPLIT_RUN_VERSION = 10;
 export const SPLIT_LEGACY_VERSION = 1;
 /** The run part's version. It goes on from the single save's numbers. */
-export const RUN_SAVE_VERSION = 13;
+export const RUN_SAVE_VERSION = 14;
 /** The legacy part's version. */
 export const LEGACY_SAVE_VERSION = 1;
 /** The run's version, the one the game's saves are known by. */
@@ -241,11 +241,22 @@ export function migrateRunV12toV13(state: unknown): unknown {
   return { ...rest, pets, activePet: pets.length > 0 ? 1 : null, nest: null, petArrivals: [] };
 }
 
+/**
+ * ON-07a: version 14 adds the relic slot and the relics bound to the
+ * character. A run saved before it wore no relic and had bound none.
+ */
+export function migrateRunV13toV14(state: unknown): unknown {
+  if (!isObject(state)) return state;
+  const equipment = isObject(state.equipment) ? { relic: null, ...state.equipment } : state.equipment;
+  return { relicsBound: [], ...state, equipment };
+}
+
 /** RUN_MIGRATIONS[n] upgrades a run of version n (10 and up) to n + 1. */
 export const RUN_MIGRATIONS: Readonly<Record<number, Migration>> = {
   10: migrateRunV10toV11,
   11: migrateRunV11toV12,
   12: migrateRunV12toV13,
+  13: migrateRunV13toV14,
 };
 
 /** LEGACY_MIGRATIONS[n] upgrades a legacy of version n to n + 1. */

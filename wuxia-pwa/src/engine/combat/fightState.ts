@@ -139,6 +139,8 @@ export const fightStateSchema = z.strictObject({
   onLoss: z.enum(LOSS_RULES),
   /** P4-03: the companion beast fighting beside the player, or null. */
   pet: fightPetSchema.nullable(),
+  /** ON-07a: the relic's opening has been used in this fight (absent: not yet). */
+  relicOpened: z.literal(true).optional(),
 });
 
 export type StatusInst = z.infer<typeof statusInstSchema>;

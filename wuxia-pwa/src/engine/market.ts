@@ -35,6 +35,7 @@ import type { GameData, Item, MarketRules } from "../schema";
 import { arenaOf, serverDay } from "./arena";
 import { bagCapacity, bagUsed, countItem, findItem, wornSlot } from "./derived";
 import { findPet, keptPet, newPetState, petPrice, stableCapacity, stableRoom } from "./pet";
+import { relicBound } from "./relic";
 import type { GameState } from "./state";
 
 const DAY_MS = 86_400_000;
@@ -76,6 +77,8 @@ export type MarketRefusal =
   | { code: "no_reference_price"; item: string }
   | { code: "not_enough_items"; item: string; need: number; have: number }
   | { code: "item_equipped"; item: string }
+  /** ON-07a: a relic awakened once is bound to its holder: never listed nor deposited. */
+  | { code: "relic_bound"; item: string }
   | { code: "unknown_beast"; key: number }
   | { code: "pet_is_follower"; key: number }
   | { code: "not_enough_coins"; need: number; have: number }
@@ -330,6 +333,7 @@ export function offerGoods(state: GameState, offer: Offer): { ok: true; goods: G
     return { ok: true, goods: { kind: "beast", pet: p.id, qty: 1 } };
   }
   const have = countItem(state, offer.item);
+  if (relicBound(state, offer.item)) return { ok: false, reason: { code: "relic_bound", item: offer.item } };
   if (offer.qty > have) return { ok: false, reason: { code: "not_enough_items", item: offer.item, need: offer.qty, have } };
   if (wornSlot(state, offer.item) !== null && offer.qty > have - 1) return { ok: false, reason: { code: "item_equipped", item: offer.item } };
   return { ok: true, goods: { kind: "item", item: offer.item, qty: offer.qty } };

@@ -83,6 +83,7 @@ export const EQUIP_SLOT_NAME: Record<EquipSlot, string> = {
   weapon: "อาวุธ",
   armor: "เกราะ",
   accessory: "เครื่องประดับ",
+  relic: "ศาสตรา",
 };
 
 export const PROTAGONIST_NAME: Record<PlayerView["protagonist"], string> = {
@@ -119,6 +120,7 @@ export const ITEM_KIND_NAME: Record<Data["items"][number]["kind"], string> = {
   material: "วัตถุดิบ",
   misc: "ของทั่วไป",
   egg: "ไข่สัตว์",
+  relic: "ศาสตรา",
 };
 
 // ---------------------------------------------------------------------------
@@ -953,6 +955,10 @@ export const EVENT_TEXT: { [K in StepEventType]: (e: Extract<StepEvent, { type: 
     e.replaced === null
       ? `เจ้าสวม${itemName(c, e.item)}ที่ช่อง${EQUIP_SLOT_NAME[e.slot]}`
       : `เจ้าสวม${itemName(c, e.item)}แทน${itemName(c, e.replaced)}`,
+  relic_awakened: (e, c) =>
+    `${itemName(c, e.relic)}ตื่นขึ้น ${skillName(c, e.skill)}ของเจ้าสำแดงร่างตื่น` +
+    (e.opening ? " ท่าเปิดแรงกว่าทุกครั้ง" : "") +
+    (e.bound ? ` ${itemName(c, e.relic)}ผูกกับเจ้าแล้ว` : ""),
   unequipped: (e, c) => `เจ้าถอด${itemName(c, e.item)}ออกจากช่อง${EQUIP_SLOT_NAME[e.slot]}`,
   fight_started: (e, c) => `${monsterName(c, e.foe)}ขวางทางเจ้า`,
   foe_entered: (e, c) => `${monsterName(c, e.foe)}อีกตัวพุ่งเข้ามา`,

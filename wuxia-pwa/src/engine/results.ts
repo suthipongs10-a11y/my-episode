@@ -303,6 +303,11 @@ export type StepEvent =
   /** `replaced` is what was worn in that slot before, back in the bag only. */
   | { type: "equipped"; slot: EquipSlot; item: string; replaced: string | null }
   | { type: "unequipped"; slot: EquipSlot; item: string }
+  /**
+   * ON-07a: the worn relic awakened a skill as it was used. `opening`: its
+   * opening hit harder; `bound`: the first time, so the relic is bound now.
+   */
+  | { type: "relic_awakened"; relic: string; skill: string; opening: boolean; bound: boolean }
 
   // P2-01: fights. In the order things happen, so a screen can play them one
   // beat at a time. `hp` of the foe is null while the player does not know its

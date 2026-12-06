@@ -27,6 +27,7 @@ import {
   knownWins,
   winsAgainst,
 } from "./knowledge";
+import { skillNow } from "../relic";
 import { carried, findMonsterSkill, findPlayerSkill, foeNumbers, modSum, playerNumbers } from "./numbers";
 
 export interface StatusView {
@@ -309,7 +310,9 @@ export function fightView(state: GameState, data: GameData): FightView | null {
     },
     skills: Array.from({ length: LOADOUT_SIZE }, (_, slot): SkillCard => {
       const id = state.loadout[slot] ?? null;
-      const skill = id === null ? null : (findPlayerSkill(data, id) ?? null);
+      const plain = id === null ? undefined : findPlayerSkill(data, id);
+      // ON-07a: the card shows the awakened form when the worn relic awakens it
+      const skill = plain === undefined ? null : skillNow(state, data, plain, state.fight?.relicOpened !== true).skill;
       return {
         slot,
         skill,

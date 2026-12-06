@@ -17,6 +17,7 @@ import {
   tierSchema,
 } from "./common";
 import { PILL_GRADES } from "./realm";
+import { relicSchema } from "./relic";
 
 /** Stats equipment can add. */
 export const BONUS_STATS = ["hp", "atk", "def", "spd", "qiMax", "body", "qi", "mind", "wit", "luck"] as const;
@@ -183,7 +184,7 @@ export const eggSchema = z.strictObject({
 });
 
 export const itemSchema = z
-  .discriminatedUnion("kind", [weaponSchema, armorSchema, accessorySchema, tokenSchema, pillSchema, materialSchema, miscItemSchema, eggSchema])
+  .discriminatedUnion("kind", [weaponSchema, armorSchema, accessorySchema, tokenSchema, pillSchema, materialSchema, miscItemSchema, eggSchema, relicSchema])
   .superRefine((item, ctx) => {
     checkArtPrefix(ctx, item.id, item.art, ["art"]);
     if (

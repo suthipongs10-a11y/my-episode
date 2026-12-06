@@ -4,7 +4,10 @@
 //                                  gear comparison rows (P4-01) in
 //                                  docs/balance/sim_gear.md and .json; the
 //                                  tournament (P4-02) in sim_tournament.*; the
-//                                  companion beast rows (P4-03) in sim_pet.*
+//                                  companion beast rows (P4-03) in sim_pet.*;
+//                                  the legend relics (ON-07a) in sim_relic.*:
+//                                  <runs> duels each way round, so 2000 a
+//                                  pair at the default
 // npm run sim -- <opponent id>     only that opponent's rows, on screen only
 // npm run sim -- --runs 200        fights per row (default 1000)
 // npm run sim -- --city <id>       ON-08: that city's forest beasts against the
@@ -23,6 +26,7 @@ import { causeText, reportJson, reportMarkdown, summaryText } from "./sim/report
 import { expandRows, simulateRow } from "./sim/run";
 import { petJson, petMarkdown, simulatePets } from "./sim/pets";
 import { simulateTournament, tournamentJson, tournamentMarkdown } from "./sim/tournament";
+import { relicJson, relicMarkdown, simulateRelics } from "./sim/relics";
 import { DEFAULT_RUNS } from "./sim/tables";
 import { cityIds, cityText, simulateCity } from "./sim/cities";
 
@@ -102,8 +106,12 @@ function main(): void {
     const pets = simulatePets(data, results, args.runs);
     writeFileSync(join(OUT_DIR, "sim_pet.md"), petMarkdown(data, pets, args.runs));
     writeFileSync(join(OUT_DIR, "sim_pet.json"), petJson(pets, args.runs));
+    // ON-07a: the legend relics against a whole stage, in files of their own.
+    const relics = simulateRelics(data, args.runs);
+    writeFileSync(join(OUT_DIR, "sim_relic.md"), relicMarkdown(data, relics, args.runs));
+    writeFileSync(join(OUT_DIR, "sim_relic.json"), relicJson(relics, args.runs));
     console.log(
-      "\nเขียน docs/balance/sim_report.md docs/balance/sim_report.json docs/balance/sim_gear.md docs/balance/sim_gear.json docs/balance/sim_tournament.md docs/balance/sim_tournament.json docs/balance/sim_pet.md และ docs/balance/sim_pet.json แล้ว",
+      "\nเขียน docs/balance/sim_report.md docs/balance/sim_report.json docs/balance/sim_gear.md docs/balance/sim_gear.json docs/balance/sim_tournament.md docs/balance/sim_tournament.json docs/balance/sim_pet.md docs/balance/sim_pet.json docs/balance/sim_relic.md และ docs/balance/sim_relic.json แล้ว",
     );
   }
   // On the screen only, never in the files: the files must not change between runs.

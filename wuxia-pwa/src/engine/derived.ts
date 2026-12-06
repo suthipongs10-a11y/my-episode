@@ -3,7 +3,7 @@
 // and the lookups everything else uses. All pure; a missing entry in the data
 // gives undefined or 0 rather than an exception.
 import type { BONUS_STATS, EquipmentItem, FoundationQuality, GameData, HomeLevel, Item, Location, Realm, SectProfile, TokenItem } from "../schema";
-import { EQUIP_SLOTS, type EquipSlot } from "./action";
+import { EQUIP_SLOTS, type EquipSlot, WEAR_SLOTS } from "./action";
 import { BASE_SPD, BODY_STEP, CASTING_QI_PER_QI_STAT, HOME, SELL_DIVISOR, STAT_PIVOT } from "./rules";
 import type { CoreStats, GameState } from "./state";
 
@@ -23,7 +23,8 @@ export interface CombatStats {
 // Lookups
 
 export function findItem(data: GameData, id: string): Item | undefined {
-  return data.items.find((i) => i.id === id);
+  // ON-07a: relics live in relics.json but are items like any other (kind "relic").
+  return data.items.find((i) => i.id === id) ?? data.relics.find((r) => r.id === id);
 }
 
 export function findLocation(data: GameData, id: string): Location | undefined {
@@ -63,6 +64,7 @@ export function isEquipment(item: Item): item is EquipmentItem {
 
 /** The slot an item is worn in, or null when it is not equipment. */
 export function slotOf(item: Item): EquipSlot | null {
+  if (item.kind === "relic") return "relic";
   return isEquipment(item) ? item.kind : null;
 }
 
@@ -86,7 +88,7 @@ export function bagCapacity(state: GameState, data: GameData): number {
 
 /** The slot an item is worn in right now, or null. */
 export function wornSlot(state: GameState, id: string): EquipSlot | null {
-  return EQUIP_SLOTS.find((s) => state.equipment[s] === id) ?? null;
+  return WEAR_SLOTS.find((s) => state.equipment[s] === id) ?? null;
 }
 
 /** What the market pays for one: half the price, rounded down. null when it has no price. */

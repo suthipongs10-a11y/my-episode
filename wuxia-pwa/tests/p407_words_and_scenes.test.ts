@@ -35,6 +35,7 @@ const ALLOWED = [
   "สมุนไพรปราณ",
   "หญ้าปราณ",
   "เข็มปราณ",
+  "แหวนกลืนปราณ", // ON-07a: a relic, named by the ON-07 work order
 ];
 
 const REALM = "(?:ฝึกกาย|รวมปราณ|สร้างฐาน)";

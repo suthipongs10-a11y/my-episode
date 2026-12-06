@@ -18,8 +18,11 @@ export type Fire = z.infer<typeof fireSchema>;
 export const brewSizeSchema = z.enum(BREW_SIZES);
 export type BrewSize = z.infer<typeof brewSizeSchema>;
 
+/** The slots of gear that adds stats. */
 export const EQUIP_SLOTS = ["weapon", "armor", "accessory"] as const;
-export const equipSlotSchema = z.enum(EQUIP_SLOTS);
+/** ON-07a: every slot the player fills and empties: the gear's, and the relic's. */
+export const WEAR_SLOTS = [...EQUIP_SLOTS, "relic"] as const;
+export const equipSlotSchema = z.enum(WEAR_SLOTS);
 export type EquipSlot = z.infer<typeof equipSlotSchema>;
 
 /** Upper bound for the tester's numbers; keeps a typo from making a nonsense save. */

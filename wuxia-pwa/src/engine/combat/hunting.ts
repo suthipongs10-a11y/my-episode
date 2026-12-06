@@ -10,6 +10,7 @@ import { COMBAT, DAY_SLOTS, FOREST, KNOWLEDGE, STREAK } from "../rules";
 import { isSealed } from "../sectLaw";
 import type { GameState } from "../state";
 import { findMonster, knowledgeLevel, winsAgainst } from "./knowledge";
+import { skillNow } from "../relic";
 import { carried, findPlayerSkill, hasStatus, isBeltItem } from "./numbers";
 
 /** ON-08: whether a habitat is in the player's city (a habitat naming no city is in every one). */
@@ -113,7 +114,9 @@ export function commandReason(state: GameState, data: GameData, cmd: FightComman
       // ON-03: a sect left keeps its skills; silence allows plain blows only
       if (isSealed(state, cmd.skill)) return { code: "skill_sealed", skill: cmd.skill };
       if (hasStatus(f.player, "silence")) return { code: "silenced" };
-      if (state.castingQi < s.qiCost) return { code: "not_enough_qi", need: s.qiCost, have: state.castingQi };
+      // ON-07a: an awakened form may cost less
+      const cost = skillNow(state, data, s).skill.qiCost;
+      if (state.castingQi < cost) return { code: "not_enough_qi", need: cost, have: state.castingQi };
       return null;
     }
     case "item": {

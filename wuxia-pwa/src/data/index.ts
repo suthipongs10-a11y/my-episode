@@ -17,6 +17,7 @@ import type {
   Pet,
   Realm,
   Recipe,
+  Relic,
   Skill,
   Status,
   City,
@@ -31,6 +32,7 @@ import npcs from "./npcs.json";
 import pets from "./pets.json";
 import realms from "./realms.json";
 import recipes from "./recipes.json";
+import relics from "./relics.json";
 import skills from "./skills.json";
 import statuses from "./statuses.json";
 import cities from "./world/cities.json";
@@ -50,6 +52,7 @@ export const gameData: GameData = {
   npcs: npcs as unknown as Npc[],
   pets: pets as unknown as Pet[],
   statuses: statuses as unknown as Status[],
+  relics: relics as unknown as Relic[],
   events: Object.keys(eventFiles)
     .sort()
     .flatMap((file) => eventFiles[file] as GameEvent[]),

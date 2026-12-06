@@ -7,6 +7,7 @@ export * from "./conditions";
 export * from "./realm";
 export * from "./location";
 export * from "./skill";
+export * from "./relic";
 export * from "./item";
 export * from "./monster";
 export * from "./recipe";

@@ -28,6 +28,7 @@ import type { CombatEffect, CombatStatus, Element, GameData, Monster, MonsterSki
 import type { FightCommand } from "../action";
 import { bagCapacity, bagUsed, findItem } from "../derived";
 import { skillPowerFactor } from "../events/statuses";
+import { bindRelic, skillNow } from "../relic";
 import type { StepContext } from "../handler";
 import { changeCoins, changeCultivatedQi, changeItem } from "../mutate";
 import type { FightOutcome, ItemQty, Side, TurnKind } from "../results";
@@ -1094,8 +1095,16 @@ function playerAct(draft: GameState, data: GameData, cmd: FightCommand | null, c
       return;
     }
     case "skill": {
-      const s = findPlayerSkill(data, cmd.skill);
-      if (!s) return;
+      const plain = findPlayerSkill(data, cmd.skill);
+      if (!plain) return;
+      // ON-07a: the worn relic may awaken it; the first awakened use of a fight is its opening
+      const now = skillNow(draft, data, plain, f.relicOpened !== true);
+      const s = now.skill;
+      if (now.relic) {
+        if (now.opened) f.relicOpened = true;
+        const first = bindRelic(draft, now.relic.id);
+        ctx.emit({ type: "relic_awakened", relic: now.relic.id, skill: s.id, opening: now.opened, bound: first });
+      }
       changeFightQi(draft, data, -s.qiCost, ctx);
       f.lastSkill = s.id;
       ctx.emit(turnEvent("player", "skill", s.id, null, false));

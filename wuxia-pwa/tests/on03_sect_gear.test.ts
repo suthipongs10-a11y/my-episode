@@ -106,7 +106,7 @@ describe("the token: given on passing the exam, worn in its own slot, never take
       expect(s.equipment.sectToken, p.id).toBe(token);
       expect(s.bag[token], p.id).toBe(1);
     }
-    const weak = atYard(profile(NINE[0]!.id).city, { cultivatedQi: 0, stats: { body: 1, qi: 1, mind: 1, wit: 1, luck: 1 }, loadout: [null, null, null, null], equipment: { weapon: null, armor: "a_cloth_robe", accessory: null, sectToken: null } });
+    const weak = atYard(profile(NINE[0]!.id).city, { cultivatedQi: 0, stats: { body: 1, qi: 1, mind: 1, wit: 1, luck: 1 }, loadout: [null, null, null, null], equipment: { weapon: null, armor: "a_cloth_robe", accessory: null, sectToken: null, relic: null } });
     const failed = sitExam(weak, NINE[0]!.id).state;
     expect(failed.sect.rank).toBe("none");
     expect(failed.equipment.sectToken).toBeNull();
@@ -153,7 +153,7 @@ describe("the token: given on passing the exam, worn in its own slot, never take
     text.version = 11;
     const loaded = loadRun(JSON.stringify(text));
     expect(loaded.ok && loaded.fromVersion).toBe(11);
-    expect(RUN_SAVE_VERSION).toBe(13);
+    expect(RUN_SAVE_VERSION).toBe(14); // ON-07a the relic slot
     if (!loaded.ok) return;
     const slept = act({ ...loaded.run, legacy: s.legacy, location: "home", slot: 5 } as GameState, { type: "sleep" }).state;
     expect(slept.equipment.sectToken).toBe(profile(NINE[0]!.id).signature.token);

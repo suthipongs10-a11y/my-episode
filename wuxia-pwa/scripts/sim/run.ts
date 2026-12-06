@@ -129,7 +129,7 @@ export function standardPlayer(data: GameData, key: PlayerKey, opts: { night: bo
   s.stats = { ...spec.stats };
   s.skills = [...spec.skills];
   s.loadout = [0, 1, 2, 3].map((i) => spec.skills[i] ?? null);
-  s.equipment = { weapon: spec.weapon, armor: spec.armor, accessory: null, sectToken: null };
+  s.equipment = { weapon: spec.weapon, armor: spec.armor, accessory: null, sectToken: null, relic: null };
   s.bag = { [spec.armor]: 1, ...(spec.weapon ? { [spec.weapon]: 1 } : {}), ...(opts.item ? { [opts.item]: 1 } : {}) };
   s.belt = [null, null, null, null];
   s.location = "forest";
