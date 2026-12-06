@@ -26,10 +26,25 @@
       "height": 1024,
       "bytes": 323774
     },
+    "bg/bg_auction_counter.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 320860
+    },
+    "bg/bg_auction_hall.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 326458
+    },
     "bg/bg_auction_house.webp": {
       "width": 1536,
       "height": 1024,
       "bytes": 343712
+    },
+    "bg/bg_board_hall.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 329970
     },
     "bg/bg_city_amber_sand.webp": {
       "width": 1536,
@@ -156,10 +171,25 @@
       "height": 1024,
       "bytes": 342426
     },
+    "bg/bg_ladder_hall.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 397330
+    },
     "bg/bg_market.webp": {
       "width": 1536,
       "height": 1024,
       "bytes": 396876
+    },
+    "bg/bg_market_stalls.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 398700
+    },
+    "bg/bg_rebirth.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 345614
     },
     "bg/bg_sect_amber_sun.webp": {
       "width": 1536,
@@ -236,6 +266,16 @@
       "height": 1024,
       "bytes": 346506
     },
+    "bg/bg_sky_opening.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 356664
+    },
+    "bg/bg_smith_forge.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 367414
+    },
     "bg/bg_square_amber_sand.webp": {
       "width": 1536,
       "height": 1024,
@@ -305,6 +345,31 @@
       "width": 1536,
       "height": 1024,
       "bytes": 227650
+    },
+    "cg/cg_act_auction_bid.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 350628
+    },
+    "cg/cg_act_auction_consign.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 328466
+    },
+    "cg/cg_act_auction_lose.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 315878
+    },
+    "cg/cg_act_auction_win.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 310066
+    },
+    "cg/cg_act_board_view.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 345624
     },
     "cg/cg_act_brew_done_f.webp": {
       "width": 1536,
@@ -446,6 +511,11 @@
       "height": 1024,
       "bytes": 217608
     },
+    "cg/cg_act_exam_pass.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 234718
+    },
     "cg/cg_act_explore_f.webp": {
       "width": 1536,
       "height": 1024,
@@ -455,6 +525,16 @@
       "width": 1536,
       "height": 1024,
       "bytes": 330434
+    },
+    "cg/cg_act_forge_done.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 330096
+    },
+    "cg/cg_act_forge_relic.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 336982
     },
     "cg/cg_act_gather_f.webp": {
       "width": 1536,
@@ -475,6 +555,16 @@
       "width": 1536,
       "height": 1024,
       "bytes": 328418
+    },
+    "cg/cg_act_ladder_challenge.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 398030
+    },
+    "cg/cg_act_ladder_win.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 393932
     },
     "cg/cg_act_learn_recipe_f.webp": {
       "width": 1536,
@@ -516,6 +606,26 @@
       "height": 1024,
       "bytes": 218262
     },
+    "cg/cg_act_rebirth_cross.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 357120
+    },
+    "cg/cg_act_relic_awaken.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 392078
+    },
+    "cg/cg_act_relic_bind.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 330388
+    },
+    "cg/cg_act_relic_found.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 343880
+    },
     "cg/cg_act_rumors_f.webp": {
       "width": 1536,
       "height": 1024,
@@ -525,6 +635,21 @@
       "width": 1536,
       "height": 1024,
       "bytes": 195422
+    },
+    "cg/cg_act_secret_clue.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 298264
+    },
+    "cg/cg_act_secret_meet.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 347888
+    },
+    "cg/cg_act_sect_betray.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 397542
     },
     "cg/cg_act_sect_core_f.webp": {
       "width": 1536,
@@ -545,6 +670,11 @@
       "width": 1536,
       "height": 1024,
       "bytes": 252104
+    },
+    "cg/cg_act_sect_leave.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 397578
     },
     "cg/cg_act_sect_room_f.webp": {
       "width": 1536,
@@ -576,6 +706,11 @@
       "height": 1024,
       "bytes": 387124
     },
+    "cg/cg_act_sky_opening.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 395640
+    },
     "cg/cg_act_sleep_f.webp": {
       "width": 1536,
       "height": 1024,
@@ -585,6 +720,16 @@
       "width": 1536,
       "height": 1024,
       "bytes": 197960
+    },
+    "cg/cg_act_stall_buy.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 392136
+    },
+    "cg/cg_act_stall_sell.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 384910
     },
     "cg/cg_act_stat_f.webp": {
       "width": 1536,
@@ -635,6 +780,16 @@
       "width": 1536,
       "height": 1024,
       "bytes": 298268
+    },
+    "cg/cg_act_stigma_fade.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 398030
+    },
+    "cg/cg_act_stigma_refused.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 300264
     },
     "cg/cg_act_talk_f.webp": {
       "width": 1536,
@@ -725,6 +880,11 @@
       "width": 1536,
       "height": 1024,
       "bytes": 375274
+    },
+    "cg/cg_act_world_news.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 392510
     },
     "cg/cg_alchemy_fail.webp": {
       "width": 1536,
