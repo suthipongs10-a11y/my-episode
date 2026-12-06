@@ -69,8 +69,8 @@ describe("the card's portrait", () => {
   it("skips a look whose file is not drawn yet, down to the hero's own picture", () => {
     expect(portraitOf({ ...look, stigma: 0, champion: false, purse: null }, files(["char/p_male_iron_cliff.webp"]))).toBe("char/p_male_iron_cliff.webp");
     expect(portraitOf({ ...look, city: "c_jade_stream" }, files([]))).toBe("char/p_male.webp");
-    // the real manifest has no sect robe pictures yet (pack 20): the robe falls through
-    expect(portraitOf({ ...look, stigma: 0, champion: false, purse: null, city: "c_jade_stream" }, data.artManifest)).toBe("char/p_male.webp");
+    // the real manifest has the sect robe pictures (pack 20): the robe shows
+    expect(portraitOf({ ...look, stigma: 0, champion: false, purse: null, city: "c_jade_stream" }, data.artManifest)).toBe("char/p_male_jade_cloud.webp");
   });
 });
 

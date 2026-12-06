@@ -366,6 +366,11 @@
       "height": 1024,
       "bytes": 310066
     },
+    "cg/cg_act_black_door.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 310664
+    },
     "cg/cg_act_board_view.webp": {
       "width": 1536,
       "height": 1024,
@@ -431,6 +436,11 @@
       "height": 1024,
       "bytes": 256482
     },
+    "cg/cg_act_burn_qi.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 304840
+    },
     "cg/cg_act_buy_f.webp": {
       "width": 1536,
       "height": 1024,
@@ -450,6 +460,11 @@
       "width": 1536,
       "height": 1024,
       "bytes": 246932
+    },
+    "cg/cg_act_caravan_ambush.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 245020
     },
     "cg/cg_act_craft_f.webp": {
       "width": 1536,
@@ -576,6 +591,21 @@
       "height": 1024,
       "bytes": 237100
     },
+    "cg/cg_act_market_refused.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 344718
+    },
+    "cg/cg_act_mask_don.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 258734
+    },
+    "cg/cg_act_mask_exposed.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 308278
+    },
     "cg/cg_act_meal_f.webp": {
       "width": 1536,
       "height": 1024,
@@ -595,6 +625,11 @@
       "width": 1536,
       "height": 1024,
       "bytes": 333766
+    },
+    "cg/cg_act_poison_rite.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 358096
     },
     "cg/cg_act_read_scroll_f.webp": {
       "width": 1536,
@@ -625,6 +660,26 @@
       "width": 1536,
       "height": 1024,
       "bytes": 343880
+    },
+    "cg/cg_act_riddle_right_place.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 160462
+    },
+    "cg/cg_act_riddle_shadow.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 377948
+    },
+    "cg/cg_act_riddle_two_liars.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 302726
+    },
+    "cg/cg_act_riddle_verse.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 295792
     },
     "cg/cg_act_rumors_f.webp": {
       "width": 1536,
@@ -705,6 +760,11 @@
       "width": 1536,
       "height": 1024,
       "bytes": 387124
+    },
+    "cg/cg_act_shadow_mission.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 307962
     },
     "cg/cg_act_sky_opening.webp": {
       "width": 1536,
@@ -830,6 +890,16 @@
       "width": 1536,
       "height": 1024,
       "bytes": 385194
+    },
+    "cg/cg_act_wanderer_trade.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 323592
+    },
+    "cg/cg_act_wanted_notice.webp": {
+      "width": 1536,
+      "height": 1024,
+      "bytes": 358992
     },
     "cg/cg_act_work_chop_f.webp": {
       "width": 1536,
@@ -1716,15 +1786,35 @@
       "height": 1536,
       "bytes": 188120
     },
+    "char/p_female_amber_sun.webp": {
+      "width": 1024,
+      "height": 1536,
+      "bytes": 216572
+    },
     "char/p_female_awakened.webp": {
       "width": 1024,
       "height": 1536,
       "bytes": 279038
     },
+    "char/p_female_azure_sword.webp": {
+      "width": 1024,
+      "height": 1536,
+      "bytes": 205788
+    },
+    "char/p_female_black_flame.webp": {
+      "width": 1024,
+      "height": 1536,
+      "bytes": 170014
+    },
     "char/p_female_champion.webp": {
       "width": 1024,
       "height": 1536,
       "bytes": 169534
+    },
+    "char/p_female_clear_stream.webp": {
+      "width": 1024,
+      "height": 1536,
+      "bytes": 173420
     },
     "char/p_female_dragon_heart.webp": {
       "width": 1024,
@@ -1736,10 +1826,35 @@
       "height": 1536,
       "bytes": 162624
     },
+    "char/p_female_gilded_gate.webp": {
+      "width": 1024,
+      "height": 1536,
+      "bytes": 215094
+    },
+    "char/p_female_hundred_fang.webp": {
+      "width": 1024,
+      "height": 1536,
+      "bytes": 215242
+    },
     "char/p_female_iron_cliff.webp": {
       "width": 1024,
       "height": 1536,
       "bytes": 185052
+    },
+    "char/p_female_iron_peak.webp": {
+      "width": 1024,
+      "height": 1536,
+      "bytes": 188448
+    },
+    "char/p_female_jade_cloud.webp": {
+      "width": 1024,
+      "height": 1536,
+      "bytes": 196644
+    },
+    "char/p_female_lotus_mist.webp": {
+      "width": 1024,
+      "height": 1536,
+      "bytes": 212754
     },
     "char/p_female_poor.webp": {
       "width": 1024,
@@ -1756,15 +1871,45 @@
       "height": 1536,
       "bytes": 228754
     },
+    "char/p_female_sand_shadow.webp": {
+      "width": 1024,
+      "height": 1536,
+      "bytes": 184604
+    },
+    "char/p_female_silent_snow.webp": {
+      "width": 1024,
+      "height": 1536,
+      "bytes": 205362
+    },
+    "char/p_female_star_wheel.webp": {
+      "width": 1024,
+      "height": 1536,
+      "bytes": 204116
+    },
     "char/p_female_stigma.webp": {
       "width": 1024,
       "height": 1536,
       "bytes": 177378
     },
+    "char/p_female_thousand_serpent.webp": {
+      "width": 1024,
+      "height": 1536,
+      "bytes": 200890
+    },
+    "char/p_female_tiger_banner.webp": {
+      "width": 1024,
+      "height": 1536,
+      "bytes": 217348
+    },
     "char/p_female_wanderer.webp": {
       "width": 1024,
       "height": 1536,
       "bytes": 175200
+    },
+    "char/p_female_wind_bell.webp": {
+      "width": 1024,
+      "height": 1536,
+      "bytes": 221068
     },
     "char/p_female_wounded.webp": {
       "width": 1024,
@@ -1781,15 +1926,35 @@
       "height": 1536,
       "bytes": 205604
     },
+    "char/p_male_amber_sun.webp": {
+      "width": 1024,
+      "height": 1536,
+      "bytes": 217602
+    },
     "char/p_male_awakened.webp": {
       "width": 1024,
       "height": 1536,
       "bytes": 240800
     },
+    "char/p_male_azure_sword.webp": {
+      "width": 1024,
+      "height": 1536,
+      "bytes": 199788
+    },
+    "char/p_male_black_flame.webp": {
+      "width": 1024,
+      "height": 1536,
+      "bytes": 159850
+    },
     "char/p_male_champion.webp": {
       "width": 1024,
       "height": 1536,
       "bytes": 186950
+    },
+    "char/p_male_clear_stream.webp": {
+      "width": 1024,
+      "height": 1536,
+      "bytes": 207334
     },
     "char/p_male_dragon_heart.webp": {
       "width": 1024,
@@ -1801,10 +1966,35 @@
       "height": 1536,
       "bytes": 167532
     },
+    "char/p_male_gilded_gate.webp": {
+      "width": 1024,
+      "height": 1536,
+      "bytes": 207086
+    },
+    "char/p_male_hundred_fang.webp": {
+      "width": 1024,
+      "height": 1536,
+      "bytes": 215738
+    },
     "char/p_male_iron_cliff.webp": {
       "width": 1024,
       "height": 1536,
       "bytes": 189396
+    },
+    "char/p_male_iron_peak.webp": {
+      "width": 1024,
+      "height": 1536,
+      "bytes": 168070
+    },
+    "char/p_male_jade_cloud.webp": {
+      "width": 1024,
+      "height": 1536,
+      "bytes": 179480
+    },
+    "char/p_male_lotus_mist.webp": {
+      "width": 1024,
+      "height": 1536,
+      "bytes": 222062
     },
     "char/p_male_poor.webp": {
       "width": 1024,
@@ -1821,20 +2011,80 @@
       "height": 1536,
       "bytes": 251036
     },
+    "char/p_male_sand_shadow.webp": {
+      "width": 1024,
+      "height": 1536,
+      "bytes": 170674
+    },
+    "char/p_male_silent_snow.webp": {
+      "width": 1024,
+      "height": 1536,
+      "bytes": 217336
+    },
+    "char/p_male_star_wheel.webp": {
+      "width": 1024,
+      "height": 1536,
+      "bytes": 199224
+    },
     "char/p_male_stigma.webp": {
       "width": 1024,
       "height": 1536,
       "bytes": 155008
+    },
+    "char/p_male_thousand_serpent.webp": {
+      "width": 1024,
+      "height": 1536,
+      "bytes": 190700
+    },
+    "char/p_male_tiger_banner.webp": {
+      "width": 1024,
+      "height": 1536,
+      "bytes": 241706
     },
     "char/p_male_wanderer.webp": {
       "width": 1024,
       "height": 1536,
       "bytes": 188498
     },
+    "char/p_male_wind_bell.webp": {
+      "width": 1024,
+      "height": 1536,
+      "bytes": 241808
+    },
     "char/p_male_wounded.webp": {
       "width": 1024,
       "height": 1536,
       "bytes": 169410
+    },
+    "char/wd_beast_whisperer.webp": {
+      "width": 1024,
+      "height": 1536,
+      "bytes": 291732
+    },
+    "char/wd_debt_collector.webp": {
+      "width": 1024,
+      "height": 1536,
+      "bytes": 302330
+    },
+    "char/wd_fortune_teller.webp": {
+      "width": 1024,
+      "height": 1536,
+      "bytes": 334232
+    },
+    "char/wd_grave_scribe.webp": {
+      "width": 1024,
+      "height": 1536,
+      "bytes": 298268
+    },
+    "char/wd_lantern_crone.webp": {
+      "width": 1024,
+      "height": 1536,
+      "bytes": 333488
+    },
+    "char/wd_lost_goods.webp": {
+      "width": 1024,
+      "height": 1536,
+      "bytes": 346522
     },
     "icon/a_carapace_armor.webp": {
       "width": 256,
@@ -1906,6 +2156,11 @@
       "height": 256,
       "bytes": 7050
     },
+    "icon/body_poison.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 10176
+    },
     "icon/cmd_attack.webp": {
       "width": 256,
       "height": 256,
@@ -1935,6 +2190,31 @@
       "width": 256,
       "height": 256,
       "bytes": 11000
+    },
+    "icon/egg_cliff.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 11936
+    },
+    "icon/egg_cloud.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 8778
+    },
+    "icon/egg_forest.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 10688
+    },
+    "icon/egg_marsh.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 12500
+    },
+    "icon/egg_sand.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 10742
     },
     "icon/el_earth.webp": {
       "width": 256,
@@ -2046,6 +2326,11 @@
       "height": 256,
       "bytes": 8870
     },
+    "icon/mat_amber_sting.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 9184
+    },
     "icon/mat_beast_core_low.webp": {
       "width": 256,
       "height": 256,
@@ -2066,6 +2351,16 @@
       "height": 256,
       "bytes": 12964
     },
+    "icon/mat_frost_fur.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 11584
+    },
+    "icon/mat_glass_wing.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 12984
+    },
     "icon/mat_iron_fang.webp": {
       "width": 256,
       "height": 256,
@@ -2076,10 +2371,30 @@
       "height": 256,
       "bytes": 9210
     },
+    "icon/mat_marsh_gland.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 10240
+    },
     "icon/mat_mist_silk.webp": {
       "width": 256,
       "height": 256,
       "bytes": 9202
+    },
+    "icon/mat_night_feather.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 9248
+    },
+    "icon/mat_old_bronze.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 13862
+    },
+    "icon/mat_ore_heart.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 12352
     },
     "icon/mat_snake_gall.webp": {
       "width": 256,
@@ -2095,6 +2410,11 @@
       "width": 256,
       "height": 256,
       "bytes": 10886
+    },
+    "icon/mat_sun_shell.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 11932
     },
     "icon/mat_whitemist_fruit.webp": {
       "width": 256,
@@ -2245,6 +2565,11 @@
       "width": 256,
       "height": 256,
       "bytes": 13048
+    },
+    "icon/relic_fragment.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 9198
     },
     "icon/relic_hundred_life_needle.webp": {
       "width": 256,
@@ -2715,6 +3040,11 @@
       "width": 256,
       "height": 256,
       "bytes": 6290
+    },
+    "icon/sand_mask.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 10434
     },
     "icon/sect_amber_sun.webp": {
       "width": 256,
@@ -3206,6 +3536,11 @@
       "height": 256,
       "bytes": 4932
     },
+    "icon/wanted_notice.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 14542
+    },
     "monster/b01_guardian_stone_p1.webp": {
       "width": 1024,
       "height": 1024,
@@ -3236,10 +3571,70 @@
       "height": 1024,
       "bytes": 299474
     },
+    "monster/e05_mother_frostbear.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 299420
+    },
+    "monster/e06_lord_cliffeagle.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 293128
+    },
+    "monster/e07_queen_amberscorpion.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 282340
+    },
+    "monster/e08_elder_sandworm.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 289050
+    },
+    "monster/e09_elder_mudcroc.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 278786
+    },
+    "monster/e10_mother_marshtoad.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 275274
+    },
+    "monster/e11_captain_stonehound.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 275650
+    },
+    "monster/e12_elder_whitefox.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 293534
+    },
     "monster/k01_ape_whitemist.webp": {
       "width": 1024,
       "height": 1024,
       "bytes": 264900
+    },
+    "monster/k02_leopard_snowpeak.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 288264
+    },
+    "monster/k03_lion_sunmane.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 290470
+    },
+    "monster/k04_python_emerald.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 275472
+    },
+    "monster/k05_serpent_moat.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 276710
     },
     "monster/m01_rat_ironfang.webp": {
       "width": 1024,
@@ -3301,6 +3696,126 @@
       "height": 1024,
       "bytes": 147146
     },
+    "monster/m13_goat_ironhorn.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 232336
+    },
+    "monster/m14_eagle_cliffwind.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 290742
+    },
+    "monster/m15_bear_frostback.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 282042
+    },
+    "monster/m16_lynx_snowshadow.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 243120
+    },
+    "monster/m17_sprite_orechunk.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 250176
+    },
+    "monster/m18_marmot_stonetooth.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 199486
+    },
+    "monster/m19_scorpion_amber.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 257248
+    },
+    "monster/m20_lizard_sandscale.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 282910
+    },
+    "monster/m21_jackal_dune.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 237350
+    },
+    "monster/m22_vulture_bonebeak.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 283664
+    },
+    "monster/m23_beetle_sunshell.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 255386
+    },
+    "monster/m24_viper_hornsand.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 269880
+    },
+    "monster/m25_toad_jadeback.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 248312
+    },
+    "monster/m26_croc_mudscale.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 272334
+    },
+    "monster/m27_leech_bloodmoss.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 271520
+    },
+    "monster/m28_heron_reedblade.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 280168
+    },
+    "monster/m29_dragonfly_glasswing.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 278136
+    },
+    "monster/m30_lotus_snare.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 292342
+    },
+    "monster/m31_hound_gravewatch.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 259012
+    },
+    "monster/m32_owl_nightbell.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 268508
+    },
+    "monster/m33_fox_whitewhisker.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 260936
+    },
+    "monster/m34_statue_brokenguard.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 228834
+    },
+    "monster/m35_weasel_goldthief.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 215222
+    },
+    "monster/m36_carp_ironscale.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 281730
+    },
     "pet/pet_bird_1.webp": {
       "width": 1024,
       "height": 1024,
@@ -3310,6 +3825,76 @@
       "width": 1024,
       "height": 1024,
       "bytes": 248764
+    },
+    "pet/pet_cloud_crane_1.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 180930
+    },
+    "pet/pet_cloud_crane_2.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 221844
+    },
+    "pet/pet_marsh_toad_1.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 154836
+    },
+    "pet/pet_marsh_toad_2.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 157354
+    },
+    "pet/pet_ram_1.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 198846
+    },
+    "pet/pet_ram_2.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 210138
+    },
+    "pet/pet_sand_fox_1.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 209350
+    },
+    "pet/pet_sand_fox_2.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 241264
+    },
+    "pet/pet_scorpion_1.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 230952
+    },
+    "pet/pet_scorpion_2.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 220946
+    },
+    "pet/pet_snow_leopard_1.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 218726
+    },
+    "pet/pet_snow_leopard_2.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 294672
+    },
+    "pet/pet_tiger_1.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 244550
+    },
+    "pet/pet_tiger_2.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 249108
     },
     "pet/pet_turtle_1.webp": {
       "width": 1024,
