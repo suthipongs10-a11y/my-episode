@@ -10,6 +10,7 @@
       {
         "skill": "s_sect_jade_cloud_attack",
         "form": {
+          "name": "หยกเมฆซ้อนทลายฟ้า",
           "mods": [
             {
               "kind": "power",
@@ -42,6 +43,7 @@
       {
         "skill": "s_sect_clear_stream_attack",
         "form": {
+          "name": "วังวนใสกลืนกระแส",
           "mods": [
             {
               "kind": "power",
@@ -70,6 +72,7 @@
       {
         "skill": "s_sect_black_flame_attack",
         "form": {
+          "name": "เถ้าราตรีเผารากสิ้น",
           "mods": [
             {
               "kind": "power",
@@ -99,6 +102,7 @@
       {
         "skill": "s_sect_iron_peak_attack",
         "form": {
+          "name": "ศิลารากสะท้านปฐพี",
           "mods": [
             {
               "kind": "power",
@@ -134,6 +138,7 @@
       {
         "skill": "s_sect_silent_snow_attack",
         "form": {
+          "name": "เหมันต์หลับใหลปักใจ",
           "mods": [
             {
               "kind": "power",
@@ -162,6 +167,7 @@
       {
         "skill": "s_sect_tiger_banner_attack",
         "form": {
+          "name": "ธงเลือดพยัคฆ์ฉีกทัพ",
           "mods": [
             {
               "kind": "power",
@@ -193,6 +199,7 @@
       {
         "skill": "s_sect_amber_sun_attack",
         "form": {
+          "name": "สุริยันค้างฟ้าไม่ลา",
           "mods": [
             {
               "kind": "power",
@@ -225,6 +232,7 @@
       {
         "skill": "s_sect_wind_bell_attack",
         "form": {
+          "name": "เสียงเก้าทิศสะกดลม",
           "mods": [
             {
               "kind": "power",
@@ -253,6 +261,7 @@
       {
         "skill": "s_sect_sand_shadow_attack",
         "form": {
+          "name": "เงาเที่ยงซ่อนคมทราย",
           "mods": [
             {
               "kind": "power",
@@ -284,6 +293,7 @@
       {
         "skill": "s_sect_lotus_mist_attack",
         "form": {
+          "name": "ปทุมโปรยละอองชีวิต",
           "mods": [
             {
               "kind": "power",
@@ -316,6 +326,7 @@
       {
         "skill": "s_sect_hundred_fang_attack",
         "form": {
+          "name": "อสูรบัญชาเขี้ยวล้อม",
           "mods": [
             {
               "kind": "power",
@@ -344,6 +355,7 @@
       {
         "skill": "s_sect_thousand_serpent_attack",
         "form": {
+          "name": "มรกตพิษรัดพันเขี้ยว",
           "mods": [
             {
               "kind": "power",
@@ -372,6 +384,7 @@
       {
         "skill": "s_sect_azure_sword_attack",
         "form": {
+          "name": "ครามเดียวแหวกเมฆา",
           "mods": [
             {
               "kind": "power",
@@ -404,6 +417,7 @@
       {
         "skill": "s_sect_gilded_gate_attack",
         "form": {
+          "name": "ทวารสุวรรณพุ่งทลาย",
           "mods": [
             {
               "kind": "power",
@@ -432,6 +446,7 @@
       {
         "skill": "s_sect_star_wheel_attack",
         "form": {
+          "name": "แปดซี่ตรึงดาราดับ",
           "mods": [
             {
               "kind": "power",
@@ -463,6 +478,7 @@
       {
         "skill": "s_iron_palm",
         "form": {
+          "name": "ฝ่ามือเหล็กมังกรตื่น",
           "mods": [
             {
               "kind": "power",
@@ -490,6 +506,7 @@
       {
         "skill": "s_qi_needle",
         "form": {
+          "name": "เข็มยมทูตสะกดลมปราณ",
           "mods": [
             {
               "kind": "power",
@@ -520,6 +537,7 @@
       {
         "skill": "s_stone_skin",
         "form": {
+          "name": "ศิลาเกล็ดทมิฬแปรกาย",
           "mods": [
             {
               "kind": "tempo",
@@ -543,6 +561,7 @@
       {
         "skill": "s_vine_whip",
         "form": {
+          "name": "เถาพายุเขี้ยวหอกรัด",
           "mods": [
             {
               "kind": "power",
@@ -573,6 +592,7 @@
       {
         "skill": "s_rock_fall",
         "form": {
+          "name": "คีรีสิทธิ์ทลายนภา",
           "mods": [
             {
               "kind": "power",
@@ -600,6 +620,7 @@
       {
         "skill": "s_lion_roar",
         "form": {
+          "name": "สีหนาทศรจันทร์",
           "mods": [
             {
               "kind": "power",
@@ -630,6 +651,7 @@
       {
         "skill": "s_flame_fist",
         "form": {
+          "name": "กำปั้นเตาอเวจี",
           "mods": [
             {
               "kind": "power",
@@ -657,6 +679,7 @@
       {
         "skill": "s_tree_breath",
         "form": {
+          "name": "เข็มผลิใบคืนวสันต์",
           "mods": [
             {
               "kind": "cost",
@@ -680,6 +703,7 @@
       {
         "skill": "s_stone_skin",
         "form": {
+          "name": "กระดองขุนเขาไม่ถอย",
           "mods": [
             {
               "kind": "cost",
@@ -703,6 +727,7 @@
       {
         "skill": "s_lion_roar",
         "form": {
+          "name": "สีหะนิ่งข่มพายุ",
           "mods": [
             {
               "kind": "cost",
@@ -726,6 +751,7 @@
       {
         "skill": "s_flow_step",
         "form": {
+          "name": "เงาธาราพรางหน้า",
           "mods": [
             {
               "kind": "tempo",
@@ -749,6 +775,7 @@
       {
         "skill": "s_flow_step",
         "form": {
+          "name": "เหยียบคลื่นเมฆา",
           "mods": [
             {
               "kind": "cost",
@@ -772,6 +799,7 @@
       {
         "skill": "s_blazing_sun",
         "form": {
+          "name": "สุริยาดูดลมปราณ",
           "mods": [
             {
               "kind": "power",
