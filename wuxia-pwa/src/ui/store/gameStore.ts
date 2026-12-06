@@ -58,6 +58,8 @@ export type ScreenId =
   | "breakthrough"
   /** P4-04: the companion beast's page. */
   | "pet"
+  /** ON-08: the stable of beasts. */
+  | "stable"
   /** P4-08: training the core stats. */
   | "training"
   /** ON-03: a sect's ladder, and the hall of boards. */
@@ -205,6 +207,14 @@ export interface PetBeat {
   events: StepEvent[];
 }
 
+/** ON-08: an egg that hatched, told once as a reveal; `fate` is what became of the newborn. */
+export interface HatchBeat {
+  seq: number;
+  egg: string;
+  pet: string;
+  fate: "joined" | "stabled" | "waiting";
+}
+
 /** Where the breakthrough screen was opened: the house, or the sect's training room (P4-04). */
 export type BreakthroughWhere = "home" | "sect";
 
@@ -259,6 +269,8 @@ export interface GameStoreState {
   examIntro: ExamIntro | null;
   /** The feeding just done, while the beast's page tells it. */
   petBeat: PetBeat | null;
+  /** ON-08: the hatching waiting to be shown. */
+  hatch: HatchBeat | null;
   /** Which breakthrough the breakthrough screen is for. */
   breakthroughWhere: BreakthroughWhere;
   /** The scene being told, if any (P4-07). */
@@ -331,6 +343,8 @@ export interface GameStoreState {
   finishScene(): void;
   /** The beast's reaction to the last feeding has been seen. */
   finishPetBeat(): void;
+  /** ON-08: the hatching has been seen. */
+  finishHatch(): void;
   dismissDaySheet(): void;
   /** The battle screen has finished (or skipped) playing the last command. */
   finishStep(seq: number): void;
@@ -369,6 +383,7 @@ const FRESH_FIGHT = {
   brewStep: null,
   examIntro: null,
   petBeat: null,
+  hatch: null,
   scene: null,
   // ON-02: the birth-city scene belongs to a life just begun; nothing else shows it.
   birthReveal: false,
@@ -520,6 +535,16 @@ export function createGameStore(deps: GameStoreDeps) {
         } else if (action.type === "feed_pet") {
           patch.petBeat = { seq: (get().petBeat?.seq ?? 0) + 1, before: game, after: next, events: result.events };
         }
+        // ON-08: a hatching is told as a reveal, wherever the night's events came from.
+        const hi = result.events.findIndex((e) => e.type === "egg_hatched");
+        const hatched = hi >= 0 ? result.events[hi] : undefined;
+        if (hatched && hatched.type === "egg_hatched") {
+          const after = result.events
+            .slice(hi + 1)
+            .find((e) => (e.type === "pet_joined" || e.type === "pet_stabled" || e.type === "pet_waiting") && e.pet === hatched.pet);
+          const fate = after?.type === "pet_joined" ? "joined" : after?.type === "pet_waiting" ? "waiting" : "stabled";
+          patch.hatch = { seq: (get().hatch?.seq ?? 0) + 1, egg: hatched.egg, pet: hatched.pet, fate };
+        }
         // P4-07: an action that takes time gets a scene, unless the player turned scenes off.
         if (online) {
           // The scene was opened when the action was sent; it now has its ending. One the player tapped away stays away.
@@ -592,6 +617,7 @@ export function createGameStore(deps: GameStoreDeps) {
       lastBrew: null,
       examIntro: null,
       petBeat: null,
+      hatch: null,
       breakthroughWhere: "home",
       tellingOutcome: false,
       scene: null,
@@ -840,6 +866,10 @@ export function createGameStore(deps: GameStoreDeps) {
 
       finishPetBeat() {
         set({ petBeat: null });
+      },
+
+      finishHatch() {
+        set({ hatch: null });
       },
 
       setTelling(on) {

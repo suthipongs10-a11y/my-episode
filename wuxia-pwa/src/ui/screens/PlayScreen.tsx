@@ -1,6 +1,7 @@
 import { useMemo } from "react";
-import { alchemyView, canDo, placeActions, playerView, sectView, WORLD, type PlaceAction } from "../../engine";
+import { alchemyView, canDo, placeActions, playerView, sectView, stableView, WORLD, type PlaceAction } from "../../engine";
 import { SECT_UI } from "../text/phase4";
+import { STABLE_UI } from "../text/stable";
 import { DAY_OVER_TEXT as DO } from "../text/thai";
 import { InboxButton } from "../arena/Inbox";
 import { ActionButton } from "../components/ActionButton";
@@ -31,6 +32,7 @@ export function PlayScreen() {
       return a;
     });
   }, [game]);
+  const stable = useMemo(() => (game ? stableView(game, data) : null), [game]);
   if (!view) return null;
 
   const press = (action: PlaceAction) => {
@@ -76,6 +78,14 @@ export function PlayScreen() {
       ) : null}
 
       <InboxButton />
+
+      {atHome && stable && (stable.pets.length > 0 || stable.nest !== null || stable.eggs.length > 0) ? (
+        <button type="button" className="btn stable-link" data-part="to-stable" onClick={() => gameActions().go("stable")}>
+          <Art path="icon/nav_pet.webp" alt="" className="icon icon-28" />
+          <span>{STABLE_UI.toStable}</span>
+          <small>{STABLE_UI.slots(stable.used, stable.capacity)}</small>
+        </button>
+      ) : null}
 
       <Panel className={`narration narration-${narration?.tone ?? "info"}`} label="เหตุการณ์ล่าสุด" live>
         {(narration?.lines ?? []).map((line, i) => (

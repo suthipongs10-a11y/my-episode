@@ -1,11 +1,13 @@
 import { useMemo, useState } from "react";
-import { bagView, canDo, playerView, type Reason, type SellOffer, type ShopOffer, shopView } from "../../engine";
+import { bagView, canDo, petSaleView, playerView, type Reason, type SellOffer, type ShopOffer, shopView } from "../../engine";
 import { DiffTable, diffAfter } from "../components/Diff";
 import { ActBanner } from "../components/ActBanner";
 import { Art } from "../components/Art";
 import { heroSceneArt } from "../layout/sceneArt";
 import { Panel } from "../components/Panel";
 import { ConfirmSheet, Sheet } from "../components/Sheet";
+import { GradeBadge } from "../stable/parts";
+import { GRADE_NAME, STABLE_UI as BT } from "../text/stable";
 import type { Narration } from "../store/gameStore";
 import { data } from "../store/instance";
 import { P, placeNameOf } from "../world/places";
@@ -13,7 +15,7 @@ import { gameActions, useGame } from "../store/useGame";
 import { ACT_CAPTION, CRAFT_UI, GEAR_TEXT, gearSpecialLine, SHOP_UI } from "../text/phase4";
 import { ITEM_KIND_NAME, MARKET_TEXT as T, reasonSentence } from "../text/thai";
 
-type Tab = "buy" | "sell";
+type Tab = "buy" | "sell" | "beasts";
 
 /** Why a shop will not take a thing: where it can be sold instead, or that nobody buys it. */
 function sellWhy(reason: Reason): string {
@@ -35,6 +37,8 @@ export function MarketScreen() {
     [game],
   );
   const [tab, setTab] = useState<Tab>("buy");
+  const [selling, setSelling] = useState<number | null>(null);
+  const beasts = useMemo(() => (game ? petSaleView(game, data) : []), [game]);
   const [note, setNote] = useState<Narration>({ tone: "info", lines: [T.hint] });
   const [asking, setAsking] = useState<ShopOffer | null>(null);
   // P4-08: a piece of gear just bought, while the player is asked whether to wear it now (as the craftsman asks).
@@ -118,8 +122,8 @@ export function MarketScreen() {
             กลับ
           </button>
         </div>
-        <div className="tabs" role="tablist">
-          {(["buy", "sell"] as const).map((id) => (
+        <div className="tabs tabs-three" role="tablist">
+          {(["buy", "sell", "beasts"] as const).map((id) => (
             <button
               key={id}
               type="button"
@@ -128,13 +132,13 @@ export function MarketScreen() {
               className={`tab${tab === id ? " is-active" : ""}`}
               onClick={() => setTab(id)}
             >
-              {id === "buy" ? T.tabBuy : T.tabSell}
+              {id === "buy" ? T.tabBuy : id === "sell" ? T.tabSell : BT.tabBeasts}
             </button>
           ))}
         </div>
       </div>
 
-      <ActBanner art={heroSceneArt(tab, playerView(game, data))} caption={tab === "buy" ? ACT_CAPTION.buy : ACT_CAPTION.sell} part={`${tab}-art`} />
+      <ActBanner art={heroSceneArt(tab === "buy" ? "buy" : "sell", playerView(game, data))} caption={tab === "buy" ? ACT_CAPTION.buy : ACT_CAPTION.sell} part={`${tab}-art`} />
 
       <Panel className={`narration narration-${note.tone} market-note`} label="ผลล่าสุด" live>
         {note.lines.map((line, i) => (
@@ -142,7 +146,64 @@ export function MarketScreen() {
         ))}
       </Panel>
 
-      {tab === "buy" ? (
+      {tab === "beasts" ? (
+        beasts.length === 0 ? (
+          <Panel>
+            <p className="empty-note" data-part="beasts-none">
+              {BT.beastsNone}
+            </p>
+          </Panel>
+        ) : (
+          <>
+            <p className="bt-note beasts-hint">{BT.beastsHint}</p>
+            <ul className="bag-list" data-part="beast-sales">
+              {beasts.map((b) => {
+                const pet = data.pets.find((p) => p.id === b.id);
+                const art = game.pets.find((p) => p.key === b.key)?.grown ? pet?.art[1] : pet?.art[0];
+                return (
+                  <li key={b.key} data-sale={b.key}>
+                    <Panel className="trade-row">
+                      <div className="trade-head">
+                        <Art path={art ?? ""} alt="" className="icon icon-48" />
+                        <div className="trade-text">
+                          <strong>{pet?.name ?? b.id}</strong>
+                          <span className="beast-tags">
+                            <GradeBadge grade={b.grade} />
+                          </span>
+                          <small>{BT.beastLevel(b.level)}</small>
+                        </div>
+                      </div>
+                      {!b.verdict.ok ? <p className="trade-why">{reasonSentence(b.verdict.reason, { data })}</p> : null}
+                      <div className="trade-foot">
+                        <span className="trade-price">
+                          <Art path="icon/it_coin_pouch.webp" alt="" className="icon icon-22" />
+                          <strong>{BT.beastPrice(b.price)}</strong>
+                        </span>
+                        <button
+                          type="button"
+                          className={`btn btn-primary trade-button${b.verdict.ok ? "" : " is-blocked"}`}
+                          aria-disabled={!b.verdict.ok}
+                          aria-label={`${BT.beastSell}${pet?.name ?? ""}`}
+                          data-act={`sell-beast-${b.key}`}
+                          onClick={() => {
+                            if (b.verdict.ok) setSelling(b.key);
+                            else {
+                              gameActions().refuse(b.verdict.reason);
+                              say();
+                            }
+                          }}
+                        >
+                          {BT.beastSell}
+                        </button>
+                      </div>
+                    </Panel>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        )
+      ) : tab === "buy" ? (
         shop.buy.length === 0 ? (
           <Panel>
             <p className="empty-note">{P(T.noBuy)}</p>
@@ -251,6 +312,27 @@ export function MarketScreen() {
           })}
         </ul>
       )}
+
+      {selling !== null
+        ? (() => {
+            const b = beasts.find((x) => x.key === selling);
+            const name = b ? (data.pets.find((p) => p.id === b.id)?.name ?? b.id) : "";
+            return b ? (
+              <ConfirmSheet
+                title={BT.sellTitle(name, b.price)}
+                body={BT.sellBody(GRADE_NAME[b.grade])}
+                yes={BT.sellYes}
+                no={BT.sellNo}
+                onYes={() => {
+                  setSelling(null);
+                  gameActions().perform({ type: "pet_sell", pet: b.key });
+                  say();
+                }}
+                onNo={() => setSelling(null)}
+              />
+            ) : null;
+          })()
+        : null}
 
       {asking ? (
         <ConfirmSheet

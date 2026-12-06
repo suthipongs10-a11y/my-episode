@@ -79,7 +79,7 @@ export function PetScreen() {
   if (!view) {
     return (
       <div className="info-screen pet-screen">
-        <ScreenHeader title={T.title} backLabel="กลับ" onBack={() => gameActions().go("play")} />
+        <ScreenHeader title={T.title} backLabel="กลับ" onBack={() => gameActions().go("stable")} />
         <Panel>
           <p className="empty-note" data-part="no-pet">
             {T.none}
@@ -95,7 +95,7 @@ export function PetScreen() {
   const bouncing = beat !== null && !reduced;
   return (
     <div className="info-screen pet-screen" data-pet={view.id} data-grown={view.grown} data-level={view.level}>
-      <ScreenHeader title={T.title} backLabel="กลับ" onBack={() => gameActions().go("play")} />
+      <ScreenHeader title={T.title} backLabel="กลับ" onBack={() => gameActions().go("stable")} />
 
       <figure className={`pet-figure${view.hungry ? " is-hungry" : ""}${bouncing ? " is-fed" : ""}`}>
         <Art path={view.art} alt={view.pet.name} className="pet-img" />

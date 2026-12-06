@@ -20,6 +20,7 @@ import { NewGameScreen } from "./NewGameScreen";
 import { PanelScreen } from "./PanelScreen";
 import { PetScreen } from "./PetScreen";
 import { PlayScreen } from "./PlayScreen";
+import { StableScreen } from "./StableScreen";
 import { TesterScreen } from "./TesterScreen";
 import { TitleScreen } from "./TitleScreen";
 import { TrainingScreen } from "./TrainingScreen";
@@ -44,6 +45,7 @@ export const SCREENS: { readonly [K in ScreenId]: ScreenDef } = {
   bestiary: { component: BestiaryScreen, chrome: "game" },
   breakthrough: { component: BreakthroughScreen, chrome: "game" },
   pet: { component: PetScreen, chrome: "game" },
+  stable: { component: StableScreen, chrome: "game" },
   training: { component: TrainingScreen, chrome: "game" },
   ladder: { component: LadderScreen, chrome: "game" },
   boards: { component: BoardsScreen, chrome: "game" },

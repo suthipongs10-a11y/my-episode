@@ -12,6 +12,7 @@ import { BirthScreen } from "./screens/BirthScreen";
 import { EventScreen } from "./screens/EventScreen";
 import { ExamIntroScreen } from "./screens/ExamIntroScreen";
 import { SCREENS } from "./screens/registry";
+import { ArrivalHost, HatchReveal } from "./stable/overlays";
 import { arenaActions, useArena } from "./store/useArena";
 import { gameActions, useGame } from "./store/useGame";
 
@@ -37,6 +38,9 @@ export function App() {
   const inScene = useGame((s) => s.scene !== null);
   const eventKey = `event-${eventStep?.seq ?? 0}-${pendingEvent?.id ?? ""}`;
   // The entrance exam tells its first two stages before the fight of the third is shown (P4-04).
+  // ON-08: an egg that hatched is shown over whatever screen the night ended on.
+  const hatching = useGame((s) => s.hatch !== null);
+  const daySheetOpen = useGame((s) => s.daySheet !== null);
   const examIntro = useGame((s) => s.examIntro !== null && s.game?.fight != null);
 
   // An online action is on its way (or unanswered): the screen under it is held still.
@@ -115,11 +119,13 @@ export function App() {
   return (
     <div className={appClass}>
       <StatusBar />
+      {inEvent ? null : <ArrivalHost sheetAllowed={!hatching && !daySheetOpen} />}
       <div className="app-main" key={inEvent ? eventKey : screen}>
         {inEvent ? <EventScreen /> : <Screen />}
       </div>
       {inEvent ? null : <BottomNav />}
       <DaySheet />
+      {hatching && !daySheetOpen && !inEvent ? <HatchReveal /> : null}
       <KnowledgeToast />
       {streakSheet ? <EndSheet /> : null}
       <InboxSheet />
