@@ -2096,6 +2096,11 @@
       "height": 256,
       "bytes": 6222
     },
+    "icon/relic_nameless_mask.webp": {
+      "width": 256,
+      "height": 256,
+      "bytes": 5166
+    },
     "icon/relic_qi_swallow_ring.webp": {
       "width": 256,
       "height": 256,
@@ -3231,6 +3236,11 @@
       "height": 1024,
       "bytes": 64182
     },
+    "ui/fx_relic_forge_fire_gauntlet.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 108468
+    },
     "ui/fx_relic_hundred_life_needle.webp": {
       "width": 1024,
       "height": 1024,
@@ -3240,6 +3250,11 @@
       "width": 1024,
       "height": 1024,
       "bytes": 46026
+    },
+    "ui/fx_relic_nameless_mask.webp": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 31414
     },
     "ui/fx_relic_qi_swallow_ring.webp": {
       "width": 1024,
