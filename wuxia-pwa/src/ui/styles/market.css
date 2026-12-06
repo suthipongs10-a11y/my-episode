@@ -1,0 +1,499 @@
+/* ON-07c part B: the central market, the auction house and the mailbox.
+   Mobile first at 360px; every button is at least 44px tall. */
+
+.mk-screen > *:not(.screen-header):not(.sheet-layer),
+.mk-doors {
+  margin-inline: var(--gutter);
+}
+
+.mk-doors {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+.mk-panel p {
+  margin: 0;
+  line-height: 1.6;
+}
+
+/* ---- Doors ---------------------------------------------------------------- */
+
+.mk-door {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  min-height: 92px;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid var(--color-gold);
+  border-radius: 10px;
+  background: var(--color-wood);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mk-door .mk-door-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.6;
+}
+
+.mk-door-text {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 8px 12px;
+  background: linear-gradient(to top, rgba(20, 12, 6, 0.92), rgba(20, 12, 6, 0.1));
+}
+
+.mk-door-text strong {
+  font-size: 18px;
+}
+
+.mk-door-text small {
+  font-size: 13px;
+  line-height: 1.4;
+  color: #e6dbc0;
+}
+
+/* ---- Bars, chips, tabs ---------------------------------------------------- */
+
+.mk-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap);
+}
+
+.mk-purse,
+.mk-coin {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mk-banner {
+  margin-block: 0;
+}
+
+.tabs-four {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.tabs-four .tab {
+  padding-inline: 2px;
+  font-size: 14px;
+}
+
+.mk-filters {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+.mk-chips {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+
+.mk-chip {
+  flex: 0 0 auto;
+  min-height: var(--tap);
+  padding: 4px 14px;
+  border: 1px solid var(--color-gold);
+  border-radius: 22px;
+  background: var(--color-wood);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.mk-chip.is-on {
+  background: var(--color-gold);
+  color: var(--color-ink);
+  font-weight: 700;
+}
+
+.mk-sort {
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+  font-size: 14px;
+}
+
+.mk-sort select {
+  flex: 1;
+  min-height: var(--tap);
+  padding: 4px 8px;
+  border: 1px solid var(--color-gold);
+  border-radius: 8px;
+  background: var(--color-wood);
+  color: var(--color-text);
+  font: inherit;
+}
+
+/* ---- Notes ---------------------------------------------------------------- */
+
+.mk-note {
+  margin-block: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--color-gold);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.3);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.mk-note p {
+  margin: 0 0 8px;
+}
+
+.mk-note.is-error {
+  border-color: var(--color-red);
+  background: rgba(179, 38, 30, 0.18);
+}
+
+.mk-muted {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #d8cdb4;
+}
+
+.sheet .mk-muted {
+  color: var(--color-ink-soft);
+}
+
+.mk-error,
+.mk-why {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #8a1c13;
+}
+
+/* ---- Lists ---------------------------------------------------------------- */
+
+.mk-list,
+.mk-mail-list,
+.mk-picks ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mk-row,
+.mk-mail {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-gold);
+  border-radius: 10px;
+  background: url("/assets/ui/ui_paper_texture.webp") center / 256px;
+  color: var(--color-ink);
+}
+
+.mk-row[data-leading="1"] {
+  border-color: #2f7d3a;
+  box-shadow: inset 0 0 0 1px #2f7d3a;
+}
+
+.mk-row-head,
+.mk-mail-head,
+.mk-chosen {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mk-pick-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.5;
+}
+
+.mk-pick-text small {
+  font-size: 13px;
+  color: var(--color-ink-soft);
+}
+
+.mk-row-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap);
+}
+
+.mk-price {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.mk-price small,
+.mk-time small,
+.mk-result {
+  font-size: 13px;
+  color: var(--color-ink-soft);
+}
+
+.mk-time {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  text-align: right;
+}
+
+.mk-flags {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.mk-tag {
+  padding: 0 8px;
+  border: 1px solid var(--color-ink-soft);
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--color-ink-soft);
+}
+
+.mk-tag.is-good {
+  border-color: #2f7d3a;
+  color: #1f5d29;
+}
+
+.mk-tag.is-bad {
+  border-color: #8a1c13;
+  color: #8a1c13;
+}
+
+.mk-seller {
+  align-self: flex-start;
+  min-height: var(--tap);
+  margin-block: -8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #1f4f7a;
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.mk-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap);
+}
+
+.mk-screen > .mk-sell {
+  position: sticky;
+  bottom: 8px;
+  width: auto;
+  min-height: 48px;
+  justify-content: center;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
+}
+
+.mk-screen {
+  padding-bottom: 8px;
+}
+
+.mk-banner .art {
+  width: 100%;
+  max-height: 150px;
+  object-fit: cover;
+}
+
+.mk-countdown {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink);
+}
+
+.mk-round {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mk-round h3 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.mk-round small {
+  color: var(--color-ink-soft);
+}
+
+/* ---- Sheets: pick, form, breakdown --------------------------------------- */
+
+.mk-picks h4 {
+  margin: 6px 0 4px;
+  font-size: 15px;
+  color: var(--color-ink);
+}
+
+.mk-pick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  padding: 6px 10px;
+  border: 1px solid var(--color-ink-soft);
+  border-radius: 8px;
+  background: rgba(255, 248, 228, 0.6);
+  color: var(--color-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mk-pick.is-blocked {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.mk-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+.mk-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--color-ink);
+}
+
+.mk-field label,
+.mk-label {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.mk-field input {
+  min-height: 48px;
+  padding: 6px 12px;
+  border: 2px solid var(--color-ink-soft);
+  border-radius: 8px;
+  background: #fffaf0;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.mk-field small {
+  font-size: 13px;
+  color: var(--color-ink-soft);
+}
+
+.mk-stepper {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.mk-stepper .btn {
+  width: 56px;
+  min-height: 48px;
+  justify-content: center;
+  font-size: 22px;
+}
+
+.mk-stepper output {
+  min-width: 48px;
+  font-size: 20px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--color-ink);
+}
+
+.mk-breakdown {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border: 1px dashed var(--color-ink-soft);
+  border-radius: 8px;
+  color: var(--color-ink);
+}
+
+.mk-breakdown small {
+  font-size: 13px;
+  color: var(--color-ink-soft);
+}
+
+.mk-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+
+.mk-line b {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.mk-line.is-strong {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.mk-line.is-strong:not(:first-child) {
+  padding-top: 4px;
+  border-top: 1px solid var(--color-ink-soft);
+}
+
+/* ---- The mailbox ---------------------------------------------------------- */
+
+.btn.mk-mail-button {
+  position: relative;
+  width: auto;
+  justify-content: flex-start;
+  gap: 8px;
+}
+
+.btn.mk-mail-button:not(.is-compact) {
+  width: 100%;
+}
+
+.mk-badge {
+  min-width: 26px;
+  padding: 1px 8px;
+  border: 1px solid #fff4dc;
+  border-radius: 13px;
+  background: var(--color-lacquer, #8a1c13);
+  font-size: 14px;
+  text-align: center;
+  color: #fff4dc;
+}

@@ -67,6 +67,9 @@ export type ScreenId =
   | "boards"
   /** ON-04: the realm's chat. */
   | "chat"
+  /** ON-07c: the central market and the auction house. */
+  | "central"
+  | "auction"
   /** Drawn whenever a fight is on (App.tsx), whatever screen the store names. */
   | "battle";
 
@@ -319,6 +322,10 @@ export interface GameStoreState {
   dismissIssue(): void;
   /** The account's token, for the player to keep. null when this device holds none. */
   recoveryCode(): string | null;
+  /** ON-07c: the revision of the online life as last heard; null when not playing online. */
+  onlineRev(): number | null;
+  /** ON-07c: a side route (market, mailbox) changed the run: take its state and rev as the game. */
+  adoptOnline(rev: number, state: GameState): void;
   /** Does an engine action. Returns whether it succeeded; either way the narration says what happened. */
   perform(action: Action): boolean;
   /** Tells the player why something cannot be done, without asking the engine to do it. */
@@ -798,6 +805,14 @@ export function createGameStore(deps: GameStoreDeps) {
       },
 
       recoveryCode: () => api?.recoveryCode() ?? null,
+
+      onlineRev: () => (get().mode === "online" && get().game && onlineT ? onlineT.rev : null),
+
+      adoptOnline(rev, state) {
+        if (get().mode !== "online" || !onlineT) return;
+        onlineT.rev = rev;
+        set({ game: state });
+      },
 
       dismissIssue() {
         set({ netIssue: null, scene: null });

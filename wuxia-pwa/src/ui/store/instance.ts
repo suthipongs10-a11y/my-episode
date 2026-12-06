@@ -2,6 +2,8 @@
 import { gameData } from "../../data";
 import { createArenaApi } from "../../platform/arenaApi";
 import { createFeedApi } from "../../platform/feedApi";
+import { createMarketApi } from "../../platform/marketApi";
+import { createMarketStore } from "./market";
 import { createSaveStore } from "../../platform/saveStore";
 import { readDevMode } from "../dev";
 import { createArenaStore } from "./arena";
@@ -67,6 +69,13 @@ export const arenaStore = createArenaStore({
 export const feedApi = createFeedApi({ token: () => onlineApi.recoveryCode() });
 export const feedStore = createFeedStore({ api: feedApi, pageSize: data.world.empire.feed.pageSize });
 export const chatStore = createChatStore({ api: feedApi });
+/** ON-07c: the market, the auction house and the mailbox share the game's token and its rev. */
+export const marketApi = createMarketApi({ token: () => onlineApi.recoveryCode() });
+export const marketStore = createMarketStore({
+  api: marketApi,
+  data,
+  game: { rev: () => gameStore.getState().onlineRev(), adopt: (rev, state) => gameStore.getState().adoptOnline(rev, state) },
+});
 
 // Keep the place words of the life on screen where the text layer can read them.
 gameStore.subscribe((s) => trackWorld(s.game, data));

@@ -7,10 +7,12 @@
 //   chrome "game"  inside the game shell: status bar on top, bottom menu below
 import type { ComponentType } from "react";
 import type { ScreenId } from "../store/gameStore";
+import { AuctionScreen } from "./AuctionScreen";
 import { BagScreen } from "./BagScreen";
 import { BattleScreen } from "./BattleScreen";
 import { BestiaryScreen } from "./BestiaryScreen";
 import { BreakthroughScreen } from "./BreakthroughScreen";
+import { CentralMarketScreen } from "./CentralMarketScreen";
 import { CharacterScreen } from "./CharacterScreen";
 import { ChatScreen } from "./ChatScreen";
 import { BoardsScreen } from "./BoardsScreen";
@@ -51,6 +53,8 @@ export const SCREENS: { readonly [K in ScreenId]: ScreenDef } = {
   ladder: { component: LadderScreen, chrome: "game" },
   boards: { component: BoardsScreen, chrome: "game" },
   chat: { component: ChatScreen, chrome: "game" },
+  central: { component: CentralMarketScreen, chrome: "game" },
+  auction: { component: AuctionScreen, chrome: "game" },
   // The fight fills the column by itself: no status bar, no menu, no way out but its end.
   battle: { component: BattleScreen, chrome: "bare" },
 };

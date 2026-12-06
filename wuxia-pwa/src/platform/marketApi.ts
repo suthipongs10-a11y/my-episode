@@ -61,6 +61,8 @@ export interface MarketApi {
   cancel(id: number): Promise<Read<{ id: number }>>;
   lots(q?: AuctionQuery): Promise<Read<MarketPage<LotView> & { now: number; round: RoundView }>>;
   deposit(rev: number, offer: Offer, opening: number): Promise<Change<{ lot: LotView | null; fee: number; closePercent: number }>>;
+  /** The seller takes back their own lot while it has no bids; the goods go to the mailbox, the deposit fee is not returned. */
+  withdrawLot(id: number): Promise<Read<{ id: number }>>;
   bid(rev: number, id: number, amount: number): Promise<Change<{ lot: LotView; extended: boolean }>>;
   mailbox(): Promise<Read<{ mail: MailView[]; more: boolean }>>;
   /** Claims these entries, or every one (up to a page) when `ids` is "all". Entries that do not fit come back in `left`. */
@@ -205,6 +207,8 @@ export function createMarketApi(options: MarketApiOptions): MarketApi {
         fee: Number(b.fee),
         closePercent: Number(b.closePercent),
       })),
+
+    withdrawLot: (id) => read("/api/auction/withdraw", "POST", { id }, (b) => (typeof b.id === "number" ? { id: b.id } : null)),
 
     bid: (rev, id, amount) =>
       change("/api/auction/bid", { rev, id, amount }, (b) => (isObject(b.lot) ? { lot: b.lot as unknown as LotView, extended: b.extended === true } : null)),

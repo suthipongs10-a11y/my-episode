@@ -6,6 +6,7 @@ import { Art } from "../components/Art";
 import { heroSceneArt } from "../layout/sceneArt";
 import { Panel } from "../components/Panel";
 import { ConfirmSheet, Sheet } from "../components/Sheet";
+import { MarketEntrances } from "../market/Entrances";
 import { GradeBadge } from "../stable/parts";
 import { GRADE_NAME, STABLE_UI as BT } from "../text/stable";
 import type { Narration } from "../store/gameStore";
@@ -137,6 +138,8 @@ export function MarketScreen() {
           ))}
         </div>
       </div>
+
+      <MarketEntrances />
 
       <ActBanner art={heroSceneArt(tab === "buy" ? "buy" : "sell", playerView(game, data))} caption={tab === "buy" ? ACT_CAPTION.buy : ACT_CAPTION.sell} part={`${tab}-art`} />
 

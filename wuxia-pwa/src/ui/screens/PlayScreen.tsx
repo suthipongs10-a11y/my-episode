@@ -4,6 +4,7 @@ import { SECT_UI } from "../text/phase4";
 import { STABLE_UI } from "../text/stable";
 import { DAY_OVER_TEXT as DO } from "../text/thai";
 import { InboxButton } from "../arena/Inbox";
+import { MailboxButton } from "../market/Mailbox";
 import { ActionButton } from "../components/ActionButton";
 import { Art } from "../components/Art";
 import { Panel } from "../components/Panel";
@@ -85,6 +86,7 @@ export function PlayScreen() {
           {CHAT_UI.title}
         </button>
       ) : null}
+      <MailboxButton />
 
       {atHome && stable && (stable.pets.length > 0 || stable.nest !== null || stable.eggs.length > 0) ? (
         <button type="button" className="btn stable-link" data-part="to-stable" onClick={() => gameActions().go("stable")}>
