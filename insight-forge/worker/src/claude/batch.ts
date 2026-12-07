@@ -29,6 +29,16 @@ function textOf(message: Anthropic.Message): string {
   return message.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
 }
 
+/** URLs the answer cites from web search, in order, without repeats. */
+function sourcesOf(message: Anthropic.Message): string[] {
+  const urls = new Set<string>();
+  for (const b of message.content) {
+    if (b.type !== "text" || !b.citations) continue;
+    for (const c of b.citations) if (c.type === "web_search_result_location" && /^https?:\/\//.test(c.url)) urls.add(c.url);
+  }
+  return [...urls].slice(0, 50);
+}
+
 export class BatchManager {
   constructor(private readonly deps: GatewayDeps) {}
 
@@ -109,17 +119,18 @@ export class BatchManager {
         ledger.push(
           db
             .prepare(
-              `INSERT INTO ledger (job_id, at, model, input_tokens, output_tokens, cache_write_tokens, cache_read_tokens, is_batch, cost_micro)
-               VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)`,
+              `INSERT INTO ledger (job_id, at, model, input_tokens, output_tokens, cache_write_tokens, cache_read_tokens, web_searches, is_batch, cost_micro)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`,
             )
-            .bind(row.job_id, now, key, usage.input_tokens, usage.output_tokens, usage.cache_write_tokens, usage.cache_read_tokens, cost),
+            .bind(row.job_id, now, key, usage.input_tokens, usage.output_tokens, usage.cache_write_tokens, usage.cache_read_tokens, usage.web_searches ?? 0, cost),
         );
-        out.push({ custom_id: item.custom_id, status: "succeeded", text: textOf(r.message), stop_reason: r.message.stop_reason, error: null });
+        out.push({ custom_id: item.custom_id, status: "succeeded", text: textOf(r.message), sources: sourcesOf(r.message), stop_reason: r.message.stop_reason, error: null });
       } else {
         out.push({
           custom_id: item.custom_id,
           status: r.type,
           text: "",
+          sources: [],
           stop_reason: null,
           error: r.type === "errored" ? "the API rejected this request" : `request ${r.type}`,
         });

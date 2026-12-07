@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { effectiveMonthlyCapMicro, getSettings, monthStart, stopForBudget } from "../core/budget";
 import { ForgeError } from "../core/errors";
-import { costMicro, inputTokenBound, maxRequestCostMicro, resolveModel, type Pricing, type Usage } from "../core/estimator";
+import { costMicro, inputTokenBound, maxRequestCostMicro, resolveModel, SEARCH_TOKEN_ALLOWANCE, searchPriceMicro, type Pricing, type Usage } from "../core/estimator";
 import type { Settings } from "../core/budget";
 
 /**
@@ -20,6 +20,10 @@ const ALLOWED_FIELDS = new Set([
 ]);
 
 export const MAX_TOKENS_LIMIT = 64_000;
+/** Most web searches one request may make. Each one is reserved in advance. */
+export const MAX_SEARCHES_PER_REQUEST = 10;
+const WEB_SEARCH_TYPES = new Set(["web_search_20250305", "web_search_20260209", "web_search_20260318"]);
+const WEB_SEARCH_FIELDS = new Set(["type", "name", "max_uses", "allowed_domains", "blocked_domains", "user_location"]);
 
 export interface GatewayDeps {
   db: D1Database;
@@ -36,6 +40,8 @@ export interface CallLimits {
   /** Short model keys this caller may use. Omitted = any priced model. */
   models?: string[];
   maxTokens?: number;
+  /** Web searches one request may make. Omitted or 0 = web search refused. */
+  maxSearches?: number;
 }
 
 export class BudgetError extends ForgeError {
@@ -44,7 +50,7 @@ export class BudgetError extends ForgeError {
   }
 }
 
-export function validateParams(params: Record<string, unknown>, limits: CallLimits): { model: string; maxTokens: number } {
+export function validateParams(params: Record<string, unknown>, limits: CallLimits): { model: string; maxTokens: number; searches: number } {
   for (const k of Object.keys(params)) {
     if (!ALLOWED_FIELDS.has(k)) throw new ForgeError("invalid", `request field "${k}" is not supported by Forge`, 400);
   }
@@ -57,15 +63,30 @@ export function validateParams(params: Record<string, unknown>, limits: CallLimi
     throw new ForgeError("invalid", `max_tokens exceeds the limit of ${Math.min(limits.maxTokens ?? MAX_TOKENS_LIMIT, MAX_TOKENS_LIMIT)}`, 400);
   }
   if (!Array.isArray(messages) || messages.length === 0) throw new ForgeError("invalid", "messages is required", 400);
+  let searches = 0;
   if (tools !== undefined) {
     if (!Array.isArray(tools)) throw new ForgeError("invalid", "tools must be an array", 400);
     for (const t of tools) {
-      const type = (t as { type?: unknown } | null)?.type;
-      // Server tools are billed per use, outside the token price table.
-      if (type !== undefined && type !== "custom") throw new ForgeError("invalid", "server tools are not supported by Forge", 400);
+      const tool = (t ?? {}) as Record<string, unknown>;
+      const type = tool.type;
+      if (typeof type === "string" && WEB_SEARCH_TYPES.has(type)) {
+        // Web search is billed per use, so every request must cap its own searches.
+        const allowed = limits.maxSearches ?? 0;
+        if (allowed <= 0) throw new ForgeError("invalid", "web search is not allowed for this caller", 400);
+        if (searches > 0) throw new ForgeError("invalid", "only one web search tool per request", 400);
+        for (const k of Object.keys(tool)) if (!WEB_SEARCH_FIELDS.has(k)) throw new ForgeError("invalid", `web search field "${k}" is not supported by Forge`, 400);
+        const uses = tool.max_uses;
+        if (tool.name !== "web_search" || typeof uses !== "number" || !Number.isInteger(uses) || uses < 1 || uses > allowed) {
+          throw new ForgeError("invalid", `web search needs name "web_search" and max_uses from 1 to ${allowed}`, 400);
+        }
+        searches = uses;
+        continue;
+      }
+      // Other server tools are billed outside the price table Forge knows.
+      if (type !== undefined && type !== "custom") throw new ForgeError("invalid", "this server tool is not supported by Forge", 400);
     }
   }
-  return { model, maxTokens };
+  return { model, maxTokens, searches };
 }
 
 export function usageOf(message: Anthropic.Message): Usage {
@@ -75,6 +96,7 @@ export function usageOf(message: Anthropic.Message): Usage {
     output_tokens: u.output_tokens ?? 0,
     cache_write_tokens: u.cache_creation_input_tokens ?? 0,
     cache_read_tokens: u.cache_read_input_tokens ?? 0,
+    web_searches: u.server_tool_use?.web_search_requests ?? 0,
   };
 }
 
@@ -142,17 +164,25 @@ export async function release(db: D1Database, jobId: string, amount: number): Pr
 
 /** Checks one request and returns its model, API body and worst-case cost. */
 export function priceRequest(pricing: Pricing, params: Record<string, unknown>, limits: CallLimits, batch: boolean) {
-  const { model, maxTokens } = validateParams(params, limits);
+  const { model, maxTokens, searches } = validateParams(params, limits);
   const rates = resolveModel(pricing, model);
   if (limits.models && !limits.models.includes(rates.key)) {
     throw new ForgeError("forbidden", `model "${rates.key}" is not allowed for this job`, 403);
   }
   const body = { ...params, model: rates.apiId };
-  const bound = inputTokenBound(body);
+  // Search results come back as input tokens: allow for them in the bound.
+  const bound = inputTokenBound(body) + searches * SEARCH_TOKEN_ALLOWANCE;
   if (rates.maxPromptTokens !== null && bound > rates.maxPromptTokens) {
-    throw new ForgeError("invalid", `request is too long for model "${rates.key}" (limit ${rates.maxPromptTokens} prompt tokens)`, 400);
+    throw new ForgeError(
+      "invalid",
+      searches > 0
+        ? `request with ${searches} web searches could pass ${rates.maxPromptTokens} prompt tokens on model "${rates.key}", where the price rises; use fewer searches or another model`
+        : `request is too long for model "${rates.key}" (limit ${rates.maxPromptTokens} prompt tokens)`,
+      400,
+    );
   }
-  return { key: rates.key, body, maxCost: maxRequestCostMicro(pricing, rates.key, bound, maxTokens, batch) };
+  const searchCost = searches > 0 ? searches * searchPriceMicro(pricing) : 0;
+  return { key: rates.key, body, maxCost: maxRequestCostMicro(pricing, rates.key, bound, maxTokens, batch) + searchCost };
 }
 
 export class ClaudeGateway {
@@ -179,10 +209,10 @@ export class ClaudeGateway {
     await db.batch([
       db
         .prepare(
-          `INSERT INTO ledger (job_id, at, model, input_tokens, output_tokens, cache_write_tokens, cache_read_tokens, is_batch, cost_micro)
-           VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?)`,
+          `INSERT INTO ledger (job_id, at, model, input_tokens, output_tokens, cache_write_tokens, cache_read_tokens, web_searches, is_batch, cost_micro)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?)`,
         )
-        .bind(jobId, this.deps.now(), key, usage.input_tokens, usage.output_tokens, usage.cache_write_tokens, usage.cache_read_tokens, cost),
+        .bind(jobId, this.deps.now(), key, usage.input_tokens, usage.output_tokens, usage.cache_write_tokens, usage.cache_read_tokens, usage.web_searches ?? 0, cost),
       db.prepare("UPDATE jobs SET spent_micro = spent_micro + ?, reserved_micro = MAX(0, reserved_micro - ?) WHERE id = ?").bind(cost, maxCost, jobId),
     ]);
     return message;

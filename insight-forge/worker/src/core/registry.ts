@@ -56,6 +56,8 @@ export interface BatchItemResult {
   custom_id: string;
   status: "succeeded" | "errored" | "canceled" | "expired";
   text: string;
+  /** Web pages the answer cites, when the request used web search. */
+  sources: string[];
   stop_reason: string | null;
   error: string | null;
 }
@@ -75,7 +77,7 @@ export interface JobClaude {
  * one R2 object at results/<job_id>/outputs.json holding this shape.
  */
 export interface JobOutputs {
-  items: { id: string; status: string; text: string; note?: string }[];
+  items: { id: string; status: string; text: string; note?: string; sources?: string[] }[];
 }
 export const outputsKey = (jobId: string) => `results/${jobId}/outputs.json`;
 

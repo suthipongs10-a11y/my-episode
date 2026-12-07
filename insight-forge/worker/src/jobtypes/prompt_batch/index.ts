@@ -1,5 +1,6 @@
+import { ForgeError } from "../../core/errors";
 import { ceilMicro } from "../../core/money";
-import { costMicro, inputTokenBound, maxRequestCostMicro, resolveModel } from "../../core/estimator";
+import { costMicro, inputTokenBound, maxRequestCostMicro, resolveModel, SEARCH_TOKEN_ALLOWANCE, searchPriceMicro, type Pricing } from "../../core/estimator";
 import type { JobRow } from "../../core/jobs";
 import {
   outputsKey, type BatchRequest, type FieldError, type JobContext, type JobOrder, type JobOutputs, type JobResult, type JobStep, type JobType,
@@ -16,10 +17,17 @@ interface Item {
   prompt: string;
 }
 
+interface WebSearch {
+  max_uses: number;
+  allowed_domains?: string[];
+  blocked_domains?: string[];
+}
+
 interface Params {
   model: string;
   max_tokens: number;
   system?: string;
+  web_search?: WebSearch;
   items: Item[];
   save_to_repo?: boolean;
 }
@@ -33,13 +41,31 @@ const ID_RE = /^[a-z0-9][a-z0-9_-]{0,39}$/;
 
 const paramsOf = (job: JobRow) => (JSON.parse(job.order_json) as JobOrder).params as unknown as Params;
 
-function requestsOf(p: Params): BatchRequest[] {
+const MAX_SEARCHES = 10;
+const DOMAIN_RE = /^[a-z0-9.-]{1,253}$/i;
+
+function searchTool(p: Params, pricing: Pricing): Record<string, unknown> | null {
+  if (!p.web_search) return null;
+  const { webSearchTool } = resolveModel(pricing, p.model);
+  if (!webSearchTool) throw new ForgeError("invalid", `web search is not set up for model "${p.model}" in the pricing table`, 400);
+  return {
+    type: webSearchTool,
+    name: "web_search",
+    max_uses: p.web_search.max_uses,
+    ...(p.web_search.allowed_domains ? { allowed_domains: p.web_search.allowed_domains } : {}),
+    ...(p.web_search.blocked_domains ? { blocked_domains: p.web_search.blocked_domains } : {}),
+  };
+}
+
+function requestsOf(p: Params, pricing: Pricing): BatchRequest[] {
+  const tool = searchTool(p, pricing);
   return p.items.map((item) => ({
     custom_id: item.id,
     params: {
       model: p.model,
       max_tokens: p.max_tokens,
       ...(p.system ? { system: p.system } : {}),
+      ...(tool ? { tools: [tool] } : {}),
       messages: [{ role: "user", content: item.prompt }],
     },
   }));
@@ -51,7 +77,7 @@ export const promptBatchJobType: JobType = {
   describe() {
     return {
       summary:
-        "Run many independent prompts through the Batch API (half price, usually done within an hour). Each item gets its own answer; read answers back with forge_read_output. Best for bulk drafting, rewriting, translating, classifying or checking many pieces against one shared instruction.",
+        "Run many independent prompts through the Batch API (half price on tokens, usually done within an hour). Each item gets its own answer; read answers back with forge_read_output. Best for bulk drafting, rewriting, translating, classifying or checking many pieces against one shared instruction. With web_search, each item can search the web and its answer lists the pages it cites: use it for research. Each search costs $0.01 plus its results as input tokens.",
       params_schema: {
         type: "object",
         additionalProperties: false,
@@ -74,6 +100,17 @@ export const promptBatchJobType: JobType = {
               },
             },
           },
+          web_search: {
+            type: "object",
+            additionalProperties: false,
+            required: ["max_uses"],
+            description: "Let each item search the web. Omit for no searching.",
+            properties: {
+              max_uses: { type: "integer", minimum: 1, maximum: MAX_SEARCHES, description: "Most searches per item. With haiku, keep it to 3 or fewer." },
+              allowed_domains: { type: "array", maxItems: 20, items: { type: "string" }, description: "Search only these sites. Use this or blocked_domains, not both." },
+              blocked_domains: { type: "array", maxItems: 20, items: { type: "string" } },
+            },
+          },
           save_to_repo: { type: "boolean", description: "Also commit answers to forge/outputs/<job_id>/<id>.md on branch forge/<job_id> and open a PR." },
         },
       },
@@ -83,7 +120,7 @@ export const promptBatchJobType: JobType = {
   validate(order) {
     const errors: FieldError[] = [];
     const p = order.params as Partial<Params> & Record<string, unknown>;
-    const known = new Set(["model", "max_tokens", "system", "items", "save_to_repo"]);
+    const known = new Set(["model", "max_tokens", "system", "items", "save_to_repo", "web_search"]);
     for (const k of Object.keys(p)) if (!known.has(k)) errors.push({ field: `params.${k}`, message: "unknown field" });
     if (typeof p.model !== "string" || !MODELS.includes(p.model)) errors.push({ field: "params.model", message: `must be one of: ${MODELS.join(", ")}` });
     if (typeof p.max_tokens !== "number" || !Number.isInteger(p.max_tokens) || p.max_tokens < 1 || p.max_tokens > MAX_OUTPUT_TOKENS) {
@@ -91,6 +128,24 @@ export const promptBatchJobType: JobType = {
     }
     if (p.system !== undefined && (typeof p.system !== "string" || p.system.length > MAX_SYSTEM_CHARS)) {
       errors.push({ field: "params.system", message: `must be a string of at most ${MAX_SYSTEM_CHARS} characters` });
+    }
+    if (p.web_search !== undefined) {
+      const w = p.web_search as Partial<WebSearch> & Record<string, unknown>;
+      if (typeof w !== "object" || w === null || Array.isArray(w)) {
+        errors.push({ field: "params.web_search", message: "must be an object with max_uses" });
+      } else {
+        for (const k of Object.keys(w)) if (!["max_uses", "allowed_domains", "blocked_domains"].includes(k)) errors.push({ field: `params.web_search.${k}`, message: "unknown field" });
+        if (typeof w.max_uses !== "number" || !Number.isInteger(w.max_uses) || w.max_uses < 1 || w.max_uses > MAX_SEARCHES) {
+          errors.push({ field: "params.web_search.max_uses", message: `must be an integer from 1 to ${MAX_SEARCHES}` });
+        }
+        if (w.allowed_domains !== undefined && w.blocked_domains !== undefined) errors.push({ field: "params.web_search", message: "use allowed_domains or blocked_domains, not both" });
+        for (const k of ["allowed_domains", "blocked_domains"] as const) {
+          const list = w[k];
+          if (list !== undefined && (!Array.isArray(list) || list.length === 0 || list.length > 20 || !list.every((d) => typeof d === "string" && DOMAIN_RE.test(d)))) {
+            errors.push({ field: `params.web_search.${k}`, message: "must be a list of 1 to 20 plain domain names" });
+          }
+        }
+      }
     }
     if (p.save_to_repo !== undefined && typeof p.save_to_repo !== "boolean") errors.push({ field: "params.save_to_repo", message: "must be true or false" });
     if (!Array.isArray(p.items) || p.items.length === 0 || p.items.length > MAX_ITEMS) {
@@ -113,20 +168,37 @@ export const promptBatchJobType: JobType = {
 
   estimate(order, ctx) {
     const p = order.params as unknown as Params;
-    const { key, apiId } = resolveModel(ctx.pricing, p.model);
+    const { key, apiId, maxPromptTokens } = resolveModel(ctx.pricing, p.model);
+    const searches = p.web_search?.max_uses ?? 0;
+    const perSearch = searches > 0 ? searchPriceMicro(ctx.pricing) : 0;
     let min = 0;
     let max = 0;
     let input = 0;
-    for (const r of requestsOf(p)) {
+    for (const r of requestsOf(p, ctx.pricing)) {
       // Worst case: every byte a token, every answer at its limit. Likely case:
       // about a third as many tokens as bytes for Thai, answers a quarter full.
       // The same bound the gateway reserves, so the maximum is exact.
-      const bound = inputTokenBound({ ...r.params, model: apiId });
+      // Search results arrive as input tokens; allow for them per search.
+      const bound = inputTokenBound({ ...r.params, model: apiId }) + searches * SEARCH_TOKEN_ALLOWANCE;
+      if (maxPromptTokens !== null && bound > maxPromptTokens) {
+        throw new ForgeError(
+          "invalid",
+          `item "${r.custom_id}" could pass ${maxPromptTokens} prompt tokens on ${key}, where the price rises: lower params.web_search.max_uses, shorten the prompt, or use sonnet`,
+          400,
+          [{ field: "params.web_search.max_uses", message: "too many searches for this model" }],
+        );
+      }
       input += bound;
-      max += maxRequestCostMicro(ctx.pricing, key, bound, p.max_tokens, true);
+      max += maxRequestCostMicro(ctx.pricing, key, bound, p.max_tokens, true) + searches * perSearch;
+      // Likely case: a third of the searches, each returning a few thousand tokens.
+      const likelySearches = Math.ceil(searches / 3);
       min += costMicro(
         ctx.pricing, key,
-        { input_tokens: Math.ceil(bound / 4), output_tokens: Math.ceil(p.max_tokens / 4), cache_write_tokens: 0, cache_read_tokens: 0 },
+        {
+          input_tokens: Math.ceil((bound - searches * SEARCH_TOKEN_ALLOWANCE) / 4) + likelySearches * 3000,
+          output_tokens: Math.ceil(p.max_tokens / 4),
+          cache_write_tokens: 0, cache_read_tokens: 0, web_searches: likelySearches,
+        },
         true,
       );
     }
@@ -137,7 +209,7 @@ export const promptBatchJobType: JobType = {
 
   async start(job, ctx: JobContext): Promise<JobStep> {
     const p = paramsOf(job);
-    const { batchId } = await ctx.claude.submitBatch("answer", requestsOf(p));
+    const { batchId } = await ctx.claude.submitBatch("answer", requestsOf(p, ctx.pricing));
     return { progress: { done: 0, total: p.items.length, note: "batch submitted" }, state: { batch_id: batchId } };
   },
 
@@ -157,11 +229,19 @@ export const promptBatchJobType: JobType = {
         if (r.status !== "succeeded") return { id: item.id, status: r.status, text: "", note: r.error ?? undefined };
         const cut = r.stop_reason === "max_tokens";
         const refused = r.stop_reason === "refusal";
+        const paused = r.stop_reason === "pause_turn";
         return {
           id: item.id,
-          status: refused ? "refused" : cut ? "truncated" : "ok",
+          status: refused ? "refused" : cut ? "truncated" : paused ? "paused" : "ok",
           text: r.text,
-          ...(cut ? { note: "the answer hit max_tokens and is cut off" } : refused ? { note: "the model declined this item" } : {}),
+          ...(r.sources.length > 0 ? { sources: r.sources } : {}),
+          ...(cut
+            ? { note: "the answer hit max_tokens and is cut off" }
+            : refused
+              ? { note: "the model declined this item" }
+              : paused
+                ? { note: "the model stopped mid-research; the answer may be incomplete" }
+                : {}),
         };
       }),
     };
@@ -179,7 +259,10 @@ export const promptBatchJobType: JobType = {
     if (p.save_to_repo === true) {
       const written = await ctx.github.writeFiles(
         [
-          ...outputs.items.filter((i) => i.text !== "").map((i) => ({ path: `forge/outputs/${job.id}/${i.id}.md`, content: `${i.text}\n` })),
+          ...outputs.items.filter((i) => i.text !== "").map((i) => ({
+            path: `forge/outputs/${job.id}/${i.id}.md`,
+            content: `${i.text}\n${i.sources && i.sources.length > 0 ? `\n## Sources\n\n${i.sources.map((u) => `- ${u}`).join("\n")}\n` : ""}`,
+          })),
           { path: `forge/jobs/${job.id}.json`, content: `${JSON.stringify(JSON.parse(job.order_json), null, 2)}\n` },
         ],
         `forge: ${job.id} outputs`,

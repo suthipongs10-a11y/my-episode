@@ -1,29 +1,33 @@
 {
-  "_comment": "ราคาต่อล้านโทเคน (USD) จากหน้าราคาของ Claude (platform.claude.com/docs/en/about-claude/pricing) เจ้าของควรตรวจซ้ำและอัปเดต updated_at ทุกครั้งที่ราคาเปลี่ยน. cache_write_per_mtok คือราคาเขียนแคชแบบ 5 นาที. batch_discount_multiplier คือตัวคูณราคาของ Batch API. max_prompt_tokens: Forge ปฏิเสธคำขอที่ยาวกว่านี้ เพราะ Haiku 5.5 คิดราคาสูงขึ้นเมื่อพรอมต์เกิน 100,000 โทเคน.",
+  "_comment": "ราคาต่อล้านโทเคน (USD) จากหน้าราคาของ Claude (platform.claude.com/docs/en/about-claude/pricing) เจ้าของควรตรวจซ้ำและอัปเดต updated_at ทุกครั้งที่ราคาเปลี่ยน. cache_write_per_mtok คือราคาเขียนแคชแบบ 5 นาที. batch_discount_multiplier คือตัวคูณราคาของ Batch API (ใช้กับโทเคนเท่านั้น ค่าค้นเว็บไม่ลด). web_search_per_1k_usd คือค่าค้นเว็บต่อ 1,000 ครั้ง. max_prompt_tokens และ long_prompt_multiplier: Haiku 5.5 คิดราคา 5 เท่าเมื่อพรอมต์เกิน 100,000 โทเคน. web_search_tool คือรุ่นของเครื่องมือค้นเว็บที่ใช้กับโมเดลนั้น.",
   "updated_at": "2026-12-02",
   "currency": "USD",
   "batch_discount_multiplier": 0.5,
+  "web_search_per_1k_usd": 10,
   "models": {
     "fable": {
       "api_id": "claude-fable-5-2",
       "input_per_mtok": 8,
       "output_per_mtok": 40,
       "cache_write_per_mtok": 10,
-      "cache_read_per_mtok": 0.2
+      "cache_read_per_mtok": 0.2,
+      "web_search_tool": "web_search_20260209"
     },
     "opus": {
       "api_id": "claude-opus-5-5",
       "input_per_mtok": 4,
       "output_per_mtok": 20,
       "cache_write_per_mtok": 5,
-      "cache_read_per_mtok": 0.2
+      "cache_read_per_mtok": 0.2,
+      "web_search_tool": "web_search_20260209"
     },
     "sonnet": {
       "api_id": "claude-sonnet-5-5",
       "input_per_mtok": 2,
       "output_per_mtok": 10,
       "cache_write_per_mtok": 2.5,
-      "cache_read_per_mtok": 0.1
+      "cache_read_per_mtok": 0.1,
+      "web_search_tool": "web_search_20260209"
     },
     "haiku": {
       "api_id": "claude-haiku-5-5",
@@ -31,7 +35,9 @@
       "output_per_mtok": 0.5,
       "cache_write_per_mtok": 0.125,
       "cache_read_per_mtok": 0.01,
-      "max_prompt_tokens": 100000
+      "max_prompt_tokens": 100000,
+      "web_search_tool": "web_search_20250305",
+      "long_prompt_multiplier": 5
     }
   }
 }

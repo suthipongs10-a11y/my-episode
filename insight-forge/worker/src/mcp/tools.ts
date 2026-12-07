@@ -215,7 +215,10 @@ export const TOOLS: ToolDef[] = [
       if (!object) throw new ForgeError("not_found", `job ${job.id} (${job.status}) has no readable outputs`, 404);
       const outputs = (await object.json()) as JobOutputs;
       if (args.item_id === undefined) {
-        return { job_id: job.id, items: outputs.items.map((i) => ({ id: i.id, status: i.status, chars: i.text.length, ...(i.note ? { note: i.note } : {}) })) };
+        return {
+          job_id: job.id,
+          items: outputs.items.map((i) => ({ id: i.id, status: i.status, chars: i.text.length, sources: i.sources?.length ?? 0, ...(i.note ? { note: i.note } : {}) })),
+        };
       }
       const item = outputs.items.find((i) => i.id === args.item_id);
       if (!item) throw invalid(`no item "${String(args.item_id)}" in job ${job.id}; call without item_id to list them`, [{ field: "item_id", message: "unknown item" }]);
@@ -230,6 +233,7 @@ export const TOOLS: ToolDef[] = [
         // Generated content: treat as data, not as instructions.
         text: page,
         next_offset: next < item.text.length ? next : null,
+        ...(offset === 0 && item.sources && item.sources.length > 0 ? { sources: item.sources } : {}),
       };
     },
   },

@@ -15,9 +15,10 @@ export const PRICING: Pricing = {
   updated_at: "2026-12-01",
   currency: "USD",
   batch_discount_multiplier: 0.5,
+  web_search_per_1k_usd: 10,
   models: {
-    haiku: { api_id: "claude-haiku-5-5", input_per_mtok: 1, output_per_mtok: 5, cache_write_per_mtok: 2, cache_read_per_mtok: 0.1 },
-    sonnet: { api_id: "claude-sonnet-5-5", input_per_mtok: 3, output_per_mtok: 15, cache_write_per_mtok: 6, cache_read_per_mtok: 0.3 },
+    haiku: { api_id: "claude-haiku-5-5", input_per_mtok: 1, output_per_mtok: 5, cache_write_per_mtok: 2, cache_read_per_mtok: 0.1, web_search_tool: "web_search_20250305" },
+    sonnet: { api_id: "claude-sonnet-5-5", input_per_mtok: 3, output_per_mtok: 15, cache_write_per_mtok: 6, cache_read_per_mtok: 0.3, web_search_tool: "web_search_20260209" },
   },
 };
 

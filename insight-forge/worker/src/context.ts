@@ -1,6 +1,6 @@
 import pricingJson from "../../config/pricing.json";
 import { BatchManager } from "./claude/batch";
-import { ClaudeGateway, type GatewayDeps } from "./claude/client";
+import { ClaudeGateway, MAX_SEARCHES_PER_REQUEST, type GatewayDeps } from "./claude/client";
 import { revokeJobTokens } from "./claude/tokens";
 import { getSettings, parseHardCapMicro } from "./core/budget";
 import type { Pricing } from "./core/estimator";
@@ -74,8 +74,9 @@ export function buildServices(env: Env, overrides: Overrides = {}, origin = env.
         dispatchWorkflow: (workflow, inputs) => github.dispatchWorkflow(job.repo, workflow, job.ref, inputs),
       },
       claude: {
-        messages: (params) => gateway.messages(job.id, params),
-        submitBatch: (stage, requests) => batches.submit(job.id, stage, requests),
+        // Job types may use web search; the per-job proxy (claude/proxy.ts) may not.
+        messages: (params) => gateway.messages(job.id, params, { maxSearches: MAX_SEARCHES_PER_REQUEST }),
+        submitBatch: (stage, requests) => batches.submit(job.id, stage, requests, { maxSearches: MAX_SEARCHES_PER_REQUEST }),
         pollBatch: (batchId) => batches.poll(job.id, batchId),
         collectBatch: (batchId) => batches.collect(job.id, batchId),
       },

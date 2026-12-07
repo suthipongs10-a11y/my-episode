@@ -74,7 +74,7 @@ function succeeded(r: Sent, text: string, usage = { input_tokens: 1000, output_t
   };
 }
 
-const batchOrder = (params: Record<string, unknown> = {}) =>
+const batchOrder = (params: Record<string, unknown> = {}): ReturnType<typeof order> =>
   order({
     type: "prompt.batch",
     title: "เกลาสำนวนคำบรรยายไอเทม 3 ชิ้น",
@@ -367,5 +367,91 @@ describe("email notifications", () => {
     await notifyProposed({ ...env, ...box } as typeof env, { ...job, title: "ok\r\nBcc: attacker@example.test\nmore" }, "https://forge.test");
     expect(box.sent[0]?.subject).toBe("[Forge] รออนุมัติ: ok  Bcc: attacker@example.test more");
     expect(box.sent[0]?.subject).not.toMatch(/[\r\n]/);
+  });
+});
+
+describe("web search", () => {
+  const searchOrder = (web_search: Record<string, unknown>, extra: Record<string, unknown> = {}) => ({
+    model: "sonnet", max_tokens: 1000, items: [{ id: "a", prompt: "ค้นข้อมูล" }, { id: "b", prompt: "ค้นอีก" }], web_search, ...extra,
+  });
+  const withSources = (r: Sent) => ({
+    type: "succeeded",
+    message: {
+      id: `msg_${r.custom_id}`, type: "message", role: "assistant", model: r.params.model,
+      content: [
+        { type: "server_tool_use", id: "s1", name: "web_search", input: { query: "q" }, caller: { type: "direct" } },
+        { type: "text", text: "คำตอบ", citations: [
+          { type: "web_search_result_location", url: "https://example.test/a", title: "A", cited_text: "x", encrypted_index: "e" },
+          { type: "web_search_result_location", url: "https://example.test/a", title: "A", cited_text: "y", encrypted_index: "e" },
+          { type: "web_search_result_location", url: "javascript:alert(1)", title: "bad", cited_text: "z", encrypted_index: "e" },
+        ] },
+      ],
+      stop_reason: "end_turn", stop_sequence: null,
+      usage: { input_tokens: 1000, output_tokens: 400, cache_creation_input_tokens: 0, cache_read_input_tokens: 0, server_tool_use: { web_search_requests: 2, web_fetch_requests: 0 } },
+    },
+  });
+
+  it("sends a capped search tool, bills searches at full price, keeps cited sources", async () => {
+    const { id, estimate } = await approvedJob(searchOrder({ max_uses: 3, allowed_domains: ["example.test"] }));
+    // worst case per item includes 3 searches at $0.01 each, not discounted
+    expect(estimate.max_micro).toBeGreaterThan(2 * 3 * 10_000);
+    const fake = fakeBatches(withSources);
+    const svc = services(fake.fetch);
+    await startJob(svc.runner, id);
+    expect(fake.state.submitted[0]?.params).toMatchObject({
+      model: "claude-sonnet-5-5",
+      tools: [{ type: "web_search_20260209", name: "web_search", max_uses: 3, allowed_domains: ["example.test"] }],
+    });
+    fake.state.ended = true;
+    await tick(svc.runner);
+    const job = await getJob(db, id);
+    // per item: (1000 x $3 + 400 x $15) / 2 = 4,500 tokens + 2 searches x 10,000 = 24,500
+    expect(job).toMatchObject({ status: "succeeded", spent_micro: 49_000, reserved_micro: 0 });
+    expect(job.spent_micro).toBeLessThanOrEqual(estimate.max_micro);
+    const rows = await db.prepare("SELECT web_searches, cost_micro FROM ledger WHERE job_id = ?").bind(id).all();
+    expect(rows.results).toEqual([{ web_searches: 2, cost_micro: 24_500 }, { web_searches: 2, cost_micro: 24_500 }]);
+    const one = await readTool.run({ job_id: id, item_id: "a" }, toolDeps(svc), MCP);
+    expect(one).toMatchObject({ text: "คำตอบ", sources: ["https://example.test/a"] });
+  });
+
+  it("uses the basic search tool on haiku and refuses searches that could cross its price tier", async () => {
+    const pricing = { ...PRICING, models: { ...PRICING.models, haiku: { ...PRICING.models.haiku!, max_prompt_tokens: 100_000, long_prompt_multiplier: 5 } } };
+    const registry = buildRegistry();
+    const type = registry.get("prompt.batch")!;
+    const ok = validateOrder(batchOrder({ model: "haiku", web_search: { max_uses: 3 } }), registry, [REPO]).order!;
+    expect(() => type.estimate(ok, { pricing })).not.toThrow();
+    const tooMany = validateOrder(batchOrder({ model: "haiku", web_search: { max_uses: 5 } }), registry, [REPO]).order!;
+    expect(() => type.estimate(tooMany, { pricing })).toThrow(/lower params.web_search.max_uses/);
+  });
+
+  it("validates the web_search option", () => {
+    const registry = buildRegistry();
+    const fields = (w: unknown) => validateOrder(batchOrder({ web_search: w }), registry, [REPO]).errors.map((e) => e.field).sort();
+    expect(fields({ max_uses: 0 })).toEqual(["params.web_search.max_uses"]);
+    expect(fields({ max_uses: 11 })).toEqual(["params.web_search.max_uses"]);
+    expect(fields({ max_uses: 2, allowed_domains: ["a.test"], blocked_domains: ["b.test"] })).toEqual(["params.web_search"]);
+    expect(fields({ max_uses: 2, allowed_domains: ["http://a.test/x"] })).toEqual(["params.web_search.allowed_domains"]);
+    expect(fields({ max_uses: 2, user_location: {} })).toEqual(["params.web_search.user_location"]);
+    expect(fields({ max_uses: 2 })).toEqual([]);
+  });
+
+  it("the gateway refuses search without a per-request cap, above the cap, or for callers not allowed to search", async () => {
+    const job = await running(1_000_000);
+    const fake = fakeBatches();
+    const mgr = services(fake.fetch).batches;
+    const req = (tool: Record<string, unknown>) => [{ custom_id: "a", params: { model: "haiku", max_tokens: 10, messages: [{ role: "user", content: "x" }], tools: [tool] } }];
+    await expect(mgr.submit(job.id, "s", req({ type: "web_search_20250305", name: "web_search" }), { maxSearches: 10 })).rejects.toMatchObject({ code: "invalid" });
+    await expect(mgr.submit(job.id, "s", req({ type: "web_search_20250305", name: "web_search", max_uses: 11 }), { maxSearches: 10 })).rejects.toMatchObject({ code: "invalid" });
+    await expect(mgr.submit(job.id, "s", req({ type: "web_search_20250305", name: "web_search", max_uses: 1 }))).rejects.toMatchObject({ code: "invalid" });
+    await expect(mgr.submit(job.id, "s", req({ type: "web_fetch_20260209", name: "web_fetch" }), { maxSearches: 10 })).rejects.toMatchObject({ code: "invalid" });
+    expect(fake.calls).toHaveLength(0);
+  });
+
+  it("prices haiku at its higher tier when a prompt does cross the threshold", async () => {
+    const { costMicro } = await import("../src/core/estimator");
+    const pricing = { ...PRICING, models: { ...PRICING.models, haiku: { ...PRICING.models.haiku!, max_prompt_tokens: 100_000, long_prompt_multiplier: 5 } } };
+    const usage = (input_tokens: number) => ({ input_tokens, output_tokens: 0, cache_write_tokens: 0, cache_read_tokens: 0 });
+    expect(costMicro(pricing, "haiku", usage(100_000))).toBe(100_000);
+    expect(costMicro(pricing, "haiku", usage(100_001))).toBe(500_005);
   });
 });

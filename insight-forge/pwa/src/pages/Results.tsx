@@ -12,6 +12,7 @@ const ITEM_STATUS: Record<string, string> = {
   errored: "ผิดพลาด",
   expired: "หมดเวลา",
   canceled: "ถูกยกเลิก",
+  paused: "ค้นข้อมูลไม่จบ คำตอบอาจไม่ครบ",
   missing: "ไม่มีผลกลับมา",
 };
 
@@ -42,6 +43,16 @@ function Outputs({ jobId }: { jobId: string }) {
               {item.status !== "ok" && <span className="chip chip-warn">{ITEM_STATUS[item.status] ?? item.status}</span>}
             </summary>
             {item.text ? <pre>{item.text}</pre> : <p className="hint">ไม่มีข้อความ{item.note ? ` (${item.note})` : ""}</p>}
+            {item.sources && item.sources.length > 0 && (
+              <>
+                <p className="hint">แหล่งข้อมูลที่อ้างถึง ({item.sources.length})</p>
+                <ul className="files">
+                  {item.sources.map((u) => (
+                    <li key={u}><a href={u} target="_blank" rel="noreferrer noopener">{u}</a></li>
+                  ))}
+                </ul>
+              </>
+            )}
           </details>
         ))}
       </div>

@@ -87,6 +87,7 @@ pre { background: var(--surface-2); padding: 12px; border-radius: 10px; overflow
 .list > li:first-child { border-top: 0; }
 .list-link { display: flex; flex-direction: column; gap: 6px; color: inherit; text-decoration: none; }
 .files { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; }
+.files a { overflow-wrap: anywhere; }
 .repo-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 
 .outputs { display: flex; flex-direction: column; }

@@ -45,7 +45,7 @@ export interface Job {
 }
 
 export interface JobOutputs {
-  items: { id: string; status: string; text: string; note?: string }[];
+  items: { id: string; status: string; text: string; note?: string; sources?: string[] }[];
 }
 
 export interface Budget {

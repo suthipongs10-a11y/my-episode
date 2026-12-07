@@ -9,6 +9,10 @@ export interface ModelPrice {
   cache_read_per_mtok: number | null;
   /** Requests whose prompt could exceed this are refused (tiered pricing above it). */
   max_prompt_tokens?: number;
+  /** Price multiplier for a request whose prompt did exceed max_prompt_tokens. */
+  long_prompt_multiplier?: number;
+  /** The web search tool version used with this model. */
+  web_search_tool?: string;
 }
 
 /** Shape of config/pricing.json. Null means "the owner has not filled this in yet". */
@@ -16,6 +20,8 @@ export interface Pricing {
   updated_at: string;
   currency: string;
   batch_discount_multiplier: number | null;
+  /** USD per 1,000 web searches. Not discounted by the Batch API. */
+  web_search_per_1k_usd?: number | null;
   models: Record<string, ModelPrice>;
 }
 
@@ -24,7 +30,15 @@ export interface Usage {
   output_tokens: number;
   cache_write_tokens: number;
   cache_read_tokens: number;
+  web_searches?: number;
 }
+
+/**
+ * Input tokens allowed for per web search when reserving a request's worst
+ * case. Search results are billed as input tokens and their size is not known
+ * in advance, so this is an estimate, not a bound: see the README.
+ */
+export const SEARCH_TOKEN_ALLOWANCE = 25_000;
 
 interface Rates {
   key: string;
@@ -35,6 +49,8 @@ interface Rates {
   cacheWrite: number;
   cacheRead: number;
   maxPromptTokens: number | null;
+  longPromptMultiplier: number;
+  webSearchTool: string | null;
 }
 
 const pricingMissing = (what: string) =>
@@ -62,6 +78,8 @@ export function resolveModel(pricing: Pricing, model: string): Rates {
     cacheWrite: toMicro(p.cache_write_per_mtok),
     cacheRead: toMicro(p.cache_read_per_mtok),
     maxPromptTokens: typeof p.max_prompt_tokens === "number" && p.max_prompt_tokens > 0 ? p.max_prompt_tokens : null,
+    longPromptMultiplier: typeof p.long_prompt_multiplier === "number" && p.long_prompt_multiplier >= 1 ? p.long_prompt_multiplier : 1,
+    webSearchTool: typeof p.web_search_tool === "string" && p.web_search_tool !== "" ? p.web_search_tool : null,
   };
 }
 
@@ -84,16 +102,27 @@ export function inputTokenBound(body: unknown): number {
   return new TextEncoder().encode(JSON.stringify(body)).byteLength + INPUT_TOKEN_MARGIN;
 }
 
+/** Price of one web search in micro-USD. Throws when the owner has not filled it in. */
+export function searchPriceMicro(pricing: Pricing): number {
+  const p = pricing.web_search_per_1k_usd;
+  if (!isPrice(p)) throw pricingMissing("web search");
+  return Math.round((p * 1_000_000) / 1000);
+}
+
 /** Cost of one request from its actual usage, in micro-USD, rounded up. */
 export function costMicro(pricing: Pricing, model: string, usage: Usage, batch = false): number {
   const r = resolveModel(pricing, model);
-  for (const v of Object.values(usage)) if (!isCount(v)) throw new ForgeError("invalid", "token counts must be non-negative integers");
+  for (const v of Object.values(usage)) if (v !== undefined && !isCount(v)) throw new ForgeError("invalid", "token counts must be non-negative integers");
+  const prompt = usage.input_tokens + usage.cache_write_tokens + usage.cache_read_tokens;
+  // A model priced by prompt length bills every token at the higher tier above it.
+  const tier = r.maxPromptTokens !== null && prompt > r.maxPromptTokens ? r.longPromptMultiplier : 1;
   const numerator =
-    usage.input_tokens * r.input +
-    usage.output_tokens * r.output +
-    usage.cache_write_tokens * r.cacheWrite +
-    usage.cache_read_tokens * r.cacheRead;
-  return ceilMicro((numerator * batchMultiplier(pricing, batch)) / 1_000_000);
+    (usage.input_tokens * r.input +
+      usage.output_tokens * r.output +
+      usage.cache_write_tokens * r.cacheWrite +
+      usage.cache_read_tokens * r.cacheRead) * tier;
+  const searches = usage.web_searches ?? 0;
+  return ceilMicro((numerator * batchMultiplier(pricing, batch)) / 1_000_000) + (searches > 0 ? searches * searchPriceMicro(pricing) : 0);
 }
 
 /**
