@@ -314,6 +314,8 @@ export type Empire = z.infer<typeof empireSchema>;
 export const placeFaceSchema = z.strictObject({
   name: thaiText,
   art: artPath("bg").optional(),
+  /** The city's own picture of the place from dusk on; none keeps the day picture. */
+  nightArt: artPath("bg").optional(),
   intro: thaiText.optional(),
 });
 export type PlaceFace = z.infer<typeof placeFaceSchema>;

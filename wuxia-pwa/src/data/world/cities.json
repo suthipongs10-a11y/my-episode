@@ -73,23 +73,29 @@
         "name": "กระท่อมหินไหล่เขา"
       },
       "inn": {
-        "name": "โรงเหล้าเตาถ่าน"
+        "name": "โรงเหล้าเตาถ่าน",
+        "art": "bg/bg_inn_iron_cliff.webp"
       },
       "market": {
-        "name": "ตลาดหนังสัตว์"
+        "name": "ตลาดหนังสัตว์",
+        "art": "bg/bg_market_iron_cliff.webp"
       },
       "apothecary": {
-        "name": "โรงยาเชิงผา"
+        "name": "โรงยาเชิงผา",
+        "art": "bg/bg_apothecary_iron_cliff.webp"
       },
       "sect_yard": {
-        "name": "ลานสาขาหน้าผา"
+        "name": "ลานสาขาหน้าผา",
+        "art": "bg/bg_sect_yard_iron_cliff.webp"
       },
       "forest": {
         "name": "ป่าสนหิมะ",
-        "art": "bg/bg_wild_iron_cliff.webp"
+        "art": "bg/bg_wild_iron_cliff.webp",
+        "nightArt": "bg/bg_wild_night_iron_cliff.webp"
       },
       "tomb": {
-        "name": "สุสานใต้ผาน้ำแข็ง"
+        "name": "สุสานใต้ผาน้ำแข็ง",
+        "art": "bg/bg_tomb_iron_cliff.webp"
       }
     },
     "map": "ui/ui_map_iron_cliff.webp",
@@ -124,23 +130,29 @@
         "name": "บ้านดินหลังคาแบน"
       },
       "inn": {
-        "name": "โรงเตี๊ยมคาราวาน"
+        "name": "โรงเตี๊ยมคาราวาน",
+        "art": "bg/bg_inn_amber_sand.webp"
       },
       "market": {
-        "name": "ตลาดเครื่องเทศ"
+        "name": "ตลาดเครื่องเทศ",
+        "art": "bg/bg_market_amber_sand.webp"
       },
       "apothecary": {
-        "name": "เพิงยาร่มผ้า"
+        "name": "เพิงยาร่มผ้า",
+        "art": "bg/bg_apothecary_amber_sand.webp"
       },
       "sect_yard": {
-        "name": "ลานสาขากลางทราย"
+        "name": "ลานสาขากลางทราย",
+        "art": "bg/bg_sect_yard_amber_sand.webp"
       },
       "forest": {
         "name": "เนินทรายซากเสาหิน",
-        "art": "bg/bg_wild_amber_sand.webp"
+        "art": "bg/bg_wild_amber_sand.webp",
+        "nightArt": "bg/bg_wild_night_amber_sand.webp"
       },
       "tomb": {
-        "name": "สุสานจมทราย"
+        "name": "สุสานจมทราย",
+        "art": "bg/bg_tomb_amber_sand.webp"
       }
     },
     "map": "ui/ui_map_amber_sand.webp",
@@ -176,23 +188,29 @@
         "name": "เรือนเสาเหนือน้ำ"
       },
       "inn": {
-        "name": "เรือนสุราริมสะพาน"
+        "name": "เรือนสุราริมสะพาน",
+        "art": "bg/bg_inn_emerald_marsh.webp"
       },
       "market": {
-        "name": "ตลาดเรือ"
+        "name": "ตลาดเรือ",
+        "art": "bg/bg_market_emerald_marsh.webp"
       },
       "apothecary": {
-        "name": "เรือนยาริมบึง"
+        "name": "เรือนยาริมบึง",
+        "art": "bg/bg_apothecary_emerald_marsh.webp"
       },
       "sect_yard": {
-        "name": "ลานสาขากลางบึง"
+        "name": "ลานสาขากลางบึง",
+        "art": "bg/bg_sect_yard_emerald_marsh.webp"
       },
       "forest": {
         "name": "ป่าชายเลนเรืองแสง",
-        "art": "bg/bg_wild_emerald_marsh.webp"
+        "art": "bg/bg_wild_emerald_marsh.webp",
+        "nightArt": "bg/bg_wild_night_emerald_marsh.webp"
       },
       "tomb": {
-        "name": "สุสานใต้รากไม้"
+        "name": "สุสานใต้รากไม้",
+        "art": "bg/bg_tomb_emerald_marsh.webp"
       }
     },
     "map": "ui/ui_map_emerald_marsh.webp",
@@ -227,23 +245,29 @@
         "name": "ห้องเช่าตรอกคราม"
       },
       "inn": {
-        "name": "โรงสุราตรอกแคบ"
+        "name": "โรงสุราตรอกแคบ",
+        "art": "bg/bg_inn_dragon_heart.webp"
       },
       "market": {
-        "name": "ตลาดตรอกช่าง"
+        "name": "ตลาดตรอกช่าง",
+        "art": "bg/bg_market_dragon_heart.webp"
       },
       "apothecary": {
-        "name": "ร้านยาตรอกหลัง"
+        "name": "ร้านยาตรอกหลัง",
+        "art": "bg/bg_apothecary_dragon_heart.webp"
       },
       "sect_yard": {
-        "name": "ลานสาขาใต้กำแพง"
+        "name": "ลานสาขาใต้กำแพง",
+        "art": "bg/bg_sect_yard_dragon_heart.webp"
       },
       "forest": {
         "name": "สวนหลวงร้าง",
-        "art": "bg/bg_wild_dragon_heart.webp"
+        "art": "bg/bg_wild_dragon_heart.webp",
+        "nightArt": "bg/bg_wild_night_dragon_heart.webp"
       },
       "tomb": {
-        "name": "สุสานขุนนางเก่า"
+        "name": "สุสานขุนนางเก่า",
+        "art": "bg/bg_tomb_dragon_heart.webp"
       }
     },
     "map": "ui/ui_map_dragon_heart.webp",

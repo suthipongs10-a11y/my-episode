@@ -164,6 +164,16 @@ describe("pictures", () => {
     }
   });
 
+  it("a city's own wild shows its own night picture from dusk on, and its day picture while that is not drawn", () => {
+    for (const c of others) {
+      const night = c.places.forest!.nightArt!;
+      const view = playerView(lifeIn(c.id, { location: "forest", slot: 5 }), data);
+      expect(sceneArtFor(view, all), c.id).toBe(night);
+      expect(sceneArtFor(view, (p) => p !== night), c.id).toBe(c.places.forest!.art);
+      expect(sceneArtFor(playerView(lifeIn(c.id, { location: "forest", slot: 0 }), data), all), c.id).toBe(c.places.forest!.art);
+    }
+  });
+
   it("the house shows its current level's picture", () => {
     for (const c of world.cities) {
       for (const level of [1, 2, 3]) {

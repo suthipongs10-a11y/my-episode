@@ -17,6 +17,7 @@ export function sceneArtFor(view: PlayerView, exists: ArtExists = isDrawn): stri
   // Dusk and after use the night picture where the place has one; it was drawn for the home city's picture only.
   const slot = view.time.slot;
   const late = view.time.dayOver || slot === "evening" || slot === "night";
+  if (late && place.nightArt && art === place.art && exists(place.nightArt)) return place.nightArt;
   if (late && view.location.nightArt && art === place.fallbackArt) return view.location.nightArt;
   return art;
 }
@@ -90,8 +91,6 @@ export function heroSceneArt(kind: string, view: PlayerView, depth?: number, var
   const scene = Object.hasOwn(HERO_SCENES, kind) ? HERO_SCENES[kind] : undefined;
   if (!scene) return null;
   if (scene.place !== null && view.location?.id !== scene.place) return null;
-  // The pictures with the hero were drawn at the home city's places; where the city has drawn its own, they would show another city.
-  if (ownArtDrawn(view)) return null;
   if (scene.depth !== undefined && depth !== scene.depth) return null;
   if (scene.place === "home" && view.home && view.home.level !== 1) return null;
   const hero = view.protagonist === "p_female" ? "f" : "m";
@@ -99,6 +98,16 @@ export function heroSceneArt(kind: string, view: PlayerView, depth?: number, var
   const names = variant ? [`${kind}_${variant}`, kind] : [kind];
   const older = Object.hasOwn(SCENE_FALLBACK, kind) ? SCENE_FALLBACK[kind] : undefined;
   if (older) names.push(older);
+  // Art packs 29-32: the city the player is in drew its own (cg_act_<kind>_<city>_<hero>, city id without "c_").
+  const city = view.place?.city.replace(/^c_/, "");
+  if (city) {
+    for (const name of names) {
+      const path = `cg/cg_act_${name}_${city}_${hero}.webp`;
+      if (resolveArt(path, registry).kind === "image") return path;
+    }
+  }
+  // The pictures with the hero were drawn at the home city's places; where the city has drawn its own, they would show another city.
+  if (ownArtDrawn(view)) return null;
   for (const name of names) {
     const path = `cg/cg_act_${name}_${hero}.webp`;
     if (resolveArt(path, registry).kind === "image") return path;

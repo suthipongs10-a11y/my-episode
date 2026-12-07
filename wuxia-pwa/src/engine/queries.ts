@@ -74,9 +74,11 @@ export function travelOptions(state: GameState, data: GameData): TravelOption[] 
     status: canDo(state, data, { type: "travel", to: location.id }),
     look: placeLook(data, state.cityNow, location.id, state.homeLevel) ?? {
       location: location.id,
+      city: state.cityNow,
       name: location.name,
       art: location.art,
       fallbackArt: location.art,
+      nightArt: null,
       intro: null,
     },
   }));

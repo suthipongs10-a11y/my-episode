@@ -171,9 +171,13 @@ export function sectFaceView(state: GameState, data: GameData, id: string): Sect
 export interface PlaceLook {
   /** locations.json id. */
   location: string;
+  /** The city (world/cities.json id) this look is of. */
+  city: string;
   name: string;
   art: string;
   fallbackArt: string;
+  /** The city's own picture of the place from dusk on, or null. */
+  nightArt: string | null;
   intro: string | null;
 }
 
@@ -201,7 +205,15 @@ export function placeLook(data: GameData, cityId: string, location: string, home
   const face = city?.places[location];
   const own = place.levels ? houseArt(city, place, homeLevel) : face?.art;
   const fallback = (place.levels ? houseArt(home, place, homeLevel) : home?.places[location]?.art) ?? place.art;
-  return { location, name: face?.name ?? place.name, art: own ?? fallback, fallbackArt: fallback, intro: face?.intro ?? null };
+  return {
+    location,
+    city: cityId,
+    name: face?.name ?? place.name,
+    art: own ?? fallback,
+    fallbackArt: fallback,
+    nightArt: face?.nightArt ?? null,
+    intro: face?.intro ?? null,
+  };
 }
 
 /** Every place of the village as the city the player is in (ON-09) shows it, in the order of locations.json. */

@@ -99,10 +99,17 @@ describe("every city names every place of the village", () => {
       expect(own.length, c.id).toBeGreaterThanOrEqual(2);
       for (const p of own) expect(Object.values(home.places).map((h) => h.art)).not.toContain(p.art);
     }
-    // the pictures of art pack 19: ui/ui_map_<x>, bg/bg_home_<x>_lv1..3, bg/bg_square_<x>, bg/bg_wild_<x>
-    const art = others.flatMap((c) => [c.map, ...c.homeArt, ...Object.values(c.places).flatMap((p) => (p.art ? [p.art] : []))]);
-    expect(art).toHaveLength(others.length * 6);
-    for (const a of art) expect(a).toMatch(/^(ui\/ui_map_[a-z_]+|bg\/bg_home_[a-z_]+_lv[1-3]|bg\/bg_square_[a-z_]+|bg\/bg_wild_[a-z_]+)\.webp$/);
+    // art pack 19: ui/ui_map_<x>, bg/bg_home_<x>_lv1..3, bg/bg_square_<x>, bg/bg_wild_<x>;
+    // art pack 28: bg/bg_{inn,market,apothecary,sect_yard,tomb}_<x> and the wild at night bg/bg_wild_night_<x>
+    const art = others.flatMap((c) => [
+      c.map,
+      ...c.homeArt,
+      ...Object.values(c.places).flatMap((p) => [p.art, p.nightArt].filter((a): a is string => a !== undefined)),
+    ]);
+    expect(art).toHaveLength(others.length * 12);
+    for (const a of art)
+      expect(a).toMatch(/^(ui\/ui_map_[a-z_]+|bg\/bg_home_[a-z_]+_lv[1-3]|bg\/bg_(square|wild|wild_night|inn|market|apothecary|sect_yard|tomb)_[a-z_]+)\.webp$/);
+    for (const c of others) for (const a of [c.map, ...c.homeArt]) expect(a).toContain(c.id.slice(2));
   });
 
   it("the validator catches a missing place, a place that is not one, a name used twice, a house short of a level and a hidden branch", () => {
@@ -123,7 +130,15 @@ describe("the home city is word for word what it was", () => {
     for (const l of data.locations) {
       expect(home.places[l.id], l.id).toEqual({ name: l.name });
       const look = placeLook(data, WORLD.homeCity, l.id, 1)!;
-      expect(look, l.id).toEqual({ location: l.id, name: l.name, art: l.levels ? l.levels[0]!.art : l.art, fallbackArt: look.art, intro: null });
+      expect(look, l.id).toEqual({
+        location: l.id,
+        city: WORLD.homeCity,
+        name: l.name,
+        art: l.levels ? l.levels[0]!.art : l.art,
+        fallbackArt: look.art,
+        nightArt: null,
+        intro: null,
+      });
     }
     expect(home.map).toBe(MAP_PICTURE);
     expect(home.homeArt).toEqual(levels.map((l) => l.art));
