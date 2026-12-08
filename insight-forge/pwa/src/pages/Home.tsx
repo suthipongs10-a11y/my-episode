@@ -63,6 +63,7 @@ export function Home() {
       </a>
 
       <nav className="shortcuts" aria-label="ทางลัด">
+        <a className="btn btn-primary" href="#/order">สั่งงาน</a>
         <a className="btn" href="#/jobs">งานทั้งหมด</a>
         <a className="btn" href="#/results">ผลลัพธ์</a>
         <a className="btn" href="#/settings">ตั้งค่า</a>

@@ -48,6 +48,36 @@ export interface JobOutputs {
   items: { id: string; status: string; text: string; note?: string; sources?: string[] }[];
 }
 
+export interface OrderParams {
+  model: string;
+  max_tokens: number;
+  system?: string;
+  web_search?: { max_uses: number };
+  items: { id: string; prompt: string }[];
+}
+
+export interface OrderDraft {
+  type: string;
+  title: string;
+  repo: string;
+  ref: string;
+  requested_by: string;
+  max_cost_usd: number;
+  params: OrderParams;
+}
+
+export interface FieldErrorView {
+  field: string;
+  message: string;
+}
+
+export interface OrderEstimate {
+  valid: boolean;
+  errors: FieldErrorView[];
+  estimate: { requests: number; min_micro: number; max_micro: number; models: string[] };
+  default_cap_micro: number;
+}
+
 export interface Budget {
   month_start: number;
   budget_micro: number;

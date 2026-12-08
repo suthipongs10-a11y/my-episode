@@ -1,0 +1,251 @@
+import { useEffect, useState } from "react";
+import { ApiError, api } from "../api";
+import { MODEL_LABEL, usd, usdRange } from "../format";
+import type { FieldErrorView, OrderDraft, OrderEstimate } from "../types";
+import { Notice, PageTitle } from "../ui";
+
+const MODELS = ["haiku", "sonnet", "opus", "fable"];
+const DRAFT_KEY = "forge-order-draft";
+
+interface Saved {
+  request: string;
+  draft: OrderDraft | null;
+  warnings: string[];
+}
+
+function load(): Saved {
+  try {
+    const raw = localStorage.getItem(DRAFT_KEY);
+    if (raw) return JSON.parse(raw) as Saved;
+  } catch {
+    // Private mode or cleared storage: start empty.
+  }
+  return { request: "", draft: null, warnings: [] };
+}
+
+function save(s: Saved): void {
+  try {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(s));
+  } catch {
+    // Nothing to do: the draft simply is not kept across reloads.
+  }
+}
+
+const errMsg = (e: unknown) => (e instanceof ApiError ? e.message : "เกิดข้อผิดพลาด ลองใหม่อีกครั้ง");
+
+export function Order() {
+  const initial = load();
+  const [request, setRequest] = useState(initial.request);
+  const [draft, setDraft] = useState<OrderDraft | null>(initial.draft);
+  const [warnings, setWarnings] = useState<string[]>(initial.warnings);
+  const [planCost, setPlanCost] = useState<number | null>(null);
+  const [estimate, setEstimate] = useState<OrderEstimate | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrorView[]>([]);
+  const [cap, setCap] = useState("");
+  const [busy, setBusy] = useState<"" | "plan" | "estimate" | "run">("");
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+
+  useEffect(() => save({ request, draft, warnings }), [request, draft, warnings]);
+
+  // Any edit invalidates the last price.
+  const edit = (next: OrderDraft) => {
+    setDraft(next);
+    setEstimate(null);
+  };
+
+  const plan = async () => {
+    setBusy("plan");
+    setError(null);
+    setDone(null);
+    try {
+      const r = await api.plan(request);
+      setDraft(r.order);
+      setWarnings(r.warnings);
+      setPlanCost(r.plan_cost_usd);
+      setEstimate(null);
+      setFieldErrors([]);
+      if (r.feasible) await price(r.order);
+    } catch (e) {
+      setError(errMsg(e));
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const price = async (d: OrderDraft | null = draft) => {
+    if (!d) return;
+    setBusy("estimate");
+    setError(null);
+    try {
+      const r = await api.estimateOrder(d);
+      setFieldErrors(r.errors);
+      setEstimate(r.valid ? r : null);
+      if (r.valid) setCap((r.default_cap_micro / 1_000_000).toFixed(2));
+    } catch (e) {
+      setError(errMsg(e));
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const run = async () => {
+    if (!draft || !estimate) return;
+    setBusy("run");
+    setError(null);
+    try {
+      const job = await api.runOrder(draft, Number(cap));
+      setDone(job.id);
+      setDraft(null);
+      setWarnings([]);
+      setEstimate(null);
+      setRequest("");
+    } catch (e) {
+      setError(errMsg(e));
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const p = draft?.params;
+  const searches = p?.web_search?.max_uses ?? 0;
+  const capNum = Number(cap);
+  const capValid = cap.trim() !== "" && Number.isFinite(capNum) && capNum >= 0;
+  const setParam = (patch: Partial<NonNullable<typeof p>>) => draft && p && edit({ ...draft, params: { ...p, ...patch } });
+
+  return (
+    <>
+      <PageTitle title="สั่งงาน" sub="พิมพ์สิ่งที่ต้องการ Forge จะร่างใบสั่งงานให้ แก้ได้ก่อนรัน" />
+      {done && (
+        <Notice tone="ok">
+          เริ่มงานแล้ว จะได้อีเมลเมื่องานจบ <a href="#/jobs">ดูความคืบหน้า</a>
+        </Notice>
+      )}
+      {error && <Notice tone="bad">{error}</Notice>}
+
+      <section className="card">
+        <label className="field">
+          <span>ต้องการให้ Forge ทำอะไร</span>
+          <textarea
+            rows={5}
+            maxLength={4000}
+            value={request}
+            placeholder="เช่น ค้นข้อมูลว่าผู้เล่นชอบเกมแนวกำลังภายในแบบไหน 15 หัวข้อ ใช้ Sonnet งบไม่เกิน $3"
+            onChange={(e) => setRequest(e.target.value)}
+          />
+        </label>
+        <p className="hint">ระบุงบหรือโมเดลในคำขอได้ การร่างใช้ Sonnet หนึ่งครั้ง ราว 1–5 เซนต์</p>
+        <div className="actions">
+          <button className="btn btn-primary" disabled={busy !== "" || request.trim() === ""} onClick={plan}>
+            {busy === "plan" ? "กำลังร่าง… (ราว 10–60 วินาที)" : draft ? "ร่างใหม่" : "ร่างใบสั่งงาน"}
+          </button>
+        </div>
+      </section>
+
+      {draft && p && (
+        <section className="card">
+          <h2>ใบสั่งงาน</h2>
+          {planCost !== null && <p className="hint">ค่าร่าง {usd(Math.round(planCost * 1_000_000))}</p>}
+          {warnings.length > 0 && (
+            <Notice tone="warn">
+              <ul className="warn-list">{warnings.map((w, i) => <li key={i}>{w}</li>)}</ul>
+            </Notice>
+          )}
+
+          <label className="field">
+            <span>ชื่องาน</span>
+            <input type="text" value={draft.title} maxLength={200} onChange={(e) => edit({ ...draft, title: e.target.value })} />
+          </label>
+
+          <label className="field">
+            <span>โมเดล</span>
+            <select value={p.model} onChange={(e) => setParam({ model: e.target.value })}>
+              {MODELS.map((m) => <option key={m} value={m}>{MODEL_LABEL[m] ?? m}</option>)}
+            </select>
+          </label>
+          <div className="field-row">
+            <label className="field">
+              <span>ความยาวคำตอบสูงสุด</span>
+              <input type="number" inputMode="numeric" min={256} max={16000} step={500} value={p.max_tokens}
+                onChange={(e) => setParam({ max_tokens: Number(e.target.value) })} />
+            </label>
+            <label className="field">
+              <span>ค้นเว็บต่อชิ้น</span>
+              <input type="number" inputMode="numeric" min={0} max={10} value={searches}
+                onChange={(e) => {
+                  const n = Number(e.target.value);
+                  const rest = { ...p };
+                  delete rest.web_search;
+                  edit({ ...draft, params: n > 0 ? { ...rest, web_search: { max_uses: n } } : rest });
+                }} />
+            </label>
+          </div>
+
+          <label className="field">
+            <span>คำสั่งร่วม (ใช้กับทุกชิ้น)</span>
+            <textarea rows={6} value={p.system ?? ""} onChange={(e) => setParam({ system: e.target.value })} />
+          </label>
+
+          <h2>ชิ้นงาน ({p.items.length})</h2>
+          <ol className="items">
+            {p.items.map((it, i) => (
+              <li key={i} className="item">
+                <div className="item-head">
+                  <input type="text" aria-label="รหัสชิ้นงาน" value={it.id}
+                    onChange={(e) => setParam({ items: p.items.map((x, j) => (j === i ? { ...x, id: e.target.value } : x)) })} />
+                  <button className="btn btn-small" onClick={() => setParam({ items: p.items.filter((_, j) => j !== i) })}>ลบ</button>
+                </div>
+                <textarea rows={3} aria-label="โจทย์ของชิ้นนี้" value={it.prompt}
+                  onChange={(e) => setParam({ items: p.items.map((x, j) => (j === i ? { ...x, prompt: e.target.value } : x)) })} />
+              </li>
+            ))}
+          </ol>
+          <div className="actions">
+            <button className="btn" disabled={p.items.length >= 100}
+              onClick={() => setParam({ items: [...p.items, { id: `item-${String(p.items.length + 1).padStart(2, "0")}`, prompt: "" }] })}>
+              เพิ่มชิ้นงาน
+            </button>
+          </div>
+
+          {fieldErrors.length > 0 && (
+            <Notice tone="bad">
+              <ul className="warn-list">{fieldErrors.map((f, i) => <li key={i}>{f.field ? `${f.field}: ` : ""}{f.message}</li>)}</ul>
+            </Notice>
+          )}
+
+          {estimate ? (
+            <>
+              <dl className="rows">
+                <div className="row"><dt>จำนวนคำขอ</dt><dd>{estimate.estimate.requests}</dd></div>
+                <div className="row"><dt>ราคาประเมิน</dt><dd>{usdRange(estimate.estimate.min_micro, estimate.estimate.max_micro)}</dd></div>
+              </dl>
+              <label className="field">
+                <span>เพดานงบของงานนี้ (USD)</span>
+                <input type="number" inputMode="decimal" min="0" step="0.01" value={cap} onChange={(e) => setCap(e.target.value)} aria-invalid={!capValid} />
+              </label>
+              {capValid && capNum * 1_000_000 < estimate.estimate.max_micro && (
+                <p className="hint">เพดานต่ำกว่าราคาประเมินสูงสุด งานอาจไม่เริ่ม หรือหยุดเมื่อถึงเพดาน</p>
+              )}
+              <div className="actions">
+                <button className="btn btn-primary" disabled={busy !== "" || !capValid} onClick={run}>
+                  {busy === "run" ? "กำลังเริ่ม…" : `ยืนยันและรัน เพดาน ${capValid ? usd(Math.round(capNum * 1_000_000)) : "-"}`}
+                </button>
+              </div>
+            </>
+          ) : (
+            <div className="actions">
+              <button className="btn btn-primary" disabled={busy !== "" || p.items.length === 0} onClick={() => price()}>
+                {busy === "estimate" ? "กำลังประเมิน…" : "ประเมินราคา"}
+              </button>
+            </div>
+          )}
+          <div className="actions">
+            <button className="btn" disabled={busy !== ""} onClick={() => { setDraft(null); setWarnings([]); setEstimate(null); setFieldErrors([]); }}>
+              ทิ้งร่างนี้
+            </button>
+          </div>
+        </section>
+      )}
+    </>
+  );
+}

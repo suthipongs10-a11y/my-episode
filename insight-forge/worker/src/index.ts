@@ -8,6 +8,7 @@ import { deliverCallback, startJob, tick } from "./core/runner";
 import type { Env } from "./env";
 import { verifyCallback } from "./github/callback";
 import { handleMcp } from "./mcp/server";
+import { preparePlan } from "./planner";
 import { notifyProposed, notifyStatus, rememberOrigin } from "./notify/email";
 
 function errorResponse(e: unknown): Response {
@@ -68,6 +69,7 @@ export function createHandler(overrides: Overrides = {}): ExportedHandler<Env> {
             notifyStatus: () => notifyStatus(env),
             now: svc.now,
             startInBackground: (jobId) => ctx.waitUntil(startJob(svc.runner, jobId).catch(() => undefined)),
+            preparePlan: (text) => preparePlan(svc, text),
           });
         }
 

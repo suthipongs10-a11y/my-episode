@@ -45,11 +45,12 @@ export function validateOrder(
     errors.push({ field: "params", message: "required, an object" });
   }
 
-  const type = typeof o.type === "string" ? registry.get(o.type) : undefined;
+  const found = typeof o.type === "string" ? registry.get(o.type) : undefined;
+  const type = found && !found.internal ? found : undefined;
   if (typeof o.type === "string" && o.type !== "" && !type) {
     errors.push({
       field: "type",
-      message: `unknown job type. Available: ${registry.list().map((t) => t.id).join(", ")}`,
+      message: `unknown job type. Available: ${registry.listPublic().map((t) => t.id).join(", ")}`,
     });
   }
   if (errors.length > 0 || !type) return { order: null, errors };

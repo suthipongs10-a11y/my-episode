@@ -89,6 +89,11 @@ export function validateParams(params: Record<string, unknown>, limits: CallLimi
   return { model, maxTokens, searches };
 }
 
+/** The text of a reply, without thinking or tool blocks. */
+export function messageText(message: Anthropic.Message): string {
+  return message.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
+}
+
 export function usageOf(message: Anthropic.Message): Usage {
   const u = message.usage;
   return {

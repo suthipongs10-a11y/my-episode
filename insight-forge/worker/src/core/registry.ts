@@ -110,6 +110,8 @@ export interface JobStep {
 /** The job type contract (BUILD_PLAN section 2). Core knows job types only through this. */
 export interface JobType {
   id: string;
+  /** Internal job types are run by the Worker itself: never listed to or proposable by MCP callers. */
+  internal?: boolean;
   describe(): { summary: string; params_schema: Record<string, unknown> };
   validate(order: JobOrder): FieldError[];
   estimate(order: JobOrder, ctx: EstimateContext): Estimate;
@@ -140,5 +142,10 @@ export class Registry {
 
   list(): JobType[] {
     return [...this.types.values()];
+  }
+
+  /** Job types a requester may see and propose. */
+  listPublic(): JobType[] {
+    return this.list().filter((t) => !t.internal);
   }
 }

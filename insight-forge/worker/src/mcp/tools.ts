@@ -118,7 +118,7 @@ export const TOOLS: ToolDef[] = [
     async run(_args, deps) {
       return {
         order_header: ORDER_SCHEMA,
-        job_types: deps.registry.list().map((t) => ({ type: t.id, ...t.describe(), writes_to: t.allowedPaths })),
+        job_types: deps.registry.listPublic().map((t) => ({ type: t.id, ...t.describe(), writes_to: t.allowedPaths })),
       };
     },
   },

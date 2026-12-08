@@ -2,9 +2,10 @@ import { budgetSummary, getSettings, updateSettings, type Settings } from "../co
 import type { Caller } from "../core/caller";
 import { ForgeError, invalid, notFound } from "../core/errors";
 import { pricingAgeDays, type Pricing } from "../core/estimator";
-import { approve, cancel, countByStatus, getJob, listJobs, reject, STATUSES, type JobRow, type JobStatus } from "../core/jobs";
-import { usdToMicro } from "../core/money";
-import { outputsKey, type JobOrder, type JobResult, type Registry } from "../core/registry";
+import { approve, cancel, countByStatus, getJob, listJobs, markRunning, propose, reject, STATUSES, type JobRow, type JobStatus } from "../core/jobs";
+import { ceilMicro, usdToMicro } from "../core/money";
+import { validateOrder } from "../core/order";
+import { outputsKey, type Estimate, type FieldError, type JobOrder, type JobResult, type Registry } from "../core/registry";
 
 /**
  * Owner API for the PWA. Every handler receives a Caller that api/auth.ts has
@@ -22,6 +23,37 @@ export interface ApiDeps {
   now: () => number;
   /** Starts an approved job without holding up the response. */
   startInBackground(jobId: string): void;
+  /**
+   * Prepares the planning job for the order page. This route proposes and
+   * approves it as the owner; execute() then runs it and returns the draft.
+   */
+  preparePlan(request: unknown): Promise<{ order: JobOrder; estimate: Estimate; capMicro: number; execute(jobId: string): Promise<unknown> }>;
+}
+
+/** Checks an order the owner edited in the app, exactly as an MCP order is checked. */
+async function checkOwnerOrder(
+  deps: ApiDeps,
+  input: unknown,
+): Promise<{ order: JobOrder | null; estimate: Estimate | null; errors: FieldError[]; defaultCapMicro: number }> {
+  const settings = await getSettings(deps.db);
+  const o = (typeof input === "object" && input !== null ? { ...(input as Record<string, unknown>) } : input) as Record<string, unknown>;
+  // The app always files the order under its own name and lets the ceiling be set at run time.
+  if (typeof o === "object" && o !== null) {
+    o.requested_by = "forge-app";
+    if (o.max_cost_usd === undefined) o.max_cost_usd = 0;
+  }
+  const { order, errors } = validateOrder(o, deps.registry, settings.allowed_repos);
+  if (!order) return { order: null, estimate: null, errors, defaultCapMicro: 0 };
+  try {
+    const estimate = (deps.registry.get(order.type) as NonNullable<ReturnType<Registry["get"]>>).estimate(order, { pricing: deps.pricing });
+    return { order, estimate, errors: [], defaultCapMicro: ceilMicro(estimate.max_micro * settings.cap_multiplier) };
+  } catch (e) {
+    if (e instanceof ForgeError) {
+      const fields = Array.isArray(e.details) ? (e.details as FieldError[]) : [{ field: "", message: e.message }];
+      return { order: null, estimate: null, errors: fields.map((f) => ({ ...f, message: f.field === "" ? f.message : `${f.message}: ${e.message}` })), defaultCapMicro: 0 };
+    }
+    throw e;
+  }
 }
 
 function jobView(job: JobRow, registry: Registry) {
@@ -90,6 +122,45 @@ export async function handleApi(request: Request, path: string, owner: Caller, d
       running: running.map((j) => jobView(j, registry)),
       pricing: { updated_at: deps.pricing.updated_at, age_days: pricingAgeDays(deps.pricing, now) },
     });
+  }
+
+  if (method === "POST" && path === "/plan") {
+    const body = await readJson(request);
+    const plan = await deps.preparePlan(body.request);
+    const job = await propose(db, { order: plan.order, estimate: plan.estimate, requestedCapMicro: plan.capMicro, defaultCapMicro: plan.capMicro }, owner, now);
+    await approve(db, job.id, owner, now, plan.capMicro);
+    await markRunning(db, job.id, now);
+    return Response.json(await plan.execute(job.id));
+  }
+
+  if (method === "POST" && path === "/orders/estimate") {
+    const body = await readJson(request);
+    const checked = await checkOwnerOrder(deps, body.order);
+    return Response.json({
+      valid: checked.order !== null,
+      errors: checked.errors,
+      estimate: checked.estimate,
+      default_cap_micro: checked.defaultCapMicro,
+    });
+  }
+
+  if (method === "POST" && path === "/orders/run") {
+    const body = await readJson(request);
+    const checked = await checkOwnerOrder(deps, body.order);
+    if (!checked.order || !checked.estimate) throw invalid("the order is not valid; fix the listed fields", checked.errors);
+    let cap = checked.defaultCapMicro;
+    if (body.cap_usd !== undefined) {
+      const micro = usdToMicro(body.cap_usd);
+      if (micro === null) throw invalid("cap_usd must be a non-negative number");
+      cap = micro;
+    }
+    const order: JobOrder = { ...checked.order, max_cost_usd: cap / 1_000_000 };
+    // The owner is both proposer and approver here: this route sits behind
+    // Cloudflare Access like the approve route, and approve() checks the caller.
+    const job = await propose(db, { order, estimate: checked.estimate, requestedCapMicro: cap, defaultCapMicro: cap }, owner, now);
+    const approved = await approve(db, job.id, owner, now, cap);
+    deps.startInBackground(approved.id);
+    return Response.json({ job: jobView(approved, registry) });
   }
 
   if (method === "GET" && path === "/jobs") {

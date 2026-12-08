@@ -1,4 +1,4 @@
-import type { Job, JobOutputs, JobStatus, Settings, SettingsResponse, Summary } from "./types";
+import type { FieldErrorView, Job, JobOutputs, JobStatus, OrderDraft, OrderEstimate, Settings, SettingsResponse, Summary } from "./types";
 
 const BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? "";
 
@@ -14,6 +14,12 @@ const THAI_ERRORS: Record<string, string> = {
   conflict: "สถานะของงานเปลี่ยนไปแล้ว ลองรีเฟรชแล้วทำใหม่",
   forbidden: "ไม่มีสิทธิ์ทำรายการนี้",
   invalid: "ข้อมูลที่กรอกไม่ถูกต้อง",
+  refused: "โมเดลปฏิเสธคำขอนี้ ลองเขียนคำขอใหม่",
+  plan_failed: "ร่างใบสั่งงานไม่สำเร็จ ลองใหม่อีกครั้ง",
+  budget_exceeded: "ถึงเพดานงบ",
+  monthly_budget_exceeded: "ถึงเพดานงบรายเดือนแล้ว",
+  kill_switch: "สวิตช์หยุดทั้งหมดเปิดอยู่",
+  pricing_missing: "ตารางราคายังไม่ครบ",
   not_found: "ไม่พบรายการนี้",
 };
 
@@ -47,6 +53,10 @@ export const api = {
   jobs: (status?: JobStatus) => call<{ jobs: Job[] }>("GET", `/jobs${status ? `?status=${status}` : ""}`).then((r) => r.jobs),
   job: (id: string) => call<{ job: Job }>("GET", `/jobs/${encodeURIComponent(id)}`).then((r) => r.job),
   outputs: (id: string) => call<{ outputs: JobOutputs | null }>("GET", `/jobs/${encodeURIComponent(id)}/outputs`).then((r) => r.outputs),
+  plan: (request: string) =>
+    call<{ plan_job_id: string; plan_cost_usd: number; feasible: boolean; warnings: string[]; order: OrderDraft }>("POST", "/plan", { request }),
+  estimateOrder: (order: OrderDraft) => call<OrderEstimate & { errors: FieldErrorView[] }>("POST", "/orders/estimate", { order }),
+  runOrder: (order: OrderDraft, capUsd: number) => call<{ job: Job }>("POST", "/orders/run", { order, cap_usd: capUsd }).then((r) => r.job),
   approve: (id: string, capUsd: number) => call<{ job: Job }>("POST", `/jobs/${encodeURIComponent(id)}/approve`, { cap_usd: capUsd }).then((r) => r.job),
   reject: (id: string) => call<{ job: Job }>("POST", `/jobs/${encodeURIComponent(id)}/reject`).then((r) => r.job),
   cancel: (id: string) => call<{ job: Job }>("POST", `/jobs/${encodeURIComponent(id)}/cancel`).then((r) => r.job),
