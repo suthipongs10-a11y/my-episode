@@ -29,14 +29,34 @@ function textOf(message: Anthropic.Message): string {
   return message.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
 }
 
-/** URLs the answer cites from web search, in order, without repeats. */
+const URL_IN_TEXT = /https?:\/\/[^\s<>"'`)\]]+/g;
+
+/**
+ * Pages the answer relies on, in order, without repeats: structured citations
+ * first, then links written into the text (models often cite inline instead).
+ */
 function sourcesOf(message: Anthropic.Message): string[] {
   const urls = new Set<string>();
   for (const b of message.content) {
     if (b.type !== "text" || !b.citations) continue;
     for (const c of b.citations) if (c.type === "web_search_result_location" && /^https?:\/\//.test(c.url)) urls.add(c.url);
   }
-  return [...urls].slice(0, 50);
+  for (const b of message.content) {
+    if (b.type !== "text") continue;
+    for (const m of b.text.matchAll(URL_IN_TEXT)) urls.add(m[0].replace(/[.,;:!?]+$/, ""));
+  }
+  return [...urls].filter((u) => u.length <= 500).slice(0, 50);
+}
+
+/** Error codes from web search results, so a failing search is visible rather than silent. */
+function searchErrorsOf(message: Anthropic.Message): string[] {
+  const codes: string[] = [];
+  for (const b of message.content as unknown as { type: string; content?: unknown }[]) {
+    if (b.type !== "web_search_tool_result") continue;
+    const c = b.content as { error_code?: unknown } | unknown[] | undefined;
+    if (c && !Array.isArray(c) && typeof c.error_code === "string") codes.push(c.error_code.slice(0, 60));
+  }
+  return codes.slice(0, 20);
 }
 
 export class BatchManager {
@@ -124,13 +144,14 @@ export class BatchManager {
             )
             .bind(row.job_id, now, key, usage.input_tokens, usage.output_tokens, usage.cache_write_tokens, usage.cache_read_tokens, usage.web_searches ?? 0, cost),
         );
-        out.push({ custom_id: item.custom_id, status: "succeeded", text: textOf(r.message), sources: sourcesOf(r.message), stop_reason: r.message.stop_reason, error: null });
+        out.push({ custom_id: item.custom_id, status: "succeeded", text: textOf(r.message), sources: sourcesOf(r.message), search_errors: searchErrorsOf(r.message), stop_reason: r.message.stop_reason, error: null });
       } else {
         out.push({
           custom_id: item.custom_id,
           status: r.type,
           text: "",
           sources: [],
+          search_errors: [],
           stop_reason: null,
           error: r.type === "errored" ? "the API rejected this request" : `request ${r.type}`,
         });

@@ -181,6 +181,23 @@ export function Order() {
             </label>
           </div>
 
+          <label className="check">
+            <input type="checkbox" checked={p.summary !== undefined}
+              onChange={(e) => {
+                const rest = { ...p };
+                delete rest.summary;
+                edit({ ...draft, params: e.target.checked ? { ...rest, summary: {} } : rest });
+              }} />
+            <span>สรุปรวมผลทุกชิ้นเมื่อจบ (เพิ่มอีกหนึ่งคำขอด้วย Sonnet)</span>
+          </label>
+          {p.summary !== undefined && (
+            <label className="field">
+              <span>ต้องการสรุปแบบไหน</span>
+              <textarea rows={2} maxLength={4000} value={p.summary.instructions ?? ""} placeholder="เว้นว่าง = สรุปเป็นข้อ ๆ 10 ถึง 20 ข้อ เรียงจากสำคัญที่สุด"
+                onChange={(e) => setParam({ summary: e.target.value.trim() === "" ? {} : { instructions: e.target.value } })} />
+            </label>
+          )}
+
           <label className="field">
             <span>คำสั่งร่วม (ใช้กับทุกชิ้น)</span>
             <textarea rows={6} value={p.system ?? ""} onChange={(e) => setParam({ system: e.target.value })} />

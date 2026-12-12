@@ -22,18 +22,20 @@ interface Sent {
 
 /** A stand-in for the Message Batches API. `answer` decides each item's result line. */
 function fakeBatches(answer: (r: Sent) => Record<string, unknown> = (r) => succeeded(r, `ตอบ: ${r.params.messages[0]?.content}`)) {
-  const state = { submitted: [] as Sent[], ended: false, cancelled: 0, github: [] as FakeCall[] };
-  const counts = () => ({
-    processing: state.ended ? 0 : state.submitted.length,
-    succeeded: state.ended ? state.submitted.length : 0,
-    errored: 0, canceled: 0, expired: 0,
-  });
-  const batch = () => ({
-    id: "msgbatch_test", type: "message_batch", processing_status: state.ended ? "ended" : "in_progress",
-    request_counts: counts(), results_url: state.ended ? `${API}/msgbatch_test/results` : null,
-    created_at: "2026-12-01T12:00:00Z", expires_at: "2026-12-02T12:00:00Z", ended_at: null,
-    archived_at: null, cancel_initiated_at: null,
-  });
+  // Each submission gets its own id; `submitted` is the latest one, `batches` all of them.
+  const state = { submitted: [] as Sent[], batches: [] as Sent[][], ended: false, cancelled: 0, github: [] as FakeCall[] };
+  const idOf = (n: number) => (n === 0 ? "msgbatch_test" : `msgbatch_test${n}`);
+  const reqsOf = (id: string) => state.batches[state.batches.findIndex((_, n) => idOf(n) === id)] ?? [];
+  const batch = (id: string) => {
+    const n = reqsOf(id).length;
+    return {
+      id, type: "message_batch", processing_status: state.ended ? "ended" : "in_progress",
+      request_counts: { processing: state.ended ? 0 : n, succeeded: state.ended ? n : 0, errored: 0, canceled: 0, expired: 0 },
+      results_url: state.ended ? `${API}/${id}/results` : null,
+      created_at: "2026-12-01T12:00:00Z", expires_at: "2026-12-02T12:00:00Z", ended_at: null,
+      archived_at: null, cancel_initiated_at: null,
+    };
+  };
   const fake = fakeFetch((call) => {
     const u = new URL(call.url);
     if (u.hostname === "api.github.com") {
@@ -45,17 +47,22 @@ function fakeBatches(answer: (r: Sent) => Record<string, unknown> = (r) => succe
     }
     if (call.method === "POST" && call.url === API) {
       state.submitted = (call.body as { requests: Sent[] }).requests;
-      return Response.json(batch());
+      state.batches.push(state.submitted);
+      return Response.json(batch(idOf(state.batches.length - 1)));
     }
-    if (call.method === "POST" && call.url === `${API}/msgbatch_test/cancel`) {
-      state.cancelled++;
-      state.ended = true;
-      return Response.json(batch());
-    }
-    if (call.method === "GET" && call.url === `${API}/msgbatch_test`) return Response.json(batch());
-    if (call.method === "GET" && call.url === `${API}/msgbatch_test/results`) {
-      const lines = state.submitted.map((r) => JSON.stringify({ custom_id: r.custom_id, result: answer(r) })).join("\n");
-      return new Response(`${lines}\n`, { headers: { "content-type": "application/x-jsonl" } });
+    const m = /^https:\/\/api\.anthropic\.com\/v1\/messages\/batches\/(msgbatch_test\d*)(\/results|\/cancel)?$/.exec(call.url);
+    if (m) {
+      const id = m[1] as string;
+      if (call.method === "POST" && m[2] === "/cancel") {
+        state.cancelled++;
+        state.ended = true;
+        return Response.json(batch(id));
+      }
+      if (call.method === "GET" && !m[2]) return Response.json(batch(id));
+      if (call.method === "GET" && m[2] === "/results") {
+        const lines = reqsOf(id).map((r) => JSON.stringify({ custom_id: r.custom_id, result: answer(r) })).join("\n");
+        return new Response(`${lines}\n`, { headers: { "content-type": "application/x-jsonl" } });
+      }
     }
     throw new Error(`unexpected call ${call.method} ${call.url}`);
   });
@@ -400,7 +407,7 @@ describe("web search", () => {
     await startJob(svc.runner, id);
     expect(fake.state.submitted[0]?.params).toMatchObject({
       model: "claude-sonnet-5-5",
-      tools: [{ type: "web_search_20260209", name: "web_search", max_uses: 3, allowed_domains: ["example.test"] }],
+      tools: [{ type: "web_search_20260209", name: "web_search", max_uses: 3, allowed_domains: ["example.test"], allowed_callers: ["direct"] }],
     });
     fake.state.ended = true;
     await tick(svc.runner);
@@ -453,5 +460,112 @@ describe("web search", () => {
     const usage = (input_tokens: number) => ({ input_tokens, output_tokens: 0, cache_write_tokens: 0, cache_read_tokens: 0 });
     expect(costMicro(pricing, "haiku", usage(100_000))).toBe(100_000);
     expect(costMicro(pricing, "haiku", usage(100_001))).toBe(500_005);
+  });
+});
+
+describe("summary stage and search diagnostics", () => {
+  const items = [{ id: "a", prompt: "หัวข้อ A" }, { id: "b", prompt: "หัวข้อ B" }];
+
+  it("combines the answers in a second batch and returns the summary as the result", async () => {
+    const { id, estimate } = await approvedJob({ items, summary: { instructions: "สรุป 3 ข้อ" } });
+    expect(estimate.requests).toBe(3);
+    const fake = fakeBatches((r) => (r.custom_id === "summary" ? succeeded(r, "สรุปรวม: ผู้เล่นชอบ X (2 แหล่ง) https://example.test/s") : succeeded(r, `คำตอบ ${r.custom_id}`)));
+    const svc = services(fake.fetch);
+    await startJob(svc.runner, id);
+    fake.state.ended = true;
+    await tick(svc.runner); // answers done, summary submitted
+    expect(fake.state.batches).toHaveLength(2);
+    const sent = fake.state.batches[1]![0]!;
+    expect(sent.custom_id).toBe("summary");
+    expect(sent.params.model).toBe("claude-sonnet-5-5");
+    expect(sent.params.messages[0]!.content).toContain("สรุป 3 ข้อ");
+    expect(sent.params.messages[0]!.content).toContain("### a\nคำตอบ a");
+    expect((await getJob(db, id)).status).toBe("running");
+
+    await tick(svc.runner); // summary done
+    const job = await getJob(db, id);
+    expect(job.status).toBe("succeeded");
+    const result = JSON.parse(job.result_json!);
+    expect(result.summary.startsWith("สรุปรวม: ผู้เล่นชอบ X")).toBe(true);
+    expect(job.spent_micro).toBeLessThanOrEqual(estimate.max_micro);
+    const stored = (await (await env.RESULTS.get(outputsKey(id)))!.json()) as JobOutputs;
+    expect(stored.items.map((i) => [i.id, i.status])).toEqual([["_summary", "ok"], ["a", "ok"], ["b", "ok"]]);
+    expect(stored.items[0]!.sources).toEqual(["https://example.test/s"]);
+    const one = await readTool.run({ job_id: id, item_id: "_summary" }, toolDeps(svc), MCP);
+    expect(one).toMatchObject({ status: "ok" });
+  });
+
+  it("cuts each answer before the summary so its worst case is known in advance", async () => {
+    const { id, estimate } = await approvedJob({ items, summary: {} });
+    const fake = fakeBatches((r) => succeeded(r, r.custom_id === "summary" ? "ok" : "ก".repeat(20_000)));
+    const svc = services(fake.fetch);
+    await startJob(svc.runner, id);
+    fake.state.ended = true;
+    await tick(svc.runner);
+    const body = fake.state.batches[1]![0]!.params.messages[0]!.content;
+    expect(new TextEncoder().encode(body).byteLength).toBeLessThan(2 * 12_000 + 1_000);
+    expect(body).toContain("[cut]");
+    await tick(svc.runner);
+    expect((await getJob(db, id)).spent_micro).toBeLessThanOrEqual(estimate.max_micro);
+  });
+
+  it("skips the summary when nothing was answered", async () => {
+    const { id } = await approvedJob({ items, summary: {} });
+    const fake = fakeBatches(() => ({ type: "errored", error: { type: "error", error: { type: "api_error", message: "x" } } }));
+    const svc = services(fake.fetch);
+    await startJob(svc.runner, id);
+    fake.state.ended = true;
+    await tick(svc.runner);
+    expect(fake.state.batches).toHaveLength(1);
+    expect((await getJob(db, id)).status).toBe("failed");
+  });
+
+  it("refuses a haiku summary that could cross its price tier, and validates the option", async () => {
+    const pricing = { ...PRICING, models: { ...PRICING.models, haiku: { ...PRICING.models.haiku!, max_prompt_tokens: 100_000, long_prompt_multiplier: 5 } } };
+    const registry = buildRegistry();
+    const many = Array.from({ length: 20 }, (_, i) => ({ id: `i${i}`, prompt: "x" }));
+    const o = validateOrder(batchOrder({ items: many, summary: { model: "haiku" } }), registry, [REPO]).order!;
+    expect(() => registry.get("prompt.batch")!.estimate(o, { pricing })).toThrow(/use sonnet for the summary/);
+    const fields = (s: unknown) => validateOrder(batchOrder({ summary: s }), registry, [REPO]).errors.map((e) => e.field);
+    expect(fields({ model: "gpt" })).toEqual(["params.summary.model"]);
+    expect(fields({ extra: 1 })).toEqual(["params.summary.extra"]);
+    expect(fields("yes")).toEqual(["params.summary"]);
+    expect(fields({})).toEqual([]);
+  });
+
+  it("keeps links written in the text and reports web search error codes", async () => {
+    const { id } = await approvedJob({ items: [{ id: "a", prompt: "x" }], web_search: { max_uses: 2 } });
+    const fake = fakeBatches((r) => ({
+      type: "succeeded",
+      message: {
+        id: "m", type: "message", role: "assistant", model: r.params.model,
+        content: [
+          { type: "web_search_tool_result", tool_use_id: "t1", content: { type: "web_search_tool_result_error", error_code: "max_uses_exceeded" } },
+          { type: "text", text: "ดู [Steam](https://steamcommunity.com/app/1/reviews/). และ https://example.test/page, ด้วย" },
+        ],
+        stop_reason: "end_turn", stop_sequence: null,
+        usage: { input_tokens: 10, output_tokens: 10, cache_creation_input_tokens: 0, cache_read_input_tokens: 0, server_tool_use: { web_search_requests: 1, web_fetch_requests: 0 } },
+      },
+    }));
+    const svc = services(fake.fetch);
+    await startJob(svc.runner, id);
+    expect((fake.state.submitted[0]!.params as unknown as { tools: unknown[] }).tools[0]).not.toHaveProperty("allowed_callers"); // basic tool on haiku
+    fake.state.ended = true;
+    await tick(svc.runner);
+    const stored = (await (await env.RESULTS.get(outputsKey(id)))!.json()) as JobOutputs;
+    expect(stored.items[0]).toMatchObject({
+      sources: ["https://steamcommunity.com/app/1/reviews/", "https://example.test/page"],
+      search_errors: ["max_uses_exceeded"],
+      note: "web search errors: max_uses_exceeded",
+    });
+    expect(JSON.parse((await getJob(db, id)).result_json!).summary).toContain("Web search errors seen: max_uses_exceeded");
+  });
+
+  it("the gateway refuses search from inside code execution", async () => {
+    const job = await running(1_000_000);
+    const fake = fakeBatches();
+    const req = [{ custom_id: "a", params: { model: "haiku", max_tokens: 10, messages: [{ role: "user", content: "x" }], tools: [{ type: "web_search_20260209", name: "web_search", max_uses: 2, allowed_callers: ["code_execution_20260120"] }] } }];
+    await expect(services(fake.fetch).batches.submit(job.id, "s", req, { maxSearches: 10 })).rejects.toMatchObject({ code: "invalid" });
+    expect(fake.calls).toHaveLength(0);
   });
 });

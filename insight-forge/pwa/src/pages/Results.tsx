@@ -37,12 +37,15 @@ function Outputs({ jobId }: { jobId: string }) {
     return (
       <div className="outputs">
         {outputs.items.map((item) => (
-          <details key={item.id}>
+          <details key={item.id} open={item.id === "_summary"} className={item.id === "_summary" ? "summary-item" : undefined}>
             <summary>
-              {item.id}
+              {item.id === "_summary" ? "สรุปรวม" : item.id}
               {item.status !== "ok" && <span className="chip chip-warn">{ITEM_STATUS[item.status] ?? item.status}</span>}
             </summary>
             {item.text ? <pre>{item.text}</pre> : <p className="hint">ไม่มีข้อความ{item.note ? ` (${item.note})` : ""}</p>}
+            {item.search_errors && item.search_errors.length > 0 && (
+              <p className="hint">การค้นเว็บมีข้อผิดพลาด: {[...new Set(item.search_errors)].join(", ")}</p>
+            )}
             {item.sources && item.sources.length > 0 && (
               <>
                 <p className="hint">แหล่งข้อมูลที่อ้างถึง ({item.sources.length})</p>
@@ -63,7 +66,7 @@ function Outputs({ jobId }: { jobId: string }) {
     <>
       {state === "error" && <Notice tone="bad">{error}</Notice>}
       <div className="actions">
-        <button className="btn" disabled={state === "loading"} onClick={load}>{state === "loading" ? "กำลังโหลด…" : "อ่านคำตอบรายชิ้น"}</button>
+        <button className="btn" disabled={state === "loading"} onClick={load}>{state === "loading" ? "กำลังโหลด…" : "อ่านสรุปและคำตอบรายชิ้น"}</button>
       </div>
     </>
   );

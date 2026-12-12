@@ -45,7 +45,7 @@ export interface Job {
 }
 
 export interface JobOutputs {
-  items: { id: string; status: string; text: string; note?: string; sources?: string[] }[];
+  items: { id: string; status: string; text: string; note?: string; sources?: string[]; search_errors?: string[] }[];
 }
 
 export interface OrderParams {
@@ -53,6 +53,7 @@ export interface OrderParams {
   max_tokens: number;
   system?: string;
   web_search?: { max_uses: number };
+  summary?: { instructions?: string; model?: string };
   items: { id: string; prompt: string }[];
 }
 

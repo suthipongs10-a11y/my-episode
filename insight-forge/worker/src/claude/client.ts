@@ -23,7 +23,7 @@ export const MAX_TOKENS_LIMIT = 64_000;
 /** Most web searches one request may make. Each one is reserved in advance. */
 export const MAX_SEARCHES_PER_REQUEST = 10;
 const WEB_SEARCH_TYPES = new Set(["web_search_20250305", "web_search_20260209", "web_search_20260318"]);
-const WEB_SEARCH_FIELDS = new Set(["type", "name", "max_uses", "allowed_domains", "blocked_domains", "user_location"]);
+const WEB_SEARCH_FIELDS = new Set(["type", "name", "max_uses", "allowed_domains", "blocked_domains", "user_location", "allowed_callers"]);
 
 export interface GatewayDeps {
   db: D1Database;
@@ -78,6 +78,10 @@ export function validateParams(params: Record<string, unknown>, limits: CallLimi
         const uses = tool.max_uses;
         if (tool.name !== "web_search" || typeof uses !== "number" || !Number.isInteger(uses) || uses < 1 || uses > allowed) {
           throw new ForgeError("invalid", `web search needs name "web_search" and max_uses from 1 to ${allowed}`, 400);
+        }
+        // Searches run as direct tool calls only, so each one is a counted, priced use.
+        if (tool.allowed_callers !== undefined && JSON.stringify(tool.allowed_callers) !== '["direct"]') {
+          throw new ForgeError("invalid", 'web search allowed_callers must be ["direct"]', 400);
         }
         searches = uses;
         continue;

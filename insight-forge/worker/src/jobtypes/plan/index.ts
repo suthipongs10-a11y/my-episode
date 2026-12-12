@@ -23,6 +23,8 @@ export interface PlanDraft {
   web_search_max_uses: number;
   system: string;
   items: { id: string; prompt: string }[];
+  summarize: boolean;
+  summary_instructions: string;
   warnings: string[];
 }
 
@@ -89,13 +91,14 @@ Rules for the draft:
 - max_tokens per item includes the model's thinking: about 4000 for short answers, 8000 for research or long answers, at most 16000.
 - web_search_max_uses: 0 when no web search is needed; otherwise 2 to 8 per item (at most 3 with haiku).
 - Item ids: short lowercase slugs (a-z, 0-9, - or _), unique, at most 40 characters.
+- summarize: true when the owner wants overall conclusions, a ranked list, a report or research findings across the items; then write summary_instructions (in Thai) saying what the combined summary should contain. false when the owner only wants the separate pieces (e.g. 30 item descriptions).
 - If the owner gives a budget, keep the worst case (all searches used, every answer at max_tokens) within it.
 - title: what the job does, in Thai, under 120 characters.
 - warnings: Thai sentences about anything the owner should know: limits of this job type, things it cannot do (it cannot read the owner's files or repo, make images, or run code), assumptions you made. Empty list if none.
 - feasible: false if the request cannot be done by this job type at all; then explain why in warnings and leave items empty.
 
 Answer with one JSON object and nothing else:
-{"feasible": true, "title": "...", "model": "haiku|sonnet|opus|fable", "max_tokens": 4000, "web_search_max_uses": 0, "system": "...", "items": [{"id": "...", "prompt": "..."}], "warnings": ["..."]}`;
+{"feasible": true, "title": "...", "model": "haiku|sonnet|opus|fable", "max_tokens": 4000, "web_search_max_uses": 0, "system": "...", "items": [{"id": "...", "prompt": "..."}], "summarize": false, "summary_instructions": "", "warnings": ["..."]}`;
 
   return {
     model: PLAN_MODEL,
@@ -147,6 +150,8 @@ export function parseDraft(text: string): PlanDraft {
     web_search_max_uses: int(raw.web_search_max_uses, 0, 10, 0),
     system: str(raw.system, 30_000),
     items,
+    summarize: raw.summarize === true,
+    summary_instructions: str(raw.summary_instructions, 4000),
     warnings: (Array.isArray(raw.warnings) ? raw.warnings : []).filter((w): w is string => typeof w === "string").map((w) => w.slice(0, 500)).slice(0, 10),
   };
 }
@@ -158,6 +163,7 @@ export function draftParams(d: PlanDraft): Record<string, unknown> {
     max_tokens: d.max_tokens,
     ...(d.system.trim() !== "" ? { system: d.system } : {}),
     ...(d.web_search_max_uses > 0 ? { web_search: { max_uses: d.web_search_max_uses } } : {}),
+    ...(d.summarize ? { summary: d.summary_instructions.trim() !== "" ? { instructions: d.summary_instructions } : {} } : {}),
     items: d.items,
   };
 }

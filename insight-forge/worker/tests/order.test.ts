@@ -23,6 +23,8 @@ const DRAFT = {
   web_search_max_uses: 3,
   system: "Research and answer in Thai.",
   items: [{ id: "Weapons!", prompt: "What do players like about weapons?" }, { id: "story", prompt: "Story?" }],
+  summarize: true,
+  summary_instructions: "สรุป 10 ข้อ",
   warnings: ["Forge อ่านไฟล์ในเกมไม่ได้"],
 };
 
@@ -62,7 +64,7 @@ describe("order page", () => {
       warnings: ["Forge อ่านไฟล์ในเกมไม่ได้"],
       order: {
         type: "prompt.batch", title: "ค้นข้อมูลเกมกำลังภายใน", repo: REPO, requested_by: "forge-app",
-        params: { model: "sonnet", max_tokens: 6000, system: "Research and answer in Thai.", web_search: { max_uses: 3 } },
+        params: { model: "sonnet", max_tokens: 6000, system: "Research and answer in Thai.", web_search: { max_uses: 3 }, summary: { instructions: "สรุป 10 ข้อ" } },
       },
     });
     // Ids are cleaned up into valid slugs.
