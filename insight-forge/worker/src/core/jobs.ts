@@ -58,6 +58,7 @@ export interface JobRow {
   approved_at: number | null;
   started_at: number | null;
   finished_at: number | null;
+  schedule_id: string | null;
 }
 
 export function canTransition(from: JobStatus, to: JobStatus): boolean {
@@ -123,6 +124,8 @@ export interface ProposeInput {
   estimate: Estimate;
   requestedCapMicro: number;
   defaultCapMicro: number;
+  /** Set when the scheduler proposes a run of a schedule. */
+  scheduleId?: string;
 }
 
 /** Creates a job in `proposed`. Refuses once MAX_PROPOSED proposals are waiting. */
@@ -135,14 +138,15 @@ export async function propose(db: D1Database, input: ProposeInput, caller: Calle
   const res = await db
     .prepare(
       `INSERT INTO jobs (id, type, title, status, requested_by, repo, ref, order_json, estimate_json,
-                         est_min_micro, est_max_micro, requested_cap_micro, cap_micro, proposed_at)
-       SELECT ?, ?, ?, 'proposed', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+                         est_min_micro, est_max_micro, requested_cap_micro, cap_micro, proposed_at, schedule_id)
+       SELECT ?, ?, ?, 'proposed', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
        WHERE (SELECT COUNT(*) FROM jobs WHERE status = 'proposed') < ?`,
     )
     .bind(
       id, order.type, order.title, order.requested_by, order.repo, order.ref,
       JSON.stringify(order), JSON.stringify(estimate),
       estimate.min_micro, estimate.max_micro, input.requestedCapMicro, input.defaultCapMicro, now,
+      input.scheduleId ?? null,
       MAX_PROPOSED,
     )
     .run();
@@ -166,6 +170,28 @@ export async function approve(db: D1Database, id: string, caller: Caller, now: n
   if (!isAmountMicro(cap)) throw invalid("ceiling must be a non-negative amount");
   const updated = await transition(db, id, "proposed", "approved", { cap_micro: cap, approved_at: now });
   await audit(db, now, caller, "approve", id, { cap_micro: cap });
+  return updated;
+}
+
+/**
+ * proposed -> approved for a run of a schedule. The owner's standing approval
+ * is the schedule row they created in the owner API; this checks the job
+ * belongs to that schedule, the schedule is enabled, and the run stays within
+ * the schedule's ceiling. Nothing else can be approved this way.
+ */
+export async function approveBySchedule(db: D1Database, id: string, scheduleId: string, now: number): Promise<JobRow> {
+  const job = await getJob(db, id);
+  const schedule = await db
+    .prepare("SELECT id, enabled, cap_micro FROM schedules WHERE id = ?")
+    .bind(scheduleId)
+    .first<{ id: string; enabled: number; cap_micro: number }>();
+  if (!schedule || schedule.enabled !== 1) throw forbidden("the schedule is missing or disabled");
+  if (job.schedule_id !== scheduleId) throw forbidden("the job is not a run of this schedule");
+  if (job.cap_micro > schedule.cap_micro || job.est_max_micro > schedule.cap_micro) {
+    throw forbidden("the run is above the schedule's ceiling");
+  }
+  const updated = await transition(db, id, "proposed", "approved", { approved_at: now });
+  await audit(db, now, { kind: "schedule", scheduleId }, "approve", id, { cap_micro: job.cap_micro });
   return updated;
 }
 

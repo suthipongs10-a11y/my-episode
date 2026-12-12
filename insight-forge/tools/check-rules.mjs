@@ -17,6 +17,8 @@ for (const { rel, text } of files) {
   const dir = rel.split("/")[0];
   // Rule 1: approve() is reachable only from the owner API.
   if (/\bapprove\s*\(/.test(text) && rel !== "core/jobs.ts" && dir !== "api") fail(1, rel, "calls approve() outside api/");
+  // The one other approval path: a run of a schedule the owner created.
+  if (/\bapproveBySchedule\s*\(/.test(text) && !["core/jobs.ts", "core/schedules.ts"].includes(rel)) fail(1, rel, "calls approveBySchedule() outside core/schedules.ts");
   if (/kind:\s*"owner"/.test(text) && rel !== "api/auth.ts" && rel !== "core/caller.ts") fail(1, rel, "builds an owner caller outside api/auth.ts");
   // Rule 2: only claude/ talks to the Claude API.
   if (/@anthropic-ai\/sdk|api\.anthropic\.com/.test(text) && dir !== "claude") fail(2, rel, "reaches the Claude API outside claude/");

@@ -5,6 +5,10 @@ import { pricingAgeDays, type Pricing } from "../core/estimator";
 import { approve, cancel, countByStatus, getJob, listJobs, markRunning, propose, reject, STATUSES, type JobRow, type JobStatus } from "../core/jobs";
 import { ceilMicro, usdToMicro } from "../core/money";
 import { validateOrder } from "../core/order";
+import {
+  bangkokDate, createSchedule, deleteSchedule, getSchedule, listSchedules, runSchedule, setScheduleEnabled,
+  type ScheduleRow, type SchedulerDeps,
+} from "../core/schedules";
 import { outputsKey, type Estimate, type FieldError, type JobOrder, type JobResult, type Registry } from "../core/registry";
 
 /**
@@ -27,6 +31,9 @@ export interface ApiDeps {
    * Prepares the planning job for the order page. This route proposes and
    * approves it as the owner; execute() then runs it and returns the draft.
    */
+  scheduler: SchedulerDeps;
+  /** The largest previous report a scheduled run carries, for worst-case pricing. */
+  previousReportBytes: number;
   preparePlan(request: unknown): Promise<{ order: JobOrder; estimate: Estimate; capMicro: number; execute(jobId: string): Promise<unknown> }>;
 }
 
@@ -54,6 +61,24 @@ async function checkOwnerOrder(
     }
     throw e;
   }
+}
+
+async function scheduleView(db: D1Database, s: ScheduleRow) {
+  const order = JSON.parse(s.order_json) as JobOrder;
+  let lastStatus: string | null = null;
+  if (s.last_job_id) {
+    try {
+      lastStatus = (await getJob(db, s.last_job_id)).status;
+    } catch {
+      lastStatus = null;
+    }
+  }
+  return {
+    id: s.id, name: s.name, hour: s.hour, cap_micro: s.cap_micro, enabled: s.enabled === 1,
+    type: order.type, title: order.title,
+    last_job_id: s.last_job_id, last_job_status: lastStatus, last_run_at: s.last_run_at, last_error: s.last_error,
+    next_run_at: s.next_run_at, created_at: s.created_at,
+  };
 }
 
 function jobView(job: JobRow, registry: Registry) {
@@ -161,6 +186,54 @@ export async function handleApi(request: Request, path: string, owner: Caller, d
     const approved = await approve(db, job.id, owner, now, cap);
     deps.startInBackground(approved.id);
     return Response.json({ job: jobView(approved, registry) });
+  }
+
+  if (path === "/schedules" && method === "GET") {
+    const rows = await listSchedules(db);
+    return Response.json({ schedules: await Promise.all(rows.map((r) => scheduleView(db, r))) });
+  }
+
+  if (path === "/schedules" && method === "POST") {
+    const body = await readJson(request);
+    const checked = await checkOwnerOrder(deps, body.order);
+    if (!checked.order) throw invalid("the order is not valid; fix the listed fields", checked.errors);
+    // Price the largest run this schedule can make: the order plus the most
+    // run-time context (date, previous report) the scheduler adds.
+    const widest = deps.scheduler.prepareOrder(checked.order, "x".repeat(deps.previousReportBytes), bangkokDate(now));
+    const type = registry.get(widest.type);
+    const worst = type ? type.estimate(widest, { pricing: deps.pricing }) : checked.estimate!;
+    let cap = ceilMicro(worst.max_micro * (await getSettings(db)).cap_multiplier);
+    if (body.cap_usd !== undefined) {
+      const micro = usdToMicro(body.cap_usd);
+      if (micro === null) throw invalid("cap_usd must be a non-negative number");
+      cap = micro;
+    }
+    if (cap < worst.max_micro) {
+      throw invalid(`เพดานต่อรอบต่ำกว่าราคาสูงสุดของหนึ่งรอบ ($${(worst.max_micro / 1e6).toFixed(4)}) รอบจะถูกข้ามทุกวัน`);
+    }
+    const hour = typeof body.hour === "number" ? body.hour : 7;
+    const name = typeof body.name === "string" && body.name.trim() !== "" ? body.name : checked.order.title;
+    const row = await createSchedule(db, { name, order: checked.order, hour, capMicro: cap }, owner, now);
+    return Response.json({ schedule: await scheduleView(db, row), worst_case_micro: worst.max_micro });
+  }
+
+  const scheduleMatch = /^\/schedules\/([^/]+)\/(enable|disable|run|delete)$/.exec(path);
+  if (scheduleMatch && method === "POST") {
+    const id = scheduleMatch[1] as string;
+    const action = scheduleMatch[2];
+    if (action === "delete") {
+      await deleteSchedule(db, id, owner, now);
+      return Response.json({ ok: true });
+    }
+    if (action === "enable" || action === "disable") {
+      return Response.json({ schedule: await scheduleView(db, await setScheduleEnabled(db, id, action === "enable", owner, now)) });
+    }
+    // Run now: the same path as the daily run, on the owner's request.
+    const row = await getSchedule(db, id);
+    if (row.enabled !== 1) throw invalid("เปิดรายงานนี้ก่อน แล้วค่อยสั่งรันทันที");
+    const job = await runSchedule(deps.scheduler, row);
+    if (job) deps.startInBackground(job.id);
+    return Response.json({ schedule: await scheduleView(db, await getSchedule(db, id)), job_id: job?.id ?? null });
   }
 
   if (method === "GET" && path === "/jobs") {

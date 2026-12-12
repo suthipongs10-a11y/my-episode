@@ -3,6 +3,7 @@ import { ApiError, api } from "../api";
 import { MODEL_LABEL, usd, usdRange } from "../format";
 import type { FieldErrorView, OrderDraft, OrderEstimate } from "../types";
 import { Notice, PageTitle } from "../ui";
+import { Schedules } from "./Schedules";
 
 const MODELS = ["haiku", "sonnet", "opus", "fable"];
 const DRAFT_KEY = "forge-order-draft";
@@ -45,6 +46,10 @@ export function Order() {
   const [busy, setBusy] = useState<"" | "plan" | "estimate" | "run">("");
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  const [hour, setHour] = useState(7);
+  const [scheduleCap, setScheduleCap] = useState("");
+  const [scheduleSaved, setScheduleSaved] = useState<string | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => save({ request, draft, warnings }), [request, draft, warnings]);
 
@@ -107,6 +112,26 @@ export function Order() {
     }
   };
 
+  const saveSchedule = async () => {
+    if (!draft) return;
+    setBusy("run");
+    setError(null);
+    try {
+      const capNumber = scheduleCap.trim() === "" ? undefined : Number(scheduleCap);
+      const r = await api.createSchedule(draft, draft.title, hour, capNumber);
+      setScheduleSaved(`บันทึก "${r.schedule.name}" แล้ว รันทุกวัน ${String(hour).padStart(2, "0")}:00 น. เพดานต่อรอบ ${usd(r.schedule.cap_micro)}`);
+      setDraft(null);
+      setWarnings([]);
+      setEstimate(null);
+      setRequest("");
+      setRefreshKey((k) => k + 1);
+    } catch (e) {
+      setError(errMsg(e));
+    } finally {
+      setBusy("");
+    }
+  };
+
   const p = draft?.params;
   const searches = p?.web_search?.max_uses ?? 0;
   const capNum = Number(cap);
@@ -122,6 +147,7 @@ export function Order() {
         </Notice>
       )}
       {error && <Notice tone="bad">{error}</Notice>}
+      {scheduleSaved && <Notice tone="ok">{scheduleSaved}</Notice>}
 
       <section className="card">
         <label className="field">
@@ -248,6 +274,27 @@ export function Order() {
                   {busy === "run" ? "กำลังเริ่ม…" : `ยืนยันและรัน เพดาน ${capValid ? usd(Math.round(capNum * 1_000_000)) : "-"}`}
                 </button>
               </div>
+
+              <details className="schedule-form">
+                <summary>หรือบันทึกเป็นรายงานทุกวัน</summary>
+                <p className="hint">Forge จะรันงานนี้เองทุกวันและส่งรายงานทางอีเมล แต่ละรอบเห็นรายงานของเมื่อวาน จึงเน้นสิ่งที่ใหม่ ไม่ต้องกดอนุมัติทีละรอบ</p>
+                <div className="field-row">
+                  <label className="field">
+                    <span>เวลา (ไทย)</span>
+                    <select value={hour} onChange={(e) => setHour(Number(e.target.value))}>
+                      {Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{String(h).padStart(2, "0")}:00</option>)}
+                    </select>
+                  </label>
+                  <label className="field">
+                    <span>เพดานต่อรอบ (USD)</span>
+                    <input type="number" inputMode="decimal" min="0" step="0.01" placeholder="อัตโนมัติ" value={scheduleCap} onChange={(e) => setScheduleCap(e.target.value)} />
+                  </label>
+                </div>
+                <p className="hint">เว้นว่างเพดาน = ราคาสูงสุดของหนึ่งรอบ × ตัวคูณในหน้าตั้งค่า ค่าใช้จ่ายต่อเดือนราว 30 เท่าของค่าจริงต่อรอบ</p>
+                <div className="actions">
+                  <button className="btn" disabled={busy !== ""} onClick={saveSchedule}>บันทึกเป็นรายงานทุกวัน</button>
+                </div>
+              </details>
             </>
           ) : (
             <div className="actions">
@@ -263,6 +310,7 @@ export function Order() {
           </div>
         </section>
       )}
+      <Schedules refreshKey={refreshKey} />
     </>
   );
 }

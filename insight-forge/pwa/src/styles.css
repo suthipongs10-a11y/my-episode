@@ -91,6 +91,10 @@ pre { background: var(--surface-2); padding: 12px; border-radius: 10px; overflow
 .repo-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 
 .outputs { display: flex; flex-direction: column; }
+.schedule { display: flex; flex-direction: column; gap: 6px; }
+.schedule .actions { flex-wrap: wrap; }
+.schedule-form { display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--line); padding-top: 4px; }
+.schedule-form[open] > *:not(summary) { margin-top: 8px; }
 .summary-item { border: 1px solid var(--accent); border-radius: 12px; padding: 0 12px 12px; margin-bottom: 8px; }
 .check { display: flex; gap: 10px; align-items: flex-start; min-height: 44px; font-weight: 600; font-size: 0.9rem; }
 .check input { width: 22px; height: 22px; min-height: 0; margin-top: 2px; flex: none; accent-color: var(--accent); }

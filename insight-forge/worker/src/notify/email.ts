@@ -107,10 +107,29 @@ export function notifyProposed(env: Env, job: JobRow, origin: string): Promise<v
   );
 }
 
+/** A scheduled run that succeeded is emailed as the report itself. */
+function reportEmail(env: Env, job: JobRow, origin: string): Promise<void> {
+  const summary = job.result_json ? ((JSON.parse(job.result_json) as { summary?: string }).summary ?? "") : "";
+  return send(
+    env,
+    "finished",
+    `[Forge] รายงาน: ${oneLine(job.title)}`,
+    [
+      summary.slice(0, 30_000),
+      "",
+      "—",
+      `ค่าใช้จ่ายรอบนี้: ${usd(job.spent_micro)} (เพดานต่อรอบ ${usd(job.cap_micro)})`,
+      `อ่านทุกชิ้นและแหล่งอ้างอิง: ${origin}/#/results/${job.id}`,
+      `หยุดหรือแก้รายงานนี้: ${origin}/#/order`,
+    ].join("\n"),
+  );
+}
+
 export function notifyFinished(env: Env, job: JobRow, origin: string): Promise<void> {
   const outcome = OUTCOME[job.status];
   // Rejected and expired jobs were the owner's own doing: no email.
   if (!outcome) return Promise.resolve();
+  if (job.schedule_id && job.status === "succeeded") return reportEmail(env, job, origin);
   return send(
     env,
     "finished",

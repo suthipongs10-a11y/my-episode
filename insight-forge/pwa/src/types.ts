@@ -79,6 +79,22 @@ export interface OrderEstimate {
   default_cap_micro: number;
 }
 
+export interface Schedule {
+  id: string;
+  name: string;
+  hour: number;
+  cap_micro: number;
+  enabled: boolean;
+  type: string;
+  title: string;
+  last_job_id: string | null;
+  last_job_status: string | null;
+  last_run_at: number | null;
+  last_error: string | null;
+  next_run_at: number;
+  created_at: number;
+}
+
 export interface Budget {
   month_start: number;
   budget_micro: number;

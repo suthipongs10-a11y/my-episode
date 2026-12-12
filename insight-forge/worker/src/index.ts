@@ -8,7 +8,8 @@ import { deliverCallback, startJob, tick } from "./core/runner";
 import type { Env } from "./env";
 import { verifyCallback } from "./github/callback";
 import { handleMcp } from "./mcp/server";
-import { preparePlan } from "./planner";
+import { prepareScheduledOrder, preparePlan, PREVIOUS_REPORT_BYTES } from "./planner";
+import { runDueSchedules, type SchedulerDeps } from "./core/schedules";
 import { notifyProposed, notifyStatus, rememberOrigin } from "./notify/email";
 
 function errorResponse(e: unknown): Response {
@@ -18,6 +19,10 @@ function errorResponse(e: unknown): Response {
   // Log the kind of failure only; messages can carry request data.
   console.error("unhandled", e instanceof Error ? e.name : typeof e);
   return Response.json({ error: "internal", message: "internal error" }, { status: 500 });
+}
+
+function schedulerDeps(svc: ReturnType<typeof buildServices>): SchedulerDeps {
+  return { db: svc.db, registry: svc.registry, pricing: svc.pricing, now: svc.now, prepareOrder: prepareScheduledOrder };
 }
 
 export function createHandler(overrides: Overrides = {}): ExportedHandler<Env> {
@@ -70,6 +75,8 @@ export function createHandler(overrides: Overrides = {}): ExportedHandler<Env> {
             now: svc.now,
             startInBackground: (jobId) => ctx.waitUntil(startJob(svc.runner, jobId).catch(() => undefined)),
             preparePlan: (text) => preparePlan(svc, text),
+            scheduler: schedulerDeps(svc),
+            previousReportBytes: PREVIOUS_REPORT_BYTES,
           });
         }
 
@@ -82,7 +89,9 @@ export function createHandler(overrides: Overrides = {}): ExportedHandler<Env> {
     async scheduled(_controller, env, ctx): Promise<void> {
       const svc = buildServices(env, overrides);
       ctx.waitUntil(
-        tick(svc.runner)
+        runDueSchedules(schedulerDeps(svc))
+          .catch((e: unknown) => console.error("schedules failed", e instanceof Error ? e.name : "error"))
+          .then(() => tick(svc.runner))
           .then(() => svc.batches.settleOrphans())
           .then(() => undefined),
       );
