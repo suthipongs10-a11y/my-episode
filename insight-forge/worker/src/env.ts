@@ -12,6 +12,8 @@ export interface Env {
   /** "development" enables the local owner bypass. Unset in production. */
   ENVIRONMENT?: string;
 
+  /** Cloudflare Browser Run binding, for screenshots of generated scenes. */
+  BROWSER?: import("./browser/screenshot").BrowserBinding;
   /** Cloudflare Email Service binding; absent in tests and when not configured. */
   EMAIL?: { send(message: { to: string; from: string; subject: string; text: string }): Promise<unknown> };
   /** Where owner notifications go, and the sender on the onboarded domain. */

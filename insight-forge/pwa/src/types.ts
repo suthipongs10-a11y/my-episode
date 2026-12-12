@@ -45,7 +45,7 @@ export interface Job {
 }
 
 export interface JobOutputs {
-  items: { id: string; status: string; text: string; note?: string; sources?: string[]; search_errors?: string[] }[];
+  items: { id: string; status: string; text: string; note?: string; sources?: string[]; search_errors?: string[]; format?: "html"; shots?: string[] }[];
 }
 
 export interface OrderParams {
@@ -54,6 +54,9 @@ export interface OrderParams {
   system?: string;
   web_search?: { max_uses: number };
   summary?: { instructions?: string; model?: string };
+  /** scene.threejs */
+  style?: string;
+  review_rounds?: number;
   items: { id: string; prompt: string }[];
 }
 

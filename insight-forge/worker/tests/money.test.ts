@@ -334,3 +334,15 @@ describe("job tokens and proxy", () => {
     expect((await handleProxy(proxyReq(token, params(1)), deps(fetch))).status).toBe(402);
   });
 });
+
+describe("image inputs", () => {
+  it("prices an image as a fixed allowance, not its base64 bytes", async () => {
+    const { inputTokenBound, IMAGE_TOKEN_ALLOWANCE } = await import("../src/core/estimator");
+    const big = "A".repeat(500_000);
+    const withImage = { model: "m", messages: [{ role: "user", content: [{ type: "image", source: { type: "base64", media_type: "image/jpeg", data: big } }, { type: "text", text: "x" }] }] };
+    const without = { model: "m", messages: [{ role: "user", content: [{ type: "image" }, { type: "text", text: "x" }] }] };
+    expect(inputTokenBound(withImage)).toBe(inputTokenBound(without));
+    expect(inputTokenBound(withImage)).toBeLessThan(10_000);
+    expect(inputTokenBound(withImage)).toBeGreaterThanOrEqual(IMAGE_TOKEN_ALLOWANCE);
+  });
+});

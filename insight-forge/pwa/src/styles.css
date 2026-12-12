@@ -91,6 +91,10 @@ pre { background: var(--surface-2); padding: 12px; border-radius: 10px; overflow
 .repo-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 
 .outputs { display: flex; flex-direction: column; }
+.scene { display: flex; flex-direction: column; gap: 8px; padding-top: 8px; }
+.scene-frame { width: 100%; aspect-ratio: 16 / 10; border: 1px solid var(--line); border-radius: 12px; background: #000; }
+.scene-thumb { padding: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #000; cursor: pointer; }
+.scene-thumb img { display: block; width: 100%; height: auto; }
 .schedule { display: flex; flex-direction: column; gap: 6px; }
 .schedule .actions { flex-wrap: wrap; }
 .schedule-form { display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--line); padding-top: 4px; }

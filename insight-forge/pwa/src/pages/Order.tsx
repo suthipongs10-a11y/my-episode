@@ -134,6 +134,7 @@ export function Order() {
 
   const p = draft?.params;
   const searches = p?.web_search?.max_uses ?? 0;
+  const isScene = draft?.type === "scene.threejs";
   const capNum = Number(cap);
   const capValid = cap.trim() !== "" && Number.isFinite(capNum) && capNum >= 0;
   const setParam = (patch: Partial<NonNullable<typeof p>>) => draft && p && edit({ ...draft, params: { ...p, ...patch } });
@@ -189,45 +190,73 @@ export function Order() {
               {MODELS.map((m) => <option key={m} value={m}>{MODEL_LABEL[m] ?? m}</option>)}
             </select>
           </label>
+          {isScene ? (
+            <>
+              <p className="hint">งานนี้สร้างฉาก 3 มิติด้วย three.js ชิ้นละหนึ่งฉาก ดูแบบหมุนได้ในแท็บผลลัพธ์</p>
+              <div className="field-row">
+                <label className="field">
+                  <span>ความยาวโค้ดสูงสุด</span>
+                  <input type="number" inputMode="numeric" min={4000} max={32000} step={1000} value={p.max_tokens}
+                    onChange={(e) => setParam({ max_tokens: Number(e.target.value) })} />
+                </label>
+                <label className="field">
+                  <span>รอบตรวจด้วยภาพ</span>
+                  <select value={p.review_rounds ?? 1} onChange={(e) => setParam({ review_rounds: Number(e.target.value) })}>
+                    <option value={0}>ไม่ตรวจ</option>
+                    <option value={1}>1 รอบ</option>
+                    <option value={2}>2 รอบ</option>
+                  </select>
+                </label>
+              </div>
+              <p className="hint">แต่ละรอบ Forge ถ่ายภาพฉาก ให้โมเดลดูแล้วแก้เอง ค่าใช้จ่ายเพิ่มราวเท่าตัวต่อรอบ</p>
+              <label className="field">
+                <span>แนวศิลป์ร่วม (ใช้กับทุกฉาก)</span>
+                <textarea rows={5} value={p.style ?? ""} onChange={(e) => setParam({ style: e.target.value })} />
+              </label>
+            </>
+          ) : (
+            <>
           <div className="field-row">
-            <label className="field">
-              <span>ความยาวคำตอบสูงสุด</span>
-              <input type="number" inputMode="numeric" min={256} max={16000} step={500} value={p.max_tokens}
-                onChange={(e) => setParam({ max_tokens: Number(e.target.value) })} />
-            </label>
-            <label className="field">
-              <span>ค้นเว็บต่อชิ้น</span>
-              <input type="number" inputMode="numeric" min={0} max={10} value={searches}
+              <label className="field">
+                <span>ความยาวคำตอบสูงสุด</span>
+                <input type="number" inputMode="numeric" min={256} max={16000} step={500} value={p.max_tokens}
+                  onChange={(e) => setParam({ max_tokens: Number(e.target.value) })} />
+              </label>
+              <label className="field">
+                <span>ค้นเว็บต่อชิ้น</span>
+                <input type="number" inputMode="numeric" min={0} max={10} value={searches}
+                  onChange={(e) => {
+                    const n = Number(e.target.value);
+                    const rest = { ...p };
+                    delete rest.web_search;
+                    edit({ ...draft, params: n > 0 ? { ...rest, web_search: { max_uses: n } } : rest });
+                  }} />
+              </label>
+            </div>
+  
+            <label className="check">
+              <input type="checkbox" checked={p.summary !== undefined}
                 onChange={(e) => {
-                  const n = Number(e.target.value);
                   const rest = { ...p };
-                  delete rest.web_search;
-                  edit({ ...draft, params: n > 0 ? { ...rest, web_search: { max_uses: n } } : rest });
+                  delete rest.summary;
+                  edit({ ...draft, params: e.target.checked ? { ...rest, summary: {} } : rest });
                 }} />
+              <span>สรุปรวมผลทุกชิ้นเมื่อจบ (เพิ่มอีกหนึ่งคำขอด้วย Sonnet)</span>
             </label>
-          </div>
-
-          <label className="check">
-            <input type="checkbox" checked={p.summary !== undefined}
-              onChange={(e) => {
-                const rest = { ...p };
-                delete rest.summary;
-                edit({ ...draft, params: e.target.checked ? { ...rest, summary: {} } : rest });
-              }} />
-            <span>สรุปรวมผลทุกชิ้นเมื่อจบ (เพิ่มอีกหนึ่งคำขอด้วย Sonnet)</span>
-          </label>
-          {p.summary !== undefined && (
+            {p.summary !== undefined && (
+              <label className="field">
+                <span>ต้องการสรุปแบบไหน</span>
+                <textarea rows={2} maxLength={4000} value={p.summary.instructions ?? ""} placeholder="เว้นว่าง = สรุปเป็นข้อ ๆ 10 ถึง 20 ข้อ เรียงจากสำคัญที่สุด"
+                  onChange={(e) => setParam({ summary: e.target.value.trim() === "" ? {} : { instructions: e.target.value } })} />
+              </label>
+            )}
+  
             <label className="field">
-              <span>ต้องการสรุปแบบไหน</span>
-              <textarea rows={2} maxLength={4000} value={p.summary.instructions ?? ""} placeholder="เว้นว่าง = สรุปเป็นข้อ ๆ 10 ถึง 20 ข้อ เรียงจากสำคัญที่สุด"
-                onChange={(e) => setParam({ summary: e.target.value.trim() === "" ? {} : { instructions: e.target.value } })} />
+              <span>คำสั่งร่วม (ใช้กับทุกชิ้น)</span>
+              <textarea rows={6} value={p.system ?? ""} onChange={(e) => setParam({ system: e.target.value })} />
             </label>
+            </>
           )}
-
-          <label className="field">
-            <span>คำสั่งร่วม (ใช้กับทุกชิ้น)</span>
-            <textarea rows={6} value={p.system ?? ""} onChange={(e) => setParam({ system: e.target.value })} />
-          </label>
 
           <h2>ชิ้นงาน ({p.items.length})</h2>
           <ol className="items">

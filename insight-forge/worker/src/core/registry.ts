@@ -79,9 +79,18 @@ export interface JobClaude {
  * one R2 object at results/<job_id>/outputs.json holding this shape.
  */
 export interface JobOutputs {
-  items: { id: string; status: string; text: string; note?: string; sources?: string[]; search_errors?: string[] }[];
+  items: { id: string; status: string; text: string; note?: string; sources?: string[]; search_errors?: string[]; format?: "html"; shots?: string[] }[];
 }
 export const outputsKey = (jobId: string) => `results/${jobId}/outputs.json`;
+
+/** A screenshot of an HTML page, or why there is none. */
+export type ScreenshotResult = { ok: true; jpeg: Uint8Array } | { ok: false; reason: string; retry: boolean };
+
+export interface JobBrowser {
+  screenshot(html: string): Promise<ScreenshotResult>;
+  /** Pause between screenshots, to stay within the browser's rate limit. */
+  spacingMs: number;
+}
 
 export interface EstimateContext {
   pricing: Pricing;
@@ -92,6 +101,7 @@ export interface JobContext extends EstimateContext {
   results: R2Bucket;
   github: JobGitHub;
   claude: JobClaude;
+  browser: JobBrowser;
 }
 
 export interface JobResult {

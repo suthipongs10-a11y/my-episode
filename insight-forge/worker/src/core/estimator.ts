@@ -99,8 +99,24 @@ const INPUT_TOKEN_MARGIN = 1_000;
  * with the API model id, so estimates and reservations agree.
  */
 export function inputTokenBound(body: unknown): number {
-  return new TextEncoder().encode(JSON.stringify(body)).byteLength + INPUT_TOKEN_MARGIN;
+  let images = 0;
+  // An image costs about width x height / 750 tokens, far fewer than its
+  // base64 bytes: count each one as a fixed allowance instead of its bytes.
+  const text = JSON.stringify(body, (key, value: unknown) => {
+    if (value && typeof value === "object" && (value as { type?: unknown }).type === "image") {
+      images++;
+      return { type: "image" };
+    }
+    return value;
+  });
+  return new TextEncoder().encode(text).byteLength + INPUT_TOKEN_MARGIN + images * IMAGE_TOKEN_ALLOWANCE;
 }
+
+/**
+ * Tokens allowed per image. Forge only sends its own screenshots, at most
+ * 1280 x 800 (about 1,400 tokens by the published formula); the rest is margin.
+ */
+export const IMAGE_TOKEN_ALLOWANCE = 3_000;
 
 /** Price of one web search in micro-USD. Throws when the owner has not filled it in. */
 export function searchPriceMicro(pricing: Pricing): number {

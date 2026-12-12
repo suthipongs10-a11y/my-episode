@@ -113,7 +113,7 @@ beforeEach(async () => {
 describe("echo job, full lifecycle", () => {
   it("propose -> approve -> run -> result", async () => {
     const types = await tool("forge_list_job_types");
-    expect(types.data.job_types.map((t: { type: string }) => t.type)).toEqual(["echo", "prompt.batch"]);
+    expect(types.data.job_types.map((t: { type: string }) => t.type)).toEqual(["echo", "prompt.batch", "scene.threejs"]);
 
     const est = await tool("forge_estimate_job", { order: order() });
     expect(est.data).toMatchObject({ valid: true, estimate: { requests: 0, cost_usd: { min: 0, max: 0 } } });

@@ -9,6 +9,7 @@ import type { JobContext, JobType, Registry } from "./core/registry";
 import type { RunnerDeps } from "./core/runner";
 import type { Env } from "./env";
 import { GitHubConnector } from "./github/client";
+import { screenshotHtml } from "./browser/screenshot";
 import { buildRegistry } from "./jobtypes";
 import { notifyFinished, recallOrigin } from "./notify/email";
 
@@ -32,6 +33,8 @@ export interface Overrides {
   now?: () => number;
   pricing?: Pricing;
   registry?: Registry;
+  /** Pause between screenshots; tests set 0. */
+  shotSpacingMs?: number;
 }
 
 export function buildServices(env: Env, overrides: Overrides = {}, origin = env.PWA_ORIGIN ?? ""): Services {
@@ -73,6 +76,7 @@ export function buildServices(env: Env, overrides: Overrides = {}, origin = env.
           github.writeFiles({ repo: job.repo, baseRef: job.ref, jobId: job.id, allowedPaths: type.allowedPaths, files, message, pr }),
         dispatchWorkflow: (workflow, inputs) => github.dispatchWorkflow(job.repo, workflow, job.ref, inputs),
       },
+      browser: { screenshot: (html) => screenshotHtml(env.BROWSER, html), spacingMs: overrides.shotSpacingMs ?? 11_000 },
       claude: {
         // Job types may use web search; the per-job proxy (claude/proxy.ts) may not.
         messages: (params) => gateway.messages(job.id, params, { maxSearches: MAX_SEARCHES_PER_REQUEST }),

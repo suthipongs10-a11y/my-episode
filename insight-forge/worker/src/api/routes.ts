@@ -243,6 +243,13 @@ export async function handleApi(request: Request, path: string, owner: Caller, d
     return Response.json({ jobs: jobs.map((j) => jobView(j, registry)) });
   }
 
+  const shotMatch = /^\/jobs\/(j\d{8}-[0-9a-f]{10})\/shots\/([a-z0-9][a-z0-9_-]{0,39}-r\d{1,2}\.jpg)$/.exec(path);
+  if (method === "GET" && shotMatch) {
+    const object = await deps.results.get(`results/${shotMatch[1]}/shots/${shotMatch[2]}`);
+    if (!object) throw notFound("screenshot");
+    return new Response(object.body, { headers: { "content-type": "image/jpeg", "cache-control": "private, max-age=86400" } });
+  }
+
   const outputsMatch = path.endsWith("/outputs") ? path.slice("/jobs/".length, -"/outputs".length) : null;
   if (method === "GET" && path.startsWith("/jobs/") && outputsMatch !== null && !outputsMatch.includes("/")) {
     const job = await getJob(db, outputsMatch);

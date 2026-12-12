@@ -153,7 +153,7 @@ describe("order page", () => {
     const svc = buildServices(env, { now: () => T0, pricing: PRICING });
     const deps = { db: env.DB, registry: svc.registry, pricing: PRICING, pwaOrigin: "https://forge.test", results: env.RESULTS, now: () => T0, makeContext: svc.makeContext };
     const list = (await TOOLS.find((t) => t.name === "forge_list_job_types")!.run({}, deps, MCP)) as { job_types: { type: string }[] };
-    expect(list.job_types.map((t) => t.type)).toEqual(["echo", "prompt.batch"]);
+    expect(list.job_types.map((t) => t.type)).toEqual(["echo", "prompt.batch", "scene.threejs"]);
     const propose = TOOLS.find((t) => t.name === "forge_propose_job")!;
     await expect(propose.run({ order: { ...order(), type: "forge.plan", params: { request: "x" } } }, deps, MCP)).rejects.toMatchObject({ code: "invalid" });
   });

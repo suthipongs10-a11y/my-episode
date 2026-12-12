@@ -5,7 +5,7 @@ import { finish, getJob } from "./core/jobs";
 import { microToUsd } from "./core/money";
 import type { Estimate, JobOrder } from "./core/registry";
 import type { Services } from "./context";
-import { draftParams, MAX_REQUEST_CHARS, parseDraft, PLAN_CAP_MICRO, PLAN_TYPE_ID, planRequestParams, type PlanDraft } from "./jobtypes/plan";
+import { BATCH_TYPE, draftParams, MAX_REQUEST_CHARS, parseDraft, PLAN_CAP_MICRO, PLAN_TYPE_ID, planRequestParams, SCENE_TYPE, type PlanDraft } from "./jobtypes/plan";
 
 /**
  * The order page: the owner types a request in the Forge app, a planning call
@@ -29,9 +29,9 @@ export interface PlanJob {
 export async function preparePlan(svc: Services, request: unknown): Promise<PlanJob> {
   if (typeof request !== "string" || request.trim() === "") throw invalid("พิมพ์สิ่งที่ต้องการก่อน");
   if (request.length > MAX_REQUEST_CHARS) throw invalid(`คำขอยาวเกิน ${MAX_REQUEST_CHARS} ตัวอักษร`);
-  const target = svc.registry.get(TARGET_TYPE);
+  const targets = [BATCH_TYPE, SCENE_TYPE].map((t) => svc.registry.get(t)).filter((t) => t !== undefined);
   const planType = svc.registry.get(PLAN_TYPE_ID);
-  if (!target || !planType) throw new ForgeError("not_configured", "the planner is not set up", 503);
+  if (targets.length === 0 || !planType) throw new ForgeError("not_configured", "the planner is not set up", 503);
   const repo = (await getSettings(svc.db)).allowed_repos[0];
   if (!repo) throw invalid("เพิ่ม repo อย่างน้อยหนึ่งรายการในหน้าตั้งค่าก่อน");
 
@@ -52,7 +52,7 @@ export async function preparePlan(svc: Services, request: unknown): Promise<Plan
     async execute(jobId) {
       let draft: PlanDraft;
       try {
-        const message = await svc.gateway.messages(jobId, planRequestParams(request, target, svc.pricing), {});
+        const message = await svc.gateway.messages(jobId, planRequestParams(request, targets, svc.pricing), {});
         if (message.stop_reason === "refusal") throw new ForgeError("refused", "โมเดลปฏิเสธคำขอนี้ ลองเขียนคำขอใหม่", 422);
         if (message.stop_reason === "max_tokens") throw new ForgeError("plan_failed", "ร่างยาวเกินกำหนด ลองแบ่งคำขอให้เล็กลง", 422);
         try {
@@ -68,14 +68,14 @@ export async function preparePlan(svc: Services, request: unknown): Promise<Plan
         }
         throw e;
       }
-      await finish(svc.db, jobId, { status: "succeeded", result: { summary: `${draft.items.length} items drafted for ${TARGET_TYPE} with ${draft.model}` } }, svc.now());
+      await finish(svc.db, jobId, { status: "succeeded", result: { summary: `${draft.items.length} items drafted for ${draft.job_type} with ${draft.model}` } }, svc.now());
       const done = await getJob(svc.db, jobId);
       return {
         plan_job_id: jobId,
         plan_cost_usd: microToUsd(done.spent_micro),
         feasible: draft.feasible && draft.items.length > 0,
         warnings: draft.warnings,
-        order: { type: TARGET_TYPE, title: draft.title, repo, ref: "main", requested_by: "forge-app", max_cost_usd: 0, params: draftParams(draft) },
+        order: { type: draft.job_type, title: draft.title, repo, ref: "main", requested_by: "forge-app", max_cost_usd: 0, params: draftParams(draft) },
       };
     },
   };

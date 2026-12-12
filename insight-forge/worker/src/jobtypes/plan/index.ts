@@ -15,8 +15,14 @@ export const PLAN_CAP_MICRO = 300_000; // $0.30, far above a planning call's wor
 export const MAX_REQUEST_CHARS = 4000;
 const PLAN_MAX_TOKENS = 8000;
 
+/** The job types the planner can draft for. */
+export const BATCH_TYPE = "prompt.batch";
+export const SCENE_TYPE = "scene.threejs";
+
 export interface PlanDraft {
   feasible: boolean;
+  job_type: string;
+  review_rounds: number;
   title: string;
   model: string;
   max_tokens: number;
@@ -72,19 +78,20 @@ function priceLines(pricing: Pricing): string {
 }
 
 /** The planning request. The owner's text is data inside delimiters (CLAUDE.md rule 7). */
-export function planRequestParams(request: string, target: JobType, pricing: Pricing): Record<string, unknown> {
-  const schema = JSON.stringify(target.describe().params_schema);
-  const system = `You turn a request from the owner of a game studio into a job for "${target.id}", a batch runner.
+export function planRequestParams(request: string, targets: JobType[], pricing: Pricing): Record<string, unknown> {
+  const types = targets.map((t) => `- "${t.id}": ${t.describe().summary}\n  params schema: ${JSON.stringify(t.describe().params_schema)}`).join("\n");
+  const system = `You turn a request from the owner of a game studio into a job for Forge, a batch runner.
 
-What the job type does: ${target.describe().summary}
-
-Its params schema: ${schema}
+Job types you can choose (job_type):
+${types}
 
 Model prices:
 ${priceLines(pricing)}
 Web search costs $0.01 per search plus its results as input tokens.
 
 Rules for the draft:
+- job_type: "${SCENE_TYPE}" when the owner wants 3D scenes, characters, buildings, landscapes or environments built or shown in 3D; otherwise "${BATCH_TYPE}".
+- For "${SCENE_TYPE}": "system" is the art direction shared by every scene (palette, era, mood, level of detail); each item prompt describes one scene in concrete visual detail; model sonnet unless the owner asks otherwise (opus for complex characters); max_tokens 16000, or 24000 for very detailed scenes; review_rounds 1 by default, 2 when the owner stresses quality, 0 when the owner stresses cost; set web_search_max_uses 0 and summarize false. At most 30 items.
 - Split the work into independent items. Each item is run alone and cannot see other items, so every item prompt must be self-contained. Aim for as many items as the request needs, up to 100.
 - Put shared instructions, context and output format in "system". Write the system prompt and item prompts in English unless Thai text is the material itself; tell the model to answer in Thai unless the request says otherwise.
 - Choose the model: haiku for simple bulk writing or checking; sonnet for research, nuanced writing and analysis; opus or fable only when the request clearly needs the strongest reasoning.
@@ -98,7 +105,7 @@ Rules for the draft:
 - feasible: false if the request cannot be done by this job type at all; then explain why in warnings and leave items empty.
 
 Answer with one JSON object and nothing else:
-{"feasible": true, "title": "...", "model": "haiku|sonnet|opus|fable", "max_tokens": 4000, "web_search_max_uses": 0, "system": "...", "items": [{"id": "...", "prompt": "..."}], "summarize": false, "summary_instructions": "", "warnings": ["..."]}`;
+{"feasible": true, "job_type": "${BATCH_TYPE}|${SCENE_TYPE}", "review_rounds": 1, "title": "...", "model": "haiku|sonnet|opus|fable", "max_tokens": 4000, "web_search_max_uses": 0, "system": "...", "items": [{"id": "...", "prompt": "..."}], "summarize": false, "summary_instructions": "", "warnings": ["..."]}`;
 
   return {
     model: PLAN_MODEL,
@@ -144,6 +151,8 @@ export function parseDraft(text: string): PlanDraft {
 
   return {
     feasible: raw.feasible !== false,
+    job_type: raw.job_type === SCENE_TYPE ? SCENE_TYPE : BATCH_TYPE,
+    review_rounds: int(raw.review_rounds, 0, 2, 1),
     title: str(raw.title, 200).trim() || "งานจากหน้าสั่งงาน",
     model: ["haiku", "sonnet", "opus", "fable"].includes(raw.model as string) ? (raw.model as string) : "sonnet",
     max_tokens: int(raw.max_tokens, 256, 16_000, 4000),
@@ -156,8 +165,17 @@ export function parseDraft(text: string): PlanDraft {
   };
 }
 
-/** Params for the target job type built from a draft. */
+/** Params for the chosen job type, built from a draft. */
 export function draftParams(d: PlanDraft): Record<string, unknown> {
+  if (d.job_type === SCENE_TYPE) {
+    return {
+      model: d.model,
+      max_tokens: Math.min(32_000, Math.max(4000, d.max_tokens)),
+      ...(d.system.trim() !== "" ? { style: d.system } : {}),
+      review_rounds: d.review_rounds,
+      items: d.items.slice(0, 30),
+    };
+  }
   return {
     model: d.model,
     max_tokens: d.max_tokens,

@@ -14,7 +14,45 @@ const ITEM_STATUS: Record<string, string> = {
   canceled: "ถูกยกเลิก",
   paused: "ค้นข้อมูลไม่จบ คำตอบอาจไม่ครบ",
   missing: "ไม่มีผลกลับมา",
+  no_html: "ไม่ได้ไฟล์ HTML ที่สมบูรณ์",
 };
+
+/**
+ * A generated three.js page. It runs in a sandboxed frame with no same-origin
+ * access, so its code cannot reach the Forge API or the owner's session.
+ */
+function ScenePreview({ jobId, id, html, shots }: { jobId: string; id: string; html: string; shots: string[] }) {
+  const [open, setOpen] = useState(false);
+  const last = shots[shots.length - 1];
+  const download = () => {
+    const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${id}.html`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  return (
+    <div className="scene">
+      {open ? (
+        <iframe className="scene-frame" title={`ฉาก ${id}`} sandbox="allow-scripts" allow="fullscreen" srcDoc={html} />
+      ) : last ? (
+        <button className="scene-thumb" onClick={() => setOpen(true)} aria-label={`เปิดฉาก ${id} แบบ 3 มิติ`}>
+          <img src={`/api/jobs/${jobId}/shots/${last}`} alt={`ภาพฉาก ${id}`} loading="lazy" />
+        </button>
+      ) : null}
+      <div className="actions">
+        <button className="btn btn-small" onClick={() => setOpen((v) => !v)}>{open ? "ปิดแบบ 3 มิติ" : "ดูแบบ 3 มิติ"}</button>
+        <button className="btn btn-small" onClick={download}>ดาวน์โหลด HTML</button>
+      </div>
+      {shots.length > 1 && <p className="hint">ผ่านการตรวจด้วยภาพ {shots.length - 1} รอบ</p>}
+      <details>
+        <summary>ดูโค้ด</summary>
+        <pre>{html}</pre>
+      </details>
+    </div>
+  );
+}
 
 function Outputs({ jobId }: { jobId: string }) {
   const [outputs, setOutputs] = useState<JobOutputs | null>(null);
@@ -42,7 +80,10 @@ function Outputs({ jobId }: { jobId: string }) {
               {item.id === "_summary" ? "สรุปรวม" : item.id}
               {item.status !== "ok" && <span className="chip chip-warn">{ITEM_STATUS[item.status] ?? item.status}</span>}
             </summary>
-            {item.text ? <pre>{item.text}</pre> : <p className="hint">ไม่มีข้อความ{item.note ? ` (${item.note})` : ""}</p>}
+            {item.format === "html" && item.text
+              ? <ScenePreview jobId={jobId} id={item.id} html={item.text} shots={item.shots ?? []} />
+              : item.text ? <pre>{item.text}</pre> : <p className="hint">ไม่มีข้อความ{item.note ? ` (${item.note})` : ""}</p>}
+            {item.format === "html" && item.note && <p className="hint">{item.note}</p>}
             {item.search_errors && item.search_errors.length > 0 && (
               <p className="hint">การค้นเว็บมีข้อผิดพลาด: {[...new Set(item.search_errors)].join(", ")}</p>
             )}
