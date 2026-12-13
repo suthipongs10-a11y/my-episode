@@ -22,7 +22,9 @@ const JPEG = new Uint8Array(2000).fill(7);
 JPEG[0] = 0xff;
 JPEG[1] = 0xd8;
 
-interface Req { custom_id: string; params: { messages: { content: unknown }[] } }
+interface Req { custom_id: string; params: { max_tokens: number; output_config?: unknown; messages: { content: unknown }[] } }
+/** An answer of "<max_tokens>" stands for a reply that spent every token thinking. */
+const OUT_OF_TOKENS = "<max_tokens>";
 
 function fakeBatches(answer: (r: Req, batchNo: number) => string) {
   const batches: Req[][] = [];
@@ -45,7 +47,7 @@ function fakeBatches(answer: (r: Req, batchNo: number) => string) {
       if (!m[2]) return Response.json(body(n));
       const lines = batches[n]!.map((r) => JSON.stringify({
         custom_id: r.custom_id,
-        result: { type: "succeeded", message: { id: "m", type: "message", role: "assistant", model: "claude-sonnet-5-5", content: [{ type: "text", text: answer(r, n) }], stop_reason: "end_turn", stop_sequence: null, usage: { input_tokens: 2000, output_tokens: 3000, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 } } },
+        result: { type: "succeeded", message: { id: "m", type: "message", role: "assistant", model: "claude-sonnet-5-5", content: answer(r, n) === OUT_OF_TOKENS ? [] : [{ type: "text", text: answer(r, n) }], stop_reason: answer(r, n) === OUT_OF_TOKENS ? "max_tokens" : "end_turn", stop_sequence: null, usage: { input_tokens: 2000, output_tokens: 3000, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 } } },
       }));
       return new Response(lines.join("\n") + "\n");
     }
@@ -149,6 +151,20 @@ describe("scene.threejs", () => {
     await tick(svc.runner);
     await tick(svc.runner);
     expect((await outputsOf(id)).items.map((i) => i.status)).toEqual(["no_html", "ok"]);
+  });
+
+  it("leaves room for the file: medium effort, 32,000 tokens, and a clear note when thinking used them all", async () => {
+    const { id } = await approved({ review_rounds: 0 });
+    const fake = fakeBatches((r) => (r.custom_id === "inn" ? OUT_OF_TOKENS : "```html\n" + HTML("ok") + "\n```"));
+    const svc = services(fake.fetch, () => ({ ok: true, jpeg: JPEG }));
+    await startJob(svc.runner, id);
+    expect(fake.batches[0]![0]!.params).toMatchObject({ max_tokens: 32_000, output_config: { effort: "medium" } });
+    fake.end();
+    await tick(svc.runner);
+    await tick(svc.runner);
+    const inn = (await outputsOf(id)).items.find((i) => i.id === "inn")!;
+    expect(inn.status).toBe("truncated");
+    expect(inn.note).toContain("used up by thinking");
   });
 
   it("validates params and prices review rounds", () => {

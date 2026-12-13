@@ -91,11 +91,11 @@ Web search costs $0.01 per search plus its results as input tokens.
 
 Rules for the draft:
 - job_type: "${SCENE_TYPE}" when the owner wants 3D scenes, characters, buildings, landscapes or environments built or shown in 3D; otherwise "${BATCH_TYPE}".
-- For "${SCENE_TYPE}": "system" is the art direction shared by every scene (palette, era, mood, level of detail); each item prompt describes one scene in concrete visual detail; model sonnet unless the owner asks otherwise (opus for complex characters); max_tokens 16000, or 24000 for very detailed scenes; review_rounds 1 by default, 2 when the owner stresses quality, 0 when the owner stresses cost; set web_search_max_uses 0 and summarize false. At most 30 items.
+- For "${SCENE_TYPE}": "system" is the art direction shared by every scene (palette, era, mood, level of detail); each item prompt describes one scene in concrete visual detail; model sonnet unless the owner asks otherwise (opus for complex characters); max_tokens 32000, or 48000 for very detailed scenes (it includes thinking); review_rounds 1 by default, 2 when the owner stresses quality, 0 when the owner stresses cost; set web_search_max_uses 0 and summarize false. At most 30 items.
 - Split the work into independent items. Each item is run alone and cannot see other items, so every item prompt must be self-contained. Aim for as many items as the request needs, up to 100.
 - Put shared instructions, context and output format in "system". Write the system prompt and item prompts in English unless Thai text is the material itself; tell the model to answer in Thai unless the request says otherwise.
 - Choose the model: haiku for simple bulk writing or checking; sonnet for research, nuanced writing and analysis; opus or fable only when the request clearly needs the strongest reasoning.
-- max_tokens per item includes the model's thinking: about 4000 for short answers, 8000 for research or long answers, at most 16000.
+- For "${BATCH_TYPE}", max_tokens per item includes the model's thinking: about 4000 for short answers, 8000 for research or long answers, at most 16000.
 - web_search_max_uses: 0 when no web search is needed; otherwise 2 to 8 per item (at most 3 with haiku).
 - Item ids: short lowercase slugs (a-z, 0-9, - or _), unique, at most 40 characters.
 - summarize: true when the owner wants overall conclusions, a ranked list, a report or research findings across the items; then write summary_instructions (in Thai) saying what the combined summary should contain. false when the owner only wants the separate pieces (e.g. 30 item descriptions).
@@ -155,7 +155,7 @@ export function parseDraft(text: string): PlanDraft {
     review_rounds: int(raw.review_rounds, 0, 2, 1),
     title: str(raw.title, 200).trim() || "งานจากหน้าสั่งงาน",
     model: ["haiku", "sonnet", "opus", "fable"].includes(raw.model as string) ? (raw.model as string) : "sonnet",
-    max_tokens: int(raw.max_tokens, 256, 16_000, 4000),
+    max_tokens: int(raw.max_tokens, 256, 64_000, 4000),
     web_search_max_uses: int(raw.web_search_max_uses, 0, 10, 0),
     system: str(raw.system, 30_000),
     items,
@@ -170,7 +170,7 @@ export function draftParams(d: PlanDraft): Record<string, unknown> {
   if (d.job_type === SCENE_TYPE) {
     return {
       model: d.model,
-      max_tokens: Math.min(32_000, Math.max(4000, d.max_tokens)),
+      max_tokens: Math.min(64_000, Math.max(16_000, d.max_tokens)),
       ...(d.system.trim() !== "" ? { style: d.system } : {}),
       review_rounds: d.review_rounds,
       items: d.items.slice(0, 30),
@@ -178,7 +178,7 @@ export function draftParams(d: PlanDraft): Record<string, unknown> {
   }
   return {
     model: d.model,
-    max_tokens: d.max_tokens,
+    max_tokens: Math.min(16_000, d.max_tokens),
     ...(d.system.trim() !== "" ? { system: d.system } : {}),
     ...(d.web_search_max_uses > 0 ? { web_search: { max_uses: d.web_search_max_uses } } : {}),
     ...(d.summarize ? { summary: d.summary_instructions.trim() !== "" ? { instructions: d.summary_instructions } : {} } : {}),

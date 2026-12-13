@@ -196,7 +196,7 @@ export function Order() {
               <div className="field-row">
                 <label className="field">
                   <span>ความยาวโค้ดสูงสุด</span>
-                  <input type="number" inputMode="numeric" min={4000} max={32000} step={1000} value={p.max_tokens}
+                  <input type="number" inputMode="numeric" min={4000} max={64000} step={1000} value={p.max_tokens}
                     onChange={(e) => setParam({ max_tokens: Number(e.target.value) })} />
                 </label>
                 <label className="field">

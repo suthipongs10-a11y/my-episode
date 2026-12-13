@@ -163,7 +163,7 @@ describe("plan draft parsing", () => {
   it("clamps and cleans whatever the model returns", async () => {
     const { parseDraft } = await import("../src/jobtypes/plan");
     const d = parseDraft(`noise {"model":"gpt","max_tokens":999999,"web_search_max_uses":50,"items":[{"id":"A A","prompt":"p"},{"id":"a-a","prompt":"q"},{"prompt":""}],"warnings":[1,"w"]} tail`);
-    expect(d).toMatchObject({ feasible: true, title: "งานจากหน้าสั่งงาน", model: "sonnet", max_tokens: 16_000, web_search_max_uses: 10, warnings: ["w"] });
+    expect(d).toMatchObject({ feasible: true, title: "งานจากหน้าสั่งงาน", model: "sonnet", max_tokens: 64_000, web_search_max_uses: 10, warnings: ["w"] });
     expect(d.items).toEqual([{ id: "a-a", prompt: "p" }, { id: "item-02", prompt: "q" }]);
     expect(() => parseDraft("no braces")).toThrow();
   });

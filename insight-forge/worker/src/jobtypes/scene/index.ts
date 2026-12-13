@@ -22,8 +22,11 @@ const MODELS = ["haiku", "sonnet", "opus", "fable"];
 const MAX_ITEMS = 30;
 const MAX_PROMPT_CHARS = 8000;
 const MAX_STYLE_CHARS = 8000;
-const MAX_OUTPUT_TOKENS = 32_000;
-const DEFAULT_MAX_TOKENS = 16_000;
+const MAX_OUTPUT_TOKENS = 64_000;
+/** Thinking counts against max_tokens: Sonnet thinks at high effort by default and used all of 16,000 before writing a line. */
+const DEFAULT_MAX_TOKENS = 32_000;
+/** Medium effort keeps thinking short enough to leave room for the file. */
+const EFFORT = "medium";
 const ID_RE = /^[a-z0-9][a-z0-9_-]{0,39}$/;
 const MAX_REVIEW_ROUNDS = 2;
 /** A file larger than this is not sent for review, so a review's price is known in advance. */
@@ -70,6 +73,8 @@ Rules for the file:
 - Give characters readable silhouettes and proportions; group parts so they move together; add a gentle idle animation (breathing, swaying, flickering light) in the render loop.
 - After the first frame is rendered, set window.__sceneReady = true and document.body.dataset.sceneReady = "1".
 - No alert, prompt, forms, links, storage, cookies or fetch.
+- Keep the file compact: under about 900 lines and 45 KB. Build repeated parts (posts, tiles, trees, roof tiles, railings) with loops and small helper functions, never by writing each one out.
+- Plan briefly, then write the file. Your thinking and the file share one output limit; long deliberation leaves no room for the file.
 
 Answer with the HTML file inside one \`\`\`html code block and nothing after it.`;
 
@@ -80,6 +85,7 @@ function requestsOf(p: SceneParams): BatchRequest[] {
     params: {
       model: p.model,
       max_tokens: p.max_tokens,
+      output_config: { effort: EFFORT },
       system,
       messages: [{ role: "user", content: `Build this as one three.js HTML file:\n${item.prompt}` }],
     },
@@ -98,6 +104,7 @@ function reviewRequest(p: SceneParams, item: Item, html: string, jpegBase64: str
     params: {
       model: p.model,
       max_tokens: p.max_tokens,
+      output_config: { effort: EFFORT },
       system: p.style?.trim() ? `${REVIEW_SYSTEM}\n\nArt direction shared by every scene in this job:\n${p.style}` : REVIEW_SYSTEM,
       messages: [{
         role: "user",
@@ -290,7 +297,11 @@ function fromResult(id: string, r: BatchItemResult | undefined) {
       id,
       status: r.stop_reason === "max_tokens" ? "truncated" : "no_html",
       text: r.text.slice(0, 20_000),
-      note: r.stop_reason === "max_tokens" ? "the file was cut off at max_tokens; raise max_tokens" : "no complete HTML file in the answer",
+      note: r.stop_reason !== "max_tokens"
+        ? "no complete HTML file in the answer"
+        : r.text.trim() === ""
+          ? "max_tokens was used up by thinking before any code was written; raise max_tokens"
+          : "the file was cut off at max_tokens; raise max_tokens",
     };
   }
   return { id, status: "ok", text: html, format: "html" as const };
