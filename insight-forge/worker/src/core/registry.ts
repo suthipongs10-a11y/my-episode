@@ -25,6 +25,8 @@ export interface Estimate {
   models: string[];
   min_micro: number;
   max_micro: number;
+  /** Most Meshy credits the job can spend, for job types that use Meshy. */
+  credits?: number;
 }
 
 export interface FileWrite {
@@ -79,7 +81,7 @@ export interface JobClaude {
  * one R2 object at results/<job_id>/outputs.json holding this shape.
  */
 export interface JobOutputs {
-  items: { id: string; status: string; text: string; note?: string; sources?: string[]; search_errors?: string[]; format?: "html"; shots?: string[] }[];
+  items: { id: string; status: string; text: string; note?: string; sources?: string[]; search_errors?: string[]; format?: "html" | "sprite"; shots?: string[] }[];
 }
 export const outputsKey = (jobId: string) => `results/${jobId}/outputs.json`;
 
@@ -92,6 +94,30 @@ export interface JobBrowser {
   spacingMs: number;
 }
 
+export interface MeshyTaskView {
+  id: string;
+  status: string;
+  progress: number;
+  task_error?: { message?: string } | null;
+  model_urls?: Record<string, string>;
+  result?: Record<string, unknown> | null;
+}
+
+/**
+ * Meshy access scoped to one job. Credits are reserved against the job's cap
+ * (order params.max_credits) and the deploy-time monthly cap before a task is
+ * created.
+ */
+export interface JobMeshy {
+  create(kind: "image-to-3d" | "rigging" | "animations", body: Record<string, unknown>, credits: number): Promise<string>;
+  get(kind: "image-to-3d" | "rigging" | "animations", taskId: string): Promise<MeshyTaskView>;
+  download(url: string): Promise<ArrayBuffer>;
+  spent(): Promise<number>;
+  /** Animations already bought, shared by every job: action id -> R2 key. */
+  library(): Promise<Map<string, string>>;
+  addToLibrary(entry: { action_id: string; name: string; r2_key: string }): Promise<void>;
+}
+
 export interface EstimateContext {
   pricing: Pricing;
 }
@@ -102,6 +128,7 @@ export interface JobContext extends EstimateContext {
   github: JobGitHub;
   claude: JobClaude;
   browser: JobBrowser;
+  meshy: JobMeshy;
 }
 
 export interface JobResult {
@@ -124,6 +151,8 @@ export interface JobType {
   id: string;
   /** Internal job types are run by the Worker itself: never listed to or proposable by MCP callers. */
   internal?: boolean;
+  /** Owner-only job types are ordered from the Forge app (they need an upload): hidden from MCP callers. */
+  ownerOnly?: boolean;
   describe(): { summary: string; params_schema: Record<string, unknown> };
   validate(order: JobOrder): FieldError[];
   estimate(order: JobOrder, ctx: EstimateContext): Estimate;
@@ -158,6 +187,6 @@ export class Registry {
 
   /** Job types a requester may see and propose. */
   listPublic(): JobType[] {
-    return this.list().filter((t) => !t.internal);
+    return this.list().filter((t) => !t.internal && !t.ownerOnly);
   }
 }

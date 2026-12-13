@@ -9,6 +9,8 @@ export interface Env {
   ACCESS_AUD?: string;
   /** Hard monthly ceiling in USD. Only changeable by a deploy. */
   MONTHLY_HARD_CAP_USD?: string;
+  /** Monthly ceiling on Meshy credits. Only changeable by a deploy. */
+  MESHY_MONTHLY_CREDIT_CAP?: string;
   /** "development" enables the local owner bypass. Unset in production. */
   ENVIRONMENT?: string;
 
@@ -26,8 +28,10 @@ export interface Env {
   MCP_AUTH_TOKEN?: string;
   JOB_TOKEN_SIGNING_KEY?: string;
   GITHUB_CALLBACK_SECRET?: string;
+  MESHY_API_KEY?: string;
 
   // Optional endpoint overrides.
   ANTHROPIC_BASE_URL?: string;
   GITHUB_API_URL?: string;
+  MESHY_BASE_URL?: string;
 }

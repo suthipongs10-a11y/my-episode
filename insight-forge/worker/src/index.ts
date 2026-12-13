@@ -4,6 +4,7 @@ import { handleProxy } from "./claude/proxy";
 import { buildServices, type Overrides } from "./context";
 import { parseHardCapMicro } from "./core/budget";
 import { ForgeError } from "./core/errors";
+import { parseCreditCap } from "./meshy/client";
 import { deliverCallback, startJob, tick } from "./core/runner";
 import type { Env } from "./env";
 import { verifyCallback } from "./github/callback";
@@ -77,6 +78,12 @@ export function createHandler(overrides: Overrides = {}): ExportedHandler<Env> {
             preparePlan: (text) => preparePlan(svc, text),
             scheduler: schedulerDeps(svc),
             previousReportBytes: PREVIOUS_REPORT_BYTES,
+            sprites: {
+              catalog: () => svc.meshy.catalog(),
+              library: () => svc.meshy.library(),
+              monthSpent: () => svc.meshy.monthSpent(),
+              monthlyCap: parseCreditCap(env.MESHY_MONTHLY_CREDIT_CAP),
+            },
           });
         }
 

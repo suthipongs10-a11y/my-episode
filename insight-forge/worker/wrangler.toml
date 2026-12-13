@@ -42,6 +42,8 @@ bucket_name = "forge-results"
 # API. The PWA can set a lower monthly budget but can never raise it past this;
 # changing it takes an edit here and a deploy. Missing or invalid = 0 = no calls.
 MONTHLY_HARD_CAP_USD = "100"
+# Monthly ceiling on Meshy credits (the Meshy plan has 1,000 a month). Changeable only by a deploy.
+MESHY_MONTHLY_CREDIT_CAP = "500"
 # Origin used in approval links. Leave empty to use the origin the request
 # arrived on, which is right when this Worker also serves the PWA.
 PWA_ORIGIN = ""

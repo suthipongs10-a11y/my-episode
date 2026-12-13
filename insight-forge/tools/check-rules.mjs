@@ -22,6 +22,9 @@ for (const { rel, text } of files) {
   if (/kind:\s*"owner"/.test(text) && rel !== "api/auth.ts" && rel !== "core/caller.ts") fail(1, rel, "builds an owner caller outside api/auth.ts");
   // Rule 2: only claude/ talks to the Claude API.
   if (/@anthropic-ai\/sdk|api\.anthropic\.com/.test(text) && dir !== "claude") fail(2, rel, "reaches the Claude API outside claude/");
+  // Rule 2: only meshy/ talks to the Meshy API, and only it reads the Meshy key.
+  if (/api\.meshy\.ai/.test(text) && dir !== "meshy") fail(2, rel, "reaches the Meshy API outside meshy/");
+  if (/MESHY_API_KEY/.test(text) && !["env.ts", "context.ts", "meshy/client.ts"].includes(rel)) fail(2, rel, "touches MESHY_API_KEY");
   // Rule 3: the API key is read in exactly one place and never logged.
   if (/ANTHROPIC_API_KEY/.test(text) && !["env.ts", "context.ts", "claude/client.ts"].includes(rel)) fail(3, rel, "touches ANTHROPIC_API_KEY");
   if (/console\.\w+\([^)]*(apiKey|API_KEY|TOKEN|token\b|secret)/i.test(text)) fail(3, rel, "may log a secret");
@@ -34,7 +37,7 @@ for (const { rel, text } of files) {
 const pwa = walk(join(root, "pwa", "src")).concat(walk(join(root, "pwa", "public")));
 for (const path of pwa) {
   if (/\.(png)$/.test(path)) continue;
-  if (/ANTHROPIC_API_KEY|sk-ant-|GITHUB_TOKEN/.test(readFileSync(path, "utf8"))) fail(3, posix(relative(root, path)), "PWA references a secret");
+  if (/ANTHROPIC_API_KEY|sk-ant-|GITHUB_TOKEN|MESHY_API_KEY|msy_/.test(readFileSync(path, "utf8"))) fail(3, posix(relative(root, path)), "PWA references a secret");
 }
 
 if (failures.length > 0) {

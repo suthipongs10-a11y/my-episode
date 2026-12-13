@@ -9,6 +9,7 @@ import {
   bangkokDate, createSchedule, deleteSchedule, getSchedule, listSchedules, runSchedule, setScheduleEnabled,
   type ScheduleRow, type SchedulerDeps,
 } from "../core/schedules";
+import { MESHY_CREDITS, type CatalogEntry } from "../meshy/client";
 import { outputsKey, type Estimate, type FieldError, type JobOrder, type JobResult, type Registry } from "../core/registry";
 
 /**
@@ -34,6 +35,13 @@ export interface ApiDeps {
   scheduler: SchedulerDeps;
   /** The largest previous report a scheduled run carries, for worst-case pricing. */
   previousReportBytes: number;
+  /** Meshy reads for the sprite page: the animation catalog, what is owned, and the month's credits. */
+  sprites: {
+    catalog(): Promise<CatalogEntry[]>;
+    library(): Promise<Map<string, string>>;
+    monthSpent(): Promise<number>;
+    monthlyCap: number;
+  };
   preparePlan(request: unknown): Promise<{ order: JobOrder; estimate: Estimate; capMicro: number; execute(jobId: string): Promise<unknown> }>;
 }
 
@@ -49,7 +57,7 @@ async function checkOwnerOrder(
     o.requested_by = "forge-app";
     if (o.max_cost_usd === undefined) o.max_cost_usd = 0;
   }
-  const { order, errors } = validateOrder(o, deps.registry, settings.allowed_repos);
+  const { order, errors } = validateOrder(o, deps.registry, settings.allowed_repos, { owner: true });
   if (!order) return { order: null, estimate: null, errors, defaultCapMicro: 0 };
   try {
     const estimate = (deps.registry.get(order.type) as NonNullable<ReturnType<Registry["get"]>>).estimate(order, { pricing: deps.pricing });
@@ -109,6 +117,23 @@ function jobView(job: JobRow, registry: Registry) {
     started_at: job.started_at,
     finished_at: job.finished_at,
   };
+}
+
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+const UPLOAD_TYPES: Record<string, "png" | "jpg" | "webp"> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
+const CATALOG_KEY = "library/catalog.json";
+const CATALOG_TTL_MS = 24 * 3600 * 1000;
+/** The only stored files the app may read back by key. */
+const FILE_KEYS = [
+  { re: /^uploads\/[0-9a-f-]{36}\.(png|jpg|webp)$/, type: "application/octet-stream" },
+  { re: /^results\/j\d{8}-[0-9a-f]{10}\/(character\.glb|sprite\.json)$/, type: "application/octet-stream" },
+  { re: /^library\/anims\/[a-z0-9]{1,12}\.glb$/, type: "model/gltf-binary" },
+];
+
+function looksLike(b: Uint8Array, ext: "png" | "jpg" | "webp"): boolean {
+  if (ext === "png") return b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47;
+  if (ext === "jpg") return b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
+  return String.fromCharCode(...b.subarray(0, 4)) === "RIFF" && String.fromCharCode(...b.subarray(8, 12)) === "WEBP";
 }
 
 async function readJson(request: Request): Promise<Record<string, unknown>> {
@@ -295,6 +320,47 @@ export async function handleApi(request: Request, path: string, owner: Caller, d
       if (body.cap_multiplier !== undefined) patch.cap_multiplier = body.cap_multiplier as number;
       return Response.json({ settings: await updateSettings(db, patch, owner, now, deps.monthlyHardCapMicro) });
     }
+  }
+
+  if (method === "POST" && path === "/uploads") {
+    const type = (request.headers.get("content-type") ?? "").split(";")[0]!.trim();
+    const ext = UPLOAD_TYPES[type];
+    if (!ext) throw invalid("อัปโหลดได้เฉพาะ PNG, JPG หรือ WebP");
+    const bytes = new Uint8Array(await request.arrayBuffer());
+    if (bytes.byteLength === 0 || bytes.byteLength > MAX_UPLOAD_BYTES) throw invalid("รูปต้องไม่เกิน 10 MB");
+    if (!looksLike(bytes, ext)) throw invalid("ไฟล์ไม่ตรงกับชนิดรูปที่แจ้ง");
+    const key = `uploads/${crypto.randomUUID()}.${ext}`;
+    await deps.results.put(key, bytes, { httpMetadata: { contentType: type } });
+    return Response.json({ key });
+  }
+
+  if (method === "GET" && path === "/sprites/catalog") {
+    const cached = await deps.results.get(CATALOG_KEY);
+    let entry = cached ? ((await cached.json()) as { fetched_at: number; actions: CatalogEntry[] }) : null;
+    if (!entry || now - entry.fetched_at > CATALOG_TTL_MS) {
+      try {
+        entry = { fetched_at: now, actions: await deps.sprites.catalog() };
+        await deps.results.put(CATALOG_KEY, JSON.stringify(entry));
+      } catch (e) {
+        if (!entry) throw e; // no copy at all: report the failure
+      }
+    }
+    const [library, spent] = await Promise.all([deps.sprites.library(), deps.sprites.monthSpent()]);
+    return Response.json({
+      actions: entry.actions,
+      owned: [...library.keys()],
+      credits: MESHY_CREDITS,
+      month: { spent, cap: deps.sprites.monthlyCap },
+    });
+  }
+
+  if (method === "GET" && path.startsWith("/files/")) {
+    const key = decodeURIComponent(path.slice("/files/".length));
+    const kind = FILE_KEYS.find((f) => f.re.test(key));
+    if (!kind) throw notFound("file");
+    const object = await deps.results.get(key);
+    if (!object) throw notFound("file");
+    return new Response(object.body, { headers: { "content-type": object.httpMetadata?.contentType ?? kind.type, "cache-control": "private, max-age=86400" } });
   }
 
   throw notFound(`route ${method} /api${path}`);

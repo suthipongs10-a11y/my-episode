@@ -9,6 +9,7 @@ export function validateOrder(
   input: unknown,
   registry: Registry,
   allowedRepos: readonly string[],
+  opts: { owner?: boolean } = {},
 ): { order: JobOrder | null; errors: FieldError[] } {
   const errors: FieldError[] = [];
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
@@ -46,7 +47,7 @@ export function validateOrder(
   }
 
   const found = typeof o.type === "string" ? registry.get(o.type) : undefined;
-  const type = found && !found.internal ? found : undefined;
+  const type = found && !found.internal && (!found.ownerOnly || opts.owner) ? found : undefined;
   if (typeof o.type === "string" && o.type !== "" && !type) {
     errors.push({
       field: "type",

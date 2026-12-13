@@ -22,6 +22,8 @@ export default defineConfig(async () => ({
           GITHUB_CALLBACK_SECRET: "test-callback-secret-0123456789",
           ANTHROPIC_API_KEY: "sk-ant-test-not-a-real-key",
           GITHUB_TOKEN: "ghp_test_not_a_real_token",
+          MESHY_API_KEY: "meshy-test-not-a-real-key",
+          MESHY_MONTHLY_CREDIT_CAP: "500",
         },
       },
     }),
