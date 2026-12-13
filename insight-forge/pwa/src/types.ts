@@ -45,7 +45,7 @@ export interface Job {
 }
 
 export interface JobOutputs {
-  items: { id: string; status: string; text: string; note?: string; sources?: string[]; search_errors?: string[]; format?: "html"; shots?: string[] }[];
+  items: { id: string; status: string; text: string; note?: string; sources?: string[]; search_errors?: string[]; format?: "html" | "sprite"; shots?: string[] }[];
 }
 
 export interface OrderParams {
@@ -137,4 +137,29 @@ export interface SettingsResponse {
   monthly_hard_cap_micro: number;
   pricing: { updated_at: string; batch_discount_multiplier: number | null; models: Record<string, ModelPrice> };
   pricing_age_days: number | null;
+}
+
+export interface SpriteAction {
+  action_id: number;
+  name: string;
+  category: string;
+  sub_category: string;
+  preview_url: string;
+}
+
+export interface SpriteCatalog {
+  actions: SpriteAction[];
+  /** Library ids already bought ("walk", "run", or a Meshy action id as a string). */
+  owned: string[];
+  credits: { model: number; rig: number; perAction: number };
+  month: { spent: number; cap: number };
+}
+
+export interface SpriteManifest {
+  name: string;
+  character: string;
+  height_m: number;
+  image: string;
+  clips: { id: string; name: string; key: string }[];
+  failed: { id: string; name: string; reason: string }[];
 }

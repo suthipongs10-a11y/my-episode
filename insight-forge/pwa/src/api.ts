@@ -1,4 +1,4 @@
-import type { FieldErrorView, Job, JobOutputs, JobStatus, OrderDraft, OrderEstimate, Schedule, Settings, SettingsResponse, Summary } from "./types";
+import type { SpriteCatalog, SpriteManifest, FieldErrorView, Job, JobOutputs, JobStatus, OrderDraft, OrderEstimate, Schedule, Settings, SettingsResponse, Summary } from "./types";
 
 const BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? "";
 
@@ -10,7 +10,7 @@ export class ApiError extends Error {
 
 const THAI_ERRORS: Record<string, string> = {
   unauthorized: "ยังไม่ได้เข้าสู่ระบบ หรือเซสชันหมดอายุ ลองโหลดหน้านี้ใหม่",
-  not_configured: "เซิร์ฟเวอร์ยังตั้งค่าไม่ครบ ตรวจการตั้งค่า Cloudflare Access ของ Worker",
+  not_configured: "เซิร์ฟเวอร์ยังตั้งค่าไม่ครบ (Cloudflare Access หรือคีย์ Meshy ของ Worker)",
   conflict: "สถานะของงานเปลี่ยนไปแล้ว ลองรีเฟรชแล้วทำใหม่",
   forbidden: "ไม่มีสิทธิ์ทำรายการนี้",
   invalid: "ข้อมูลที่กรอกไม่ถูกต้อง",
@@ -21,6 +21,7 @@ const THAI_ERRORS: Record<string, string> = {
   kill_switch: "สวิตช์หยุดทั้งหมดเปิดอยู่",
   pricing_missing: "ตารางราคายังไม่ครบ",
   not_found: "ไม่พบรายการนี้",
+  upstream: "บริการภายนอก (Meshy) ตอบกลับผิดพลาด ลองใหม่อีกครั้ง",
 };
 
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
@@ -48,7 +49,26 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
   return data as T;
 }
 
+/** A stored sprite file (upload, character, clip or manifest), read with the owner's session. */
+export const fileUrl = (key: string) => `${BASE}/api/files/${key}`;
+
+async function upload(file: File): Promise<string> {
+  let res: Response;
+  try {
+    res = await fetch(`${BASE}/api/uploads`, { method: "POST", credentials: "include", headers: { "content-type": file.type, "x-forge-request": "1" }, body: file });
+  } catch {
+    throw new ApiError(0, "network", "อัปโหลดไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่");
+  }
+  const data = (await res.json().catch(() => null)) as { key?: string; error?: string; message?: string } | null;
+  if (!res.ok || !data?.key) throw new ApiError(res.status, data?.error ?? "internal", data?.message ?? "อัปโหลดไม่สำเร็จ");
+  return data.key;
+}
+
 export const api = {
+  upload,
+  spriteCatalog: () => call<SpriteCatalog>("GET", "/sprites/catalog"),
+  spriteManifest: (jobId: string) => call<SpriteManifest>("GET", `/files/results/${encodeURIComponent(jobId)}/sprite.json`),
+  runSprite: (order: Record<string, unknown>) => call<{ job: Job }>("POST", "/orders/run", { order, cap_usd: 0 }).then((r) => r.job),
   summary: () => call<Summary>("GET", "/summary"),
   jobs: (status?: JobStatus) => call<{ jobs: Job[] }>("GET", `/jobs${status ? `?status=${status}` : ""}`).then((r) => r.jobs),
   job: (id: string) => call<{ job: Job }>("GET", `/jobs/${encodeURIComponent(id)}`).then((r) => r.job),

@@ -151,6 +151,26 @@ textarea:focus-visible, select:focus-visible { outline: 3px solid var(--info); o
 .shortcuts .btn { padding: 0 8px; }
 .shortcuts .btn-primary { grid-column: 1 / -1; }
 
+.sub { font-size: 1rem; margin-top: 6px; }
+.section { font-size: 1.05rem; margin: 8px 0 0; }
+.sprite-upload { max-height: 220px; width: auto; max-width: 100%; align-self: center; border-radius: 12px; background: var(--bg); }
+.picked { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; margin: 0; }
+.picked .chip { border: 0; cursor: pointer; font: inherit; font-size: 0.8rem; min-height: 32px; }
+.anims { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+.anim { display: flex; flex-direction: column; gap: 4px; padding: 6px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font: inherit; text-align: left; cursor: pointer; min-width: 0; }
+.anim img, .anim-noimg { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; background: #e9e6e1; display: flex; align-items: center; justify-content: center; color: #555; font-size: 0.75rem; }
+.anim-name { font-size: 0.8rem; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.anim-meta { font-size: 0.7rem; color: var(--mute); overflow-wrap: anywhere; }
+.anim-on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.studio-view { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+.studio-view figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.raw-view { width: 160px; background: #eeece8; border-radius: 10px; }
+.compass { max-width: 100%; height: auto; background: #eeece8; border-radius: 10px; image-rendering: pixelated; }
+.field-row.three { grid-template-columns: 1fr 1fr 1fr; }
+.clip summary { justify-content: space-between; gap: 8px; }
+.clip summary .check { min-height: 44px; align-items: center; color: var(--text); }
+.clip[open] > .field-row { margin-top: 8px; }
+
 @media (min-width: 720px) {
   .app { display: flex; flex-direction: column; }
   .tabs { order: -1; position: sticky; top: 0; left: auto; right: auto; border-top: 0; border-bottom: 1px solid var(--line); padding-bottom: 0; }

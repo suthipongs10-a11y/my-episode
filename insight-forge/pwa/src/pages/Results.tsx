@@ -80,7 +80,9 @@ function Outputs({ jobId }: { jobId: string }) {
               {item.id === "_summary" ? "สรุปรวม" : item.id}
               {item.status !== "ok" && <span className="chip chip-warn">{ITEM_STATUS[item.status] ?? item.status}</span>}
             </summary>
-            {item.format === "html" && item.text
+            {item.format === "sprite"
+              ? <div className="actions"><a className="btn btn-primary" href={`#/studio/${jobId}`}>เปิดสตูดิโอสไปรต์</a></div>
+              : item.format === "html" && item.text
               ? <ScenePreview jobId={jobId} id={item.id} html={item.text} shots={item.shots ?? []} />
               : item.text ? <pre>{item.text}</pre> : <p className="hint">ไม่มีข้อความ{item.note ? ` (${item.note})` : ""}</p>}
             {item.format === "html" && item.note && <p className="hint">{item.note}</p>}
