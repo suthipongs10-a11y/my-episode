@@ -2,6 +2,13 @@ import { useEffect, useState } from "react";
 import { ApiError, api } from "../api";
 import { MODEL_LABEL, usd, usdRange } from "../format";
 import type { FieldErrorView, OrderDraft, OrderEstimate } from "../types";
+import { handOff } from "../media/handoff";
+
+/** Drafts the owner finishes on a media page, where the model, references and service cost are chosen. */
+const MEDIA_PAGE: Record<string, { label: string; href: string }> = {
+  "image.generate": { label: "ภาพ", href: "#/images" },
+  "prop.model": { label: "โมเดล 3 มิติ", href: "#/props" },
+};
 import { Notice, PageTitle } from "../ui";
 import { Schedules } from "./Schedules";
 
@@ -135,6 +142,7 @@ export function Order() {
   const p = draft?.params;
   const searches = p?.web_search?.max_uses ?? 0;
   const isScene = draft?.type === "scene.threejs";
+  const media = draft ? MEDIA_PAGE[draft.type] : undefined;
   const capNum = Number(cap);
   const capValid = cap.trim() !== "" && Number.isFinite(capNum) && capNum >= 0;
   const setParam = (patch: Partial<NonNullable<typeof p>>) => draft && p && edit({ ...draft, params: { ...p, ...patch } });
@@ -169,7 +177,29 @@ export function Order() {
         </div>
       </section>
 
-      {draft && p && (
+      {draft && p && media && (
+        <section className="card">
+          <h2>{draft.title}</h2>
+          {warnings.length > 0 && (
+            <Notice tone="warn">
+              <ul className="warn-list">{warnings.map((w, i) => <li key={i}>{w}</li>)}</ul>
+            </Notice>
+          )}
+          <p>ร่างเป็นงาน{media.label} {p.items.length} ชิ้น เลือกโมเดล ขนาด ภาพอ้างอิง และดูราคาต่อในหน้า{media.label}</p>
+          <ol className="items">
+            {p.items.slice(0, 5).map((it) => <li key={it.id}><strong>{it.id}</strong> <span className="hint">{it.prompt.slice(0, 140)}{it.prompt.length > 140 ? "…" : ""}</span></li>)}
+          </ol>
+          {p.items.length > 5 && <p className="hint">และอีก {p.items.length - 5} ชิ้น</p>}
+          <div className="actions">
+            <button className="btn btn-primary" onClick={() => { handOff(draft); location.hash = media.href; }}>
+              เปิดในหน้า{media.label}
+            </button>
+            <button className="btn" onClick={() => { setDraft(null); setWarnings([]); }}>ทิ้งร่างนี้</button>
+          </div>
+        </section>
+      )}
+
+      {draft && p && !media && (
         <section className="card">
           <h2>ใบสั่งงาน</h2>
           {planCost !== null && <p className="hint">ค่าร่าง {usd(Math.round(planCost * 1_000_000))}</p>}

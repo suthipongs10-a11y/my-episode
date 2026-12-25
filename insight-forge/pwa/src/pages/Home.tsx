@@ -1,4 +1,5 @@
-import { api } from "../api";
+import { useEffect, useState } from "react";
+import { api, call } from "../api";
 import { usd } from "../format";
 import { usePolling } from "../hooks";
 import { Empty, Loading, Notice, PageTitle, Progress } from "../ui";
@@ -56,6 +57,8 @@ export function Home() {
         </p>
       </section>
 
+      <ServiceUsage />
+
       <a className={`big-link ${counts.proposed > 0 ? "big-link-warn" : ""}`} href="#/pending">
         <span className="big-count">{counts.proposed}</span>
         <span>งานรออนุมัติ</span>
@@ -88,5 +91,39 @@ export function Home() {
         )}
       </section>
     </>
+  );
+}
+
+interface ServiceRow { service: string; unit: "credits" | "usd_micro"; spent: number; cap: number }
+
+const SERVICE_NAME: Record<string, string> = { meshy: "Meshy (3 มิติ, สไปรต์)", gemini: "Gemini (ภาพ)", cartesia: "Cartesia (เสียง)" };
+
+/** This month's spending on the outside services, each against its own ceiling. */
+function ServiceUsage() {
+  const [rows, setRows] = useState<ServiceRow[] | null>(null);
+  useEffect(() => {
+    call<{ services: ServiceRow[] }>("GET", "/services/usage").then((r) => setRows(r.services), () => setRows(null));
+  }, []);
+  if (!rows) return null;
+  const show = (r: ServiceRow, v: number) => (r.unit === "usd_micro" ? usd(v) : `${v.toLocaleString("th-TH")} เครดิต`);
+  return (
+    <section className="card">
+      <h2>บริการภายนอกเดือนนี้</h2>
+      <ul className="list">
+        {rows.map((r) => {
+          const pct = r.cap > 0 ? Math.min(100, Math.round((r.spent / r.cap) * 100)) : 100;
+          return (
+            <li key={r.service}>
+              <strong>{SERVICE_NAME[r.service] ?? r.service}</strong>
+              <span className="hint"> {show(r, r.spent)} จากเพดาน {show(r, r.cap)}{r.cap === 0 ? " (ยังไม่ได้ตั้งเพดาน ใช้ไม่ได้)" : ""}</span>
+              <div className="progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={`สัดส่วนที่ใช้ของ ${r.service}`}>
+                <div className={`progress-bar ${pct >= 90 ? "progress-bad" : ""}`} style={{ width: `${pct}%` }} />
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="hint">เพดานรายเดือนของแต่ละบริการเปลี่ยนได้เฉพาะตอน deploy (wrangler.toml) ไม่นับรวมในงบ Claude</p>
+    </section>
   );
 }

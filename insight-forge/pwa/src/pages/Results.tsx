@@ -4,6 +4,7 @@ import { timeAgo, usd } from "../format";
 import { usePolling } from "../hooks";
 import type { Job, JobOutputs } from "../types";
 import { Empty, Loading, Notice, PageTitle, Row } from "../ui";
+import { DownloadAll, MediaItem } from "../media/Gallery";
 
 const ITEM_STATUS: Record<string, string> = {
   ok: "สมบูรณ์",
@@ -15,6 +16,7 @@ const ITEM_STATUS: Record<string, string> = {
   paused: "ค้นข้อมูลไม่จบ คำตอบอาจไม่ครบ",
   missing: "ไม่มีผลกลับมา",
   no_html: "ไม่ได้ไฟล์ HTML ที่สมบูรณ์",
+  skipped: "ข้ามไป",
 };
 
 /**
@@ -74,13 +76,20 @@ function Outputs({ jobId }: { jobId: string }) {
   if (outputs) {
     return (
       <div className="outputs">
+        <DownloadAll jobId={jobId} outputs={outputs} />
         {outputs.items.map((item) => (
           <details key={item.id} open={item.id === "_summary"} className={item.id === "_summary" ? "summary-item" : undefined}>
             <summary>
               {item.id === "_summary" ? "สรุปรวม" : item.id}
               {item.status !== "ok" && <span className="chip chip-warn">{ITEM_STATUS[item.status] ?? item.status}</span>}
             </summary>
-            {item.format === "sprite"
+            {(item.format === "image" || item.format === "audio" || item.format === "model") ? (
+              <>
+                <MediaItem item={item} />
+                {item.text && <p className="media-text">{item.text}</p>}
+                {item.note && <p className="hint">{item.note}</p>}
+              </>
+            ) : item.format === "sprite"
               ? <div className="actions"><a className="btn btn-primary" href={`#/studio/${jobId}`}>เปิดสตูดิโอสไปรต์</a></div>
               : item.format === "html" && item.text
               ? <ScenePreview jobId={jobId} id={item.id} html={item.text} shots={item.shots ?? []} />

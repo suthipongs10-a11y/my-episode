@@ -18,6 +18,10 @@ const PLAN_MAX_TOKENS = 8000;
 /** The job types the planner can draft for. */
 export const BATCH_TYPE = "prompt.batch";
 export const SCENE_TYPE = "scene.threejs";
+export const IMAGE_TYPE = "image.generate";
+export const PROP_TYPE = "prop.model";
+/** Draft types the owner finishes on their own page (model, references, cost). */
+export const MEDIA_TYPES = [IMAGE_TYPE, PROP_TYPE];
 
 export interface PlanDraft {
   feasible: boolean;
@@ -90,7 +94,9 @@ ${priceLines(pricing)}
 Web search costs $0.01 per search plus its results as input tokens.
 
 Rules for the draft:
-- job_type: "${SCENE_TYPE}" when the owner wants 3D scenes, characters, buildings, landscapes or environments built or shown in 3D; otherwise "${BATCH_TYPE}".
+- job_type: "${IMAGE_TYPE}" when the owner wants 2D pictures made (illustrations, scene art, backgrounds, item icons, character portraits or full-body art, concept art). "${PROP_TYPE}" when the owner wants 3D model files of objects (weapons, furniture, trees, buildings, items as GLB). "${SCENE_TYPE}" when the owner wants whole 3D scenes or environments built in code and viewed in the browser. Otherwise "${BATCH_TYPE}". Voice or dialogue audio cannot be drafted here: choose "${BATCH_TYPE}" only if the owner also wants text written, and say in warnings (in Thai) that voice lines are ordered on the voice page (เสียงพากย์).
+- For "${IMAGE_TYPE}": "system" is the art direction shared by every picture (style, medium, palette, era, line quality, lighting, what to avoid); each item prompt describes one picture concretely (subject, pose, composition, framing, background, mood) in English; one item per picture the owner needs, never fewer than asked; at most 200 items. Leave model, max_tokens and web_search_max_uses at their defaults; summarize false. The owner picks the image model, size and reference pictures on the next page.
+- For "${PROP_TYPE}": "system" is a short shared style (under 200 characters, e.g. "stylized low-poly wuxia game asset, hand-painted texture"); each item prompt describes one object's shape and materials in English in under 500 characters; at most 30 items; summarize false.
 - For "${SCENE_TYPE}": "system" is the art direction shared by every scene (palette, era, mood, level of detail); each item prompt describes one scene in concrete visual detail; model sonnet unless the owner asks otherwise (opus for complex characters); max_tokens 32000, or 48000 for very detailed scenes (it includes thinking); review_rounds 1 by default, 2 when the owner stresses quality, 0 when the owner stresses cost; set web_search_max_uses 0 and summarize false. At most 30 items.
 - Split the work into independent items. Each item is run alone and cannot see other items, so every item prompt must be self-contained. Aim for as many items as the request needs, up to 100.
 - Put shared instructions, context and output format in "system". Write the system prompt and item prompts in English unless Thai text is the material itself; tell the model to answer in Thai unless the request says otherwise.
@@ -101,11 +107,11 @@ Rules for the draft:
 - summarize: true when the owner wants overall conclusions, a ranked list, a report or research findings across the items; then write summary_instructions (in Thai) saying what the combined summary should contain. false when the owner only wants the separate pieces (e.g. 30 item descriptions).
 - If the owner gives a budget, keep the worst case (all searches used, every answer at max_tokens) within it.
 - title: what the job does, in Thai, under 120 characters.
-- warnings: Thai sentences about anything the owner should know: limits of this job type, things it cannot do (it cannot read the owner's files or repo, make images, or run code), assumptions you made. Empty list if none.
+- warnings: Thai sentences about anything the owner should know: limits of this job type, things it cannot do (text jobs cannot read the owner's files or repo, or run code), assumptions you made. Empty list if none.
 - feasible: false if the request cannot be done by this job type at all; then explain why in warnings and leave items empty.
 
 Answer with one JSON object and nothing else:
-{"feasible": true, "job_type": "${BATCH_TYPE}|${SCENE_TYPE}", "review_rounds": 1, "title": "...", "model": "haiku|sonnet|opus|fable", "max_tokens": 4000, "web_search_max_uses": 0, "system": "...", "items": [{"id": "...", "prompt": "..."}], "summarize": false, "summary_instructions": "", "warnings": ["..."]}`;
+{"feasible": true, "job_type": "${BATCH_TYPE}|${SCENE_TYPE}|${IMAGE_TYPE}|${PROP_TYPE}", "review_rounds": 1, "title": "...", "model": "haiku|sonnet|opus|fable", "max_tokens": 4000, "web_search_max_uses": 0, "system": "...", "items": [{"id": "...", "prompt": "..."}], "summarize": false, "summary_instructions": "", "warnings": ["..."]}`;
 
   return {
     model: PLAN_MODEL,
@@ -139,7 +145,7 @@ export function parseDraft(text: string): PlanDraft {
     typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v))) : dflt;
 
   const seen = new Set<string>();
-  const items = (Array.isArray(raw.items) ? raw.items : []).slice(0, 100).flatMap((it, i) => {
+  const items = (Array.isArray(raw.items) ? raw.items : []).slice(0, raw.job_type === IMAGE_TYPE ? 200 : 100).flatMap((it, i) => {
     const o = (it ?? {}) as Record<string, unknown>;
     const prompt = str(o.prompt, 30_000).trim();
     if (prompt === "") return [];
@@ -151,7 +157,7 @@ export function parseDraft(text: string): PlanDraft {
 
   return {
     feasible: raw.feasible !== false,
-    job_type: raw.job_type === SCENE_TYPE ? SCENE_TYPE : BATCH_TYPE,
+    job_type: [SCENE_TYPE, IMAGE_TYPE, PROP_TYPE].includes(raw.job_type as string) ? (raw.job_type as string) : BATCH_TYPE,
     review_rounds: int(raw.review_rounds, 0, 2, 1),
     title: str(raw.title, 200).trim() || "งานจากหน้าสั่งงาน",
     model: ["haiku", "sonnet", "opus", "fable"].includes(raw.model as string) ? (raw.model as string) : "sonnet",
@@ -167,6 +173,19 @@ export function parseDraft(text: string): PlanDraft {
 
 /** Params for the chosen job type, built from a draft. */
 export function draftParams(d: PlanDraft): Record<string, unknown> {
+  if (d.job_type === IMAGE_TYPE) {
+    return {
+      ...(d.system.trim() !== "" ? { style: d.system.slice(0, 4000) } : {}),
+      items: d.items.slice(0, 200).map((it) => ({ id: it.id, prompt: it.prompt.slice(0, 6000) })),
+    };
+  }
+  if (d.job_type === PROP_TYPE) {
+    const style = d.system.trim().slice(0, 200);
+    return {
+      ...(style !== "" ? { style } : {}),
+      items: d.items.slice(0, 30).map((it) => ({ id: it.id, prompt: it.prompt.slice(0, Math.max(100, 790 - style.length)) })),
+    };
+  }
   if (d.job_type === SCENE_TYPE) {
     return {
       model: d.model,
