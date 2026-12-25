@@ -1,9 +1,11 @@
-import type { FieldMetric, JobPageSpeed, PageSpeedData, PageSpeedIssue, PageSpeedMetric, PageSpeedResult, PageSpeedStrategy } from "./port";
+import type { FieldMetric, JobPageSpeed, PageSpeedData, PageSpeedIssue, PageSpeedMetric, PageSpeedResult, PageSpeedRunOptions, PageSpeedStrategy } from "./port";
 
 /**
  * The only module that calls the PageSpeed Insights API (CLAUDE.md rule 2).
  * Free to use; the key is optional and only raises the quota. A job gets at
- * most MAX_CALLS_PER_JOB calls, each timed out and byte-capped, and only a few
+ * most MAX_CALLS_PER_JOB calls (counted here and, across invocations, by
+ * the count the job records before each call and passes as priorCalls), each
+ * timed out and byte-capped, and only a few
  * parts of the (multi-megabyte) answer are kept. Any failure becomes
  * { ok: false, reason } so the audit goes on without PageSpeed data. The
  * reason never contains the request URL, which carries the key.
@@ -127,11 +129,12 @@ export class PageSpeedGateway {
   constructor(private readonly deps: PageSpeedDeps) {}
 
   forJob(jobId: string): JobPageSpeed {
-    return { run: (url, strategy) => this.run(jobId, url, strategy) };
+    return { run: (url, strategy, opts) => this.run(jobId, url, strategy, opts) };
   }
 
-  private async run(jobId: string, url: string, strategy: PageSpeedStrategy): Promise<PageSpeedResult> {
-    const n = this.used.get(jobId) ?? 0;
+  private async run(jobId: string, url: string, strategy: PageSpeedStrategy, opts: PageSpeedRunOptions = {}): Promise<PageSpeedResult> {
+    const prior = typeof opts.priorCalls === "number" && Number.isFinite(opts.priorCalls) ? Math.max(0, Math.floor(opts.priorCalls)) : 0;
+    const n = Math.max(this.used.get(jobId) ?? 0, prior);
     if (n >= MAX_CALLS_PER_JOB) return { ok: false, reason: `at most ${MAX_CALLS_PER_JOB} PageSpeed calls per job` };
     this.used.set(jobId, n + 1);
     if (strategy !== "mobile" && strategy !== "desktop") return { ok: false, reason: "strategy must be mobile or desktop" };

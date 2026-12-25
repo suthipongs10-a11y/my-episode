@@ -68,6 +68,12 @@ export const MAX_SITEMAP_FILES = 5;
 export const MAX_SITEMAP_URLS = 5000;
 export const CONCURRENCY = 3;
 export const MAX_SEEN = 4000;
+/**
+ * Longer same-site URLs are counted as links but never queued or kept. With
+ * the per-page link cap this bounds crawl.json (read and written whole every
+ * tick) to a few MB even for a hostile site, far inside the Worker's 128 MB.
+ */
+export const MAX_URL_CHARS = 300;
 const ROBOTS_TOKEN = "insightforgeaudit";
 const TRACKING = /^(utm_|fbclid$|gclid$|msclkid$|yclid$|mc_cid$|mc_eid$|igshid$)/i;
 const NON_HTML_EXT = /\.(pdf|jpe?g|png|gif|webp|avif|svg|ico|bmp|css|js|mjs|json|xml|txt|zip|gz|rar|7z|tar|mp3|mp4|webm|mov|avi|woff2?|ttf|otf|eot|doc|docx|xls|xlsx|ppt|pptx|csv|apk|exe|dmg)$/i;
@@ -276,7 +282,7 @@ async function absorb(st: CrawlState, url: string, depth: number, r: WebPage): P
     if (n === null) return { internal: null, external: false };
     const site = toSite(n, st);
     if (site === null) return { internal: null, external: true };
-    return { internal: site, external: false, list: !NON_HTML_EXT.test(new URL(site).pathname) };
+    return { internal: site, external: false, list: site.length <= MAX_URL_CHARS && !NON_HTML_EXT.test(new URL(site).pathname) };
   });
   st.pages.push(pageFactsOf(url, r, parsed));
   const seen = new Set(st.seen);
@@ -384,7 +390,7 @@ export async function crawlStep(st: CrawlState, web: Web, budget: Budget): Promi
           const n = normalizeUrl(loc);
           const site = n ? toSite(n, st) : null;
           if (site === null) st.sitemap.ignored_offsite++;
-          else if (st.sitemap.urls.length >= MAX_SITEMAP_URLS) st.sitemap.truncated = true;
+          else if (st.sitemap.urls.length >= MAX_SITEMAP_URLS || site.length > MAX_URL_CHARS) st.sitemap.truncated = true;
           else if (!st.sitemap.urls.includes(site)) {
             st.sitemap.urls.push(site);
             kept++;

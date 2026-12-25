@@ -4,13 +4,15 @@ import pricingJson from "../../config/pricing.json";
 import { buildServices } from "../src/context";
 import { updateSettings } from "../src/core/budget";
 import type { Pricing } from "../src/core/estimator";
-import { approve, getJob, propose } from "../src/core/jobs";
+import { approve, getJob, propose, type JobRow } from "../src/core/jobs";
 import { validateOrder } from "../src/core/order";
-import { outputsKey, type JobOutputs, type JobResult } from "../src/core/registry";
+import { outputsKey, type JobContext, type JobOutputs, type JobResult } from "../src/core/registry";
 import { startJob, tick } from "../src/core/runner";
 import { buildRegistry } from "../src/jobtypes";
 import { batchEngine } from "../src/jobtypes/prompt_batch";
-import { crawlStep, newCrawl, normalizeUrl, parseRobots, parseSitemap, robotsAllows, robotsFor, type CrawlState } from "../src/jobtypes/seo/crawl";
+import { TICK_MS } from "../src/jobtypes/seo";
+import { WebFetcher } from "../src/web/fetcher";
+import { crawlStep, MAX_URL_CHARS, newCrawl, normalizeUrl, parseRobots, parseSitemap, robotsAllows, robotsFor, type CrawlState } from "../src/jobtypes/seo/crawl";
 import { parseHtml } from "../src/jobtypes/seo/html";
 import { normalize } from "../src/jobtypes/seo/params";
 import { buildPassA, buildPassB, widestAnalysis, widestSource } from "../src/jobtypes/seo/prompts";
@@ -295,6 +297,34 @@ describe("crawler pieces", () => {
     await crawlStep(st, web, { fetches: 15, deadline: Date.now() - 1 });
     expect(calls.length).toBeLessThanOrEqual(30);
   });
+
+  it("keeps crawl.json to a few MB for a hostile site: 50 pages of a thousand long links each", async () => {
+    const pad = (n: number, len: number) => `/${String(n).padStart(len, "0")}`;
+    const hostile = (seed: number) =>
+      html({
+        title: "t".repeat(500), desc: "d".repeat(1000), h1: "h",
+        head: Array.from({ length: 100 }, (_, i) => `<link rel="alternate" hreflang="x${i}" href="https://www.example.com/${"h".repeat(900)}"><meta property="og:k${i}" content="${"o".repeat(900)}">`).join(""),
+        body: `<p>${longText.repeat(20)}</p>` +
+          Array.from({ length: 1000 }, (_, i) => `<a href="${pad(seed * 1000 + i, i % 2 === 0 ? 250 : 2000)}">x</a>`).join(""),
+      });
+    let n = 0;
+    const web = {
+      get: async (url: string) => {
+        const path = new URL(url).pathname;
+        if (path === "/robots.txt" || path === "/sitemap.xml") return { url, final_url: url, status: 404, redirects: [], headers: { "content-type": "text/html" }, text: "", bytes: 0, truncated: false, ms: 5 };
+        const body = hostile(n++);
+        return { url, final_url: url, status: 200, redirects: [], headers: { "content-type": "text/html" }, text: body, bytes: body.length, truncated: false, ms: 5 };
+      },
+    };
+    const st = newCrawl("https://www.example.com/", 50);
+    for (let i = 0; i < 20 && st.stage !== "done"; i++) await crawlStep(st, web, { fetches: 15, deadline: Date.now() + 60_000 });
+    expect(st.pages).toHaveLength(50);
+    const size = JSON.stringify(st).length;
+    expect(size).toBeLessThan(8_000_000); // without the URL cap this crawl kept over 20 MB
+    expect(st.pages.every((p) => p.internal_links.length <= 200 && p.internal_links.every((l) => l.length <= MAX_URL_CHARS))).toBe(true);
+    expect(st.seen.every((u) => u.length <= MAX_URL_CHARS)).toBe(true);
+    expect(st.pages[1]!.links.internal).toBe(1000); // long links are still counted
+  });
 });
 
 describe("PageSpeed gateway", () => {
@@ -346,6 +376,18 @@ describe("PageSpeed gateway", () => {
     expect(calls).toHaveLength(4);
     expect((await gw.forJob("other-job").run("https://www.example.com/", "mobile")).ok).toBe(true);
   });
+
+  it("counts the calls the job made in earlier invocations, so a new gateway cannot go past four", async () => {
+    const { gw, calls } = gateway(() => Response.json(PSI_BODY));
+    expect(await gw.forJob("job-y").run("https://www.example.com/", "mobile", { priorCalls: 4 })).toMatchObject({ ok: false, reason: "at most 4 PageSpeed calls per job" });
+    expect(calls).toHaveLength(0);
+    const fresh = gateway(() => Response.json(PSI_BODY));
+    const job = fresh.gw.forJob("job-z");
+    expect((await job.run("https://www.example.com/", "mobile", { priorCalls: 2 })).ok).toBe(true);
+    expect((await job.run("https://www.example.com/", "desktop", { priorCalls: 0 })).ok).toBe(true);
+    expect((await job.run("https://www.example.com/", "desktop")).ok).toBe(false);
+    expect(fresh.calls).toHaveLength(2);
+  });
 });
 
 describe("estimate", () => {
@@ -375,6 +417,10 @@ describe("estimate", () => {
 });
 
 describe("seo.audit run", () => {
+  it("leaves room for other jobs: a tick starts new work for at most about three minutes", () => {
+    expect(TICK_MS).toBeLessThanOrEqual(3 * 60_000);
+  });
+
   it("crawls the fake site, then runs analysis, research and the report, and spends no more than the estimate", async () => {
     const { id, estimate } = await approvedJob({ keywords: ["รองเท้า"], competitors: ["rival.com"], business: "Example Shop sells things in Bangkok" });
     const world = fakeWorld();
@@ -534,5 +580,145 @@ describe("seo.audit run", () => {
     const again = await drive(services(world.fetch), world, stopped.id);
     expect(again.status).toBe("failed");
     expect(world.state.anthropic).toBe(0);
+  });
+});
+
+describe("seo.audit is safe to cut off at any point", () => {
+  /** The real context, with every checkpoint and batch submission logged (and optionally a death right after a submission). */
+  async function loggedContext(svc: ReturnType<typeof services>, job: JobRow, opts: { dieAfterSubmit?: boolean } = {}) {
+    const type = buildRegistry().get("seo.audit")!;
+    const real = await svc.runner.makeContext(job, type);
+    const log: (string | { checkpoint: unknown })[] = [];
+    let submitted = false;
+    const ctx: JobContext = {
+      ...real,
+      checkpoint: async (step) => {
+        if (opts.dieAfterSubmit && submitted) throw new Error("the invocation was killed");
+        log.push({ checkpoint: step.state });
+        await real.checkpoint(step);
+      },
+      claude: {
+        ...real.claude,
+        submitBatch: async (stage, requests) => {
+          log.push(`submit ${stage}`);
+          const r = await real.claude.submitBatch(stage, requests);
+          submitted = true;
+          return r;
+        },
+      },
+    };
+    return { ctx, log, type };
+  }
+
+  const stateOf = async (id: string) => JSON.parse((await getJob(db, id)).state_json!) as Record<string, unknown>;
+
+  it("start() makes no outside call: no crawl, no PageSpeed, no batch", async () => {
+    const { id } = await approvedJob();
+    const world = fakeWorld();
+    await startJob(services(world.fetch).runner, id);
+    expect(world.calls).toHaveLength(0);
+    expect(await env.RESULTS.get(`results/${id}/crawl.json`)).toBeNull();
+    const job = await getJob(db, id);
+    expect(job.status).toBe("running");
+    expect(JSON.parse(job.state_json!)).toEqual({ v: 1, phase: "crawl" });
+  });
+
+  it("recovers from a missing state from what R2 already holds, fetching no page twice", async () => {
+    const { id } = await approvedJob();
+    const world = fakeWorld();
+    const svc = services(world.fetch);
+    await startJob(svc.runner, id);
+    // A tick that crawled a little and died before its state was saved.
+    const partial = newCrawl("http://example.com/", 6);
+    await crawlStep(partial, new WebFetcher(world.fetch), { fetches: 4, deadline: Date.now() + 60_000 });
+    expect(partial.stage).toBe("pages");
+    await env.RESULTS.put(`results/${id}/crawl.json`, JSON.stringify(partial));
+    await db.prepare("UPDATE jobs SET state_json = NULL WHERE id = ?").bind(id).run();
+
+    for (let i = 0; i < 10 && (await getJob(db, id)).status === "running"; i++) {
+      if (world.state.batches.length > 0) world.state.ended = true;
+      await tick(svc.runner);
+    }
+    const job = await getJob(db, id);
+    expect(job.status, job.error ?? "").toBe("succeeded");
+    expect(world.state.site.filter((u) => u === "https://www.example.com/robots.txt")).toHaveLength(1);
+    expect(world.state.site.filter((u) => u.endsWith("/about"))).toHaveLength(1);
+    expect(world.state.batches).toHaveLength(3);
+    expect(world.state.psi).toHaveLength(4);
+  });
+
+  it("holds the PageSpeed cap across invocations with the count kept in R2", async () => {
+    const { id } = await approvedJob();
+    const world = fakeWorld();
+    const svc = services(world.fetch);
+    await startJob(svc.runner, id);
+    // Three calls were made by earlier invocations (each with its own gateway) before their results were saved.
+    await env.RESULTS.put(`results/${id}/pagespeed-calls.json`, JSON.stringify({ calls: 3 }));
+    for (let i = 0; i < 10 && (await getJob(db, id)).status === "running"; i++) {
+      if (world.state.batches.length > 0) world.state.ended = true;
+      await tick(services(world.fetch).runner);
+    }
+    expect((await getJob(db, id)).status).toBe("succeeded");
+    expect(world.state.psi).toHaveLength(1);
+    const runs = (await (await env.RESULTS.get(`results/${id}/pagespeed.json`))!.json()) as { result: { ok: boolean; reason?: string } }[];
+    expect(runs).toHaveLength(4);
+    expect(runs.filter((r) => !r.result.ok && r.result.reason === "at most 4 PageSpeed calls per job")).toHaveLength(3);
+    expect((await (await env.RESULTS.get(`results/${id}/pagespeed-calls.json`))!.json())).toEqual({ calls: 4 });
+  });
+
+  it("checkpoints a marker before every paid batch and its id right after, for all three submissions", async () => {
+    const { id } = await approvedJob({ pagespeed: false });
+    const world = fakeWorld();
+    const svc = services(world.fetch);
+    await startJob(svc.runner, id);
+    const { ctx, log, type } = await loggedContext(svc, await getJob(db, id));
+
+    // Crawl and pass A, in one call.
+    const a = await type.onTick(await getJob(db, id), ctx);
+    expect(log).toEqual([
+      { checkpoint: { v: 1, phase: "analysis", submitting: "analysis" } },
+      "submit answer",
+      { checkpoint: { v: 1, phase: "analysis", engine: { stage: "answer", batch_id: "msgbatch_test" } } },
+    ]);
+    expect(await stateOf(id)).toEqual(a.state); // saved before the runner saw the step
+
+    // Pass A ends: pass B is submitted.
+    world.state.ended = true;
+    log.length = 0;
+    const b = await type.onTick(await getJob(db, id), ctx);
+    expect(log).toEqual([
+      { checkpoint: { v: 1, phase: "research", submitting: "research" } },
+      "submit answer",
+      { checkpoint: { v: 1, phase: "research", engine: { stage: "answer", batch_id: "msgbatch_test1" } } },
+    ]);
+    expect(await stateOf(id)).toEqual(b.state);
+
+    // Pass B ends: the report is submitted.
+    log.length = 0;
+    const c = await type.onTick(await getJob(db, id), ctx);
+    expect(log).toEqual([
+      { checkpoint: { v: 1, phase: "research", engine: { stage: "answer", batch_id: "msgbatch_test1" }, submitting: "report" } },
+      "submit summary",
+      { checkpoint: { v: 1, phase: "research", engine: { stage: "summary", batch_id: "msgbatch_test2" } } },
+    ]);
+    expect(await stateOf(id)).toEqual(c.state);
+  });
+
+  it("never pays twice when the invocation dies between a submission and saving its id", async () => {
+    const { id } = await approvedJob({ pagespeed: false });
+    const world = fakeWorld();
+    const svc = services(world.fetch);
+    await startJob(svc.runner, id);
+    const { ctx, type } = await loggedContext(svc, await getJob(db, id), { dieAfterSubmit: true });
+    await expect(type.onTick(await getJob(db, id), ctx)).rejects.toThrow("killed");
+    expect(world.state.batches).toHaveLength(1);
+    expect(await stateOf(id)).toEqual({ v: 1, phase: "analysis", submitting: "analysis" });
+
+    await db.prepare("UPDATE jobs SET lease_until = NULL WHERE id = ?").bind(id).run(); // the dead invocation's lease runs out
+    await tick(svc.runner);
+    const job = await getJob(db, id);
+    expect(job.status).toBe("failed");
+    expect(job.error).toContain("rather than risk paying for the same batch twice");
+    expect(world.state.batches).toHaveLength(1);
   });
 });
