@@ -5,7 +5,7 @@ import {
   approve, cancel, canTransition, checkpoint, claimLease, expireStale, LEASE_MS, releaseLease, finish, getJob, markRunning, MAX_PROPOSED,
   PROPOSAL_TTL_MS, reject, STATUSES, TRANSITIONS, type JobStatus,
 } from "../src/core/jobs";
-import { tick } from "../src/core/runner";
+import { deliverCallback, startJob, tick } from "../src/core/runner";
 import { MCP, OWNER, proposed, running, SYSTEM, T0 } from "./helpers";
 
 const db = env.DB;
@@ -203,5 +203,53 @@ describe("job lease", () => {
     expect(calls).toEqual([job.id]);
     // The step released its lease when it ended.
     expect(await claimLease(db, job.id, T0 + 2000)).toBe(true);
+  });
+
+  it("a callback that changes nothing is accepted while a step holds the job; one that would change it is refused to be sent again", async () => {
+    const job = await running(); // markRunning holds the lease, as a start() still running would
+    let step: Record<string, unknown> = {};
+    const type = {
+      id: job.type, describe: () => ({ summary: "", params_schema: {} }), validate: () => [],
+      estimate: () => ({ requests: 0, input_tokens: 0, output_tokens: 0, models: [], min_micro: 0, max_micro: 0 }),
+      allowedPaths: [], start: async () => ({}), onTick: async () => ({}), summarize: async () => "",
+      onCallback: async () => step,
+    };
+    const deps = {
+      db, now: () => T0 + 1000,
+      registry: { get: () => type, list: () => [type] } as unknown as Parameters<typeof tick>[0]["registry"],
+      makeContext: async () => ({}) as never,
+    };
+    await deliverCallback(deps, job.id, { done: true });
+    step = { state: { seen: true } };
+    await expect(deliverCallback(deps, job.id, { done: true })).rejects.toMatchObject({ code: "busy", httpStatus: 503 });
+    expect((await getJob(db, job.id)).state_json).toBeNull();
+    // Once the lease is free the callback runs as a step and its state is saved.
+    await releaseLease(db, job.id);
+    await deliverCallback(deps, job.id, { done: true });
+    expect(JSON.parse((await getJob(db, job.id)).state_json!)).toEqual({ seen: true });
+  });
+
+  it("startJob runs start() under the lease markRunning took, and a round in between skips the job", async () => {
+    const job = await proposed();
+    await approve(db, job.id, OWNER, T0);
+    const calls: string[] = [];
+    const type = {
+      id: job.type, describe: () => ({ summary: "", params_schema: {} }), validate: () => [],
+      estimate: () => ({ requests: 0, input_tokens: 0, output_tokens: 0, models: [], min_micro: 0, max_micro: 0 }),
+      allowedPaths: [], onCallback: async () => ({}), summarize: async () => "",
+      start: async () => { calls.push("start"); return { state: { started: true } }; },
+      onTick: async () => { calls.push("tick"); return {}; },
+    };
+    const deps = {
+      db, now: () => T0 + 1000,
+      registry: { get: () => type, list: () => [type] } as unknown as Parameters<typeof tick>[0]["registry"],
+      makeContext: async () => ({}) as never,
+    };
+    await startJob(deps, job.id);
+    expect(calls).toEqual(["start"]);
+    expect(JSON.parse((await getJob(db, job.id)).state_json!)).toEqual({ started: true });
+    // start() released the lease when it ended.
+    expect((await tick(deps)).ticked).toBe(1);
+    expect(calls).toEqual(["start", "tick"]);
   });
 });

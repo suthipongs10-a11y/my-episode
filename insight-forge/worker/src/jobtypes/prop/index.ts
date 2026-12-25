@@ -81,6 +81,8 @@ interface PropState {
 }
 
 class StopJob extends Error {}
+/** The owner cancelled (or the job was stopped) mid-round: keep what is stored, start and save nothing more. */
+class Cancelled extends StopJob {}
 
 /** Wall-time bound of one round. Date.now() moves on with I/O in a Worker, which is what is being bounded. */
 interface Round {
@@ -207,7 +209,12 @@ function progressOf(state: PropState): NonNullable<JobStep["progress"]> {
 
 /** Saves the state now, so what was just paid for survives a killed invocation. */
 async function save(ctx: JobContext, state: PropState): Promise<void> {
-  await ctx.checkpoint({ state, progress: progressOf(state) });
+  try {
+    await ctx.checkpoint({ state, progress: progressOf(state) });
+  } catch (e) {
+    if (codeOf(e) === "job_not_running") throw new Cancelled(messageOf(e));
+    throw e;
+  }
 }
 
 /**
@@ -233,6 +240,7 @@ async function round(job: JobRow, ctx: JobContext, p: PropParams, state: PropSta
   const items = new Map(p.items.map((i) => [i.id, i]));
   const r: Round = { deadline: Date.now() + ROUND_BUDGET_MS };
   let stop: string | null = null;
+  let cancelled = false;
   try {
     if (state.ticks > MAX_TICKS) {
       for (const s of state.items) if (s.phase !== "done") done(s, "errored", `gave up after ${MAX_TICKS} rounds without a result`, p, items.get(s.id)!);
@@ -247,6 +255,7 @@ async function round(job: JobRow, ctx: JobContext, p: PropParams, state: PropSta
   } catch (e) {
     if (!(e instanceof StopJob)) throw e;
     stop = e.message;
+    cancelled = e instanceof Cancelled;
   }
 
   if (stop !== null) {
@@ -264,9 +273,11 @@ async function round(job: JobRow, ctx: JobContext, p: PropParams, state: PropSta
     }
   }
 
+  // Models already paid for and stored stay listed, also when the job was cancelled.
   await writeOutputs(job, ctx, state);
   const progress = progressOf(state);
-  if (progress.done < state.items.length) return { progress, state };
+  // A cancelled job writes nothing to the game repo; the runner keeps it cancelled.
+  if (cancelled || progress.done < state.items.length) return { progress, state };
   return finishJob(job, ctx, p, state, progress, stop ?? state.budget_stop ?? null);
 }
 
@@ -389,7 +400,7 @@ function failedCreate(e: unknown, p: PropParams, item: PropItem, s: ItemState, s
     return;
   }
   if (code === "kill_switch") throw new StopJob("stopped by the owner's stop-all switch");
-  if (code === "job_not_running") throw new StopJob(messageOf(e));
+  if (code === "job_not_running") throw new Cancelled(messageOf(e));
   if (code === "not_configured") throw new StopJob(`Meshy is not usable: ${messageOf(e)}`);
   if (code === "upstream_busy") {
     // Meshy's concurrent-task limit is not this item's fault: wait without using a try.

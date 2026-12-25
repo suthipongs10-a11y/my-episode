@@ -102,6 +102,14 @@ export async function deliverCallback(deps: RunnerDeps, id: string, payload: unk
   const job = await getJob(deps.db, id);
   if (job.status !== "running") throw new ForgeError("conflict", `job ${id} is ${job.status}`, 409);
   // Under the lease like any other step, so it never overlaps a round's step.
-  const ran = await leased(deps, id, (current) => apply(deps, current, (type, ctx) => type.onCallback(current, payload, ctx)));
-  if (!ran) throw new ForgeError("busy", `job ${id} is being worked on; send the callback again shortly`, 503);
+  if (await leased(deps, id, (current) => apply(deps, current, (type, ctx) => type.onCallback(current, payload, ctx)))) return;
+  // A step holds the job (up to LEASE_MS). A callback that changes nothing is
+  // accepted at once, so a sender that does not retry loses nothing; only one
+  // that would change the job is refused, to be sent again (freshly signed).
+  const type = deps.registry.get(job.type);
+  if (!type) throw new ForgeError("conflict", `job type ${job.type} is not registered`, 409);
+  const step = await type.onCallback(job, payload, await deps.makeContext(job, type));
+  if (step.state !== undefined || step.progress !== undefined || step.finish !== undefined) {
+    throw new ForgeError("busy", `job ${id} is being worked on; send the callback again shortly`, 503);
+  }
 }

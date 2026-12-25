@@ -444,6 +444,30 @@ describe("prop.model run", () => {
     expect((await resultOf(id)).summary).toContain("stop-all switch");
   });
 
+  it("keeps models paid for and stored when the owner cancels mid-round, and writes nothing to the repo", async () => {
+    const { id } = await approvedProp({ save_to_repo: true, items: [{ id: "a", prompt: "x" }, { id: "b", prompt: "y" }, { id: "c", prompt: "z" }] });
+    const meshy = fakeMeshy();
+    const inner = meshy.fetch;
+    let cancelled = false;
+    meshy.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const res = await inner(input, init);
+      // The first model finishes downloading just as the owner cancels.
+      if (!cancelled && String(input instanceof Request ? input.url : input).endsWith(".glb")) {
+        cancelled = true;
+        await db.prepare("UPDATE jobs SET status = 'cancelled', finished_at = ? WHERE id = ?").bind(T0, id).run();
+      }
+      return res;
+    }) as typeof fetch;
+    const svc = services(meshy);
+    await begin(svc.runner, id);
+    await tick(svc.runner);
+    expect((await getJob(db, id)).status).toBe("cancelled");
+    const items = (await outputs(id)).items;
+    expect(items.find((i) => i.id === "a")).toMatchObject({ status: "ok" });
+    expect(items.filter((i) => i.status === "ok")).toHaveLength(1);
+    expect(meshy.github.filter((c) => c.method === "POST")).toHaveLength(0);
+  });
+
   it("times a task out after 90 minutes and gives the job up after enough rounds", async () => {
     const { id } = await approvedProp({ items: [{ id: "a", prompt: "x" }] });
     const meshy = fakeMeshy();

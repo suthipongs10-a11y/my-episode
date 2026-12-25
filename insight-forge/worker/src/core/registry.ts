@@ -227,6 +227,7 @@ export interface JobType {
   allowedPaths: string[];
   start(job: JobRow, ctx: JobContext): Promise<JobStep>;
   onTick(job: JobRow, ctx: JobContext): Promise<JobStep>;
+  /** May run while a step holds the job: it must act only through the step it returns. */
   onCallback(job: JobRow, payload: unknown, ctx: JobContext): Promise<JobStep>;
   summarize(job: JobRow, ctx: JobContext): Promise<string>;
 }
