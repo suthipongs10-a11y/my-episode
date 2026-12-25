@@ -167,4 +167,15 @@ describe("plan draft parsing", () => {
     expect(d.items).toEqual([{ id: "a-a", prompt: "p" }, { id: "item-02", prompt: "q" }]);
     expect(() => parseDraft("no braces")).toThrow();
   });
+
+  it("turns SEO and trend drafts into params their job types accept", async () => {
+    const { parseDraft, draftParams } = await import("../src/jobtypes/plan");
+    const svc = buildServices(env, { now: () => T0, pricing: PRICING });
+    const seo = parseDraft(JSON.stringify({ job_type: "seo.audit", system: "ร้านกาแฟในเชียงใหม่", items: [{ id: "site", prompt: "example.com" }, { id: "kw-1", prompt: "กาแฟ เชียงใหม่" }] }));
+    expect(draftParams(seo)).toEqual({ url: "https://example.com", business: "ร้านกาแฟในเชียงใหม่", keywords: ["กาแฟ เชียงใหม่"] });
+    expect(svc.registry.get("seo.audit")!.validate({ ...order(), type: "seo.audit", params: draftParams(seo) })).toEqual([]);
+    const trend = parseDraft(JSON.stringify({ job_type: "trend.report", system: "indie studio, wuxia", items: [] }));
+    expect(draftParams(trend)).toEqual({ focus: "indie studio, wuxia" });
+    expect(svc.registry.get("trend.report")!.validate({ ...order(), type: "trend.report", params: draftParams(trend) })).toEqual([]);
+  });
 });

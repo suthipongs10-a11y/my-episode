@@ -6,7 +6,7 @@ import { microToUsd } from "./core/money";
 import type { Estimate, JobOrder } from "./core/registry";
 import type { Services } from "./context";
 import { TREND_TYPE_ID } from "./jobtypes/trend";
-import { BATCH_TYPE, draftParams, MAX_REQUEST_CHARS, parseDraft, PLAN_CAP_MICRO, PLAN_TYPE_ID, planRequestParams, SCENE_TYPE, IMAGE_TYPE, PROP_TYPE, type PlanDraft } from "./jobtypes/plan";
+import { BATCH_TYPE, draftParams, MAX_REQUEST_CHARS, parseDraft, PLAN_CAP_MICRO, PLAN_TYPE_ID, planRequestParams, SCENE_TYPE, IMAGE_TYPE, PROP_TYPE, SEO_TYPE, TREND_TYPE, type PlanDraft } from "./jobtypes/plan";
 
 /**
  * The order page: the owner types a request in the Forge app, a planning call
@@ -30,7 +30,7 @@ export interface PlanJob {
 export async function preparePlan(svc: Services, request: unknown): Promise<PlanJob> {
   if (typeof request !== "string" || request.trim() === "") throw invalid("พิมพ์สิ่งที่ต้องการก่อน");
   if (request.length > MAX_REQUEST_CHARS) throw invalid(`คำขอยาวเกิน ${MAX_REQUEST_CHARS} ตัวอักษร`);
-  const targets = [BATCH_TYPE, SCENE_TYPE, IMAGE_TYPE, PROP_TYPE].map((t) => svc.registry.get(t)).filter((t) => t !== undefined);
+  const targets = [BATCH_TYPE, SCENE_TYPE, IMAGE_TYPE, PROP_TYPE, SEO_TYPE, TREND_TYPE].map((t) => svc.registry.get(t)).filter((t) => t !== undefined);
   const planType = svc.registry.get(PLAN_TYPE_ID);
   if (targets.length === 0 || !planType) throw new ForgeError("not_configured", "the planner is not set up", 503);
   const repo = (await getSettings(svc.db)).allowed_repos[0];
@@ -74,7 +74,7 @@ export async function preparePlan(svc: Services, request: unknown): Promise<Plan
       return {
         plan_job_id: jobId,
         plan_cost_usd: microToUsd(done.spent_micro),
-        feasible: draft.feasible && draft.items.length > 0,
+        feasible: draft.feasible && (draft.items.length > 0 || draft.job_type === TREND_TYPE),
         warnings: draft.warnings,
         order: { type: draft.job_type, title: draft.title, repo, ref: "main", requested_by: "forge-app", max_cost_usd: 0, params: draftParams(draft) },
       };

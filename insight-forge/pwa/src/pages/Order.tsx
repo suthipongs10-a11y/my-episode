@@ -8,6 +8,8 @@ import { handOff } from "../media/handoff";
 const MEDIA_PAGE: Record<string, { label: string; href: string }> = {
   "image.generate": { label: "ภาพ", href: "#/images" },
   "prop.model": { label: "โมเดล 3 มิติ", href: "#/props" },
+  "seo.audit": { label: "วิเคราะห์ SEO", href: "#/seo" },
+  "trend.report": { label: "รายงานเทรนด์", href: "#/trends" },
 };
 import { Notice, PageTitle } from "../ui";
 import { Schedules } from "./Schedules";

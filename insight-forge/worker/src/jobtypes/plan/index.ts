@@ -21,7 +21,10 @@ export const SCENE_TYPE = "scene.threejs";
 export const IMAGE_TYPE = "image.generate";
 export const PROP_TYPE = "prop.model";
 /** Draft types the owner finishes on their own page (model, references, cost). */
-export const MEDIA_TYPES = [IMAGE_TYPE, PROP_TYPE];
+export const SEO_TYPE = "seo.audit";
+export const TREND_TYPE = "trend.report";
+/** Types the order page hands to their own page instead of editing in place. */
+export const MEDIA_TYPES = [IMAGE_TYPE, PROP_TYPE, SEO_TYPE, TREND_TYPE];
 
 export interface PlanDraft {
   feasible: boolean;
@@ -96,6 +99,8 @@ Web search costs $0.01 per search plus its results as input tokens.
 Rules for the draft:
 - job_type: "${IMAGE_TYPE}" when the owner wants 2D pictures made (illustrations, scene art, backgrounds, item icons, character portraits or full-body art, concept art). "${PROP_TYPE}" when the owner wants 3D model files of objects (weapons, furniture, trees, buildings, items as GLB). "${SCENE_TYPE}" when the owner wants whole 3D scenes or environments built in code and viewed in the browser. Otherwise "${BATCH_TYPE}". Voice or dialogue audio cannot be drafted here: choose "${BATCH_TYPE}" only if the owner also wants text written, and say in warnings (in Thai) that voice lines are ordered on the voice page (เสียงพากย์).
 - For "${IMAGE_TYPE}": "system" is the art direction shared by every picture (style, medium, palette, era, line quality, lighting, what to avoid); each item prompt describes one picture concretely (subject, pose, composition, framing, background, mood) in English; one item per picture the owner needs, never fewer than asked; at most 200 items. Leave model, max_tokens and web_search_max_uses at their defaults; summarize false. The owner picks the image model, size and reference pictures on the next page.
+- "${SEO_TYPE}" when the owner wants a website's SEO analysed or improved (on-page, technical, backlinks, off-page): "system" is what the site and business are, who the audience is, the market and goals, in the owner's language (under 2000 characters); items: one item {"id": "site", "prompt": "<the site's URL exactly as the owner gave it>"}, then up to 20 items with id "kw-<n>" whose prompt is one target keyword or phrase the owner named or clearly implied; summarize false. If the owner gave no URL, set feasible false and ask for it in warnings (Thai).
+- "${TREND_TYPE}" when the owner wants trend research or a market-opportunity report about games or apps: "system" is the owner's situation and focus (team, skills, products, genres, budget, which markets interest them; under 2000 characters); items: up to 10 extra research topics the owner asked about, one per item (under 200 characters each), or none; summarize false.
 - For "${PROP_TYPE}": "system" is a short shared style (under 200 characters, e.g. "stylized low-poly wuxia game asset, hand-painted texture"); each item prompt describes one object's shape and materials in English in under 500 characters; at most 30 items; summarize false.
 - For "${SCENE_TYPE}": "system" is the art direction shared by every scene (palette, era, mood, level of detail); each item prompt describes one scene in concrete visual detail; model sonnet unless the owner asks otherwise (opus for complex characters); max_tokens 32000, or 48000 for very detailed scenes (it includes thinking); review_rounds 1 by default, 2 when the owner stresses quality, 0 when the owner stresses cost; set web_search_max_uses 0 and summarize false. At most 30 items.
 - Split the work into independent items. Each item is run alone and cannot see other items, so every item prompt must be self-contained. Aim for as many items as the request needs, up to 100.
@@ -111,7 +116,7 @@ Rules for the draft:
 - feasible: false if the request cannot be done by this job type at all; then explain why in warnings and leave items empty.
 
 Answer with one JSON object and nothing else:
-{"feasible": true, "job_type": "${BATCH_TYPE}|${SCENE_TYPE}|${IMAGE_TYPE}|${PROP_TYPE}", "review_rounds": 1, "title": "...", "model": "haiku|sonnet|opus|fable", "max_tokens": 4000, "web_search_max_uses": 0, "system": "...", "items": [{"id": "...", "prompt": "..."}], "summarize": false, "summary_instructions": "", "warnings": ["..."]}`;
+{"feasible": true, "job_type": "${BATCH_TYPE}|${SCENE_TYPE}|${IMAGE_TYPE}|${PROP_TYPE}|${SEO_TYPE}|${TREND_TYPE}", "review_rounds": 1, "title": "...", "model": "haiku|sonnet|opus|fable", "max_tokens": 4000, "web_search_max_uses": 0, "system": "...", "items": [{"id": "...", "prompt": "..."}], "summarize": false, "summary_instructions": "", "warnings": ["..."]}`;
 
   return {
     model: PLAN_MODEL,
@@ -157,7 +162,7 @@ export function parseDraft(text: string): PlanDraft {
 
   return {
     feasible: raw.feasible !== false,
-    job_type: [SCENE_TYPE, IMAGE_TYPE, PROP_TYPE].includes(raw.job_type as string) ? (raw.job_type as string) : BATCH_TYPE,
+    job_type: [SCENE_TYPE, IMAGE_TYPE, PROP_TYPE, SEO_TYPE, TREND_TYPE].includes(raw.job_type as string) ? (raw.job_type as string) : BATCH_TYPE,
     review_rounds: int(raw.review_rounds, 0, 2, 1),
     title: str(raw.title, 200).trim() || "งานจากหน้าสั่งงาน",
     model: ["haiku", "sonnet", "opus", "fable"].includes(raw.model as string) ? (raw.model as string) : "sonnet",
@@ -177,6 +182,23 @@ export function draftParams(d: PlanDraft): Record<string, unknown> {
     return {
       ...(d.system.trim() !== "" ? { style: d.system.slice(0, 4000) } : {}),
       items: d.items.slice(0, 200).map((it) => ({ id: it.id, prompt: it.prompt.slice(0, 6000) })),
+    };
+  }
+  if (d.job_type === SEO_TYPE) {
+    const site = d.items.find((it) => it.id === "site") ?? d.items[0];
+    const url = site?.prompt.trim().split(/\s+/)[0] ?? "";
+    const keywords = d.items.filter((it) => it !== site).map((it) => it.prompt.trim().slice(0, 100)).filter((k) => k !== "").slice(0, 20);
+    return {
+      url: /^https?:\/\//i.test(url) ? url : `https://${url}`,
+      ...(d.system.trim() !== "" ? { business: d.system.trim().slice(0, 2000) } : {}),
+      ...(keywords.length > 0 ? { keywords } : {}),
+    };
+  }
+  if (d.job_type === TREND_TYPE) {
+    const topics = d.items.map((it) => it.prompt.trim().slice(0, 200)).filter((t) => t !== "").slice(0, 10);
+    return {
+      ...(d.system.trim() !== "" ? { focus: d.system.trim().slice(0, 2000) } : {}),
+      ...(topics.length > 0 ? { topics } : {}),
     };
   }
   if (d.job_type === PROP_TYPE) {
