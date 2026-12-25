@@ -290,3 +290,4 @@ textarea:focus-visible, select:focus-visible { outline: 3px solid var(--info); o
 .trend-check { min-width: 120px; }
 .trend-headline { font-weight: 700; }
 .trend-confirm { display: flex; flex-direction: column; gap: 8px; }
+.trend-schedule { margin-top: 12px; }

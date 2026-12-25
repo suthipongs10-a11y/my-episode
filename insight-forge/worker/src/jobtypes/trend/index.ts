@@ -10,6 +10,38 @@ export { buildBatchParams, researchItems } from "./params";
 
 const SUMMARY_ID = "_summary";
 
+/**
+ * The job's state is the batch engine's own ({ stage, batch_id }), plus a
+ * marker saved just before each submission and cleared once the batch id is
+ * saved. No state at all means nothing was submitted yet.
+ */
+interface State {
+  stage?: string;
+  batch_id?: string;
+  submitting?: string;
+}
+
+function stateOf(job: JobRow): State {
+  if (!job.state_json) return {};
+  const parsed = JSON.parse(job.state_json) as State | null;
+  return parsed && typeof parsed === "object" ? parsed : {};
+}
+
+/**
+ * A context whose batch submissions are checkpoint-safe: the marker before
+ * the submission, the batch id right after it. A later tick that finds the
+ * marker knows the invocation died in between and will not pay twice.
+ */
+function guardSubmits(ctx: JobContext, base: State): JobContext {
+  const submitBatch: JobContext["claude"]["submitBatch"] = async (stage, requests) => {
+    await ctx.checkpoint({ state: { ...base, submitting: stage } });
+    const r = await ctx.claude.submitBatch(stage, requests);
+    await ctx.checkpoint({ state: { stage, batch_id: r.batchId }, progress: { done: 0, total: requests.length, note: stage === "summary" ? "writing the report" : "research batch submitted" } });
+    return r;
+  };
+  return { ...ctx, claude: { ...ctx.claude, submitBatch } };
+}
+
 /** The order's params, checked. Orders that reach start/onTick were validated, so a failure here is a bug. */
 function paramsOf(order: JobOrder): TrendParams {
   const { params, errors } = checkParams(order.params);
@@ -76,12 +108,29 @@ export const trendJobType: JobType = {
 
   allowedPaths: ["forge/outputs/", "forge/jobs/"],
 
-  async start(job, ctx): Promise<JobStep> {
-    return batchEngine.start(job, batchParamsOf(job), ctx);
+  // No outside call here: start() runs inside the approving request's
+  // waitUntil, which Cloudflare may cut off about 30 s after the response, so
+  // a batch submitted here could be paid for and never recorded. The first
+  // tick submits it.
+  async start(job): Promise<JobStep> {
+    const items = (batchParamsOf(job).items as unknown[]).length;
+    return { progress: { done: 0, total: items + 1, note: "queued: research starts within a few minutes" }, state: {} };
   },
 
   async onTick(job, ctx): Promise<JobStep> {
-    return polish(job, ctx, await batchEngine.onTick(job, batchParamsOf(job), ctx));
+    const params = batchParamsOf(job);
+    const st = stateOf(job);
+    if (st.submitting) {
+      return {
+        finish: {
+          status: "failed",
+          error: `The ${st.submitting === "summary" ? "report" : "research"} batch was being submitted to Claude when the Worker was stopped, before its id was saved. The job stops here rather than risk paying for the same batch twice; any batch that did start is cancelled and settled automatically. Order the report again to retry.`,
+        },
+      };
+    }
+    const guarded = guardSubmits(ctx, st);
+    if (!st.batch_id) return batchEngine.start(job, params, guarded);
+    return polish(job, ctx, await batchEngine.onTick({ ...job, state_json: JSON.stringify({ stage: st.stage, batch_id: st.batch_id }) }, params, guarded));
   },
 
   async onCallback(): Promise<JobStep> {

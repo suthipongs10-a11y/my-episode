@@ -42,7 +42,7 @@ export type ParsedHtml = Omit<PageFacts, "url" | "final_url" | "status" | "redir
 
 const MAX_TEXT_CHARS = 300_000;
 const MAX_HEADINGS = 40;
-const MAX_INTERNAL_LINKS = 300;
+const MAX_INTERNAL_LINKS = 200;
 const SAMPLE_CHARS = 1500;
 const THAI = /[\u0e00-\u0e7f]/;
 
@@ -156,7 +156,7 @@ export async function parseHtml(html: string, finalUrl: string, resolve: (href: 
         const href = el.getAttribute("href");
         if (rel.includes("canonical") && href && canonical === "") canonical = href.trim().slice(0, 500);
         else if (rel.includes("alternate") && el.getAttribute("hreflang") && href && hreflang.length < 60) {
-          hreflang.push({ lang: el.getAttribute("hreflang")!.trim().slice(0, 20), href: href.trim().slice(0, 500) });
+          hreflang.push({ lang: el.getAttribute("hreflang")!.trim().slice(0, 20), href: href.trim().slice(0, 200) });
         } else if (rel.includes("icon")) favicon = true;
         if (rel.includes("stylesheet")) mixedCheck(href);
       },

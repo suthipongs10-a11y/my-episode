@@ -43,6 +43,16 @@ export type PageSpeedResult =
   | { ok: true; strategy: PageSpeedStrategy; data: PageSpeedData }
   | { ok: false; reason: string };
 
+export interface PageSpeedRunOptions {
+  /**
+   * Calls this job already made, as the job recorded them durably before each
+   * call. A gateway lives only as long as one Worker invocation, so its own
+   * count starts at zero in every invocation; the cap is checked against the
+   * larger of the two.
+   */
+  priorCalls?: number;
+}
+
 export interface JobPageSpeed {
-  run(url: string, strategy: PageSpeedStrategy): Promise<PageSpeedResult>;
+  run(url: string, strategy: PageSpeedStrategy, opts?: PageSpeedRunOptions): Promise<PageSpeedResult>;
 }
