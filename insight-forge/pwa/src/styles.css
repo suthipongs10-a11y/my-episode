@@ -291,3 +291,7 @@ textarea:focus-visible, select:focus-visible { outline: 3px solid var(--info); o
 .trend-headline { font-weight: 700; }
 .trend-confirm { display: flex; flex-direction: column; gap: 8px; }
 .trend-schedule { margin-top: 12px; }
+.result-headline { font-weight: 700; }
+.result-summary-md { margin: 8px 0; }
+.job-state { margin-top: 8px; }
+.error-boundary { border-color: var(--bad); }

@@ -126,6 +126,23 @@ function Outputs({ jobId }: { jobId: string }) {
   );
 }
 
+/** Job types whose report is a Markdown output: the card shows only its headline, the report renders below. */
+const REPORT_TYPES = new Set(["trend.report", "seo.audit"]);
+/** Job types whose summary is model-written Markdown (the batch summary), rendered rather than shown raw. */
+const MARKDOWN_SUMMARY_TYPES = new Set(["prompt.batch"]);
+
+/** The first non-empty line, without heading marks: a report's title. */
+const headline = (text: string) => text.split("\n").find((l) => l.trim() !== "")?.replace(/^[#\s]+/, "").trim() ?? "";
+
+function Summary({ type, text }: { type: string; text: string }) {
+  if (REPORT_TYPES.has(type)) {
+    const h = headline(text);
+    return h ? <p className="summary result-headline">{h}</p> : null;
+  }
+  if (MARKDOWN_SUMMARY_TYPES.has(type)) return <div className="result-summary-md"><Markdown text={text} /></div>;
+  return <p className="summary">{text}</p>;
+}
+
 function ResultCard({ job, open }: { job: Job; open: boolean }) {
   const r = job.result;
   const findings = r?.findings ?? [];
@@ -133,7 +150,7 @@ function ResultCard({ job, open }: { job: Job; open: boolean }) {
     <article className={`card ${open ? "card-focus" : ""}`} id={`result-${job.id}`}>
       <h2>{job.title}</h2>
       <p className="hint">{job.type} · จบ{job.finished_at ? timeAgo(job.finished_at) : ""} · ใช้จริง {usd(job.spent_micro)}</p>
-      {r?.summary && <p className="summary">{r.summary}</p>}
+      {r?.summary && <Summary type={job.type} text={r.summary} />}
       <dl className="rows">
         {r?.pr_url && <Row label="PR"><a href={r.pr_url} target="_blank" rel="noreferrer">เปิด PR ใน GitHub</a></Row>}
         {r?.branch && <Row label="กิ่ง"><code>{r.branch}</code></Row>}

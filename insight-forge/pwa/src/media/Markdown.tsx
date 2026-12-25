@@ -10,9 +10,26 @@ import type { ReactNode } from "react";
 
 const SAFE_URL = /^https?:\/\//i;
 
+/**
+ * A bare URL found in text, with what follows it that is not part of it:
+ * trailing punctuation ("see https://x.com.") and a ')' with no '(' to match
+ * ("(https://x.com)"). The match already stops at the first non-ASCII
+ * character, since Thai prose runs straight on after a URL with no space.
+ */
+export function trimAutolink(url: string): string {
+  let u = url;
+  for (;;) {
+    if (/[.,;:!?'"]$/.test(u)) u = u.slice(0, -1);
+    else if (u.endsWith(")") && (u.match(/\(/g)?.length ?? 0) < (u.match(/\)/g)?.length ?? 0)) u = u.slice(0, -1);
+    else return u;
+  }
+}
+
 function inline(text: string, key: string): ReactNode[] {
   const out: ReactNode[] = [];
-  const re = /(\*\*([^*]+)\*\*|`([^`]+)`|\[([^\]]+)\]\(([^)\s]+)\)|\*([^*\s][^*]*)\*|(https?:\/\/[^\s)<>]+))/g;
+  // Link targets allow one level of balanced parentheses (".../Foo_(bar)").
+  // Bare URLs are ASCII only, and are trimmed by trimAutolink below.
+  const re = /(\*\*([^*]+)\*\*|`([^`]+)`|\[([^\]]+)\]\(((?:[^()\s]|\([^()\s]*\))+)\)|\*([^*\s][^*]*)\*|(https?:\/\/[!#-'*-;=?-~()]+))/g;
   let last = 0;
   let m: RegExpExecArray | null;
   let n = 0;
@@ -24,7 +41,15 @@ function inline(text: string, key: string): ReactNode[] {
     else if (m[4] !== undefined) {
       out.push(SAFE_URL.test(m[5]!) ? <a key={k} href={m[5]} target="_blank" rel="noreferrer noopener">{m[4]}</a> : `${m[4]} (${m[5]})`);
     } else if (m[6] !== undefined) out.push(<em key={k}>{m[6]}</em>);
-    else if (m[7] !== undefined) out.push(<a key={k} href={m[7]} target="_blank" rel="noreferrer noopener">{m[7]}</a>);
+    else if (m[7] !== undefined) {
+      const url = trimAutolink(m[7]);
+      if (/^https?:\/\/./i.test(url)) out.push(<a key={k} href={url} target="_blank" rel="noreferrer noopener">{url}</a>);
+      else out.push(url);
+      // The trimmed tail is plain text: scan on from the end of the URL.
+      last = m.index + url.length;
+      re.lastIndex = last;
+      continue;
+    }
     last = m.index + m[0].length;
   }
   if (last < text.length) out.push(text.slice(last));
@@ -33,6 +58,9 @@ function inline(text: string, key: string): ReactNode[] {
 
 const cells = (row: string) => row.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim());
 const isRule = (row: string) => /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(row);
+const HR = /^\s*(?:-\s*){3,}$|^\s*(?:\*\s*){3,}$|^\s*(?:_\s*){3,}$/;
+/** A table starts at a line with '|' followed by a rule line. */
+const isTableStart = (lines: string[], i: number) => lines[i]!.includes("|") && i + 1 < lines.length && isRule(lines[i + 1]!);
 
 export function Markdown({ text }: { text: string }) {
   const lines = text.replace(/\r\n?/g, "\n").split("\n");
@@ -59,8 +87,8 @@ export function Markdown({ text }: { text: string }) {
       i++;
       continue;
     }
-    if (/^\s*(?:-\s*){3,}$|^\s*(?:\*\s*){3,}$|^\s*(?:_\s*){3,}$/.test(line)) { blocks.push(<hr key={key} />); i++; continue; }
-    if (line.includes("|") && i + 1 < lines.length && isRule(lines[i + 1]!)) {
+    if (HR.test(line)) { blocks.push(<hr key={key} />); i++; continue; }
+    if (isTableStart(lines, i)) {
       const head = cells(line);
       i += 2;
       const rows: string[][] = [];
@@ -97,7 +125,12 @@ export function Markdown({ text }: { text: string }) {
       continue;
     }
     const para: string[] = [];
-    while (i < lines.length && lines[i]!.trim() !== "" && !/^(#{1,6}\s|```|\s*>|\s*[-*+]\s|\s*\d+[.)]\s)/.test(lines[i]!)) para.push(lines[i++]!);
+    // A heading, fence, quote, list, rule or table ends a paragraph even without a blank line before it.
+    while (
+      i < lines.length && lines[i]!.trim() !== ""
+      && !/^(#{1,6}\s|```|\s*>|\s*[-*+]\s|\s*\d+[.)]\s)/.test(lines[i]!)
+      && !(para.length > 0 && (HR.test(lines[i]!) || isTableStart(lines, i)))
+    ) para.push(lines[i++]!);
     if (para.length === 0) para.push(lines[i++]!);
     blocks.push(<p key={key}>{inline(para.join(" "), key)}</p>);
   }

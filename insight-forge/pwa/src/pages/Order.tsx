@@ -41,6 +41,60 @@ function save(s: Saved): void {
   }
 }
 
+const str = (v: unknown): string => (typeof v === "string" ? v : "");
+const strList = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+const clip = (t: string, n = 140) => (t.length > n ? `${t.slice(0, n)}…` : t);
+
+/** A short list of drafted lines, at most five, with a count of the rest. */
+function Preview({ lines }: { lines: { key: string; head?: string; text: string }[] }) {
+  if (lines.length === 0) return null;
+  return (
+    <>
+      <ol className="items">
+        {lines.slice(0, 5).map((l) => <li key={l.key}>{l.head && <strong>{l.head} </strong>}<span className="hint">{clip(l.text)}</span></li>)}
+      </ol>
+      {lines.length > 5 && <p className="hint">และอีก {lines.length - 5} รายการ</p>}
+    </>
+  );
+}
+
+/**
+ * What a media draft holds, read by its type: an SEO audit has a site and
+ * keywords, a trend report a focus and topics, image and prop jobs a list of
+ * items. Params come from the planner or from localStorage, so every field is
+ * checked before it is read.
+ */
+function MediaDraftSummary({ draft, label }: { draft: OrderDraft; label: string }) {
+  const raw = (draft.params ?? {}) as unknown as Record<string, unknown>;
+  if (draft.type === "seo.audit") {
+    const keywords = strList(raw.keywords);
+    return (
+      <>
+        <p>ร่างเป็นงาน{label} เว็บไซต์ <strong>{str(raw.url) || "-"}</strong> คีย์เวิร์ด {keywords.length} คำ ปรับจำนวนหน้า ความลึก และดูราคาต่อในหน้า{label}</p>
+        <Preview lines={keywords.map((k, i) => ({ key: `k${i}`, text: k }))} />
+      </>
+    );
+  }
+  if (draft.type === "trend.report") {
+    const focus = str(raw.focus);
+    const topics = strList(raw.topics);
+    return (
+      <>
+        <p>ร่างเป็นงาน{label} หัวข้อเพิ่มเติม {topics.length} หัวข้อ เลือกตลาด แพลตฟอร์ม และดูราคาต่อในหน้า{label}</p>
+        {focus && <p className="hint">สถานการณ์ของทีม: {clip(focus, 300)}</p>}
+        <Preview lines={topics.map((t, i) => ({ key: `t${i}`, text: t }))} />
+      </>
+    );
+  }
+  const items = (Array.isArray(raw.items) ? raw.items : []) as { id?: unknown; prompt?: unknown }[];
+  return (
+    <>
+      <p>ร่างเป็นงาน{label} {items.length} ชิ้น เลือกโมเดล ขนาด ภาพอ้างอิง และดูราคาต่อในหน้า{label}</p>
+      <Preview lines={items.map((it, i) => ({ key: `i${i}`, head: str(it?.id), text: str(it?.prompt) }))} />
+    </>
+  );
+}
+
 const errMsg = (e: unknown) => (e instanceof ApiError ? e.message : "เกิดข้อผิดพลาด ลองใหม่อีกครั้ง");
 
 export function Order() {
@@ -187,11 +241,7 @@ export function Order() {
               <ul className="warn-list">{warnings.map((w, i) => <li key={i}>{w}</li>)}</ul>
             </Notice>
           )}
-          <p>ร่างเป็นงาน{media.label} {p.items.length} ชิ้น เลือกโมเดล ขนาด ภาพอ้างอิง และดูราคาต่อในหน้า{media.label}</p>
-          <ol className="items">
-            {p.items.slice(0, 5).map((it) => <li key={it.id}><strong>{it.id}</strong> <span className="hint">{it.prompt.slice(0, 140)}{it.prompt.length > 140 ? "…" : ""}</span></li>)}
-          </ol>
-          {p.items.length > 5 && <p className="hint">และอีก {p.items.length - 5} ชิ้น</p>}
+          <MediaDraftSummary draft={draft} label={media.label} />
           <div className="actions">
             <button className="btn btn-primary" onClick={() => { handOff(draft); location.hash = media.href; }}>
               เปิดในหน้า{media.label}
