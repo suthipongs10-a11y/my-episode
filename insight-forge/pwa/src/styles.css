@@ -280,3 +280,9 @@ textarea:focus-visible, select:focus-visible { outline: 3px solid var(--info); o
 .md-table table { border-collapse: collapse; min-width: 100%; font-size: 0.92rem; }
 .md-table th, .md-table td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
 .md-table th { background: var(--bg); }
+
+/* Trend report page */
+.trend-checks { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.trend-check { min-width: 120px; }
+.trend-headline { font-weight: 700; }
+.trend-confirm { display: flex; flex-direction: column; gap: 8px; }
