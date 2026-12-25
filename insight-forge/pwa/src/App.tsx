@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { Component, lazy, Suspense, type ErrorInfo, type ReactNode } from "react";
 import { api } from "./api";
 import { useHashRoute, usePolling } from "./hooks";
 import { Home } from "./pages/Home";
@@ -29,6 +29,36 @@ const TABS = [
   { key: "settings", label: "ตั้งค่า", icon: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm9 5v-2l-2.3-.5-.7-1.6 1.3-2-1.4-1.4-2 1.3-1.6-.7L14 3h-4l-.5 2.3-1.6.7-2-1.3-1.4 1.4 1.3 2-.7 1.6L3 11v2l2.3.5.7 1.6-1.3 2 1.4 1.4 2-1.3 1.6.7.3 2.1h4l.5-2.3 1.6-.7 2 1.3 1.4-1.4-1.3-2 .7-1.6z" },
 ] as const;
 
+/**
+ * Catches a render error in one page so it cannot blank the whole app: the
+ * menu stays usable, and the page offers a reload. It sits inside the
+ * `<main key={page}>`, so moving to another page starts it afresh.
+ */
+class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  override state = { failed: false };
+
+  static getDerivedStateFromError(): { failed: boolean } {
+    return { failed: true };
+  }
+
+  override componentDidCatch(error: unknown, info: ErrorInfo): void {
+    console.error("Page failed to render", error, info.componentStack);
+  }
+
+  override render(): ReactNode {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <section className="card error-boundary" role="alert">
+        <h2>หน้านี้แสดงผลไม่สำเร็จ</h2>
+        <p>เกิดข้อผิดพลาดระหว่างแสดงหน้านี้ งานและข้อมูลบนเซิร์ฟเวอร์ไม่ได้รับผลกระทบ ลองโหลดหน้าใหม่ หรือเปิดหน้าอื่นจากเมนูด้านล่าง</p>
+        <div className="actions">
+          <button type="button" className="btn btn-primary" onClick={() => location.reload()}>โหลดหน้าใหม่</button>
+        </div>
+      </section>
+    );
+  }
+}
+
 const MEDIA_PAGES = ["sprites", "studio", "images", "voices", "props", "seo", "trends"];
 
 export function App() {
@@ -39,6 +69,7 @@ export function App() {
   return (
     <div className="app">
       <main className="page" key={page}>
+        <ErrorBoundary>
         {page === "order" ? <Order />
           : page === "pending" ? <Pending focusId={id} />
           : page === "jobs" ? <Jobs />
@@ -53,6 +84,7 @@ export function App() {
           : page === "trends" ? <Trends />
           : page === "studio" && id ? <Suspense fallback={<Loading />}><Studio jobId={id} /></Suspense>
           : <Home />}
+        </ErrorBoundary>
       </main>
       <nav className="tabs" aria-label="เมนูหลัก">
         {TABS.map((t) => (

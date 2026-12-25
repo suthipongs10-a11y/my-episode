@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, api, call } from "../api";
-import { timeAgo, usd, usdRange } from "../format";
+import { STATUS_LABEL, timeAgo, usd, usdRange } from "../format";
 import { usePolling } from "../hooks";
 import type { Estimate, FieldErrorView, Job } from "../types";
 import { Empty, Loading, Notice, PageTitle, Progress, StatusChip } from "../ui";
+import { takeHandoff } from "../media/handoff";
 
 /**
  * SEO audit: crawl a site, measure PageSpeed, and get a written report with
@@ -16,17 +17,24 @@ const TYPE = "seo.audit";
 interface EstimateResult { valid: boolean; errors: FieldErrorView[]; estimate: Estimate | null }
 
 const lines = (s: string) => s.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+/** Micro-dollars rounded up to whole cents: the ceiling shown is the ceiling sent. */
+const upToCent = (micro: number) => Math.ceil(micro / 10_000) * 10_000;
+/** Hand-off params are untyped sessionStorage content: keep only what has the expected shape. */
+const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
+const lineList = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").map((x) => x.trim()).filter(Boolean).join("\n") : str(v, 4000));
 
 function OrderForm({ repo, onCreated }: { repo: string; onCreated: () => void }) {
-  const [url, setUrl] = useState("");
+  // A draft from the order page, taken once on load.
+  const [handoff] = useState(() => takeHandoff(TYPE));
+  const [url, setUrl] = useState(() => str(handoff?.params.url, 2000).trim());
   const [maxPages, setMaxPages] = useState(25);
-  const [business, setBusiness] = useState("");
-  const [keywords, setKeywords] = useState("");
+  const [business, setBusiness] = useState(() => str(handoff?.params.business, 2000));
+  const [keywords, setKeywords] = useState(() => lineList(handoff?.params.keywords));
   const [competitors, setCompetitors] = useState("");
   const [language, setLanguage] = useState<"th" | "en">("th");
   const [pagespeed, setPagespeed] = useState(true);
   const [depth, setDepth] = useState<"standard" | "deep">("standard");
-  const [title, setTitle] = useState("");
+  const [title, setTitle] = useState(() => str(handoff?.title, 200));
   const [save, setSave] = useState(false);
   const [est, setEst] = useState<EstimateResult | null>(null);
   const [estimating, setEstimating] = useState(false);
@@ -77,7 +85,7 @@ function OrderForm({ repo, onCreated }: { repo: string; onCreated: () => void })
     setEstimating(true);
     const t = setTimeout(() => {
       call<EstimateResult>("POST", "/orders/estimate", { order }).then(
-        (r) => { if (mine === seq.current) { setEst(r); setEstimating(false); } },
+        (r) => { if (mine === seq.current) { setEst(r); setEstimating(false); setError(null); } },
         (e: unknown) => { if (mine === seq.current) { setEst(null); setEstimating(false); setError(e instanceof ApiError ? e.message : "คำนวณราคาไม่สำเร็จ"); } },
       );
     }, 500);
@@ -87,7 +95,9 @@ function OrderForm({ repo, onCreated }: { repo: string; onCreated: () => void })
   const blocked = problem ?? (estimating || !est ? "กำลังคำนวณราคา…"
     : !est.valid ? `ใบสั่งไม่ถูกต้อง: ${est.errors.slice(0, 3).map((e) => `${e.field} ${e.message}`).join("; ")}`
     : !est.estimate ? "คำนวณราคาไม่ได้" : null);
-  const worst = est?.estimate ? usdRange(est.estimate.min_micro, est.estimate.max_micro) : null;
+  // The ceiling is the worst case rounded up to whole cents, so what the owner confirms is exactly what is sent.
+  const ceiling = est?.estimate ? upToCent(est.estimate.max_micro) : null;
+  const worst = est?.estimate && ceiling !== null ? usdRange(Math.min(est.estimate.min_micro, ceiling), ceiling) : null;
 
   const submit = async () => {
     if (blocked) return;
@@ -95,7 +105,7 @@ function OrderForm({ repo, onCreated }: { repo: string; onCreated: () => void })
     setError(null);
     try {
       // The job's ceiling is the worst case shown; a 0 ceiling would refuse every Claude call.
-      await call<{ job: Job }>("POST", "/orders/run", { order, cap_usd: est!.estimate!.max_micro / 1_000_000 });
+      await call<{ job: Job }>("POST", "/orders/run", { order, cap_usd: ceiling! / 1_000_000 });
       setConfirming(false);
       onCreated();
     } catch (e) {
@@ -181,12 +191,19 @@ function OrderForm({ repo, onCreated }: { repo: string; onCreated: () => void })
       ) : (
         <div className="actions">
           <button type="button" className="btn btn-primary" disabled={!!blocked} onClick={() => setConfirming(true)}>
-            {worst && !blocked ? `สั่งตรวจ (สูงสุด ${usd(est!.estimate!.max_micro)})` : "สั่งตรวจ"}
+            {worst && !blocked ? `สั่งตรวจ (สูงสุด ${usd(ceiling!)})` : "สั่งตรวจ"}
           </button>
         </div>
       )}
     </section>
   );
+}
+
+/** Where a job that has no report yet stands, for the line shown in place of the report link. */
+export function jobState(job: Job): string {
+  if (job.status === "proposed") return "รออนุมัติ รายงานจะอ่านได้เมื่องานจบ";
+  if (job.status === "approved" || job.status === "running") return `${STATUS_LABEL[job.status]} รายงานจะอ่านได้เมื่องานจบ`;
+  return `${STATUS_LABEL[job.status] ?? job.status} งานนี้ไม่มีรายงานให้อ่าน`;
 }
 
 function SeoJob({ job }: { job: Job }) {
@@ -201,7 +218,9 @@ function SeoJob({ job }: { job: Job }) {
       {job.status === "running" && <Progress job={job} />}
       {job.error && <Notice tone="bad">{job.error}</Notice>}
       {job.result?.summary && <p className="summary">{job.result.summary}</p>}
-      <div className="actions"><a className="btn" href={`#/results/${job.id}`}>อ่านรายงาน</a></div>
+      {job.status === "succeeded"
+        ? <div className="actions"><a className="btn" href={`#/results/${job.id}`}>อ่านรายงาน</a></div>
+        : <p className="hint job-state">{jobState(job)}</p>}
     </article>
   );
 }

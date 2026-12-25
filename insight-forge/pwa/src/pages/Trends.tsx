@@ -5,6 +5,8 @@ import { usePolling } from "../hooks";
 import type { FieldErrorView, Job, OrderEstimate, Schedule } from "../types";
 import { Empty, Loading, Notice, PageTitle, Progress, StatusChip } from "../ui";
 import { Schedules } from "./Schedules";
+import { jobState } from "./Seo";
+import { takeHandoff } from "../media/handoff";
 
 /**
  * Trend report: many web-search research angles on games and apps, then one
@@ -29,6 +31,11 @@ const MAX_NOTE = 8000;
 const hh = (h: number) => `${String(h).padStart(2, "0")}:00`;
 /** Rounds micro-dollars up to whole cents, as a string for the USD input. */
 const centsUp = (micro: number) => (Math.ceil(micro / 10_000) / 100).toFixed(2);
+/** Micro-dollars rounded up to whole cents: the one-off ceiling shown is the ceiling sent. */
+const upToCent = (micro: number) => Math.ceil(micro / 10_000) * 10_000;
+/** Hand-off params are untyped sessionStorage content: keep only what has the expected shape. */
+const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
+const lineList = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").map((x) => x.trim()).filter(Boolean).join("\n") : str(v, 4000));
 
 const DOMAINS: [string, string][] = [["games", "เกม"], ["apps", "แอปและเว็บ"]];
 const REGIONS: [string, string][] = [
@@ -59,13 +66,15 @@ function Checks({ options, value, onChange, max }: { options: [string, string][]
 }
 
 function OrderForm({ repo, onCreated, onScheduled }: { repo: string; onCreated: () => void; onScheduled: () => void }) {
-  const [title, setTitle] = useState("");
+  // A draft from the order page, taken once on load.
+  const [handoff] = useState(() => takeHandoff(TYPE));
+  const [title, setTitle] = useState(() => str(handoff?.title, 120));
   const [domains, setDomains] = useState<string[]>(["games", "apps"]);
   const [regions, setRegions] = useState<string[]>(["global", "TH", "SEA"]);
   const [platforms, setPlatforms] = useState<string[]>([]);
   const [horizons, setHorizons] = useState<string[]>(["now", "12m"]);
-  const [focus, setFocus] = useState("");
-  const [topicText, setTopicText] = useState("");
+  const [focus, setFocus] = useState(() => str(handoff?.params.focus, MAX_FOCUS));
+  const [topicText, setTopicText] = useState(() => lineList(handoff?.params.topics));
   const [depth, setDepth] = useState<"standard" | "deep">("standard");
   const [save, setSave] = useState(false);
   const [est, setEst] = useState<EstimateResult | null>(null);
@@ -126,7 +135,8 @@ function OrderForm({ repo, onCreated, onScheduled }: { repo: string; onCreated: 
     return () => clearTimeout(t);
   }, [orderJson, problem]);
 
-  const worst = est?.estimate?.max_micro ?? null;
+  // The worst case rounded up to whole cents: shown, confirmed and sent as the job's ceiling.
+  const worst = est?.estimate ? upToCent(est.estimate.max_micro) : null;
   const blocked = problem ?? (estimating || !est ? "กำลังคำนวณราคา…"
     : !est.valid ? `ใบสั่งไม่ถูกต้อง: ${est.errors.slice(0, 3).map((e) => `${e.field} ${e.message}`).join("; ")}`
     : null);
@@ -229,7 +239,8 @@ function OrderForm({ repo, onCreated, onScheduled }: { repo: string; onCreated: 
       </dl>
       <p className="hint">ราคาสูงสุดคือเพดานของงานนี้ด้วย งานจะไม่ใช้เกินนี้ ส่วนใหญ่จ่ายจริงน้อยกว่านี้มาก</p>
       {error && <Notice tone="bad">{error}</Notice>}
-      {blocked && problem && <p className="field-error">{blocked}</p>}
+      {/* A client-side problem, or the server's reason once its estimate is in (est.valid false). */}
+      {blocked && (problem || (!estimating && est !== null)) && <p className="field-error">{blocked}</p>}
 
       {confirming && worst !== null && !blocked ? (
         <div className="trend-confirm">
@@ -300,7 +311,9 @@ function TrendJob({ job }: { job: Job }) {
       {job.status === "running" && <Progress job={job} />}
       {job.error && <Notice tone="bad">{job.error}</Notice>}
       {headline && <p className="summary trend-headline">{headline}</p>}
-      <div className="actions"><a className="btn" href={`#/results/${job.id}`}>อ่านรายงาน</a></div>
+      {job.status === "succeeded"
+        ? <div className="actions"><a className="btn" href={`#/results/${job.id}`}>อ่านรายงาน</a></div>
+        : <p className="hint job-state">{jobState(job)}</p>}
     </article>
   );
 }
