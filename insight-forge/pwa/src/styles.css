@@ -199,3 +199,26 @@ textarea:focus-visible, select:focus-visible { outline: 3px solid var(--info); o
 .media-hub { display: grid; gap: 12px; }
 .media-tool { display: block; color: inherit; text-decoration: none; }
 .media-tool h2 { display: flex; align-items: center; gap: 8px; }
+
+/* Images page */
+.img-models { display: grid; grid-template-columns: 1fr; gap: 8px; }
+.img-model { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font: inherit; text-align: left; cursor: pointer; min-height: 52px; }
+.img-model-on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.img-model-name { font-weight: 600; }
+.img-model-price { font-size: 0.8rem; font-variant-numeric: tabular-nums; color: var(--accent); }
+.img-model-note { font-size: 0.8rem; color: var(--mute); }
+.img-refs { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; list-style: none; padding: 0; margin: 0; }
+.img-ref { display: flex; flex-direction: column; gap: 6px; }
+.img-ref img { width: 100%; aspect-ratio: 1; object-fit: contain; border-radius: 10px; background: #eeece8; border: 1px solid var(--line); }
+.img-ref select { min-height: 44px; padding: 6px 10px; font-size: 0.85rem; }
+.img-ref .btn { width: 100%; }
+.img-bulk[open] > *:not(summary) { margin-top: 8px; }
+.img-items { display: flex; flex-direction: column; gap: 12px; padding-left: 1.6em; margin: 0; }
+.img-item { display: flex; flex-direction: column; gap: 6px; }
+.img-item-head { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 6px; }
+.img-item-head input, .img-item-head select { min-height: 44px; }
+.img-item-head select { width: auto; padding: 6px 8px; }
+.img-item-head .btn { min-width: 44px; padding: 0 10px; }
+.img-cost { font-variant-numeric: tabular-nums; }
+.img-thumb { display: block; max-width: 100%; max-height: 200px; width: auto; border-radius: 12px; background: #eeece8; }
+@media (min-width: 720px) { .img-models { grid-template-columns: 1fr 1fr; } }
