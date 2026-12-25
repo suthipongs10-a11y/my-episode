@@ -141,8 +141,23 @@ describe("limits", () => {
 });
 
 describe("job lease", () => {
+  it("markRunning holds the lease, so no round can step a job before its start runs", async () => {
+    const job = await running();
+    expect(await claimLease(db, job.id, T0 + 1000)).toBe(false);
+    await releaseLease(db, job.id);
+    expect(await claimLease(db, job.id, T0 + 1000)).toBe(true);
+  });
+
+  it("checkpoint refuses, without saving, once the job was cancelled", async () => {
+    const job = await running();
+    await cancel(db, job.id, OWNER, T0 + 1000);
+    await expect(checkpoint(db, job.id, { done: 1 }, { cursor: 1 }, T0 + 2000)).rejects.toMatchObject({ code: "job_not_running" });
+    expect((await getJob(db, job.id)).state_json).toBeNull();
+  });
+
   it("only one step holds a running job at a time, and an expired lease can be taken again", async () => {
     const job = await running();
+    await releaseLease(db, job.id);
     expect(await claimLease(db, job.id, T0)).toBe(true);
     expect(await claimLease(db, job.id, T0 + 1000)).toBe(false);
     expect(await claimLease(db, job.id, T0 + LEASE_MS)).toBe(true);
@@ -157,6 +172,7 @@ describe("job lease", () => {
 
   it("checkpoint saves state mid-step and renews the lease", async () => {
     const job = await running();
+    await releaseLease(db, job.id);
     expect(await claimLease(db, job.id, T0)).toBe(true);
     await checkpoint(db, job.id, { done: 1, total: 3 }, { cursor: 1 }, T0 + 10 * 60 * 1000);
     const row = await getJob(db, job.id);

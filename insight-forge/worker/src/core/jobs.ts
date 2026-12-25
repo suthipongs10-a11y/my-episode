@@ -1,6 +1,6 @@
 import type { Caller } from "./caller";
 import { describeCaller } from "./caller";
-import { conflict, forbidden, invalid, notFound } from "./errors";
+import { conflict, forbidden, ForgeError, invalid, notFound } from "./errors";
 import { isAmountMicro } from "./money";
 import type { Estimate, JobOrder, JobResult } from "./registry";
 
@@ -217,8 +217,9 @@ export async function cancel(db: D1Database, id: string, caller: Caller, now: nu
   return updated;
 }
 
+/** approved -> running, holding the lease from the same statement so no round can step the job before start() runs. */
 export async function markRunning(db: D1Database, id: string, now: number): Promise<JobRow> {
-  return transition(db, id, "approved", "running", { started_at: now });
+  return transition(db, id, "approved", "running", { started_at: now, lease_until: now + LEASE_MS });
 }
 
 export async function finish(
@@ -266,15 +267,21 @@ export async function releaseLease(db: D1Database, id: string): Promise<void> {
 /**
  * Saves a step's progress and state in the middle of a step, so paid work
  * done so far survives the invocation being killed, and renews the lease.
+ * Throws job_not_running once the job was cancelled or stopped, so the step
+ * stops before paying for anything more.
  */
 export async function checkpoint(db: D1Database, id: string, progress: unknown, state: unknown, now: number): Promise<void> {
-  await db
+  const res = await db
     .prepare(
       `UPDATE jobs SET progress_json = COALESCE(?, progress_json), state_json = COALESCE(?, state_json), lease_until = ?
        WHERE id = ? AND status = 'running'`,
     )
     .bind(progress === undefined ? null : JSON.stringify(progress), state === undefined ? null : JSON.stringify(state), now + LEASE_MS, id)
     .run();
+  if (res.meta.changes !== 1) {
+    const row = await db.prepare("SELECT status FROM jobs WHERE id = ?").bind(id).first<{ status: string }>();
+    throw new ForgeError("job_not_running", `job ${id} is ${row?.status ?? "missing"}; the step stops here`, 409);
+  }
 }
 
 /** proposed jobs older than 72h become expired. Returns how many were closed. */

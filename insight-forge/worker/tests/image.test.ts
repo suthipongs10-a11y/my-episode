@@ -638,6 +638,22 @@ describe("image.generate survives being cut off", () => {
     expect((await outputs(id)).items[0]!.files![0]).toMatchObject({ key: imageKey(id, "pic-001", 1, "jpg"), mime: "image/jpeg", width: 800, height: 600 });
   });
 
+  it("stops paying as soon as the owner cancels mid-round", async () => {
+    let id = "";
+    const f = fakeServices(async (_c, n) => {
+      if (n === 1) await db.prepare("UPDATE jobs SET status = 'cancelled', finished_at = ? WHERE id = ?").bind(T0, id).run();
+      return picture(png(2048, 2048));
+    });
+    ({ id } = await approvedImage({ items: items(12) }));
+    const svc = services(f);
+    await startJob(svc.runner, id);
+    await tick(svc.runner);
+    // Calls already in flight when the cancel landed may finish; nothing new starts after it.
+    expect(f.gemini().length).toBeLessThanOrEqual(4);
+    expect((await getJob(db, id)).status).toBe("cancelled");
+    expect((await ledger(id)).length).toBe(f.gemini().length);
+  });
+
   it("never buys a picture again after its calls were interrupted MAX_ATTEMPTS times", async () => {
     const f = fakeServices();
     const { id } = await approvedImage({ items: items(2) });

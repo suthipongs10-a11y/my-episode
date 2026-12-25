@@ -2,7 +2,7 @@ import { budgetSummary, getSettings, updateSettings, type Settings } from "../co
 import type { Caller } from "../core/caller";
 import { ForgeError, invalid, notFound } from "../core/errors";
 import { pricingAgeDays, type Pricing } from "../core/estimator";
-import { approve, cancel, countByStatus, getJob, listJobs, markRunning, propose, reject, STATUSES, type JobRow, type JobStatus } from "../core/jobs";
+import { approve, cancel, countByStatus, getJob, listJobs, markRunning, propose, reject, releaseLease, STATUSES, type JobRow, type JobStatus } from "../core/jobs";
 import { ceilMicro, usdToMicro } from "../core/money";
 import { validateOrder } from "../core/order";
 import {
@@ -191,7 +191,11 @@ export async function handleApi(request: Request, path: string, owner: Caller, d
     const job = await propose(db, { order: plan.order, estimate: plan.estimate, requestedCapMicro: plan.capMicro, defaultCapMicro: plan.capMicro }, owner, now);
     await approve(db, job.id, owner, now, plan.capMicro);
     await markRunning(db, job.id, now);
-    return Response.json(await plan.execute(job.id));
+    try {
+      return Response.json(await plan.execute(job.id));
+    } finally {
+      await releaseLease(db, job.id);
+    }
   }
 
   if (method === "POST" && path === "/orders/estimate") {

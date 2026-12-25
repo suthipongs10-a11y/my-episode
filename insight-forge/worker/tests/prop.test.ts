@@ -10,7 +10,7 @@ import { buildRegistry } from "../src/jobtypes";
 import { modelKey, propJobType, ROUND_BUDGET_MS } from "../src/jobtypes/prop";
 import { pictureSize } from "../src/jobtypes/prop/media";
 import { MeshyGateway } from "../src/meshy/client";
-import { allowRepo, fakeFetch, MCP, OWNER, PRICING, REPO, T0, type FakeCall } from "./helpers";
+import { allowRepo, fakeFetch, MCP, OWNER, PRICING, REPO, running, T0, type FakeCall } from "./helpers";
 
 /** 3D props through a stand-in Meshy API v2: generate, retexture, retries, ceilings and saving to the repo. */
 
@@ -749,13 +749,23 @@ describe("Meshy v2 gateway", () => {
       Response.json({ type: "rate_limited", code: "pending_task_limit_reached", message: "Too many" }, { status: 429 }),
     ];
     const g = gateway(fakeFetch(() => answers.shift()!).fetch);
-    const create = () => g.createTask("j2", 100, "text-to-3d", { prompt: "x" }, 20);
+    const { id: j2 } = await running();
+    const create = () => g.createTask(j2, 100, "text-to-3d", { prompt: "x" }, 20);
     await expect(create()).rejects.toMatchObject({ code: "budget_exceeded", message: expect.stringContaining("Not enough credits") });
     await expect(create()).rejects.toMatchObject({ code: "invalid" });
     await expect(create()).rejects.toMatchObject({ code: "not_configured" });
     await expect(create()).rejects.toMatchObject({ code: "upstream" });
     await expect(create()).rejects.toMatchObject({ code: "upstream_busy", meshyCode: "pending_task_limit_reached" });
-    expect(await ledger("j2")).toEqual([]);
+    expect(await ledger(j2)).toEqual([]);
+  });
+
+  it("reserves nothing and sends nothing for a job that is no longer running", async () => {
+    const fake = fakeFetch(() => Response.json({ result: "t" }, { status: 202 }));
+    const { id } = await running();
+    await db.prepare("UPDATE jobs SET status = 'cancelled' WHERE id = ?").bind(id).run();
+    await expect(gateway(fake.fetch).createTask(id, 100, "text-to-3d", { prompt: "x" }, 20)).rejects.toMatchObject({ code: "job_not_running" });
+    expect(fake.calls).toHaveLength(0);
+    expect(await ledger(id)).toEqual([]);
   });
 
   it("bounds v2 downloads with a timeout and leaves v1 downloads as they were", async () => {
@@ -780,8 +790,9 @@ describe("Meshy v2 gateway", () => {
     const g = gateway(fakeFetch((c) => (c.method === "POST"
       ? Response.json({ result: id, consumed_credits: 20 }, { status: 202 })
       : Response.json({ type: "not_found", code: "task_not_found", message: "Task not found" }, { status: 404 }))).fetch);
-    expect(await g.createTask("j3", 100, "text-to-3d", { prompt: "x" }, 20)).toBe(id);
-    expect(await ledger("j3")).toEqual([{ task_id: id, kind: "text-to-3d", credits: 20 }]);
+    const { id: j3 } = await running();
+    expect(await g.createTask(j3, 100, "text-to-3d", { prompt: "x" }, 20)).toBe(id);
+    expect(await ledger(j3)).toEqual([{ task_id: id, kind: "text-to-3d", credits: 20 }]);
     await expect(g.getTask(id)).rejects.toMatchObject({ code: "task_gone" });
     await expect(g.getTask("not a task")).rejects.toMatchObject({ code: "task_gone" });
   });

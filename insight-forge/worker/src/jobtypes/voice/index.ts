@@ -255,7 +255,7 @@ function script(l: Resolved): string {
   return `${l.speaker ?? `voice ${l.voice_id}`}: ${l.text}`;
 }
 
-const isStop = (e: unknown) => e instanceof ForgeError && (e.code === "budget_exceeded" || e.code === "kill_switch");
+const isStop = (e: unknown) => e instanceof ForgeError && (e.code === "budget_exceeded" || e.code === "kill_switch" || e.code === "job_not_running");
 
 async function loadOutputs(ctx: JobContext, jobId: string): Promise<Map<string, Item>> {
   const object = await ctx.results.get(outputsKey(jobId));

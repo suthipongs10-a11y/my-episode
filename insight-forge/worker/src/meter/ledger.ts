@@ -88,11 +88,13 @@ export class ServiceLedger {
         `INSERT INTO service_ledger (entry_id, service, job_id, kind, amount, created_at)
          SELECT ?1, ?2, ?3, ?4, ?5, ?6
          WHERE (SELECT COALESCE(SUM(amount), 0) FROM service_ledger WHERE service = ?2 AND created_at >= ?7) + ?5 <= ?8
-           AND (SELECT COALESCE(SUM(amount), 0) FROM service_ledger WHERE service = ?2 AND job_id = ?3) + ?5 <= ?9`,
+           AND (SELECT COALESCE(SUM(amount), 0) FROM service_ledger WHERE service = ?2 AND job_id = ?3) + ?5 <= ?9
+           AND EXISTS (SELECT 1 FROM jobs WHERE id = ?3 AND status = 'running')`,
       )
       .bind(id, this.service, jobId, kind.slice(0, 40), amount, now, monthStart(now), this.monthlyCap, jobCap)
       .run();
     if (res.meta.changes !== 1) {
+      await assertRunning(this.db, jobId, this.service);
       const [month, job] = await Promise.all([this.monthSpent(), this.jobSpent(jobId)]);
       throw new ServiceCapError(
         month + amount > this.monthlyCap
@@ -112,5 +114,16 @@ export class ServiceLedger {
   /** Releases a reservation whose call never reached the service. */
   async release(r: Reservation): Promise<void> {
     await this.db.prepare("DELETE FROM service_ledger WHERE entry_id = ?1").bind(r.id).run();
+  }
+}
+
+/**
+ * Throws job_not_running when the job was cancelled or stopped: a reservation
+ * refused for that reason is no cap problem, and the step must stop paying.
+ */
+export async function assertRunning(db: D1Database, jobId: string, service: string): Promise<void> {
+  const row = await db.prepare("SELECT status FROM jobs WHERE id = ?1").bind(jobId).first<{ status: string }>();
+  if (row?.status !== "running") {
+    throw new ForgeError("job_not_running", `job ${jobId} is ${row?.status ?? "missing"}; no more ${service} calls are made for it`, 409);
   }
 }

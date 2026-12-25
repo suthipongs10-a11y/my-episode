@@ -389,6 +389,7 @@ function failedCreate(e: unknown, p: PropParams, item: PropItem, s: ItemState, s
     return;
   }
   if (code === "kill_switch") throw new StopJob("stopped by the owner's stop-all switch");
+  if (code === "job_not_running") throw new StopJob(messageOf(e));
   if (code === "not_configured") throw new StopJob(`Meshy is not usable: ${messageOf(e)}`);
   if (code === "upstream_busy") {
     // Meshy's concurrent-task limit is not this item's fault: wait without using a try.

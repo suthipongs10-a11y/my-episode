@@ -22,8 +22,8 @@ function describeError(e: unknown): string {
  * another step holds the lease. The job row is read again after the lease is
  * taken, so the step sees the state the last holder saved.
  */
-async function leased(deps: RunnerDeps, id: string, run: (job: JobRow) => Promise<void>): Promise<boolean> {
-  if (!(await claimLease(deps.db, id, deps.now()))) return false;
+async function leased(deps: RunnerDeps, id: string, run: (job: JobRow) => Promise<void>, held = false): Promise<boolean> {
+  if (!held && !(await claimLease(deps.db, id, deps.now()))) return false;
   try {
     await run(await getJob(deps.db, id));
   } finally {
@@ -51,15 +51,23 @@ async function apply(deps: RunnerDeps, job: JobRow, run: (type: JobType, ctx: Jo
     await saveStep(deps.db, job.id, step.progress, step.state);
   }
   if (step.finish) {
-    const done = await finish(deps.db, job.id, step.finish, deps.now());
+    let done: JobRow;
+    try {
+      done = await finish(deps.db, job.id, step.finish, deps.now());
+    } catch (e) {
+      // Cancelled or stopped between the read above and the finish: it ended elsewhere.
+      if (!(e instanceof ForgeError && e.code === "conflict")) throw e;
+      done = await getJob(deps.db, job.id);
+    }
     await deps.onFinished?.(done);
   }
 }
 
 /** approved -> running, then the job type's start(). */
 export async function startJob(deps: RunnerDeps, id: string): Promise<void> {
+  // markRunning takes the lease with the transition; start() runs under it.
   await markRunning(deps.db, id, deps.now());
-  await leased(deps, id, (job) => apply(deps, job, (type, ctx) => type.start(job, ctx)));
+  await leased(deps, id, (job) => apply(deps, job, (type, ctx) => type.start(job, ctx)), true);
 }
 
 /** One cron round: expire stale proposals, start approved jobs, advance running ones. */
@@ -71,7 +79,12 @@ export async function tick(deps: RunnerDeps): Promise<{ expired: number; started
   const approved = await listJobs(deps.db, "approved", 100);
   let ticked = 0;
   for (const { id } of running) {
-    if (await leased(deps, id, (job) => apply(deps, job, (type, ctx) => type.onTick(job, ctx)))) ticked++;
+    try {
+      if (await leased(deps, id, (job) => apply(deps, job, (type, ctx) => type.onTick(job, ctx)))) ticked++;
+    } catch (e) {
+      // One job's failure must not hold up every other job in the round.
+      console.error(`tick ${id}: ${describeError(e)}`);
+    }
   }
   let started = 0;
   for (const job of approved) {
@@ -88,5 +101,7 @@ export async function tick(deps: RunnerDeps): Promise<{ expired: number; started
 export async function deliverCallback(deps: RunnerDeps, id: string, payload: unknown): Promise<void> {
   const job = await getJob(deps.db, id);
   if (job.status !== "running") throw new ForgeError("conflict", `job ${id} is ${job.status}`, 409);
-  await apply(deps, job, (type, ctx) => type.onCallback(job, payload, ctx));
+  // Under the lease like any other step, so it never overlaps a round's step.
+  const ran = await leased(deps, id, (current) => apply(deps, current, (type, ctx) => type.onCallback(current, payload, ctx)));
+  if (!ran) throw new ForgeError("busy", `job ${id} is being worked on; send the callback again shortly`, 503);
 }

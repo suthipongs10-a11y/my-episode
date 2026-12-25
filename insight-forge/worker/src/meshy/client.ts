@@ -1,6 +1,7 @@
 import { getSettings } from "../core/budget";
 import { ForgeError } from "../core/errors";
 import type { MeshyTaskV2, MeshyV2Kind } from "../core/registry";
+import { assertRunning } from "../meter/ledger";
 
 /**
  * The only module that talks to the Meshy API (CLAUDE.md rule 2).
@@ -200,11 +201,13 @@ export class MeshyGateway {
         `INSERT INTO meshy_ledger (task_id, job_id, kind, credits, created_at)
          SELECT ?1, ?2, ?3, ?4, ?5
          WHERE (SELECT COALESCE(SUM(credits), 0) FROM meshy_ledger WHERE created_at >= ?6) + ?4 <= ?7
-           AND (SELECT COALESCE(SUM(credits), 0) FROM meshy_ledger WHERE job_id = ?2) + ?4 <= ?8`,
+           AND (SELECT COALESCE(SUM(credits), 0) FROM meshy_ledger WHERE job_id = ?2) + ?4 <= ?8
+           AND EXISTS (SELECT 1 FROM jobs WHERE id = ?2 AND status = 'running')`,
       )
       .bind(hold, jobId, kind, credits, now, monthStart(now), this.deps.monthlyCapCredits, jobCapCredits)
       .run();
     if (res.meta.changes !== 1) {
+      await assertRunning(this.deps.db, jobId, "Meshy");
       const [month, job] = await Promise.all([this.monthSpent(), this.jobSpent(jobId)]);
       throw new CreditError(
         month + credits > this.deps.monthlyCapCredits

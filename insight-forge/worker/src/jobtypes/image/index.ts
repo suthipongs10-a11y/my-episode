@@ -486,7 +486,7 @@ async function loadRef(ctx: JobContext, r: RefSpec): Promise<RefLoad> {
   return { ok: true, ref: { mime: MIME_OF[ext], base64: toBase64(bytes), bytes: bytes.byteLength } };
 }
 
-const STOP_CODES = new Set(["budget_exceeded", "kill_switch", "not_configured"]);
+const STOP_CODES = new Set(["budget_exceeded", "kill_switch", "not_configured", "job_not_running"]);
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
