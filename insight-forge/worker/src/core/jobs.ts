@@ -243,6 +243,40 @@ export async function saveStep(db: D1Database, id: string, progress: unknown, st
     .run();
 }
 
+/**
+ * How long a step may hold a job. A scheduled invocation may run for 15
+ * minutes; a lease that outlives a killed invocation expires on its own, and
+ * the next round picks the job up from its last saved state.
+ */
+export const LEASE_MS = 14 * 60 * 1000;
+
+/** Takes the job's lease; false when another step holds it or the job is not running. */
+export async function claimLease(db: D1Database, id: string, now: number): Promise<boolean> {
+  const res = await db
+    .prepare("UPDATE jobs SET lease_until = ? WHERE id = ? AND status = 'running' AND (lease_until IS NULL OR lease_until <= ?)")
+    .bind(now + LEASE_MS, id, now)
+    .run();
+  return res.meta.changes === 1;
+}
+
+export async function releaseLease(db: D1Database, id: string): Promise<void> {
+  await db.prepare("UPDATE jobs SET lease_until = NULL WHERE id = ?").bind(id).run();
+}
+
+/**
+ * Saves a step's progress and state in the middle of a step, so paid work
+ * done so far survives the invocation being killed, and renews the lease.
+ */
+export async function checkpoint(db: D1Database, id: string, progress: unknown, state: unknown, now: number): Promise<void> {
+  await db
+    .prepare(
+      `UPDATE jobs SET progress_json = COALESCE(?, progress_json), state_json = COALESCE(?, state_json), lease_until = ?
+       WHERE id = ? AND status = 'running'`,
+    )
+    .bind(progress === undefined ? null : JSON.stringify(progress), state === undefined ? null : JSON.stringify(state), now + LEASE_MS, id)
+    .run();
+}
+
 /** proposed jobs older than 72h become expired. Returns how many were closed. */
 export async function expireStale(db: D1Database, now: number): Promise<number> {
   const res = await db

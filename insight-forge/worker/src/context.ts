@@ -4,7 +4,7 @@ import { ClaudeGateway, MAX_SEARCHES_PER_REQUEST, type GatewayDeps } from "./cla
 import { revokeJobTokens } from "./claude/tokens";
 import { getSettings, parseHardCapMicro } from "./core/budget";
 import type { Pricing } from "./core/estimator";
-import type { JobRow } from "./core/jobs";
+import { checkpoint, type JobRow } from "./core/jobs";
 import type { Estimate, ExternalService, JobContext, JobType, Registry } from "./core/registry";
 import type { RunnerDeps } from "./core/runner";
 import type { Env } from "./env";
@@ -106,7 +106,7 @@ export function buildServices(env: Env, overrides: Overrides = {}, origin = env.
       // branch, writable paths and budget.
       github: {
         readFile: (path) => github.readFile(job.repo, path, job.ref),
-        readFileBytes: (path) => github.readFileBytes(job.repo, path, job.ref),
+        readFileBytes: (path, maxBytes) => github.readFileBytes(job.repo, path, job.ref, maxBytes),
         listDir: (path) => github.listDir(job.repo, path, job.ref),
         writeFiles: (files, message, pr) =>
           github.writeFiles({ repo: job.repo, baseRef: job.ref, jobId: job.id, allowedPaths: type.allowedPaths, files, message, pr }),
@@ -124,6 +124,7 @@ export function buildServices(env: Env, overrides: Overrides = {}, origin = env.
       },
       gemini: gemini.forJob(job.id, externalCapOf(job, "gemini")),
       cartesia: cartesia.forJob(job.id, externalCapOf(job, "cartesia")),
+      checkpoint: (step) => checkpoint(db, job.id, step.progress, step.state, now()),
       web: { get: (url, opts) => web.get(url, opts) },
       pagespeed: pagespeed.forJob(job.id),
       browser: { screenshot: (html) => screenshotHtml(env.BROWSER, html), spacingMs: overrides.shotSpacingMs ?? 11_000 },
@@ -163,7 +164,9 @@ export function externalCapOf(job: JobRow, service: ExternalService): number {
 
 /** A job's Meshy credit cap: its estimate's Meshy entry, lowered further by params.max_credits when set. */
 function creditCapOf(job: JobRow): number {
-  const fromEstimate = externalCapOf(job, "meshy");
+  // Jobs proposed before estimate.external existed stored { credits: N }.
+  const legacy = (JSON.parse(job.estimate_json) as { credits?: unknown }).credits;
+  const fromEstimate = externalCapOf(job, "meshy") || (typeof legacy === "number" && Number.isInteger(legacy) && legacy > 0 ? legacy : 0);
   const v = (JSON.parse(job.order_json) as { params?: { max_credits?: unknown } }).params?.max_credits;
   return typeof v === "number" && Number.isInteger(v) && v > 0 ? Math.min(v, fromEstimate) : fromEstimate;
 }

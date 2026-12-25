@@ -1,5 +1,5 @@
 import { ForgeError } from "./errors";
-import { expireStale, finish, getJob, listJobs, markRunning, saveStep, type JobRow } from "./jobs";
+import { claimLease, expireStale, finish, getJob, listJobs, markRunning, releaseLease, saveStep, type JobRow } from "./jobs";
 import type { JobContext, JobStep, JobType, Registry } from "./registry";
 
 export interface RunnerDeps {
@@ -15,6 +15,21 @@ export interface RunnerDeps {
 function describeError(e: unknown): string {
   if (e instanceof ForgeError) return `${e.code}: ${e.message}`;
   return e instanceof Error ? e.message : String(e);
+}
+
+/**
+ * Runs one step of a job under its lease. Returns false, doing nothing, when
+ * another step holds the lease. The job row is read again after the lease is
+ * taken, so the step sees the state the last holder saved.
+ */
+async function leased(deps: RunnerDeps, id: string, run: (job: JobRow) => Promise<void>): Promise<boolean> {
+  if (!(await claimLease(deps.db, id, deps.now()))) return false;
+  try {
+    await run(await getJob(deps.db, id));
+  } finally {
+    await releaseLease(deps.db, id);
+  }
+  return true;
 }
 
 async function apply(deps: RunnerDeps, job: JobRow, run: (type: JobType, ctx: JobContext) => Promise<JobStep>): Promise<void> {
@@ -43,8 +58,8 @@ async function apply(deps: RunnerDeps, job: JobRow, run: (type: JobType, ctx: Jo
 
 /** approved -> running, then the job type's start(). */
 export async function startJob(deps: RunnerDeps, id: string): Promise<void> {
-  const job = await markRunning(deps.db, id, deps.now());
-  await apply(deps, job, (type, ctx) => type.start(job, ctx));
+  await markRunning(deps.db, id, deps.now());
+  await leased(deps, id, (job) => apply(deps, job, (type, ctx) => type.start(job, ctx)));
 }
 
 /** One cron round: expire stale proposals, start approved jobs, advance running ones. */
@@ -54,7 +69,10 @@ export async function tick(deps: RunnerDeps): Promise<{ expired: number; started
   // in this round waits for the next one.
   const running = await listJobs(deps.db, "running", 100);
   const approved = await listJobs(deps.db, "approved", 100);
-  for (const job of running) await apply(deps, job, (type, ctx) => type.onTick(job, ctx));
+  let ticked = 0;
+  for (const { id } of running) {
+    if (await leased(deps, id, (job) => apply(deps, job, (type, ctx) => type.onTick(job, ctx)))) ticked++;
+  }
   let started = 0;
   for (const job of approved) {
     try {
@@ -64,7 +82,7 @@ export async function tick(deps: RunnerDeps): Promise<{ expired: number; started
       // Lost a race with another start; the winner owns the job.
     }
   }
-  return { expired, started, ticked: running.length };
+  return { expired, started, ticked };
 }
 
 export async function deliverCallback(deps: RunnerDeps, id: string, payload: unknown): Promise<void> {

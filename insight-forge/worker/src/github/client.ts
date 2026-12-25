@@ -11,8 +11,12 @@ import type { FileWrite, WriteResult } from "../core/registry";
 export const BRANCH_PREFIX = "forge/";
 const MAX_FILES = 200;
 const MAX_FILE_BYTES = 1_000_000;
-/** Binary files (pictures, audio, models) may be larger than text files. */
-export const MAX_BINARY_BYTES = 20_000_000;
+/**
+ * Binary files (pictures, audio, models) may be larger than text files. The
+ * blob API takes base64 inside JSON, so a file costs about 4x its size in
+ * memory while it goes up; 10 MB keeps that well inside a Worker's 128 MB.
+ */
+export const MAX_BINARY_BYTES = 10_000_000;
 
 function toBase64(bytes: Uint8Array): string {
   let s = "";
@@ -20,7 +24,12 @@ function toBase64(bytes: Uint8Array): string {
   return btoa(s);
 }
 
-const fromBase64 = (b64: string) => Uint8Array.from(atob(b64.replace(/\s/g, "")), (c) => c.charCodeAt(0));
+function fromBase64(b64: string): Uint8Array {
+  const bin = atob(b64.replace(/\s/g, ""));
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
 
 export function assertRepoAllowed(repo: string, allowedRepos: readonly string[]): void {
   if (!allowedRepos.some((r) => r.toLowerCase() === repo.toLowerCase())) {
@@ -105,12 +114,14 @@ export class GitHubConnector {
     return new TextDecoder().decode(bytes);
   }
 
-  async readFileBytes(repo: string, path: string, ref: string): Promise<Uint8Array> {
+  /** Reads a binary file; maxBytes (at most MAX_BINARY_BYTES) is checked against the size GitHub reports before any content is fetched. */
+  async readFileBytes(repo: string, path: string, ref: string, maxBytes = MAX_BINARY_BYTES): Promise<Uint8Array> {
+    const limit = Math.min(maxBytes, MAX_BINARY_BYTES);
     const data = await this.api<{ type?: string; content?: string; encoding?: string; sha?: string; size?: number }>(
       "GET", repo, `/contents/${GitHubConnector.encodePath(path)}?ref=${encodeURIComponent(ref)}`,
     );
     if (data.type !== "file") throw new ForgeError("github_error", `${path} is not a readable file`, 502);
-    if ((data.size ?? 0) > MAX_BINARY_BYTES) throw invalid(`${path} is larger than ${MAX_BINARY_BYTES} bytes`);
+    if (typeof data.size !== "number" || data.size > limit) throw invalid(`${path} is larger than ${limit} bytes`);
     if (data.encoding === "base64" && typeof data.content === "string" && data.content !== "") return fromBase64(data.content);
     // Files over 1 MB come back without content; fetch the blob by its sha.
     if (typeof data.sha !== "string" || !/^[0-9a-f]{40}$/.test(data.sha)) throw new ForgeError("github_error", `${path} is not a readable file`, 502);
@@ -150,6 +161,8 @@ export class GitHubConnector {
       seen.add(f.path);
       if (f.bytes !== undefined) {
         if (f.bytes.byteLength > MAX_BINARY_BYTES) throw invalid(`${f.path} is larger than ${MAX_BINARY_BYTES} bytes`);
+      } else if (f.load !== undefined) {
+        if (!Number.isInteger(f.size) || f.size < 0 || f.size > MAX_BINARY_BYTES) throw invalid(`${f.path} is larger than ${MAX_BINARY_BYTES} bytes`);
       } else if (new TextEncoder().encode(f.content).byteLength > MAX_FILE_BYTES) {
         throw invalid(`${f.path} is larger than ${MAX_FILE_BYTES} bytes`);
       }
@@ -163,11 +176,15 @@ export class GitHubConnector {
     const parent = await this.api<{ sha: string; commit: { tree: { sha: string } } }>(
       "GET", repo, `/commits/${encodeURIComponent(existingSha ?? input.baseRef)}`,
     );
-    // Binary files go up as base64 blobs first; text goes inline in the tree.
+    // Binary files go up as base64 blobs first, one at a time (a lazily loaded
+    // file is read only when its turn comes and dropped after); text goes
+    // inline in the tree.
     const entries = [];
     for (const f of files) {
-      if (f.bytes !== undefined) {
-        const blob = await this.api<{ sha: string }>("POST", repo, "/git/blobs", { content: toBase64(f.bytes), encoding: "base64" }, [201]);
+      if (f.bytes !== undefined || f.load !== undefined) {
+        const bytes = f.bytes ?? (await f.load!());
+        if (bytes.byteLength > MAX_BINARY_BYTES) throw invalid(`${f.path} is larger than ${MAX_BINARY_BYTES} bytes`);
+        const blob = await this.api<{ sha: string }>("POST", repo, "/git/blobs", { content: toBase64(bytes), encoding: "base64" }, [201]);
         entries.push({ path: f.path, mode: "100644", type: "blob", sha: blob.sha });
       } else {
         entries.push({ path: f.path, mode: "100644", type: "blob", content: f.content });

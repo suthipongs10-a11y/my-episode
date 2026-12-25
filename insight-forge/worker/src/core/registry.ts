@@ -43,7 +43,15 @@ export interface ExternalCost {
 }
 
 /** A file to commit: text in `content`, or binary (pictures, audio, models) in `bytes`. */
-export type FileWrite = { path: string; content: string; bytes?: never } | { path: string; bytes: Uint8Array; content?: never };
+/**
+ * A file to commit: text, bytes, or bytes loaded only when the commit uploads
+ * it (`load`, with its `size` known up front), so a commit of many large files
+ * holds one in memory at a time. Binary files are limited to 10 MB.
+ */
+export type FileWrite =
+  | { path: string; content: string; bytes?: never; load?: never }
+  | { path: string; bytes: Uint8Array; content?: never; load?: never }
+  | { path: string; load: () => Promise<Uint8Array>; size: number; content?: never; bytes?: never };
 
 export interface WriteResult {
   branch: string;
@@ -56,7 +64,8 @@ export interface WriteResult {
 export interface JobGitHub {
   readFile(path: string): Promise<string>;
   /** A binary file, up to 20 MB (reference pictures kept in the game repo). */
-  readFileBytes(path: string): Promise<Uint8Array>;
+  /** maxBytes is checked against GitHub's reported size before the content is fetched. */
+  readFileBytes(path: string, maxBytes?: number): Promise<Uint8Array>;
   listDir(path: string): Promise<string[]>;
   writeFiles(files: FileWrite[], message: string, pr?: { title: string; body: string }): Promise<WriteResult>;
   dispatchWorkflow(workflow: string, inputs: Record<string, string>): Promise<void>;
@@ -179,6 +188,12 @@ export interface JobContext extends EstimateContext {
   meshy: JobMeshy;
   gemini: import("../gemini/port").JobGemini;
   cartesia: import("../cartesia/port").JobCartesia;
+  /**
+   * Saves progress and state in the middle of a step (and keeps the job's
+   * lease). A step that pays for work in several calls should checkpoint after
+   * each paid result, so a killed invocation never loses work already paid for.
+   */
+  checkpoint(step: { progress?: JobStep["progress"]; state?: JobStep["state"] }): Promise<void>;
   /** Public web pages, through the guarded fetcher (worker/src/web/fetcher.ts). */
   web: { get(url: string, opts?: import("../web/fetcher").WebFetchOptions): Promise<import("../web/fetcher").WebPage> };
   pagespeed: import("../pagespeed/port").JobPageSpeed;

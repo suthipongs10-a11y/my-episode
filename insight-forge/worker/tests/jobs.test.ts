@@ -2,9 +2,10 @@ import { env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 import { ForgeError } from "../src/core/errors";
 import {
-  approve, cancel, canTransition, expireStale, finish, getJob, markRunning, MAX_PROPOSED,
+  approve, cancel, canTransition, checkpoint, claimLease, expireStale, LEASE_MS, releaseLease, finish, getJob, markRunning, MAX_PROPOSED,
   PROPOSAL_TTL_MS, reject, STATUSES, TRANSITIONS, type JobStatus,
 } from "../src/core/jobs";
+import { tick } from "../src/core/runner";
 import { MCP, OWNER, proposed, running, SYSTEM, T0 } from "./helpers";
 
 const db = env.DB;
@@ -136,5 +137,55 @@ describe("limits", () => {
     await expect(cancel(db, waiting.id, MCP, T0)).rejects.toMatchObject({ code: "conflict" });
     const job = await running();
     expect((await cancel(db, job.id, MCP, T0)).status).toBe("cancelled");
+  });
+});
+
+describe("job lease", () => {
+  it("only one step holds a running job at a time, and an expired lease can be taken again", async () => {
+    const job = await running();
+    expect(await claimLease(db, job.id, T0)).toBe(true);
+    expect(await claimLease(db, job.id, T0 + 1000)).toBe(false);
+    expect(await claimLease(db, job.id, T0 + LEASE_MS)).toBe(true);
+    await releaseLease(db, job.id);
+    expect(await claimLease(db, job.id, T0 + LEASE_MS + 1)).toBe(true);
+  });
+
+  it("a job that is not running cannot be leased", async () => {
+    const job = await proposed();
+    expect(await claimLease(db, job.id, T0)).toBe(false);
+  });
+
+  it("checkpoint saves state mid-step and renews the lease", async () => {
+    const job = await running();
+    expect(await claimLease(db, job.id, T0)).toBe(true);
+    await checkpoint(db, job.id, { done: 1, total: 3 }, { cursor: 1 }, T0 + 10 * 60 * 1000);
+    const row = await getJob(db, job.id);
+    expect(JSON.parse(row.state_json!)).toEqual({ cursor: 1 });
+    // Renewed from the checkpoint's time, so the old expiry no longer frees it.
+    expect(await claimLease(db, job.id, T0 + LEASE_MS)).toBe(false);
+  });
+
+  it("a cron round skips a job whose lease another step holds", async () => {
+    const job = await running();
+    const calls: string[] = [];
+    const type = {
+      id: job.type, describe: () => ({ summary: "", params_schema: {} }), validate: () => [],
+      estimate: () => ({ requests: 0, input_tokens: 0, output_tokens: 0, models: [], min_micro: 0, max_micro: 0 }),
+      allowedPaths: [], start: async () => ({}), onCallback: async () => ({}), summarize: async () => "",
+      onTick: async (j: { id: string }) => { calls.push(j.id); return {}; },
+    };
+    const deps = {
+      db, now: () => T0 + 1000,
+      registry: { get: () => type, list: () => [type] } as unknown as Parameters<typeof tick>[0]["registry"],
+      makeContext: async () => ({}) as never,
+    };
+    await claimLease(db, job.id, T0);
+    expect((await tick(deps)).ticked).toBe(0);
+    expect(calls).toEqual([]);
+    await releaseLease(db, job.id);
+    expect((await tick(deps)).ticked).toBe(1);
+    expect(calls).toEqual([job.id]);
+    // The step released its lease when it ended.
+    expect(await claimLease(db, job.id, T0 + 2000)).toBe(true);
   });
 });
