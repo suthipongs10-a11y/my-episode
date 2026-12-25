@@ -141,11 +141,56 @@ function refusalReason(data: GenerateResponse): string {
   return `no picture returned${finish ? ` (${finish})` : ""}${text ? `: ${text}` : ""}`.slice(0, 300);
 }
 
-function fromBase64(b64: string): Uint8Array {
-  const bin = atob(b64);
-  const out = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
-  return out;
+const B64_VALUE = (() => {
+  const t = new Int16Array(128).fill(-1);
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  for (let i = 0; i < alphabet.length; i++) t[alphabet.charCodeAt(i)] = i;
+  t["-".charCodeAt(0)] = 62; // URL-safe alphabet
+  t["_".charCodeAt(0)] = 63;
+  return t;
+})();
+
+/**
+ * Decodes base64 straight into one Uint8Array with a charCodeAt loop: no
+ * binary string from atob and no second copy, so a 4K or 8K picture costs its
+ * own size once on top of the base64 text.
+ */
+export function decodeBase64(b64: string): Uint8Array {
+  let end = b64.length;
+  while (end > 0 && b64.charCodeAt(end - 1) === 61 /* = */) end--;
+  if (b64.length - end > 2 || end % 4 === 1) throw new Error("invalid base64");
+  const out = new Uint8Array(Math.floor((end * 3) / 4));
+  let o = 0;
+  let acc = 0;
+  let bits = 0;
+  for (let i = 0; i < end; i++) {
+    const c = b64.charCodeAt(i);
+    const v = c < 128 ? B64_VALUE[c]! : -1;
+    if (v < 0) throw new Error("invalid base64");
+    acc = ((acc << 6) | v) & 0xffffff;
+    bits += 6;
+    if (bits >= 8) {
+      bits -= 8;
+      out[o++] = (acc >> bits) & 0xff;
+    }
+  }
+  return o === out.length ? out : out.subarray(0, o);
+}
+
+interface ErrorBody {
+  error?: { code?: number; status?: string; message?: string; details?: { reason?: string }[] };
+}
+
+/**
+ * An HTTP error that every call of this key would get the same way: a bad,
+ * revoked or blocked key, the API not enabled, or an unsupported location.
+ * Other 400s (INVALID_ARGUMENT) are usually specific to one call.
+ */
+export function isKeyWideError(status: number, body: ErrorBody | null): boolean {
+  if (status === 401 || status === 403) return true;
+  if (status !== 400 || !body?.error) return false;
+  if (body.error.status === "FAILED_PRECONDITION") return true;
+  return Array.isArray(body.error.details) && body.error.details.some((d) => d && d.reason === "API_KEY_INVALID");
 }
 
 /** A 429 that only billing fixes: the project is on the free tier, whose image quota is 0. */
@@ -181,51 +226,67 @@ export class GeminiGateway {
       // No answer: Google may still have made and billed the picture, so the reservation stands.
       await this.ledger.settle(hold, reserve);
       const what = e instanceof Error && (e.name === "TimeoutError" || e.name === "AbortError") ? "timed out" : "network error";
-      return { ok: false, outcome: "retry", reason: `Gemini ${what}`, cost_micro: reserve };
+      return { ok: false, outcome: "retry", reason: `Gemini ${what}`, cost_micro: reserve, reserved_micro: reserve };
     }
 
     if (!res.ok) {
-      const body = await res.text().catch(() => "");
+      const text = await res.text().catch(() => "");
       // Google bills only answers it produced: an HTTP error costs nothing.
       await this.ledger.release(hold);
-      let message = "";
+      let body: ErrorBody | null = null;
       try {
-        message = (JSON.parse(body) as { error?: { message?: string } }).error?.message ?? "";
+        body = JSON.parse(text) as ErrorBody;
       } catch {
         // not JSON
       }
+      const message = typeof body?.error?.message === "string" ? body.error.message : "";
       const reason = `Gemini HTTP ${res.status}${message ? `: ${message}` : ""}`.slice(0, 300);
-      if (isFreeTierZero(res.status, body)) {
+      if (isFreeTierZero(res.status, text)) {
         return {
           ok: false,
           outcome: "stop",
           reason: "Gemini refused: the API key's Google project is on the free tier, which allows 0 image requests. Enable billing on the Gemini project (Tier 1) and order again.",
           cost_micro: 0,
+          reserved_micro: reserve,
         };
       }
-      return { ok: false, outcome: RETRY_STATUSES.has(res.status) ? "retry" : "failed", reason, cost_micro: 0 };
+      if (isKeyWideError(res.status, body)) {
+        return {
+          ok: false,
+          outcome: "stop",
+          reason: `Gemini refused the API key or project (${reason}). Check GEMINI_API_KEY, that the Gemini API is enabled for its project, and the project's region, then order again.`.slice(0, 400),
+          cost_micro: 0,
+          reserved_micro: reserve,
+        };
+      }
+      return { ok: false, outcome: RETRY_STATUSES.has(res.status) ? "retry" : "failed", reason, cost_micro: 0, reserved_micro: reserve };
     }
 
-    let data: GenerateResponse;
+    let data: GenerateResponse | null;
     try {
       data = (await res.json()) as GenerateResponse;
     } catch {
       await this.ledger.settle(hold, reserve);
-      return { ok: false, outcome: "retry", reason: "Gemini sent an unreadable answer", cost_micro: reserve };
+      return { ok: false, outcome: "retry", reason: "Gemini sent an unreadable answer", cost_micro: reserve, reserved_micro: reserve };
     }
     const usage = readUsage(data);
     const cost = usage ? usageMicro(req.model, usage) : reserve;
     await this.ledger.settle(hold, cost);
 
-    const picked = pickImage(data);
-    if (!picked) return { ok: false, outcome: "refused", reason: refusalReason(data), cost_micro: cost };
+    let picked = pickImage(data);
+    const refusal = picked ? "" : refusalReason(data);
+    // Drop the parsed answer (interim thought pictures included) before decoding, so only the final picture's base64 is alive.
+    data = null;
+    if (!picked) return { ok: false, outcome: "refused", reason: refusal, cost_micro: cost, reserved_micro: reserve };
+    const mime = picked.mime;
     let bytes: Uint8Array;
     try {
-      bytes = fromBase64(picked.base64);
+      bytes = decodeBase64(picked.base64);
     } catch {
-      return { ok: false, outcome: "retry", reason: "Gemini sent a picture that is not valid base64", cost_micro: cost };
+      return { ok: false, outcome: "retry", reason: "Gemini sent a picture that is not valid base64", cost_micro: cost, reserved_micro: reserve };
     }
-    return { ok: true, image: { mime: picked.mime, bytes }, cost_micro: cost };
+    picked = null;
+    return { ok: true, image: { mime, bytes }, cost_micro: cost, reserved_micro: reserve };
   }
 
   forJob(jobId: string, jobCapMicro: number): JobGemini {

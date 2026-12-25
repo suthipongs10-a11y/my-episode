@@ -32,20 +32,27 @@ export interface GeminiImageRequest {
 }
 
 export type GeminiImageResult =
-  | { ok: true; image: { mime: string; bytes: Uint8Array }; cost_micro: number }
+  | { ok: true; image: { mime: string; bytes: Uint8Array }; cost_micro: number; reserved_micro?: number }
   | {
       ok: false;
       /**
        * refused: the model answered without a picture (safety and the like), billed per usage.
        * retry: rate limit, server error or no answer; worth trying again later.
        * failed: Google rejected the request; trying again will not help.
-       * stop: no call can succeed until the owner acts (e.g. billing not enabled).
+       * stop: no call can succeed until the owner acts (billing not enabled, a bad or
+       *   blocked key, the API not enabled, an unsupported location).
        */
       outcome: "refused" | "retry" | "failed" | "stop";
       reason: string;
       cost_micro: number;
+      reserved_micro?: number;
     };
 
+/**
+ * reserved_micro is what the call reserved before it was sent. cost_micro above
+ * it means Google billed more than the worst case priced in: the job should slow
+ * down (pricing.ts THINKING_ALLOWANCE is the usual cause).
+ */
 export interface JobGemini {
   /**
    * One generateContent call. Throws ServiceCapError (402, code budget_exceeded)

@@ -65,6 +65,19 @@ interface ExternalCost { service: string; amount: number; unit: string }
 interface EstimateReply { valid: boolean; errors: { field: string; message: string }[]; estimate: { external?: ExternalCost[] } | null }
 interface Usage { service: string; unit: string; spent: number; cap: number }
 
+/** An item named like another item's variant file (hero-2 next to hero with 2 variants), or null. */
+function variantClash(items: Item[]): string | null {
+  const variants = new Map(items.map((i) => [i.id, i.variants]));
+  for (const it of items) {
+    const m = /^(.+)-([1-9]\d*)$/.exec(it.id);
+    if (!m) continue;
+    const n = Number(m[2]);
+    const owner = variants.get(m[1]!);
+    if (owner !== undefined && n >= 2 && n <= owner) return `ชื่อไฟล์ ${it.id} ชนกับแบบที่ ${n} ของ ${m[1]} เปลี่ยนชื่อรายการใดรายการหนึ่ง`;
+  }
+  return null;
+}
+
 let nextUid = 1;
 const newItem = (id: string, prompt = ""): Item => ({ uid: nextUid++, id, prompt, variants: 1, ratio: "" });
 
@@ -83,7 +96,10 @@ async function shrink(file: File): Promise<Blob> {
   return blob && IMAGE_TYPES.includes(blob.type) ? blob : file;
 }
 
-/** Bulk paste: one picture per non-empty line, "id: prompt" names it, otherwise pic-001, pic-002, ... */
+/**
+ * Bulk paste: one picture per non-empty line, "id: prompt" names it, otherwise pic-001, pic-002, ...
+ * A repeated name gets _2, _3: never -2, which is the file name of another item's second variant.
+ */
 function parseBulk(text: string, taken: Set<string>): Item[] {
   const out: Item[] = [];
   const used = new Set(taken);
@@ -97,8 +113,8 @@ function parseBulk(text: string, taken: Set<string>): Item[] {
     const prompt = (m ? m[2]! : line).slice(0, PROMPT_MAX);
     if (used.has(id)) {
       let k = 2;
-      while (used.has(`${id.slice(0, 36)}-${k}`)) k++;
-      id = `${id.slice(0, 36)}-${k}`;
+      while (used.has(`${id.slice(0, 36)}_${k}`)) k++;
+      id = `${id.slice(0, 36)}_${k}`;
     }
     used.add(id);
     out.push(newItem(id, prompt));
@@ -165,11 +181,13 @@ function CreateForm({ repo, usage, onCreated }: { repo: string; usage: Usage | n
   }), [title, items, repo, model, size, ratio, thinking, transparent, style, refs, save]);
 
   const ids = items.map((i) => i.id);
+  const clash = variantClash(items);
   const localProblem =
     items.length === 0 ? "เพิ่มภาพอย่างน้อย 1 รายการ"
     : items.length > MAX_ITEMS ? `สั่งได้ครั้งละไม่เกิน ${MAX_ITEMS} รายการ`
     : items.some((i) => !ID_RE.test(i.id)) ? "ชื่อไฟล์ใช้ได้เฉพาะ a-z 0-9 - _ ไม่เกิน 40 ตัว และขึ้นต้นด้วยตัวอักษรหรือตัวเลข"
     : new Set(ids).size !== ids.length ? "ชื่อไฟล์ซ้ำกัน"
+    : clash ? clash
     : items.some((i) => !i.prompt.trim()) ? "ทุกรายการต้องมีคำบรรยายภาพ"
     : refs.length > model.maxRefs ? `${model.name} ใช้ภาพอ้างอิงได้ไม่เกิน ${model.maxRefs} ภาพ`
     : null;
