@@ -49,6 +49,13 @@ export interface MeshyDeps {
   baseURL?: string;
 }
 
+/** A Meshy file larger than the caller's limit; nothing was buffered past the limit. */
+export class FileTooLargeError extends ForgeError {
+  constructor(readonly bytes: number, readonly maxBytes: number) {
+    super("file_too_large", `the file is over ${(maxBytes / 1_000_000).toFixed(0)} MB (at least ${(bytes / 1_000_000).toFixed(1)} MB)`, 413);
+  }
+}
+
 export class CreditError extends ForgeError {
   constructor(message: string) {
     super("budget_exceeded", message, 402);
@@ -228,11 +235,42 @@ export class MeshyGateway {
   }
 
   /** Downloads a file a finished task produced. */
-  async download(url: string): Promise<ArrayBuffer> {
+  /**
+   * Downloads a file a finished task produced. With maxBytes, a larger file
+   * throws FileTooLargeError before it is buffered whole (the Worker has
+   * 128 MB of memory).
+   */
+  async download(url: string, maxBytes?: number): Promise<ArrayBuffer> {
     if (!ASSET_HOST.test(url)) throw new ForgeError("upstream", "Meshy returned a file outside its asset hosts", 502);
     const res = await this.deps.fetch(url);
     if (!res.ok) throw new ForgeError("upstream", `Meshy file download failed: HTTP ${res.status}`, 502);
-    return res.arrayBuffer();
+    if (maxBytes === undefined) return res.arrayBuffer();
+    const declared = Number(res.headers.get("content-length"));
+    if (Number.isFinite(declared) && declared > maxBytes) {
+      await res.body?.cancel();
+      throw new FileTooLargeError(declared, maxBytes);
+    }
+    if (!res.body) return new ArrayBuffer(0);
+    const reader = res.body.getReader();
+    const chunks: Uint8Array[] = [];
+    let total = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        throw new FileTooLargeError(total, maxBytes);
+      }
+      chunks.push(value);
+    }
+    const out = new Uint8Array(total);
+    let at = 0;
+    for (const c of chunks) {
+      out.set(c, at);
+      at += c.byteLength;
+    }
+    return out.buffer;
   }
 
   /** One Meshy API v2 request. Throws only when no HTTP answer arrived (network error or timeout). */

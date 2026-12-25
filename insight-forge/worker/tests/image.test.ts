@@ -420,7 +420,7 @@ describe("image.generate runs", () => {
     await startJob(services(f, { GEMINI_API_KEY: undefined }).runner, id);
     const job = await getJob(db, id);
     expect(job.status).toBe("failed");
-    expect(job.error).toContain("Gemini API key is not set");
+    expect(job.error).toContain("GEMINI_API_KEY is not set");
     expect(f.calls).toHaveLength(0);
     expect(await ledger(id)).toEqual([]);
   });

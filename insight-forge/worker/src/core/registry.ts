@@ -158,7 +158,8 @@ export interface JobMeshy {
   getTask(taskId: string): Promise<MeshyTaskV2>;
   create(kind: "image-to-3d" | "rigging" | "animations", body: Record<string, unknown>, credits: number): Promise<string>;
   get(kind: "image-to-3d" | "rigging" | "animations", taskId: string): Promise<MeshyTaskView>;
-  download(url: string): Promise<ArrayBuffer>;
+  /** With maxBytes, a larger file throws (code "file_too_large") without being buffered whole. */
+  download(url: string, maxBytes?: number): Promise<ArrayBuffer>;
   spent(): Promise<number>;
   /** Animations already bought, shared by every job: action id -> R2 key. */
   library(): Promise<Map<string, string>>;

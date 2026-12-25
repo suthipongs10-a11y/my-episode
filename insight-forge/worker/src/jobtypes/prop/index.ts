@@ -1,4 +1,5 @@
 import type { JobRow } from "../../core/jobs";
+import { ForgeError } from "../../core/errors";
 import {
   outputsKey, type FileWrite, type JobContext, type JobOrder, type JobOutputs, type JobResult, type JobStep, type JobType, type MediaFile, type MeshyTaskV2, type MeshyV2Kind,
 } from "../../core/registry";
@@ -370,9 +371,14 @@ async function store(job: JobRow, ctx: JobContext, p: PropParams, item: PropItem
   const out = (t.output ?? {}) as { model_urls?: Record<string, unknown>; thumbnail_url?: unknown };
   const glbUrl = out.model_urls?.glb;
   if (typeof glbUrl !== "string") return done(s, "errored", "Meshy returned no GLB file", p, item);
-  const glb = await ctx.meshy.download(glbUrl);
-  if (glb.byteLength > MAX_GLB_BYTES) {
-    return done(s, "skipped", `the GLB is ${(glb.byteLength / 1_000_000).toFixed(1)} MB, over the ${MAX_GLB_BYTES / 1_000_000} MB limit; not stored (try a lower polycount)`, p, item);
+  let glb: ArrayBuffer;
+  try {
+    glb = await ctx.meshy.download(glbUrl, MAX_GLB_BYTES);
+  } catch (e) {
+    if (e instanceof ForgeError && e.code === "file_too_large") {
+      return done(s, "skipped", `the GLB is over the ${MAX_GLB_BYTES / 1_000_000} MB limit; not stored (try a lower polycount or 2k textures)`, p, item);
+    }
+    throw e;
   }
   const key = modelKey(job.id, s.id);
   await ctx.results.put(key, glb, { httpMetadata: { contentType: "model/gltf-binary" } });
@@ -381,7 +387,7 @@ async function store(job: JobRow, ctx: JobContext, p: PropParams, item: PropItem
   const notes: string[] = s.fallback_note ? [s.fallback_note] : [];
   if (typeof out.thumbnail_url === "string") {
     try {
-      const bytes = new Uint8Array(await ctx.meshy.download(out.thumbnail_url));
+      const bytes = new Uint8Array(await ctx.meshy.download(out.thumbnail_url, 5_000_000));
       const type = sniffPicture(bytes);
       if (!type) throw new Error("not a picture");
       const tkey = thumbKey(job.id, s.id, type);

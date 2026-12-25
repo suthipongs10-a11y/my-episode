@@ -489,6 +489,6 @@ describe("Cartesia voices", () => {
 
   it("needs the key", async () => {
     const gw = new CartesiaGateway({ db, apiKey: undefined, monthlyCapCredits: 100, fetch: fakeFetch(() => new Response()).fetch, now: () => T0 });
-    await expect(gw.voices("th")).rejects.toThrow(/Cartesia API key is not set/);
+    await expect(gw.voices("th")).rejects.toThrow(/CARTESIA_API_KEY is not set/);
   });
 });

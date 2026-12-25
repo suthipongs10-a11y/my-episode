@@ -164,7 +164,7 @@ export class GeminiGateway {
   }
 
   async generateImage(jobId: string, jobCapMicro: number, req: GeminiImageRequest): Promise<GeminiImageResult> {
-    if (!this.deps.apiKey) throw new ForgeError("not_configured", "the Gemini API key is not set on the Worker", 503);
+    if (!this.deps.apiKey) throw new ForgeError("not_configured", "GEMINI_API_KEY is not set on the Worker", 503);
     if (!IMAGE_MODELS[req.model]) throw new ForgeError("invalid", `unknown Gemini image model ${req.model}`, 400);
     const reserve = reserveFor(req);
     const hold = await this.ledger.reserve(jobId, jobCapMicro, req.model, reserve);

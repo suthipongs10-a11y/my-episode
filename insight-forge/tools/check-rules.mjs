@@ -27,9 +27,9 @@ for (const { rel, text } of files) {
   if (/MESHY_API_KEY/.test(text) && !["env.ts", "context.ts", "meshy/client.ts"].includes(rel)) fail(2, rel, "touches MESHY_API_KEY");
   // Rule 2: Gemini and Cartesia each have one module, and only it reads its key.
   if (/generativelanguage\.googleapis\.com/.test(text) && dir !== "gemini") fail(2, rel, "reaches the Gemini API outside gemini/");
-  if (/GEMINI_API_KEY/.test(text) && !["env.ts", "context.ts"].includes(rel)) fail(2, rel, "touches GEMINI_API_KEY");
+  if (/GEMINI_API_KEY/.test(text) && !["env.ts", "context.ts", "gemini/client.ts"].includes(rel)) fail(2, rel, "touches GEMINI_API_KEY");
   if (/api\.cartesia\.ai/.test(text) && dir !== "cartesia") fail(2, rel, "reaches the Cartesia API outside cartesia/");
-  if (/CARTESIA_API_KEY/.test(text) && !["env.ts", "context.ts"].includes(rel)) fail(2, rel, "touches CARTESIA_API_KEY");
+  if (/CARTESIA_API_KEY/.test(text) && !["env.ts", "context.ts", "cartesia/client.ts"].includes(rel)) fail(2, rel, "touches CARTESIA_API_KEY");
   // Rule 2: outside-service spending is written only by the service modules' ledger.
   if (/(INSERT INTO|UPDATE|DELETE FROM)\s+service_ledger/.test(text) && !["meter/ledger.ts"].includes(rel)) fail(2, rel, "writes service_ledger outside meter/ledger.ts");
   // Rule 3: the API key is read in exactly one place and never logged.

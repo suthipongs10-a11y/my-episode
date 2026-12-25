@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { takeHandoff } from "../media/handoff";
 import { ApiError, api, call, fileUrl } from "../api";
 import { externalCost, timeAgo, usd } from "../format";
 import { usePolling } from "../hooks";
@@ -112,11 +113,17 @@ function CreateForm({ repo, usage, onCreated }: { repo: string; usage: Usage | n
   const [ratio, setRatio] = useState("1:1");
   const [thinking, setThinking] = useState<Thinking>(model.defaultThinking);
   const [transparent, setTransparent] = useState(false);
-  const [style, setStyle] = useState("");
+  // A draft from the order page, taken once.
+  const [handoff] = useState(() => takeHandoff("image.generate"));
+  const [style, setStyle] = useState(typeof handoff?.params.style === "string" ? handoff.params.style : "");
   const [refs, setRefs] = useState<Ref[]>([]);
-  const [items, setItems] = useState<Item[]>([newItem("pic-001")]);
+  const [items, setItems] = useState<Item[]>(() => {
+    const drafted = Array.isArray(handoff?.params.items) ? (handoff.params.items as { id?: unknown; prompt?: unknown }[]) : [];
+    const list = drafted.filter((d) => typeof d.id === "string" && typeof d.prompt === "string").map((d) => newItem(d.id as string, d.prompt as string));
+    return list.length > 0 ? list : [newItem("pic-001")];
+  });
   const [bulk, setBulk] = useState("");
-  const [title, setTitle] = useState("");
+  const [title, setTitle] = useState(handoff?.title ?? "");
   const [save, setSave] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [estimate, setEstimate] = useState<EstimateReply | null>(null);

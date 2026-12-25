@@ -21,6 +21,10 @@ const THAI_ERRORS: Record<string, string> = {
   kill_switch: "สวิตช์หยุดทั้งหมดเปิดอยู่",
   pricing_missing: "ตารางราคายังไม่ครบ",
   not_found: "ไม่พบรายการนี้",
+  upstream_busy: "บริการภายนอกมีงานค้างเต็ม ระบบจะลองใหม่รอบถัดไป",
+  upstream_no_answer: "บริการภายนอกไม่ตอบกลับ",
+  task_gone: "งานที่บริการภายนอกหมดอายุหรือถูกลบแล้ว",
+  file_too_large: "ไฟล์ใหญ่เกินกำหนด",
   upstream: "บริการภายนอก (Meshy, Gemini หรือ Cartesia) ตอบกลับผิดพลาด ลองใหม่อีกครั้ง",
 };
 

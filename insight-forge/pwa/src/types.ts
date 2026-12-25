@@ -91,7 +91,13 @@ export interface FieldErrorView {
 export interface OrderEstimate {
   valid: boolean;
   errors: FieldErrorView[];
-  estimate: { requests: number; min_micro: number; max_micro: number; models: string[] };
+  estimate: {
+    requests: number;
+    min_micro: number;
+    max_micro: number;
+    models: string[];
+    external?: { service: "meshy" | "gemini" | "cartesia"; amount: number; unit: "credits" | "usd_micro" }[];
+  };
   default_cap_micro: number;
 }
 

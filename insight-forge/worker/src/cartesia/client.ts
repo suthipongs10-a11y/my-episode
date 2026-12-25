@@ -123,7 +123,7 @@ export class CartesiaGateway {
   }
 
   private key(): string {
-    if (!this.deps.apiKey) throw new ForgeError("not_configured", "the Cartesia API key is not set on the Worker", 503);
+    if (!this.deps.apiKey) throw new ForgeError("not_configured", "CARTESIA_API_KEY is not set on the Worker", 503);
     return this.deps.apiKey;
   }
 

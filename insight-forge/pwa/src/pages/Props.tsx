@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { takeHandoff } from "../media/handoff";
 import { ApiError, api, call, fileUrl } from "../api";
 import { externalCost, timeAgo } from "../format";
 import { usePolling } from "../hooks";
@@ -161,13 +162,19 @@ function ItemEditor({ d, index, quality, onChange, onRemove }: { d: Draft; index
 }
 
 function CreateForm({ repo, onCreated }: { repo: string; onCreated: () => void }) {
-  const [title, setTitle] = useState("");
+  // A draft from the order page, taken once.
+  const [handoff] = useState(() => takeHandoff("prop.model"));
+  const [title, setTitle] = useState(handoff?.title ?? "");
   const [quality, setQuality] = useState<Quality>("game");
   const [res, setRes] = useState<Res>("2k");
   const [pbr, setPbr] = useState(false);
-  const [style, setStyle] = useState("wuxia game prop, stylized hand-painted");
+  const [style, setStyle] = useState(typeof handoff?.params.style === "string" ? handoff.params.style : "wuxia game prop, stylized hand-painted");
   const [save, setSave] = useState(false);
-  const [items, setItems] = useState<Draft[]>([blank("prop-1")]);
+  const [items, setItems] = useState<Draft[]>(() => {
+    const drafted = Array.isArray(handoff?.params.items) ? (handoff.params.items as { id?: unknown; prompt?: unknown }[]) : [];
+    const list = drafted.filter((d) => typeof d.id === "string" && typeof d.prompt === "string").map((d) => ({ ...blank(d.id as string), prompt: d.prompt as string }));
+    return list.length > 0 ? list : [blank("prop-1")];
+  });
   const [bulk, setBulk] = useState("");
   const [estimate, setEstimate] = useState<EstimateReply | null>(null);
   const [usage, setUsage] = useState<Usage | null>(null);

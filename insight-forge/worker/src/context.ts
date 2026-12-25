@@ -113,7 +113,7 @@ export function buildServices(env: Env, overrides: Overrides = {}, origin = env.
         createTask: (kind, body, credits) => meshy.createTask(job.id, creditCapOf(job), kind, body, credits),
         getTask: (taskId) => meshy.getTask(taskId),
         get: (kind, taskId) => meshy.get(kind, taskId),
-        download: (url) => meshy.download(url),
+        download: (url, maxBytes) => meshy.download(url, maxBytes),
         spent: () => meshy.jobSpent(job.id),
         library: () => meshy.library(),
         addToLibrary: (entry) => meshy.addToLibrary(job.id, entry),
