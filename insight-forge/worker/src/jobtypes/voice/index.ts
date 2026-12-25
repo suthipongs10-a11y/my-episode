@@ -2,6 +2,7 @@ import { AUDIO_MIME, CARTESIA_MODELS, creditsFor, MP3_BIT_RATE, OUTPUT_FORMATS }
 import type { CartesiaModel } from "../../cartesia/port";
 import { ForgeError } from "../../core/errors";
 import type { JobRow } from "../../core/jobs";
+import { MAX_BINARY_BYTES } from "../../github/client";
 import {
   outputsKey, type FieldError, type FileWrite, type JobContext, type JobOrder, type JobOutputs, type JobResult, type JobStep, type JobType, type MediaFile,
 } from "../../core/registry";
@@ -10,10 +11,14 @@ import { mp3Seconds, mp3SecondsFromSize, wavSeconds, wavSecondsFromSize } from "
 /**
  * Voices many dialogue lines through Cartesia text-to-speech, one audio file
  * per line, each speaker with its own voice. A line is one synchronous call,
- * so each round voices a bounded batch with a small fixed concurrency and
- * records every finished line in outputs.json at once: a stopped Worker never
- * pays for a finished line twice. The job's Cartesia ceiling is its estimate:
- * the exact credits of every line (1 per character, plus 1 per <break/>).
+ * so each round voices a bounded batch with a small fixed concurrency, for at
+ * most a few minutes, and records every finished line in outputs.json and a
+ * checkpoint at once: a stopped Worker never pays for a finished line twice.
+ * start() only queues the job (it runs in a request's short waitUntil); the
+ * cron rounds do the paid work, and a round with no saved state rebuilds it
+ * from the order and from what is already stored. The job's Cartesia ceiling
+ * is its estimate: the exact credits of every line (1 per character, plus 1
+ * per <break/>), so audio already paid for is never asked for again.
  */
 
 export const VOICE_TYPE_ID = "voice.lines";
@@ -32,12 +37,22 @@ const VOLUME = { min: 0.5, max: 2 } as const;
 const CONCURRENCY = 2;
 /** Lines started per round (cron every 5 minutes). */
 const MAX_PER_TICK = 40;
+/**
+ * No new line is started after this long in one round, so other jobs in the
+ * same scheduled invocation get their turn (calls in flight may add their own
+ * timeout).
+ */
+const TICK_BUDGET_MS = 3 * 60_000;
+/** Tries at storing audio already paid for, from the bytes in memory. */
+const STORE_TRIES = 3;
+const STORE_BACKOFF_MS = 250;
 /** Tries per line for retryable failures (429, 5xx, timeouts). */
 const MAX_ATTEMPTS = 3;
 /** GitHub limits per commit. */
 const COMMIT_FILES = 200;
 const COMMIT_BYTES = 24_000_000;
-const FILE_MAX_BYTES = 20_000_000;
+/** Larger files stay in Forge, with a note: the GitHub client refuses them. */
+const FILE_MAX_BYTES = MAX_BINARY_BYTES;
 const WAV_BYTE_RATE = OUTPUT_FORMATS.wav.sample_rate * 2;
 
 /** Native Thai voices listed by Cartesia (GET /voices?language=th, 25 Dec 2026). */
@@ -210,6 +225,32 @@ function validateParams(raw: unknown): FieldError[] {
   return errors.slice(0, 30);
 }
 
+const initialState = (): VoiceState => ({ stage: "voice", ticks: 0, attempts: {} });
+
+/**
+ * The saved state, or a fresh one when it is missing, empty or unreadable (a
+ * killed start or round): the round then rebuilds from outputs.json and the
+ * audio already stored, so nothing paid for is lost or bought again.
+ */
+function stateOf(job: JobRow): VoiceState {
+  let raw: unknown = null;
+  try {
+    raw = job.state_json ? JSON.parse(job.state_json) : null;
+  } catch {
+    raw = null;
+  }
+  if (!isObj(raw)) return initialState();
+  const attempts = isObj(raw.attempts)
+    ? Object.fromEntries(Object.entries(raw.attempts).filter((e): e is [string, number] => typeof e[1] === "number" && Number.isFinite(e[1])))
+    : {};
+  return {
+    ...(raw as Partial<VoiceState>),
+    stage: raw.stage === "save" ? "save" : "voice",
+    ticks: typeof raw.ticks === "number" && Number.isFinite(raw.ticks) ? raw.ticks : 0,
+    attempts,
+  };
+}
+
 function script(l: Resolved): string {
   return `${l.speaker ?? `voice ${l.voice_id}`}: ${l.text}`;
 }
@@ -243,23 +284,49 @@ async function storedAudio(ctx: JobContext, jobId: string): Promise<Map<string, 
   return out;
 }
 
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Stores audio already paid for, retrying from the same bytes: never calls Cartesia again for it. */
+async function storeAudio(ctx: JobContext, key: string, bytes: Uint8Array, format: "mp3" | "wav"): Promise<boolean> {
+  for (let t = 1; t <= STORE_TRIES; t++) {
+    try {
+      await ctx.results.put(key, bytes, { httpMetadata: { contentType: AUDIO_MIME[format] } });
+      return true;
+    } catch {
+      if (t < STORE_TRIES) await sleep(STORE_BACKOFF_MS * t);
+    }
+  }
+  return false;
+}
+
 const okItem = (l: Resolved, file: MediaFile, note: string): Item => ({ id: l.id, status: "ok", format: "audio", text: script(l), note, files: [file] });
 const badItem = (l: Resolved, status: "errored" | "skipped", note: string): Item => ({ id: l.id, status, format: "audio", text: script(l), note: note.slice(0, 300), files: [] });
 
-/** Voices up to MAX_PER_TICK pending lines, CONCURRENCY at a time. */
+/** Voices up to MAX_PER_TICK pending lines, CONCURRENCY at a time, starting none after TICK_BUDGET_MS. */
 async function voiceBatch(
   job: JobRow, ctx: JobContext, p: VoiceParams, lines: Resolved[], pending: Resolved[], outputs: Map<string, Item>, state: VoiceState,
 ): Promise<{ stop?: string; fatal?: unknown }> {
   const { model, language, format } = settingsOf(p);
   const queue = pending.slice(0, MAX_PER_TICK);
+  const deadline = Date.now() + TICK_BUDGET_MS;
   let next = 0;
   let pause = false;
   let stop: string | undefined;
   let fatal: unknown;
-  // Writes of outputs.json run one after another, each with the latest items.
+  // Writes of outputs.json run one after another, each with the latest items,
+  // and each is followed by a checkpoint of the job's state and progress.
   let writing = Promise.resolve();
   const record = () => {
-    writing = writing.then(() => writeOutputs(ctx, job.id, lines, outputs));
+    writing = writing.then(async () => {
+      await writeOutputs(ctx, job.id, lines, outputs);
+      const done = lines.filter((l) => outputs.has(l.id)).length;
+      // Best effort: outputs.json and the stored audio already hold the work,
+      // and a round that finds no state rebuilds it from them.
+      await ctx.checkpoint({
+        progress: { done, total: lines.length, note: `voiced ${done} of ${lines.length} lines` },
+        state: JSON.parse(JSON.stringify(state)) as VoiceState,
+      }).catch(() => undefined);
+    });
     return writing;
   };
   const retryLater = (l: Resolved, reason: string) => {
@@ -270,7 +337,7 @@ async function voiceBatch(
   };
 
   const worker = async () => {
-    while (!stop && fatal === undefined && !pause && next < queue.length) {
+    while (!stop && fatal === undefined && !pause && next < queue.length && Date.now() < deadline) {
       const l = queue[next++]!;
       try {
         const r = await ctx.cartesia.speak({
@@ -281,15 +348,15 @@ async function voiceBatch(
         if (r.ok) {
           const key = audioKey(job.id, l.id, format);
           const seconds = format === "mp3" ? mp3Seconds(r.bytes, MP3_BIT_RATE) : wavSeconds(r.bytes);
-          try {
-            await ctx.results.put(key, r.bytes, {
-              httpMetadata: { contentType: AUDIO_MIME[format] },
-            });
+          if (await storeAudio(ctx, key, r.bytes, format)) {
             const file: MediaFile = { key, kind: "audio", mime: AUDIO_MIME[format], bytes: r.bytes.byteLength, ...(seconds !== undefined ? { seconds } : {}) };
             outputs.set(l.id, okItem(l, file, `${r.credits} credits`));
-          } catch {
-            retryLater(l, "storing the audio failed");
+          } else {
+            // Paid for: asking Cartesia again would pay twice (and the job's exact ceiling refuses it).
+            outputs.set(l.id, badItem(l, "errored", `paid ${r.credits} credits, but storing the audio failed ${STORE_TRIES} times`));
           }
+        } else if (r.charged !== undefined) {
+          outputs.set(l.id, badItem(l, "errored", `${r.reason} (${r.charged} credits)`));
         } else if (r.retry) {
           retryLater(l, r.reason);
         } else {
@@ -361,7 +428,8 @@ async function saveRound(job: JobRow, ctx: JobContext, p: VoiceParams, lines: Re
   const start = state.saved ?? 0;
   const committed = [...(state.committed ?? [])];
   const writes: FileWrite[] = [];
-  const skipped: string[] = [];
+  const tooBig: string[] = [];
+  const missing: string[] = [];
   if (start === 0) {
     const { model, language, format } = settingsOf(p);
     const manifest = {
@@ -379,21 +447,35 @@ async function saveRound(job: JobRow, ctx: JobContext, p: VoiceParams, lines: Re
   let bytes = 0;
   for (; i < files.length && writes.length < COMMIT_FILES; i++) {
     const { line, file } = files[i]!;
-    if (file.bytes > FILE_MAX_BYTES) {
-      skipped.push(line.id);
+    const head = await ctx.results.head(file.key);
+    if (!head) {
+      missing.push(line.id);
       continue;
     }
-    if (writes.length > 0 && bytes + file.bytes > COMMIT_BYTES) break;
-    const object = await ctx.results.get(file.key);
-    if (!object) {
-      skipped.push(line.id);
+    if (head.size > FILE_MAX_BYTES) {
+      tooBig.push(line.id);
       continue;
     }
-    writes.push({ path: repoPath(job.id, file.key.slice(file.key.lastIndexOf("/") + 1)), bytes: new Uint8Array(await object.arrayBuffer()) });
-    bytes += file.bytes;
+    if (writes.length > 0 && bytes + head.size > COMMIT_BYTES) break;
+    const key = file.key;
+    // Loaded only when the commit uploads it: one file in memory at a time.
+    writes.push({
+      path: repoPath(job.id, key.slice(key.lastIndexOf("/") + 1)),
+      size: head.size,
+      load: async () => {
+        const object = await ctx.results.get(key);
+        if (!object) throw new Error(`${key} is no longer stored in Forge`);
+        return new Uint8Array(await object.arrayBuffer());
+      },
+    });
+    bytes += head.size;
   }
   const next: VoiceState = { ...state, saved: i };
-  const notes = [state.save_note, skipped.length ? `not saved (over 20 MB or missing): ${skipped.join(", ")}` : undefined].filter(Boolean);
+  const notes = [
+    state.save_note,
+    tooBig.length ? `not saved (over ${FILE_MAX_BYTES / 1_000_000} MB, kept in Forge): ${tooBig.join(", ")}` : undefined,
+    missing.length ? `not saved (missing from Forge storage): ${missing.join(", ")}` : undefined,
+  ].filter(Boolean);
   if (notes.length) next.save_note = notes.join("; ");
   if (writes.length > 0) {
     try {
@@ -523,13 +605,14 @@ export const voiceJobType: JobType = {
 
   allowedPaths: ["forge/voice/"],
 
-  async start(job, ctx): Promise<JobStep> {
-    return advance(job, ctx, { stage: "voice", ticks: 0, attempts: {} });
+  // Runs inside the request's short waitUntil: queue only, no paid or slow work.
+  async start(job): Promise<JobStep> {
+    const total = paramsOf(job).lines.length;
+    return { progress: { done: 0, total, note: "queued, voicing starts on the next round" }, state: initialState() };
   },
 
   async onTick(job, ctx): Promise<JobStep> {
-    const state = (job.state_json ? JSON.parse(job.state_json) : { stage: "voice", ticks: 0, attempts: {} }) as VoiceState;
-    return advance(job, ctx, state);
+    return advance(job, ctx, stateOf(job));
   },
 
   async onCallback(): Promise<JobStep> {

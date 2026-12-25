@@ -1,10 +1,10 @@
 import { env } from "cloudflare:test";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CartesiaGateway, creditsFor } from "../src/cartesia/client";
 import { buildServices } from "../src/context";
 import { approve, getJob, propose } from "../src/core/jobs";
 import { validateOrder } from "../src/core/order";
-import { outputsKey, type JobOutputs, type JobResult } from "../src/core/registry";
+import { outputsKey, type FileWrite, type JobContext, type JobOutputs, type JobResult, type JobStep } from "../src/core/registry";
 import { startJob, tick } from "../src/core/runner";
 import { buildRegistry } from "../src/jobtypes";
 import { mp3Seconds, wavSeconds } from "../src/jobtypes/voice/audio";
@@ -114,10 +114,38 @@ const ledger = async (jobId: string) =>
 const ledgerSum = async (jobId: string) => (await ledger(jobId)).reduce((s, r) => s + r.amount, 0);
 const outputsOf = async (jobId: string) => (await (await env.RESULTS.get(outputsKey(jobId)))!.json()) as JobOutputs;
 const services = (c: Cartesia, e: typeof env = env) => buildServices(e, { fetch: c.fetch, now: () => T0, pricing: PRICING });
+/** start() only queues the job; the first cron round does the voicing. */
+async function begin(runner: ReturnType<typeof services>["runner"], id: string) {
+  await startJob(runner, id);
+  await tick(runner);
+}
 
 beforeEach(async () => {
   await allowRepo();
 });
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+/** The results bucket, with put failing for the keys `fails` says (counting each try). */
+function flakyResults(fails: (key: string, attempt: number) => boolean): { bucket: R2Bucket; puts: Map<string, number> } {
+  const real = env.RESULTS;
+  const puts = new Map<string, number>();
+  const bucket = {
+    head: (k: string) => real.head(k),
+    get: (k: string, o?: R2GetOptions) => real.get(k, o),
+    list: (o?: R2ListOptions) => real.list(o),
+    delete: (k: string) => real.delete(k),
+    put: (k: string, v: Parameters<R2Bucket["put"]>[1], o?: R2PutOptions) => {
+      const n = (puts.get(k) ?? 0) + 1;
+      puts.set(k, n);
+      return fails(k, n) ? Promise.reject(new Error("R2 is unavailable")) : real.put(k, v, o);
+    },
+  };
+  return { bucket: bucket as unknown as R2Bucket, puts };
+}
+
+const transcripts = (c: Cartesia) => c.tts().map((x) => (x.body as { transcript: string }).transcript);
 
 describe("voice.lines: orders", () => {
   it("is offered to MCP callers and describes its params", () => {
@@ -186,8 +214,14 @@ describe("voice.lines: running", () => {
     const svc = services(c);
 
     await startJob(svc.runner, id);
-    expect(c.tts()).toHaveLength(40);
+    expect(c.calls).toHaveLength(0); // start() only queues
     let job = await getJob(db, id);
+    expect(job.status).toBe("running");
+    expect(JSON.parse(job.progress_json!)).toMatchObject({ done: 0, total: 46 });
+
+    await tick(svc.runner);
+    expect(c.tts()).toHaveLength(40);
+    job = await getJob(db, id);
     expect(job.status).toBe("running");
     expect(JSON.parse(job.progress_json!)).toMatchObject({ done: 40, total: 46 });
     expect((await outputsOf(id)).items).toHaveLength(40); // partial results are readable
@@ -232,7 +266,7 @@ describe("voice.lines: running", () => {
   it("writes wav files with their length from the header", async () => {
     const { id } = await approvedVoice({ format: "wav", cast: CAST, lines: lines(1) });
     const c = fakeCartesia();
-    await startJob(services(c).runner, id);
+    await begin(services(c).runner, id);
     expect((c.tts()[0]!.body as { output_format: unknown }).output_format).toEqual({ container: "wav", encoding: "pcm_s16le", sample_rate: 44100 });
     const file = (await outputsOf(id)).items[0]!.files![0]!;
     expect(file).toMatchObject({ key: `results/${id}/audio/line-001.wav`, mime: "audio/wav", seconds: 0.1 });
@@ -245,7 +279,7 @@ describe("voice.lines: running", () => {
     const c = fakeCartesia();
     c.queue.set("บทที่ 2", [() => errorBody(429, "concurrency_limited", "Too many concurrent requests")]);
     const svc = services(c);
-    await startJob(svc.runner, id);
+    await begin(svc.runner, id);
     let job = await getJob(db, id);
     expect(job.status).toBe("running");
     expect(JSON.parse(job.state_json!).attempts).toEqual({ "line-002": 1 });
@@ -267,7 +301,7 @@ describe("voice.lines: running", () => {
     const down = () => errorBody(503, null, "Service Unavailable");
     c.queue.set("บทที่ 1", [down, down, down]);
     const svc = services(c);
-    await startJob(svc.runner, id);
+    await begin(svc.runner, id);
     await tick(svc.runner);
     await tick(svc.runner);
     const job = await getJob(db, id);
@@ -284,7 +318,7 @@ describe("voice.lines: running", () => {
     const c = fakeCartesia();
     c.queue.set("บทที่ 2", [() => errorBody(400, "voice_not_found", "Voice not found")]);
     const svc = services(c);
-    await startJob(svc.runner, id);
+    await begin(svc.runner, id);
     const job = await getJob(db, id);
     expect(job.status).toBe("succeeded");
     const items = (await outputsOf(id)).items;
@@ -300,7 +334,7 @@ describe("voice.lines: running", () => {
       .bind(100_000 - 2 * creditsFor("บทที่ 1"), T0 - 1000).run();
     const { id } = await approvedVoice({ cast: CAST, lines: lines(5) });
     const c = fakeCartesia();
-    await startJob(services(c).runner, id);
+    await begin(services(c).runner, id);
     const job = await getJob(db, id);
     expect(job.status).toBe("succeeded");
     expect(c.tts()).toHaveLength(2);
@@ -314,7 +348,7 @@ describe("voice.lines: running", () => {
     await db.prepare("INSERT INTO service_ledger (entry_id, service, job_id, kind, amount, created_at) VALUES ('old', 'cartesia', 'j0', 'tts', 100000, ?)").bind(T0 - 1000).run();
     const { id } = await approvedVoice({ cast: CAST, lines: lines(2) });
     const c = fakeCartesia();
-    await startJob(services(c).runner, id);
+    await begin(services(c).runner, id);
     const job = await getJob(db, id);
     expect(job.status).toBe("failed");
     expect(job.error).toContain("monthly cap");
@@ -328,7 +362,7 @@ describe("voice.lines: running", () => {
     await db.prepare("INSERT INTO service_ledger (entry_id, service, job_id, kind, amount, created_at) VALUES ('pre', 'cartesia', ?, 'tts', ?, ?)")
       .bind(id, 2 * creditsFor("บทที่ 1"), T0).run();
     const c = fakeCartesia();
-    await startJob(services(c).runner, id);
+    await begin(services(c).runner, id);
     const job = await getJob(db, id);
     expect(job.status).toBe("succeeded");
     expect(c.tts()).toHaveLength(1);
@@ -342,7 +376,7 @@ describe("voice.lines: running", () => {
     const { id } = await approvedVoice({ cast: CAST, lines: lines(4) });
     const c = fakeCartesia();
     c.queue.set("บทที่ 2", [() => errorBody(402, "quota_exceeded", "You have run out of credits")]);
-    await startJob(services(c).runner, id);
+    await begin(services(c).runner, id);
     const job = await getJob(db, id);
     expect(job.status).toBe("succeeded");
     const items = (await outputsOf(id)).items;
@@ -355,7 +389,7 @@ describe("voice.lines: running", () => {
     const { id } = await approvedVoice({ cast: CAST, lines: lines(45) });
     const c = fakeCartesia();
     const svc = services(c);
-    await startJob(svc.runner, id);
+    await begin(svc.runner, id);
     await db.prepare("INSERT OR REPLACE INTO settings (key, value, updated_at) VALUES ('kill_switch', 'true', ?)").bind(T0).run();
     await tick(svc.runner);
     const job = await getJob(db, id);
@@ -370,17 +404,19 @@ describe("voice.lines: running", () => {
     const { id } = await approvedVoice({ cast: CAST, lines: lines(4) });
     const c = fakeCartesia();
     c.queue.set("บทที่ 3", [() => errorBody(401, null, "Invalid API key")]);
-    await startJob(services(c).runner, id);
+    await begin(services(c).runner, id);
     const job = await getJob(db, id);
     expect(job.status).toBe("failed");
     expect(job.error).toContain("rejected the API key");
     expect((await outputsOf(id)).items.filter((i) => i.status === "ok").length).toBeGreaterThanOrEqual(2);
+    // The lines voiced before the failure were checkpointed as they finished.
+    expect(JSON.parse(job.progress_json!).done).toBeGreaterThanOrEqual(2);
   });
 
   it("fails before reserving anything when no Cartesia key is set", async () => {
     const { id } = await approvedVoice({ cast: CAST, lines: lines(2) });
     const c = fakeCartesia();
-    await startJob(services(c, { ...env, CARTESIA_API_KEY: undefined } as typeof env).runner, id);
+    await begin(services(c, { ...env, CARTESIA_API_KEY: undefined } as typeof env).runner, id);
     const job = await getJob(db, id);
     expect(job.status).toBe("failed");
     expect(job.error).toContain("not_configured");
@@ -392,7 +428,7 @@ describe("voice.lines: running", () => {
     const { id } = await approvedVoice({ cast: CAST, lines: lines(2) });
     await env.RESULTS.put(`results/${id}/audio/line-001.mp3`, mp3(), { httpMetadata: { contentType: "audio/mpeg" } });
     const c = fakeCartesia();
-    await startJob(services(c).runner, id);
+    await begin(services(c).runner, id);
     expect((await getJob(db, id)).status).toBe("succeeded");
     expect(c.tts().map((x) => (x.body as { transcript: string }).transcript)).toEqual(["บทที่ 2"]);
     expect((await outputsOf(id)).items[0]).toMatchObject({ status: "ok", files: [{ key: `results/${id}/audio/line-001.mp3`, bytes: 1620 }] });
@@ -411,13 +447,185 @@ describe("voice.lines: running", () => {
   });
 });
 
+describe("voice.lines: interrupted invocations", () => {
+  it("start() makes no outside call and only queues the job", async () => {
+    const { id } = await approvedVoice({ cast: CAST, lines: lines(3), save_to_repo: true });
+    const c = fakeCartesia();
+    await startJob(services(c).runner, id);
+    expect(c.calls).toHaveLength(0);
+    expect(await ledger(id)).toEqual([]);
+    expect((await env.RESULTS.list({ prefix: `results/${id}/` })).objects).toEqual([]);
+    const job = await getJob(db, id);
+    expect(job.status).toBe("running");
+    expect(JSON.parse(job.state_json!)).toEqual({ stage: "voice", ticks: 0, attempts: {} });
+    expect(JSON.parse(job.progress_json!)).toMatchObject({ done: 0, total: 3 });
+  });
+
+  it("rebuilds a round with no saved state from what is already stored", async () => {
+    const { id } = await approvedVoice({ cast: CAST, lines: lines(3) });
+    // A start or round that was killed: running, no state, one line already paid for and stored.
+    await db.prepare("UPDATE jobs SET status = 'running', state_json = NULL, progress_json = NULL WHERE id = ?").bind(id).run();
+    await env.RESULTS.put(`results/${id}/audio/line-002.mp3`, mp3(), { httpMetadata: { contentType: "audio/mpeg" } });
+    const c = fakeCartesia();
+    await tick(services(c).runner);
+    const job = await getJob(db, id);
+    expect(job.status).toBe("succeeded");
+    expect(transcripts(c).sort()).toEqual(["บทที่ 1", "บทที่ 3"]);
+    const items = (await outputsOf(id)).items;
+    expect(items.map((i) => i.status)).toEqual(["ok", "ok", "ok"]);
+    expect(items[1]!.note).toContain("recovered after an interrupted round");
+  });
+
+  it("treats an unreadable or partial state as a fresh one", async () => {
+    for (const bad of ["{", "[]", JSON.stringify({ stage: "voice" })]) {
+      const { id } = await approvedVoice({ cast: CAST, lines: lines(1) });
+      await db.prepare("UPDATE jobs SET status = 'running', state_json = ? WHERE id = ?").bind(bad, id).run();
+      const c = fakeCartesia();
+      await tick(services(c).runner);
+      expect((await getJob(db, id)).status).toBe("succeeded");
+      expect(c.tts()).toHaveLength(1);
+    }
+  });
+
+  it("checkpoints after every stored line, with the line paid for and stored first", async () => {
+    const { id } = await approvedVoice({ cast: CAST, lines: lines(5) });
+    const c = fakeCartesia();
+    const svc = services(c);
+    await startJob(svc.runner, id);
+    const job = await getJob(db, id);
+    const type = buildRegistry().get("voice.lines")!;
+    const ctx = await svc.makeContext(job, type);
+    const seen: { done: number; charged: number; stored: number; attempts: unknown }[] = [];
+    const checkpoint: JobContext["checkpoint"] = async (step) => {
+      const audio = await env.RESULTS.list({ prefix: `results/${id}/audio/` });
+      seen.push({ done: step.progress!.done, charged: (await ledger(id)).length, stored: audio.objects.length, attempts: (step.state as { attempts: unknown }).attempts });
+    };
+    const step: JobStep = await type.onTick(job, { ...ctx, checkpoint });
+    expect(step.finish?.status).toBe("succeeded");
+    // One checkpoint per finished line (two run at once, so a count may repeat).
+    expect(seen).toHaveLength(5);
+    expect(seen.map((s) => s.done)).toEqual([...seen.map((s) => s.done)].sort((a, b) => a - b));
+    expect(seen.at(-1)!.done).toBe(5);
+    for (const s of seen) {
+      expect(s.stored).toBeGreaterThanOrEqual(s.done);
+      expect(s.charged).toBeGreaterThanOrEqual(s.done);
+    }
+    expect(seen[0]!.attempts).toEqual({});
+  });
+
+  it("starts no new line after about three minutes in one round", async () => {
+    const { id } = await approvedVoice({ cast: CAST, lines: lines(10) });
+    const c = fakeCartesia();
+    const svc = services(c);
+    let clock = Date.now();
+    vi.spyOn(Date, "now").mockImplementation(() => clock);
+    // Each line takes 100 s: two calls at a time, so the round stops after the first two.
+    c.queue.set("บทที่ 1", [() => { clock += 100_000; return new Response(mp3()); }]);
+    c.queue.set("บทที่ 2", [() => { clock += 100_000; return new Response(mp3()); }]);
+    await begin(svc.runner, id);
+    let job = await getJob(db, id);
+    expect(job.status).toBe("running");
+    expect(c.tts()).toHaveLength(2);
+    expect(JSON.parse(job.progress_json!)).toMatchObject({ done: 2, total: 10 });
+
+    vi.restoreAllMocks();
+    await tick(svc.runner);
+    job = await getJob(db, id);
+    expect(job.status).toBe("succeeded");
+    expect(c.tts()).toHaveLength(10);
+  });
+});
+
+describe("voice.lines: audio already paid for", () => {
+  it("retries storing the audio from memory instead of calling Cartesia again", async () => {
+    const { id } = await approvedVoice({ cast: CAST, lines: lines(2) });
+    const c = fakeCartesia();
+    const key = `results/${id}/audio/line-001.mp3`;
+    const r2 = flakyResults((k, n) => k === key && n <= 2);
+    await begin(services(c, { ...env, RESULTS: r2.bucket } as typeof env).runner, id);
+    expect((await getJob(db, id)).status).toBe("succeeded");
+    expect(r2.puts.get(key)).toBe(3);
+    expect(transcripts(c).filter((t) => t === "บทที่ 1")).toHaveLength(1);
+    expect((await outputsOf(id)).items.map((i) => i.status)).toEqual(["ok", "ok"]);
+  });
+
+  it("marks the line failed, without a second call, when storing keeps failing", async () => {
+    const { id } = await approvedVoice({ cast: CAST, lines: lines(2) });
+    const c = fakeCartesia();
+    const key = `results/${id}/audio/line-001.mp3`;
+    const r2 = flakyResults((k) => k === key);
+    const svc = services(c, { ...env, RESULTS: r2.bucket } as typeof env);
+    await begin(svc.runner, id);
+    const job = await getJob(db, id);
+    expect(job.status).toBe("succeeded");
+    expect(r2.puts.get(key)).toBe(3);
+    expect(transcripts(c).filter((t) => t === "บทที่ 1")).toHaveLength(1);
+    const items = (await outputsOf(id)).items;
+    expect(items[0]).toMatchObject({ status: "errored" });
+    expect(items[0]!.note).toContain("storing the audio failed 3 times");
+    expect(await ledgerSum(id)).toBe(2 * creditsFor("บทที่ 1"));
+  });
+
+  it("does not call again for a billed 200 with empty audio", async () => {
+    const { id } = await approvedVoice({ cast: CAST, lines: lines(2) });
+    const c = fakeCartesia();
+    c.queue.set("บทที่ 1", [() => new Response(new Uint8Array(0), { headers: { "content-type": "audio/mpeg" } })]);
+    const svc = services(c);
+    await begin(svc.runner, id);
+    await tick(svc.runner);
+    expect((await getJob(db, id)).status).toBe("succeeded");
+    expect(transcripts(c).filter((t) => t === "บทที่ 1")).toHaveLength(1);
+    const items = (await outputsOf(id)).items;
+    expect(items[0]).toMatchObject({ status: "errored" });
+    expect(items[0]!.note).toContain("empty audio");
+    expect(items[0]!.note).toContain(`${creditsFor("บทที่ 1")} credits`);
+    expect(await ledgerSum(id)).toBe(2 * creditsFor("บทที่ 1")); // the empty answer was billed
+  });
+
+  it("does not call again when the audio download is cut off", async () => {
+    const { id } = await approvedVoice({ cast: CAST, lines: lines(2) });
+    const c = fakeCartesia();
+    const broken = () => new Response(new ReadableStream({ start(ctl) { ctl.enqueue(new Uint8Array(10)); ctl.error(new Error("connection reset")); } }), { headers: { "content-type": "audio/mpeg" } });
+    c.queue.set("บทที่ 1", [broken]);
+    await begin(services(c).runner, id);
+    expect((await getJob(db, id)).status).toBe("succeeded");
+    expect(transcripts(c).filter((t) => t === "บทที่ 1")).toHaveLength(1);
+    const items = (await outputsOf(id)).items;
+    expect(items[0]).toMatchObject({ status: "errored" });
+    expect(items[0]!.note).toContain("download was cut off");
+    expect(await ledgerSum(id)).toBe(2 * creditsFor("บทที่ 1"));
+  });
+
+  it("releases a timeout before any answer and retries it; counts a broken connection as charged", async () => {
+    const { id } = await approvedVoice({ cast: CAST, lines: lines(3) });
+    const c = fakeCartesia();
+    c.queue.set("บทที่ 1", [() => { const e = new Error("timed out"); e.name = "TimeoutError"; throw e; }]);
+    c.queue.set("บทที่ 2", [() => { throw new TypeError("Network connection lost."); }]);
+    const svc = services(c);
+    await begin(svc.runner, id);
+    let job = await getJob(db, id);
+    expect(job.status).toBe("running");
+    expect(JSON.parse(job.state_json!).attempts).toEqual({ "line-001": 1 });
+    await tick(svc.runner);
+    job = await getJob(db, id);
+    expect(job.status).toBe("succeeded");
+    expect(transcripts(c).filter((t) => t === "บทที่ 1")).toHaveLength(2);
+    expect(transcripts(c).filter((t) => t === "บทที่ 2")).toHaveLength(1);
+    const items = (await outputsOf(id)).items;
+    expect(items.map((i) => i.status)).toEqual(["ok", "errored", "ok"]);
+    expect(items[1]!.note).toContain("counted as charged");
+    // Lines 1 and 3 voiced, line 2 counted; the timed-out try was released.
+    expect(await ledgerSum(id)).toBe(3 * creditsFor("บทที่ 1"));
+  });
+});
+
 describe("voice.lines: save_to_repo", () => {
   it("commits the audio and script.json to the job branch, splitting large sets over rounds", async () => {
     const { id } = await approvedVoice({ cast: CAST, lines: lines(250), save_to_repo: true });
     const c = fakeCartesia();
     const svc = services(c);
     await startJob(svc.runner, id);
-    for (let i = 0; i < 6; i++) await tick(svc.runner); // 250 lines at 40 a round
+    for (let i = 0; i < 7; i++) await tick(svc.runner); // 250 lines at 40 a round
     let job = await getJob(db, id);
     expect(job.status).toBe("running");
     expect(c.github).toHaveLength(0);
@@ -452,13 +660,38 @@ describe("voice.lines: save_to_repo", () => {
     const c = fakeCartesia();
     c.failCommit = true;
     const svc = services(c);
-    await startJob(svc.runner, id);
+    await begin(svc.runner, id);
     await tick(svc.runner);
     const job = await getJob(db, id);
     expect(job.status).toBe("succeeded");
     const result = JSON.parse(job.result_json!) as JobResult;
     expect(result.summary).toContain("saving to the game repo failed");
     expect(result.branch).toBeUndefined();
+  });
+  it("hands the commit lazily loaded files and keeps files over 10 MB in Forge", async () => {
+    const { id } = await approvedVoice({ cast: CAST, lines: lines(3), save_to_repo: true });
+    const c = fakeCartesia();
+    const svc = services(c);
+    await begin(svc.runner, id); // voiced; next round saves
+    expect(JSON.parse((await getJob(db, id)).state_json!).stage).toBe("save");
+    await env.RESULTS.put(`results/${id}/audio/line-002.mp3`, new Uint8Array(10_000_001));
+    const job = await getJob(db, id);
+    const type = buildRegistry().get("voice.lines")!;
+    const ctx = await svc.makeContext(job, type);
+    let handed: FileWrite[] = [];
+    const github = { ...ctx.github, writeFiles: async (files: FileWrite[]) => {
+      handed = files;
+      return { branch: `forge/${id}`, commit: "c1", pr_url: null, files: files.map((f) => f.path) };
+    } };
+    const step = await type.onTick(job, { ...ctx, github });
+    expect(handed.map((f) => f.path)).toEqual([`forge/voice/${id}/script.json`, `forge/voice/${id}/line-001.mp3`, `forge/voice/${id}/line-003.mp3`]);
+    const audio = handed[1]!;
+    expect(audio.bytes).toBeUndefined();
+    if (audio.load === undefined) throw new Error("expected a lazily loaded file");
+    expect(audio.size).toBe(1620);
+    expect((await audio.load()).byteLength).toBe(1620);
+    expect(step.finish?.status).toBe("succeeded");
+    expect((step.finish as { result: JobResult }).result.summary).toContain("not saved (over 10 MB, kept in Forge): line-002");
   });
 });
 

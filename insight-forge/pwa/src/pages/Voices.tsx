@@ -24,7 +24,8 @@ const GENDER: Record<string, string> = { masculine: "ชาย", feminine: "ห�
 
 interface Voice { id: string; name: string; description: string; gender: string; language: string; native: boolean }
 interface CastRow { key: number; name: string; voice_id: string; speed: string }
-interface LineRow { key: number; id: string; speaker: string; text: string }
+/** A line points at its cast row by the row's key, so renaming a row never moves lines between speakers. */
+interface LineRow { key: number; id: string; cast: number; text: string }
 interface Usage { services: { service: string; unit: string; spent: number; cap: number }[] }
 interface EstimateResult { valid: boolean; errors: FieldErrorView[]; estimate: Estimate | null }
 
@@ -33,11 +34,22 @@ const codePoints = (s: string) => [...s].length;
 /** Same rule as the Worker: code points of the trimmed text, plus 1 per <break/>. */
 const creditsOf = (s: string) => codePoints(s.trim()) + (s.match(/<break\b[^>]*\/>/gi)?.length ?? 0);
 
-/** "ชื่อ: บทพูด" per line; a line without a name goes to the narrator. */
-function parseBulk(text: string): { speaker: string; text: string }[] {
+/**
+ * "ชื่อ: บทพูด" per line; a line without a name goes to the narrator. A name
+ * already in the cast is matched first (longest first). A colon with a digit
+ * directly on both sides (a time or a ratio, 10:30, 16:9) is not a separator.
+ */
+function parseBulk(text: string, known: string[]): { speaker: string; text: string }[] {
+  const names = [...new Set(known.map((n) => n.trim()).filter(Boolean))].sort((a, b) => b.length - a.length);
   return text.split(/\r?\n/).map((r) => r.trim()).filter(Boolean).map((line) => {
+    for (const name of names) {
+      if (!line.startsWith(name)) continue;
+      const k = /^\s*[:：]\s*(.+)$/.exec(line.slice(name.length));
+      if (k) return { speaker: name, text: k[1]!.trim() };
+    }
     const m = /^([^:：]{1,40})[:：]\s*(.+)$/.exec(line);
-    return m ? { speaker: m[1]!.trim(), text: m[2]!.trim() } : { speaker: NARRATOR, text: line };
+    const betweenDigits = m !== null && /\d$/.test(m[1]!) && /^\d/.test(line.slice(m[1]!.length + 1));
+    return m && !betweenDigits ? { speaker: m[1]!.trim(), text: m[2]!.trim() } : { speaker: NARRATOR, text: line };
   });
 }
 
@@ -85,13 +97,23 @@ function OrderForm({ repo, onCreated }: { repo: string; onCreated: () => void })
   const seq = useRef(0);
 
   useEffect(() => {
+    let current = true;
     setVoices(null);
     setVoiceError(null);
     call<{ voices: Voice[] }>("GET", `/voices?language=${language}`).then(
-      (r) => setVoices(r.voices),
-      (e: unknown) => setVoiceError(e instanceof ApiError ? e.message : "โหลดรายชื่อเสียงไม่สำเร็จ"),
+      (r) => { if (current) setVoices(r.voices); },
+      (e: unknown) => { if (current) setVoiceError(e instanceof ApiError ? e.message : "โหลดรายชื่อเสียงไม่สำเร็จ"); },
     );
+    return () => { current = false; };
   }, [language]);
+
+  // A voice that is not in the new list (another language) is cleared, so the row counts as voiceless.
+  useEffect(() => {
+    if (!voices) return;
+    const ids = new Set(voices.map((v) => v.id));
+    const stale = (c: CastRow) => c.voice_id !== "" && !ids.has(c.voice_id);
+    setCast((all) => (all.some(stale) ? all.map((c) => (stale(c) ? { ...c, voice_id: "" } : c)) : all));
+  }, [voices]);
 
   const loadUsage = () =>
     call<Usage>("GET", "/services/usage").then(
@@ -100,29 +122,31 @@ function OrderForm({ repo, onCreated }: { repo: string; onCreated: () => void })
     );
   useEffect(() => { void loadUsage(); }, []);
 
-  const byName = useMemo(() => new Map(cast.map((c) => [c.name.trim(), c])), [cast]);
   const voiceName = useMemo(() => new Map((voices ?? []).map((v) => [v.id, v.name])), [voices]);
-  const usedNames = useMemo(() => new Set(lines.map((l) => l.speaker)), [lines]);
+  const rowOf = useMemo(() => new Map(cast.map((c) => [c.key, c])), [cast]);
+  const usedKeys = useMemo(() => new Set(lines.map((l) => l.cast)), [lines]);
 
   const addLines = () => {
-    const parsed = parseBulk(bulk);
+    const parsed = parseBulk(bulk, cast.map((c) => c.name));
     if (parsed.length === 0) return;
     const room = MAX_LINES - lines.length;
     const take = parsed.slice(0, room);
     const ids = nextIds(lines, take.length);
-    const known = new Set(cast.map((c) => c.name.trim()));
-    const fresh = [...new Set(take.map((p) => p.speaker))].filter((n) => !known.has(n));
-    setCast((c) => [...c, ...fresh.map((name) => ({ key: nextKey++, name, voice_id: "", speed: "" }))]);
-    setLines((l) => [...l, ...take.map((p, i) => ({ key: nextKey++, id: ids[i]!, speaker: p.speaker, text: p.text }))]);
+    const keyOf = new Map<string, number>();
+    for (const c of cast) if (!keyOf.has(c.name.trim())) keyOf.set(c.name.trim(), c.key);
+    const fresh: CastRow[] = [];
+    for (const p of take) {
+      if (keyOf.has(p.speaker)) continue;
+      const row = { key: nextKey++, name: p.speaker, voice_id: "", speed: "" };
+      keyOf.set(p.speaker, row.key);
+      fresh.push(row);
+    }
+    setCast((c) => [...c, ...fresh]);
+    setLines((l) => [...l, ...take.map((p, i) => ({ key: nextKey++, id: ids[i]!, cast: keyOf.get(p.speaker)!, text: p.text }))]);
     setBulk("");
     setError(parsed.length > room ? `เพิ่มได้อีก ${room} บท (สูงสุด ${MAX_LINES}) บทที่เกินถูกตัดออก` : null);
   };
 
-  const renameSpeaker = (row: CastRow, name: string) => {
-    const old = row.name;
-    setCast((c) => c.map((x) => (x.key === row.key ? { ...x, name } : x)));
-    setLines((l) => l.map((x) => (x.speaker === old ? { ...x, speaker: name } : x)));
-  };
   const setCastField = (key: number, patch: Partial<CastRow>) => setCast((c) => c.map((x) => (x.key === key ? { ...x, ...patch } : x)));
   const setLine = (key: number, patch: Partial<LineRow>) => setLines((l) => l.map((x) => (x.key === key ? { ...x, ...patch } : x)));
 
@@ -130,8 +154,9 @@ function OrderForm({ repo, onCreated }: { repo: string; onCreated: () => void })
   const credits = lines.reduce((s, l) => s + creditsOf(l.text), 0);
   const left = usage ? Math.max(0, usage.cap - usage.spent) : null;
 
+  // Speaker names are read from the cast rows only here, when the order is built.
   const order = useMemo(() => {
-    const used = cast.filter((c) => usedNames.has(c.name));
+    const used = cast.filter((c) => usedKeys.has(c.key));
     return {
       type: TYPE,
       title: `พากย์เสียง ${lines.length} บท`,
@@ -142,18 +167,20 @@ function OrderForm({ repo, onCreated }: { repo: string; onCreated: () => void })
       params: {
         model, language, format,
         cast: Object.fromEntries(used.map((c) => [c.name.trim(), { voice_id: c.voice_id, ...(c.speed ? { speed: Number(c.speed) } : {}) }])),
-        lines: lines.map((l) => ({ id: l.id, speaker: l.speaker.trim(), text: l.text })),
+        lines: lines.map((l) => ({ id: l.id, speaker: rowOf.get(l.cast)?.name.trim() ?? "", text: l.text })),
         ...(save ? { save_to_repo: true } : {}),
       },
     };
-  }, [cast, lines, usedNames, model, language, format, save, repo]);
+  }, [cast, lines, usedKeys, rowOf, model, language, format, save, repo]);
 
   const names = cast.map((c) => c.name.trim());
-  const voiceless = cast.filter((c) => usedNames.has(c.name) && !c.voice_id).map((c) => c.name);
+  const voiceless = cast.filter((c) => usedKeys.has(c.key) && !c.voice_id).map((c) => c.name);
   const problem = lines.length === 0 ? "เพิ่มบทพูดอย่างน้อยหนึ่งบท"
+    : !voices ? (voiceError ? "โหลดรายชื่อเสียงไม่สำเร็จ จึงตรวจเสียงของตัวละครไม่ได้" : "กำลังโหลดรายชื่อเสียง…")
+    : lines.some((l) => !rowOf.has(l.cast)) ? "มีบทที่ไม่มีผู้พูด"
     : names.some((n) => n === "") ? "ตั้งชื่อตัวละครให้ครบ"
     : new Set(names).size !== names.length ? "ชื่อตัวละครซ้ำกัน"
-    : cast.filter((c) => usedNames.has(c.name)).length > MAX_CAST ? `ตัวละครได้สูงสุด ${MAX_CAST} ตัว`
+    : cast.filter((c) => usedKeys.has(c.key)).length > MAX_CAST ? `ตัวละครได้สูงสุด ${MAX_CAST} ตัว`
     : voiceless.length > 0 ? `เลือกเสียงให้ ${voiceless.join(", ")} ก่อน`
     : lines.some((l) => l.text.trim() === "") ? "มีบทที่ว่างอยู่"
     : lines.some((l) => codePoints(l.text.trim()) > MAX_TEXT) ? `บทพูดยาวได้ไม่เกิน ${MAX_TEXT} ตัวอักษรต่อบท`
@@ -234,10 +261,10 @@ function OrderForm({ repo, onCreated }: { repo: string; onCreated: () => void })
       {voices && cast.length === 0 && <p className="hint">ตัวละครจะถูกเพิ่มให้เองจากชื่อหน้าเครื่องหมาย : ตอนวางบท หรือกดเพิ่มเอง</p>}
       <ul className="voice-cast">
         {cast.map((c) => {
-          const count = lines.filter((l) => l.speaker === c.name).length;
+          const count = lines.filter((l) => l.cast === c.key).length;
           return (
-            <li key={c.key} className={`voice-cast-row ${usedNames.has(c.name) && !c.voice_id ? "voice-missing" : ""}`}>
-              <input value={c.name} maxLength={40} aria-label="ชื่อตัวละคร" placeholder="ชื่อตัวละคร" onChange={(e) => renameSpeaker(c, e.target.value)} />
+            <li key={c.key} className={`voice-cast-row ${count > 0 && !c.voice_id ? "voice-missing" : ""}`}>
+              <input value={c.name} maxLength={40} aria-label="ชื่อตัวละคร" placeholder="ชื่อตัวละคร" onChange={(e) => setCastField(c.key, { name: e.target.value })} />
               {voices ? <VoicePicker voices={voices} value={c.voice_id} onChange={(voice_id) => setCastField(c.key, { voice_id })} /> : <select disabled><option>…</option></select>}
               <div className="voice-cast-foot">
                 <select value={c.speed} aria-label="ความเร็ว" onChange={(e) => setCastField(c.key, { speed: e.target.value })}>
@@ -270,8 +297,8 @@ function OrderForm({ repo, onCreated }: { repo: string; onCreated: () => void })
               <li key={l.key} className="voice-line">
                 <div className="voice-line-head">
                   <code>{l.id}</code>
-                  <select value={l.speaker} aria-label={`ผู้พูดของ ${l.id}`} onChange={(e) => setLine(l.key, { speaker: e.target.value })}>
-                    {cast.map((c) => <option key={c.key} value={c.name}>{c.name || "(ไม่มีชื่อ)"}{c.voice_id ? ` · ${voiceName.get(c.voice_id) ?? ""}` : ""}</option>)}
+                  <select value={l.cast} aria-label={`ผู้พูดของ ${l.id}`} onChange={(e) => setLine(l.key, { cast: Number(e.target.value) })}>
+                    {cast.map((c) => <option key={c.key} value={c.key}>{c.name || "(ไม่มีชื่อ)"}{c.voice_id ? ` · ${voiceName.get(c.voice_id) ?? ""}` : ""}</option>)}
                   </select>
                   <button type="button" className="btn btn-small" aria-label={`ลบ ${l.id}`} onClick={() => setLines((all) => all.filter((x) => x.key !== l.key))}>✕</button>
                 </div>
