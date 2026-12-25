@@ -1,12 +1,12 @@
 import { env } from "cloudflare:test";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { updateSettings } from "../src/core/budget";
 import { buildServices } from "../src/context";
 import { approve, getJob, propose } from "../src/core/jobs";
 import { validateOrder } from "../src/core/order";
 import { outputsKey, type JobOutputs, type JobResult } from "../src/core/registry";
 import { startJob, tick } from "../src/core/runner";
-import { composePrompt, isFreeTierZero, readUsage } from "../src/gemini/client";
+import { composePrompt, decodeBase64, isFreeTierZero, isKeyWideError, readUsage } from "../src/gemini/client";
 import { callReserveMicro, typicalPictureMicro, usageMicro } from "../src/gemini/pricing";
 import { buildRegistry } from "../src/jobtypes";
 import { imageKey, worstCaseMicro, type ImageParams } from "../src/jobtypes/image";
@@ -66,6 +66,8 @@ function fakeServices(reply: Reply = () => picture(png(2048, 2048)), github: { f
       const path = u.pathname;
       if (call.method === "GET" && path.includes("/contents/")) {
         if (path.endsWith("/missing.png")) return Response.json({ message: "Not Found" }, { status: 404 });
+        // Over 1 MB: GitHub sends no content, only the size and the blob's sha.
+        if (path.endsWith("/huge.png")) return Response.json({ type: "file", encoding: "none", content: "", size: 8_000_000, sha: "a".repeat(40) });
         const bytes = png(512, 512);
         return Response.json({ type: "file", encoding: "base64", content: b64(bytes), size: bytes.length });
       }
@@ -109,6 +111,47 @@ async function approvedImage(params: Record<string, unknown>) {
 
 const services = (f: FakeGemini, over: Record<string, unknown> = {}) => buildServices({ ...env, ...over } as typeof env, { fetch: f.fetch, now: () => T0, pricing: PRICING });
 
+/** start() lays out the work; the first cron tick makes the pictures. */
+async function startAndTick(svc: ReturnType<typeof services>, id: string) {
+  await startJob(svc.runner, id);
+  await tick(svc.runner);
+}
+
+const stateOf = async (id: string) => JSON.parse((await getJob(db, id)).state_json!) as {
+  phase: string; ticks: number; slow?: boolean; units: { i: number; v: number; s: string; a: number; note?: string }[];
+};
+
+/** Counts Gemini calls in flight at once. */
+function inFlight() {
+  let now = 0;
+  const t = { max: 0, reply: async (): Promise<Response> => {
+    now++;
+    t.max = Math.max(t.max, now);
+    await new Promise((r) => setTimeout(r, 5));
+    now--;
+    return picture(png(1024, 1024));
+  } };
+  return t;
+}
+
+/** An R2 bucket whose puts of pictures (keys containing `match`) fail the first `fails` times. */
+function flakyResults(fails: number, match = "/images/") {
+  let left = fails;
+  const target = env.RESULTS;
+  return new Proxy(target, {
+    get(t, k) {
+      if (k === "put") {
+        return async (key: string, ...rest: unknown[]) => {
+          if (key.includes(match) && left-- > 0) throw new Error("R2 is down");
+          return (t.put as (...a: unknown[]) => unknown)(key, ...rest);
+        };
+      }
+      const v = Reflect.get(t, k) as unknown;
+      return typeof v === "function" ? (v as (...a: unknown[]) => unknown).bind(t) : v;
+    },
+  });
+}
+
 const ledger = async (jobId: string) =>
   (await db.prepare("SELECT kind, amount FROM service_ledger WHERE service = 'gemini' AND job_id = ? ORDER BY created_at").bind(jobId).all<{ kind: string; amount: number }>()).results;
 
@@ -149,6 +192,17 @@ describe("image.generate params", () => {
       ],
     });
     expect(bad).toEqual(expect.arrayContaining(["params.style", "params.items[0].id", "params.items[1].prompt", "params.items[2].id", "params.items[2].prompt", "params.items[2].variants", "params.items[2].aspect_ratio", "params.items[2].colour"]));
+  });
+
+  it("rejects an id that is another item's variant file name", () => {
+    // hero with 2 variants stores hero.png and hero-2.png.
+    expect(errorsOf({ items: [{ id: "hero", prompt: "a", variants: 2 }, { id: "hero-2", prompt: "b" }] })).toEqual([
+      { field: "params.items[1].id", message: expect.stringContaining("variant 2 of item hero") },
+    ]);
+    expect(fields({ items: [{ id: "hero-3", prompt: "b" }, { id: "hero", prompt: "a", variants: 4 }] })).toEqual(["params.items[0].id"]);
+    // No clash: hero makes one picture, or the suffix is beyond its variants, or not the same spelling.
+    expect(fields({ items: [{ id: "hero", prompt: "a" }, { id: "hero-2", prompt: "b" }] })).toEqual([]);
+    expect(fields({ items: [{ id: "hero", prompt: "a", variants: 2 }, { id: "hero-3", prompt: "b" }, { id: "hero-02", prompt: "c" }, { id: "hero_2", prompt: "d" }] })).toEqual([]);
   });
 
   it("rejects what the chosen model cannot do", () => {
@@ -224,6 +278,28 @@ describe("image.generate cost", () => {
     expect(sniff(new TextEncoder().encode("<html>"))).toBeNull();
   });
 
+  it("decodes base64 straight into bytes, as atob would", () => {
+    for (let n = 0; n < 40; n++) {
+      const bytes = new Uint8Array(n).map((_, i) => (i * 97 + n * 13) & 255);
+      const text = b64(bytes);
+      expect(Array.from(decodeBase64(text))).toEqual(Array.from(bytes));
+      expect(Array.from(decodeBase64(text.replace(/=+$/, "")))).toEqual(Array.from(bytes));
+    }
+    expect(Array.from(decodeBase64("-_8"))).toEqual([0xfb, 0xff]);
+    expect(() => decodeBase64("ab$d")).toThrow();
+    expect(() => decodeBase64("abcde")).toThrow();
+  });
+
+  it("tells key-wide refusals from errors of one call", () => {
+    expect(isKeyWideError(401, null)).toBe(true);
+    expect(isKeyWideError(403, { error: { status: "PERMISSION_DENIED" } })).toBe(true);
+    expect(isKeyWideError(400, { error: { status: "FAILED_PRECONDITION", message: "User location is not supported for the API use." } })).toBe(true);
+    expect(isKeyWideError(400, { error: { status: "INVALID_ARGUMENT", details: [{ reason: "API_KEY_INVALID" }] } })).toBe(true);
+    expect(isKeyWideError(400, { error: { status: "INVALID_ARGUMENT", message: "Request contains an invalid argument." } })).toBe(false);
+    expect(isKeyWideError(400, null)).toBe(false);
+    expect(isKeyWideError(500, null)).toBe(false);
+  });
+
   it("frames style and prompt as data inside delimiters", () => {
     const text = composePrompt({ prompt: "A jade sword", style: "ink wash", references: [{ mime: "image/png", base64: "", label: "character" }, { mime: "image/png", base64: "" }] });
     expect(text).toContain("<<<STYLE\nink wash\nSTYLE>>>");
@@ -253,6 +329,8 @@ describe("image.generate runs", () => {
     const svc = services(f);
 
     await startJob(svc.runner, id);
+    expect(f.calls).toHaveLength(0);
+    await tick(svc.runner);
     expect(f.gemini()).toHaveLength(16);
     // The hero waits for its repo reference, so another item may reach Gemini first.
     const first = f.gemini().find((c) => JSON.stringify(c.body).includes("Portrait of the heroine"))!;
@@ -275,6 +353,7 @@ describe("image.generate runs", () => {
 
     await tick(svc.runner);
     expect(f.gemini()).toHaveLength(19);
+    expect(f.github().filter((c) => c.url.includes("/contents/"))).toHaveLength(1);
     job = await getJob(db, id);
     expect(job.status).toBe("succeeded");
     expect(job.spent_micro).toBe(0);
@@ -303,7 +382,7 @@ describe("image.generate runs", () => {
   it("settles to the reservation when usage is missing", async () => {
     const f = fakeServices(() => picture(png(1024, 1024), "image/png", null));
     const { id, estimate } = await approvedImage({ image_size: "1K", items: items(1) });
-    await startJob(services(f).runner, id);
+    await startAndTick(services(f), id);
     expect((await getJob(db, id)).status).toBe("succeeded");
     expect((await ledger(id)).map((r) => r.amount)).toEqual([estimate.external![0]!.amount]);
   });
@@ -312,7 +391,7 @@ describe("image.generate runs", () => {
     const f = fakeServices((_c, n) => (n === 1 ? Response.json({ error: { code: 429, status: "RESOURCE_EXHAUSTED", message: "Resource has been exhausted" } }, { status: 429 }) : picture(png(1024, 1024))));
     const { id } = await approvedImage({ items: items(1) });
     const svc = services(f);
-    await startJob(svc.runner, id);
+    await startAndTick(svc, id);
     expect((await getJob(db, id)).status).toBe("running");
     expect(await ledger(id)).toEqual([]);
     expect((await outputs(id)).items[0]).toMatchObject({ status: "pending", note: expect.stringContaining("will retry: Gemini HTTP 429") });
@@ -326,7 +405,7 @@ describe("image.generate runs", () => {
     const f = fakeServices(() => new Response("unavailable", { status: 503 }));
     const { id } = await approvedImage({ items: items(1) });
     const svc = services(f);
-    await startJob(svc.runner, id);
+    await startAndTick(svc, id);
     await tick(svc.runner);
     expect((await getJob(db, id)).status).toBe("running");
     await tick(svc.runner);
@@ -345,7 +424,7 @@ describe("image.generate runs", () => {
       return picture(png(1024, 1024));
     });
     const { id } = await approvedImage({ items: items(3) });
-    await startJob(services(f).runner, id);
+    await startAndTick(services(f), id);
     const job = await getJob(db, id);
     expect(job.status).toBe("succeeded");
     const out = await outputs(id);
@@ -363,7 +442,7 @@ describe("image.generate runs", () => {
     const f = fakeServices(() => Response.json(body, { status: 429 }));
     const { id } = await approvedImage({ items: items(6) });
     const svc = services(f);
-    await startJob(svc.runner, id);
+    await startAndTick(svc, id);
     const job = await getJob(db, id);
     expect(job.status).toBe("failed");
     expect(job.error).toContain("Enable billing on the Gemini project");
@@ -376,7 +455,7 @@ describe("image.generate runs", () => {
     await db.prepare("INSERT INTO service_ledger (entry_id, service, job_id, kind, amount, created_at) VALUES ('old', 'gemini', 'j0', 'x', 19990000, ?)").bind(T0 - 1000).run();
     const f = fakeServices();
     const { id } = await approvedImage({ items: items(2) });
-    await startJob(services(f).runner, id);
+    await startAndTick(services(f), id);
     const job = await getJob(db, id);
     expect(job.status).toBe("failed");
     expect(job.error).toContain("gemini monthly cap reached");
@@ -390,23 +469,34 @@ describe("image.generate runs", () => {
     const heavy = { ...USAGE, thoughtsTokenCount: 200_000 };
     const f = fakeServices(() => picture(png(1024, 1024), "image/png", heavy));
     const { id } = await approvedImage({ items: items(6) });
-    await startJob(services(f).runner, id);
+    const svc = services(f);
+    await startAndTick(svc, id);
+    // The first answer over its reservation ends the round's new calls; a call not yet sent, or the
+    // next round, is refused by the job cap before anything is sent.
+    const made = f.gemini().length;
+    expect(made).toBeGreaterThanOrEqual(1);
+    expect(made).toBeLessThanOrEqual(4);
+    if ((await getJob(db, id)).status === "running") {
+      expect((await stateOf(id)).slow).toBe(true);
+      await tick(svc.runner);
+    }
     const job = await getJob(db, id);
     expect(job.status).toBe("succeeded");
-    expect(f.gemini()).toHaveLength(4);
+    expect(f.gemini()).toHaveLength(made);
     const result = JSON.parse(job.result_json!) as JobResult;
-    expect(result.summary).toContain("Made 4 of 6 pictures");
+    expect(result.summary).toContain(`Made ${made} of 6 pictures`);
     expect(result.summary).toContain("this job's gemini cap is reached");
     const out = await outputs(id);
-    expect(out.items.map((i) => i.status)).toEqual(["ok", "ok", "ok", "ok", "skipped", "skipped"]);
-    expect(out.items[4]!.note).toContain("not made: this job's gemini cap");
+    expect(out.items.filter((i) => i.status === "ok")).toHaveLength(made);
+    expect(out.items.filter((i) => i.status === "skipped")).toHaveLength(6 - made);
+    expect(out.items[5]!.note).toContain("not made: this job's gemini cap");
   });
 
   it("makes no call while the owner's stop-all switch is on", async () => {
     const f = fakeServices();
     const { id } = await approvedImage({ items: items(2) });
     await updateSettings(db, { kill_switch: true }, OWNER, T0);
-    await startJob(services(f).runner, id);
+    await startAndTick(services(f), id);
     const job = await getJob(db, id);
     expect(job.status).toBe("failed");
     expect(job.error).toContain("stop-all switch");
@@ -417,7 +507,7 @@ describe("image.generate runs", () => {
   it("fails clearly without a Gemini key, reserving nothing", async () => {
     const f = fakeServices();
     const { id } = await approvedImage({ items: items(1) });
-    await startJob(services(f, { GEMINI_API_KEY: undefined }).runner, id);
+    await startAndTick(services(f, { GEMINI_API_KEY: undefined }), id);
     const job = await getJob(db, id);
     expect(job.status).toBe("failed");
     expect(job.error).toContain("GEMINI_API_KEY is not set");
@@ -436,7 +526,7 @@ describe("image.generate runs", () => {
   it("fails only the item whose repo reference is missing", async () => {
     const f = fakeServices();
     const { id } = await approvedImage({ items: [...items(1), { id: "odd", prompt: "x", references: [{ repo_path: "assets/missing.png" }] }] });
-    await startJob(services(f).runner, id);
+    await startAndTick(services(f), id);
     expect((await getJob(db, id)).status).toBe("succeeded");
     const out = await outputs(id);
     expect(out.items[1]).toMatchObject({ status: "errored", note: expect.stringContaining("assets/missing.png could not be read") });
@@ -446,18 +536,18 @@ describe("image.generate runs", () => {
   it("sends transparency to Nano Banana 3 and no size or level Lite does not take", async () => {
     const f = fakeServices();
     const a = await approvedImage({ transparent: true, image_size: "1K", aspect_ratio: "3:4", thinking: "MINIMAL", items: items(1, { aspect_ratio: "16:9" }) });
-    await startJob(services(f).runner, a.id);
+    await startAndTick(services(f), a.id);
     expect((f.gemini()[0]!.body as { generationConfig: unknown }).generationConfig).toEqual({
       responseModalities: ["IMAGE"], imageConfig: { aspectRatio: "16:9", imageSize: "1K", background: "TRANSPARENT" }, thinkingConfig: { thinkingLevel: "MINIMAL" },
     });
     const b = await approvedImage({ model: "gemini-3.1-flash-lite-image", items: items(1) });
-    await startJob(services(f).runner, b.id);
+    await startAndTick(services(f), b.id);
     expect(f.gemini()[1]!.url).toBe(`${GEMINI}/gemini-3.1-flash-lite-image:generateContent`);
     expect((f.gemini()[1]!.body as { generationConfig: unknown }).generationConfig).toEqual({
       responseModalities: ["IMAGE"], imageConfig: { aspectRatio: "1:1" }, thinkingConfig: { thinkingLevel: "MINIMAL" },
     });
     const c = await approvedImage({ model: "gemini-3-pro-image", items: items(1) });
-    await startJob(services(f).runner, c.id);
+    await startAndTick(services(f), c.id);
     expect((f.gemini()[2]!.body as { generationConfig: unknown }).generationConfig).toEqual({ responseModalities: ["IMAGE"], imageConfig: { aspectRatio: "1:1", imageSize: "2K" } });
   });
 });
@@ -467,7 +557,7 @@ describe("image.generate save_to_repo", () => {
     const f = fakeServices();
     const { id } = await approvedImage({ save_to_repo: true, items: items(2, { variants: 2 }) });
     const svc = services(f);
-    await startJob(svc.runner, id);
+    await startAndTick(svc, id);
     expect((await getJob(db, id)).status).toBe("running");
     expect(f.github()).toHaveLength(0);
     await tick(svc.runner);
@@ -489,10 +579,206 @@ describe("image.generate save_to_repo", () => {
     const f = fakeServices(undefined, { failCommit: true });
     const { id } = await approvedImage({ save_to_repo: true, items: items(1) });
     const svc = services(f);
-    await startJob(svc.runner, id);
+    await startAndTick(svc, id);
     await tick(svc.runner);
     const job = await getJob(db, id);
     expect(job.status).toBe("succeeded");
     expect(JSON.parse(job.result_json!).summary).toContain("Saving to the repo failed: GitHub POST /git/blobs returned 500");
+  });
+});
+
+describe("image.generate survives being cut off", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("start() makes no outside call: it only lays out the work", async () => {
+    const f = fakeServices();
+    const { id } = await approvedImage({ references: [{ upload: await upload() }], items: [...items(2, { variants: 2 }), { id: "r", prompt: "x", references: [{ repo_path: "assets/a.png" }] }] });
+    await startJob(services(f).runner, id);
+    expect(f.calls).toHaveLength(0);
+    expect(await ledger(id)).toEqual([]);
+    const job = await getJob(db, id);
+    expect(job.status).toBe("running");
+    expect(JSON.parse(job.progress_json!)).toMatchObject({ done: 0, total: 5 });
+    const state = await stateOf(id);
+    expect(state.units.map((u) => [u.i, u.v, u.s, u.a])).toEqual([[0, 1, "pending", 0], [0, 2, "pending", 0], [1, 1, "pending", 0], [1, 2, "pending", 0], [2, 1, "pending", 0]]);
+  });
+
+  it("rebuilds a missing state and recovers pictures already in R2 instead of buying them again", async () => {
+    const f = fakeServices();
+    const { id } = await approvedImage({ items: items(3) });
+    const svc = services(f);
+    await startJob(svc.runner, id);
+    // A killed invocation stored pic-002 and lost its state.
+    await env.RESULTS.put(imageKey(id, "pic-002", 1, "png"), png(1536, 1024));
+    await db.prepare("UPDATE jobs SET state_json = NULL WHERE id = ?").bind(id).run();
+    await tick(svc.runner);
+    const job = await getJob(db, id);
+    expect(job.status).toBe("succeeded");
+    expect(f.gemini()).toHaveLength(2);
+    expect(f.gemini().some((c) => JSON.stringify(c.body).includes("scene 2"))).toBe(false);
+    const out = await outputs(id);
+    expect(out.items.map((i) => i.status)).toEqual(["ok", "ok", "ok"]);
+    expect(out.items[1]!.files).toEqual([{ key: imageKey(id, "pic-002", 1, "png"), kind: "image", mime: "image/png", bytes: 40, width: 1536, height: 1024 }]);
+  });
+
+  it("looks in R2 before calling again for a unit whose attempt is on record", async () => {
+    const f = fakeServices();
+    const { id } = await approvedImage({ items: items(2) });
+    const svc = services(f);
+    await startJob(svc.runner, id);
+    const state = await stateOf(id);
+    state.units[0]!.a = 1; // the call was made, then the invocation was killed before it saved
+    await db.prepare("UPDATE jobs SET state_json = ? WHERE id = ?").bind(JSON.stringify(state), id).run();
+    await env.RESULTS.put(imageKey(id, "pic-001", 1, "jpg"), jpeg(800, 600));
+    await tick(svc.runner);
+    expect((await getJob(db, id)).status).toBe("succeeded");
+    expect(f.gemini()).toHaveLength(1);
+    expect((await outputs(id)).items[0]!.files![0]).toMatchObject({ key: imageKey(id, "pic-001", 1, "jpg"), mime: "image/jpeg", width: 800, height: 600 });
+  });
+
+  it("records the attempt before each call and checkpoints each paid picture right after it is stored", async () => {
+    let id = "";
+    const seen: { units: { s: string; a: number }[] }[] = [];
+    const f = fakeServices(async () => {
+      seen.push(await stateOf(id));
+      return picture(png(1024, 1024));
+    });
+    // 8K: one call in flight, so the calls run one after another.
+    ({ id } = await approvedImage({ image_size: "8K", items: items(3) }));
+    await startAndTick(services(f), id);
+    expect((await getJob(db, id)).status).toBe("succeeded");
+    expect(seen.map((s) => s.units.map((u) => `${u.s}:${u.a}`))).toEqual([
+      ["pending:1", "pending:0", "pending:0"],
+      ["ok:1", "pending:1", "pending:0"],
+      ["ok:1", "ok:1", "pending:1"],
+    ]);
+  });
+
+  it("starts no new call after about 3 minutes of a tick, and goes on next tick", async () => {
+    let clock = Date.now();
+    vi.spyOn(Date, "now").mockImplementation(() => clock);
+    const f = fakeServices(() => {
+      clock += 4 * 60_000;
+      return picture(png(1024, 1024));
+    });
+    const { id } = await approvedImage({ image_size: "8K", items: items(3) });
+    const svc = services(f);
+    await startAndTick(svc, id);
+    expect(f.gemini()).toHaveLength(1);
+    expect((await getJob(db, id)).status).toBe("running");
+    await tick(svc.runner);
+    expect(f.gemini()).toHaveLength(2);
+    await tick(svc.runner);
+    expect((await getJob(db, id)).status).toBe("succeeded");
+    expect(f.gemini()).toHaveLength(3);
+  });
+
+  it("retries a failed R2 put in place, without calling Gemini again", async () => {
+    const f = fakeServices();
+    const { id } = await approvedImage({ items: items(1) });
+    await startAndTick(services(f, { RESULTS: flakyResults(2) }), id);
+    expect((await getJob(db, id)).status).toBe("succeeded");
+    expect(f.gemini()).toHaveLength(1);
+    expect(await env.RESULTS.head(imageKey(id, "pic-001", 1, "png"))).not.toBeNull();
+  });
+
+  it("marks a paid picture that cannot be stored as errored, never buying it again", async () => {
+    const f = fakeServices();
+    const { id } = await approvedImage({ items: items(2) });
+    const svc = services(f, { RESULTS: flakyResults(Infinity, "/images/pic-001.") });
+    await startAndTick(svc, id);
+    const job = await getJob(db, id);
+    expect(job.status).toBe("succeeded");
+    expect(f.gemini()).toHaveLength(2);
+    expect((await ledger(id))).toHaveLength(2);
+    const out = await outputs(id);
+    expect(out.items.map((i) => i.status)).toEqual(["errored", "ok"]);
+    expect(out.items[0]!.note).toContain("made and paid for but could not be stored: R2 is down");
+    const state = await stateOf(id);
+    expect(state.units.map((u) => u.a)).toEqual([1, 1]);
+  });
+
+  it("drops to one call in flight for the rest of the job once a call is billed above its reservation", async () => {
+    const over = { ...USAGE, thoughtsTokenCount: 9000 }; // MEDIUM reserves 8000
+    const counter = inFlight();
+    let n = 0;
+    const f = fakeServices(async () => (++n === 1 ? picture(png(1024, 1024), "image/png", over) : counter.reply()));
+    const { id } = await approvedImage({ items: items(8) });
+    const svc = services(f);
+    await startAndTick(svc, id);
+    expect((await getJob(db, id)).status).toBe("running");
+    expect((await stateOf(id)).slow).toBe(true);
+    const first = f.gemini().length;
+    expect(first).toBeLessThanOrEqual(4);
+    counter.max = 0;
+    await tick(svc.runner);
+    expect((await getJob(db, id)).status).toBe("succeeded");
+    expect(f.gemini()).toHaveLength(8);
+    expect(counter.max).toBe(1);
+  });
+
+  it("limits calls in flight by picture size and by reference weight", async () => {
+    const at = async (params: Record<string, unknown>) => {
+      const counter = inFlight();
+      const f = fakeServices(() => counter.reply());
+      const { id } = await approvedImage(params);
+      await startAndTick(services(f), id);
+      expect((await getJob(db, id)).status).toBe("succeeded");
+      return counter.max;
+    };
+    expect(await at({ image_size: "2K", items: items(8) })).toBe(4);
+    expect(await at({ image_size: "4K", items: items(4) })).toBe(2);
+    expect(await at({ image_size: "8K", items: items(3) })).toBe(1);
+    // References over 2 MB take two slots: two such calls at 2K.
+    const big = new Uint8Array(2_100_000);
+    big.set(png(2048, 2048));
+    expect(await at({ references: [{ upload: await upload(big) }], items: items(4) })).toBe(2);
+  });
+
+  it("stops the whole job when Gemini refuses the key itself", async () => {
+    const f = fakeServices(() => Response.json({ error: { code: 403, status: "PERMISSION_DENIED", message: "Method doesn't allow unregistered callers." } }, { status: 403 }));
+    const { id } = await approvedImage({ items: items(8) });
+    await startAndTick(services(f), id);
+    const job = await getJob(db, id);
+    expect(job.status).toBe("failed");
+    expect(job.error).toContain("Gemini refused the API key or project");
+    expect(f.gemini().length).toBeLessThanOrEqual(4);
+    expect((await outputs(id)).items.every((i) => i.status === "skipped")).toBe(true);
+  });
+
+  it("checks a repo reference's size before fetching it", async () => {
+    const f = fakeServices();
+    const { id } = await approvedImage({ items: [...items(1), { id: "big", prompt: "x", references: [{ repo_path: "assets/huge.png" }] }] });
+    await startAndTick(services(f), id);
+    expect((await getJob(db, id)).status).toBe("succeeded");
+    expect((await outputs(id)).items[1]).toMatchObject({ status: "errored", note: expect.stringContaining("larger than 7000000 bytes") });
+    expect(f.github().some((c) => c.url.includes("/git/blobs/"))).toBe(false);
+    expect(f.gemini()).toHaveLength(1);
+  });
+
+  it("skips a picture over 10 MB when saving to the repo, with a note", async () => {
+    const f = fakeServices();
+    const { id } = await approvedImage({ save_to_repo: true, items: items(2) });
+    const svc = services(f);
+    await startJob(svc.runner, id);
+    const small = imageKey(id, "pic-001", 1, "png");
+    const large = imageKey(id, "pic-002", 1, "png");
+    await env.RESULTS.put(small, png(64, 64));
+    await env.RESULTS.put(large, png(64, 64));
+    const file = (key: string, bytes: number) => ({ key, kind: "image", mime: "image/png", bytes });
+    const state = {
+      phase: "save", ticks: 1, save: { next: 0, commits: [], notes: [] },
+      units: [{ i: 0, v: 1, s: "ok", a: 1, cost: 0, file: file(small, 40) }, { i: 1, v: 1, s: "ok", a: 1, cost: 0, file: file(large, 11_000_000) }],
+    };
+    await db.prepare("UPDATE jobs SET state_json = ? WHERE id = ?").bind(JSON.stringify(state), id).run();
+    await tick(svc.runner);
+    const job = await getJob(db, id);
+    expect(job.status).toBe("succeeded");
+    expect(f.gemini()).toHaveLength(0);
+    const tree = f.github().find((c) => c.url.endsWith("/git/trees"))!.body as { tree: { path: string }[] };
+    expect(tree.tree.map((t) => t.path)).toEqual([`forge/images/${id}/pic-001.png`]);
+    expect(JSON.parse(job.result_json!).summary).toContain("pic-002.png is over 10 MB and was not committed");
   });
 });
