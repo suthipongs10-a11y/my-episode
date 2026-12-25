@@ -180,6 +180,10 @@ async function advance(job: JobRow, ctx: JobContext, start: State): Promise<JobS
     if (crawl.pages.length === 0) {
       return failStep(`No HTML page could be crawled from ${crawl.start_url}. ${crawl.notes.join(" ")}`.trim());
     }
+    if (crawl.robots?.unreadable && crawl.pages.length <= 1) {
+      // Nothing past the start page may be crawled: stop before any paid step.
+      return failStep(`robots.txt could not be read (${crawl.robots.status ? `HTTP ${crawl.robots.status}` : "no answer"}), so the site counts as closed to crawlers and the audit stopped before any paid step. ${crawl.notes.join(" ")} Order the audit again once robots.txt answers.`.trim());
+    }
     st = { ...st, phase: p.pagespeed ? "pagespeed" : "analysis" };
   }
 

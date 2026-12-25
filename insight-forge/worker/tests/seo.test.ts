@@ -12,8 +12,8 @@ import { buildRegistry } from "../src/jobtypes";
 import { batchEngine } from "../src/jobtypes/prompt_batch";
 import { TICK_MS } from "../src/jobtypes/seo";
 import { WebFetcher } from "../src/web/fetcher";
-import { crawlStep, MAX_URL_CHARS, newCrawl, normalizeUrl, parseRobots, parseSitemap, robotsAllows, robotsFor, type CrawlState } from "../src/jobtypes/seo/crawl";
-import { parseHtml } from "../src/jobtypes/seo/html";
+import { crawlStep, MAX_URL_CHARS, newCrawl, normalizeUrl, parseRobots, parseSitemap, robotsAllows, robotsFor, robotsPatternMatches, type CrawlState, type Web } from "../src/jobtypes/seo/crawl";
+import { MAX_DESCRIPTION_CHARS, MAX_TITLE_CHARS, parseHtml } from "../src/jobtypes/seo/html";
 import { normalize } from "../src/jobtypes/seo/params";
 import { buildPassA, buildPassB, widestAnalysis, widestSource } from "../src/jobtypes/seo/prompts";
 import { cutJson, jsonLen } from "../src/jobtypes/seo/text";
@@ -117,6 +117,8 @@ interface Knobs {
   psi: "ok" | "429";
   /** Answer every page of the site with this status. */
   siteStatus?: number;
+  /** Answer robots.txt with this status. */
+  robotsStatus?: number;
   answer?: (r: Sent) => Record<string, unknown>;
 }
 
@@ -159,6 +161,7 @@ function fakeWorld(knobs: Knobs = { psi: "ok" }) {
       return Response.json({ sha: "sha111" }, { status: 201 });
     }
     s.site.push(call.url);
+    if (knobs.robotsStatus && u.pathname === "/robots.txt") return new Response("busy", { status: knobs.robotsStatus });
     if (knobs.siteStatus) return new Response("down", { status: knobs.siteStatus });
     return site(u);
   });
@@ -254,6 +257,110 @@ describe("crawler pieces", () => {
     expect(robotsAllows(ours, "/anything")).toBe(false);
   });
 
+  it("matches robots wildcards like the standard, and a hostile rule finishes at once instead of backtracking", () => {
+    const m = robotsPatternMatches;
+    expect(m("/fish", "/fish.html")).toBe(true);
+    expect(m("/fish", "/Fish")).toBe(false);
+    expect(m("/fish*", "/fishheads/x")).toBe(true);
+    expect(m("/*.php", "/index.php")).toBe(true);
+    expect(m("/*.php", "/folder/x.php?p=1")).toBe(true);
+    expect(m("/*.php", "/windows.PHP")).toBe(false);
+    expect(m("/*.php$", "/x.php")).toBe(true);
+    expect(m("/*.php$", "/x.php?q")).toBe(false);
+    expect(m("/fish*.php", "/fishheads/catfish.php?p")).toBe(true);
+    expect(m("/fish*.php", "/Fish.PHP")).toBe(false);
+    expect(m("/a*b*c$", "/axxbyyc")).toBe(true);
+    expect(m("/a*b*c$", "/axxbyycd")).toBe(false);
+    expect(m("/a*bc$", "/abcbc")).toBe(true);
+    expect(m("/*$", "/anything")).toBe(true);
+    expect(m("/x$", "/x")).toBe(true);
+    expect(m("/x$", "/xy")).toBe(false);
+    expect(m("/a.b(c)+", "/a.b(c)+d")).toBe(true); // no regex metacharacters
+    expect(m("/a.b", "/axb")).toBe(false);
+
+    // The old regex took about 3 s on 6 wildcard pairs and never finished on 8.
+    const evil = `/${"*a".repeat(200)}*b`;
+    const path = `/${"a".repeat(298)}`;
+    const rules = Array.from({ length: 200 }, (_, i) => ({ type: i % 2 ? ("allow" as const) : ("disallow" as const), path: i % 3 ? evil : `/*${"a".repeat(240)}b` }));
+    const t0 = Date.now();
+    for (let i = 0; i < 1000; i++) expect(robotsAllows(rules, path)).toBe(true);
+    expect(Date.now() - t0).toBeLessThan(2000);
+  });
+
+  it("checks a hostile robots.txt against every queued URL without stalling the tick", async () => {
+    const evil = Array.from({ length: 100 }, (_, i) => `Disallow: /${"*a".repeat(240)}*b${i}\nAllow: /*${"a".repeat(480)}c${i}`).join("\n");
+    const links = Array.from({ length: 200 }, (_, i) => `<a href="/${"a".repeat(250)}${i}">x</a>`).join("");
+    const web: Web = {
+      get: async (url) => {
+        const path = new URL(url).pathname;
+        if (path === "/robots.txt") return { url, final_url: url, status: 200, redirects: [], headers: { "content-type": "text/plain" }, text: `User-agent: *\nDisallow: /a\n${evil}`, bytes: 1, truncated: false, ms: 5 };
+        if (path === "/sitemap.xml") return { url, final_url: url, status: 404, redirects: [], headers: {} as Record<string, string>, text: "", bytes: 0, truncated: false, ms: 5 };
+        const body = html({ title: "Start page", body: links });
+        return { url, final_url: url, status: 200, redirects: [], headers: { "content-type": "text/html" }, text: body, bytes: body.length, truncated: false, ms: 5 };
+      },
+    };
+    const st = newCrawl("https://www.example.com/", 50);
+    const t0 = Date.now();
+    await crawlStep(st, web, { fetches: 15, deadline: Date.now() + 60_000 });
+    expect(Date.now() - t0).toBeLessThan(3000);
+    expect(st.robots?.disallow).toHaveLength(100);
+    expect(st.skipped_by_robots).toHaveLength(100); // every link starts with /a
+    expect(st.stage).toBe("done");
+  });
+
+  it("reads robots.txt from the start page's own scheme, and treats a server error or no answer as disallow-all", async () => {
+    const page = (links: string) => html({ title: "Shop", body: links });
+    const crawlWith = async (start: string, robots: (url: string) => Promise<{ status: number; text: string }>) => {
+      const calls: string[] = [];
+      const web: Web = {
+        get: async (url) => {
+          calls.push(url);
+          const u = new URL(url);
+          if (u.pathname === "/robots.txt") {
+            const r = await robots(url);
+            return { url, final_url: url, status: r.status, redirects: [], headers: { "content-type": "text/plain" }, text: r.text, bytes: r.text.length, truncated: false, ms: 5 };
+          }
+          if (u.pathname === "/sitemap.xml") return { url, final_url: url, status: 404, redirects: [], headers: {} as Record<string, string>, text: "", bytes: 0, truncated: false, ms: 5 };
+          if (u.pathname === "/") {
+            const body = page(`<a href="/cart/1">c</a><a href="/search?q=x">s</a><a href="/about">a</a>`);
+            return { url, final_url: start, status: 200, redirects: [], headers: { "content-type": "text/html" }, text: body, bytes: body.length, truncated: false, ms: 5 };
+          }
+          const body = page("");
+          return { url, final_url: url, status: 200, redirects: [], headers: { "content-type": "text/html" }, text: body, bytes: body.length, truncated: false, ms: 5 };
+        },
+      };
+      const st = newCrawl(start, 10);
+      for (let i = 0; i < 5 && st.stage !== "done"; i++) await crawlStep(st, web, { fetches: 15, deadline: Date.now() + 60_000 });
+      return { st, calls };
+    };
+
+    // An http-only site: its rules are read over http and honoured.
+    const plain = await crawlWith("http://shop.example.com/", async () => ({ status: 200, text: "User-agent: *\nDisallow: /cart/\nDisallow: /search" }));
+    expect(plain.calls).toContain("http://shop.example.com/robots.txt");
+    expect(plain.calls.some((c) => c.startsWith("https:"))).toBe(false);
+    expect(plain.calls).toContain("http://shop.example.com/sitemap.xml");
+    expect(plain.st.robots).toMatchObject({ found: true, disallow: ["/cart/", "/search"] });
+    expect(plain.st.skipped_by_robots.sort()).toEqual(["http://shop.example.com/cart/1", "http://shop.example.com/search?q=x"]);
+    expect(plain.st.pages.map((p) => p.url)).toEqual(["http://shop.example.com/", "http://shop.example.com/about"]);
+
+    // 5xx and no answer: nothing past the start page, a note, no sitemap.
+    for (const robots of [async () => ({ status: 503, text: "busy" }), async (): Promise<{ status: number; text: string }> => { throw new Error("could not connect"); }]) {
+      const { st, calls } = await crawlWith("https://shop.example.com/", robots);
+      expect(st.robots).toMatchObject({ found: true, unreadable: true, disallow: ["/"], blocks_all: true });
+      expect(st.notes.join(" ")).toContain("robots.txt could not be read");
+      expect(calls).toEqual(["https://shop.example.com/", "https://shop.example.com/robots.txt"]);
+      expect(st.pages).toHaveLength(1);
+      expect(st.skipped_by_robots).toHaveLength(3);
+      expect(st.stage).toBe("done");
+    }
+
+    // 4xx: no robots.txt, so no rules.
+    const absent = await crawlWith("https://shop.example.com/", async () => ({ status: 404, text: "nope" }));
+    expect(absent.st.robots).toMatchObject({ found: false, status: 404, blocks_all: false });
+    expect(absent.st.robots?.unreadable).toBeUndefined();
+    expect(absent.st.pages).toHaveLength(4);
+  });
+
   it("reads urlset and sitemapindex files", () => {
     expect(parseSitemap(SITEMAP).locs).toHaveLength(7);
     expect(parseSitemap('<sitemapindex><sitemap><loc>https://a.com/1.xml</loc></sitemap></sitemapindex>')).toEqual({ kind: "index", locs: ["https://a.com/1.xml"] });
@@ -325,6 +432,45 @@ describe("crawler pieces", () => {
     expect(st.seen.every((u) => u.length <= MAX_URL_CHARS)).toBe(true);
     expect(st.pages[1]!.links.internal).toBe(1000); // long links are still counted
   });
+
+  it("cuts every captured text field: 50 pages of 1.5 MB titles, descriptions, headings and redirect URLs stay under 8 MB of crawl.json", async () => {
+    // Each page puts its whole size cap into fields with no cap of their own
+    // before this fix; uncut, these 50 pages kept about 70 MB.
+    const big = (c: string, n: number) => c.repeat(n);
+    const hostile = (seed: number) =>
+      `<!doctype html><html lang="en"><head><title>${big("T", 300_000)}</title>` +
+      `<meta name="description" content="${big("D", 600_000)}">` +
+      `${Array.from({ length: 30 }, () => `<meta name="robots" content="${big("r", 1000)}">`).join("")}</head><body>` +
+      `${Array.from({ length: 39 }, (_, i) => `<h${(i % 3) + 1}>${big("H", 10_000)}</h${(i % 3) + 1}>`).join("")}` +
+      `<a href="/p${seed}">next</a><h2>${big("U", 100_000)}`; // an unclosed heading at the end
+    const longHop = (i: number) => ({ status: 301, to: `https://www.example.com/r${i}?${big("z", 20_000)}` });
+    let n = 0;
+    const web: Web = {
+      get: async (url) => {
+        const path = new URL(url).pathname;
+        if (path === "/robots.txt" || path === "/sitemap.xml") return { url, final_url: url, status: 404, redirects: [], headers: {} as Record<string, string>, text: "", bytes: 0, truncated: false, ms: 5 };
+        const body = hostile(n++);
+        const final = path === "/" ? `https://www.example.com/?${big("q", 50_000)}` : url;
+        return { url, final_url: final, status: 200, redirects: Array.from({ length: 10 }, (_, i) => longHop(i)), headers: { "content-type": "text/html" }, text: body, bytes: body.length, truncated: false, ms: 5 };
+      },
+    };
+    const st = newCrawl("https://www.example.com/", 50);
+    for (let i = 0; i < 20 && st.stage !== "done"; i++) await crawlStep(st, web, { fetches: 15, deadline: Date.now() + 60_000 });
+    expect(st.pages).toHaveLength(50);
+    for (const p of st.pages) {
+      expect(p.title.length).toBeLessThanOrEqual(MAX_TITLE_CHARS);
+      expect(p.description.length).toBeLessThanOrEqual(MAX_DESCRIPTION_CHARS);
+      expect(p.robots.length).toBeLessThanOrEqual(200);
+      expect(p.headings.length).toBe(40);
+      expect(p.headings.every((h) => h.t.length <= 160)).toBe(true);
+      expect(p.final_url.length).toBeLessThanOrEqual(2000);
+      expect(p.redirects.length).toBeLessThanOrEqual(6);
+      expect(p.redirects.every((h) => h.to.length <= 500)).toBe(true);
+      expect(new TextEncoder().encode(JSON.stringify(p)).byteLength).toBeLessThan(40_000);
+    }
+    expect(Object.values(st.responses).every((r) => (r.chain ?? []).every((h) => h.to.length <= 500))).toBe(true);
+    expect(new TextEncoder().encode(JSON.stringify(st)).byteLength).toBeLessThan(8_000_000);
+  }, 120_000);
 });
 
 describe("PageSpeed gateway", () => {
@@ -539,6 +685,18 @@ describe("seo.audit run", () => {
     expect(job.error).toContain("No HTML page could be crawled");
     expect(world.state.anthropic).toBe(0);
     expect(world.state.psi).toHaveLength(0);
+  });
+
+  it("ends cleanly, without calling Claude or PageSpeed, when robots.txt answers a server error", async () => {
+    const { id } = await approvedJob();
+    const world = fakeWorld({ psi: "ok", robotsStatus: 503 });
+    const job = await drive(services(world.fetch), world, id);
+    expect(job).toMatchObject({ status: "failed", spent_micro: 0, reserved_micro: 0 });
+    expect(job.error).toMatch(/^robots\.txt could not be read \(HTTP 503\)/);
+    expect(world.state.anthropic).toBe(0);
+    expect(world.state.psi).toHaveLength(0);
+    // The start page (through its redirect) and robots.txt: nothing else.
+    expect(world.state.site).toEqual(["http://example.com/", "https://www.example.com/", "https://www.example.com/robots.txt"]);
   });
 
   it("keeps the analysis when the research and report fail", async () => {

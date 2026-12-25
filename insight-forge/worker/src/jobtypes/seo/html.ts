@@ -41,6 +41,15 @@ export interface PageFacts {
 export type ParsedHtml = Omit<PageFacts, "url" | "final_url" | "status" | "redirects" | "ms" | "bytes" | "truncated" | "content_type" | "headers">;
 
 const MAX_TEXT_CHARS = 300_000;
+/**
+ * Text fields are cut as they are captured, not only when they are used:
+ * PageFacts lands in crawl.json, which is read and written whole every tick,
+ * and a hostile page may put a 1.5 MB string in any of them.
+ */
+export const MAX_TITLE_CHARS = 2000;
+export const MAX_DESCRIPTION_CHARS = 1000;
+const MAX_HEADING_RAW_CHARS = 1000;
+const MAX_HEADING_CHARS = 160;
 const MAX_HEADINGS = 40;
 const MAX_INTERNAL_LINKS = 200;
 const SAMPLE_CHARS = 1500;
@@ -128,7 +137,7 @@ export async function parseHtml(html: string, finalUrl: string, resolve: (href: 
         }
       },
       text(t) {
-        if (titleOpen && title !== null && title.length < 2000) title += t.text;
+        if (titleOpen && title !== null && title.length < MAX_TITLE_CHARS) title = (title + t.text).slice(0, MAX_TITLE_CHARS);
       },
     })
     .on("meta", {
@@ -143,8 +152,8 @@ export async function parseHtml(html: string, finalUrl: string, resolve: (href: 
           if (m && !charset) charset = m[1]!;
         }
         if (content === null) return;
-        if (name === "description" && description === "") description = content;
-        else if (name === "robots" || name === "googlebot") robots = robots ? `${robots}, ${content}` : content;
+        if (name === "description" && description === "") description = content.slice(0, MAX_DESCRIPTION_CHARS);
+        else if (name === "robots" || name === "googlebot") robots = (robots ? `${robots}, ${content}` : content).slice(0, 200);
         else if (name === "viewport") viewport = content.slice(0, 200);
         else if (prop.startsWith("og:") && Object.keys(og).length < 30) og[prop.slice(3, 40)] = oneLine(content).slice(0, 300);
         else if ((name.startsWith("twitter:") || prop.startsWith("twitter:")) && Object.keys(twitter).length < 30) twitter[(name || prop).slice(8, 48)] = oneLine(content).slice(0, 300);
@@ -195,12 +204,12 @@ export async function parseHtml(html: string, finalUrl: string, resolve: (href: 
         const mine = cur;
         if (headings.length < MAX_HEADINGS) headings.push(mine);
         el.onEndTag(() => {
-          mine.t = oneLine(mine.t).slice(0, 160);
+          mine.t = oneLine(mine.t).slice(0, MAX_HEADING_CHARS);
           if (cur === mine) cur = null;
         });
       },
       text(t) {
-        if (cur && cur.t.length < 1000) cur.t += t.text;
+        if (cur && cur.t.length < MAX_HEADING_RAW_CHARS) cur.t = (cur.t + t.text).slice(0, MAX_HEADING_RAW_CHARS);
       },
     })
     .on("img", {
@@ -233,8 +242,8 @@ export async function parseHtml(html: string, finalUrl: string, resolve: (href: 
   await rewriter.transform(new Response(html, { headers: { "content-type": "text/html; charset=utf-8" } })).text();
 
   const text = decodeEntities(visible).replace(/\s+/g, " ").trim();
-  const t = oneLine((title as string | null) ?? "");
-  const d = oneLine(description);
+  const t = oneLine((title as string | null) ?? "").slice(0, MAX_TITLE_CHARS);
+  const d = oneLine(description).slice(0, MAX_DESCRIPTION_CHARS);
   return {
     lang,
     title: t,
@@ -250,7 +259,8 @@ export async function parseHtml(html: string, finalUrl: string, resolve: (href: 
     twitter,
     jsonld_types: [...types].slice(0, 20),
     jsonld_errors: jsonldErrors,
-    headings,
+    // A heading whose end tag never came was not tidied by its end-tag handler.
+    headings: headings.map((h) => ({ l: h.l, t: oneLine(h.t).slice(0, MAX_HEADING_CHARS) })),
     h1_count: h1Count,
     words: countWords(text),
     chars: [...text].length,
