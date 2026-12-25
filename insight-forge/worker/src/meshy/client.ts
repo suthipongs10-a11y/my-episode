@@ -55,6 +55,55 @@ export class CreditError extends ForgeError {
   }
 }
 
+/**
+ * A v2 refusal worth trying again on a later round: a 429 (rate limit or the
+ * plan's concurrent task limit), a 5xx, or a read that got no answer.
+ * `meshyCode` is Meshy's error code, e.g. pending_task_limit_reached.
+ */
+export class MeshyBusyError extends ForgeError {
+  constructor(message: string, readonly meshyCode: string) {
+    super("upstream_busy", message, 503, { meshy_code: meshyCode });
+  }
+}
+
+/** A v2 task that no longer exists or never could (404 task_not_found, 400 request_invalid): terminal for that step. */
+export class MeshyTaskGoneError extends ForgeError {
+  constructor(message: string) {
+    super("task_gone", message, 404);
+  }
+}
+
+/**
+ * A v2 create that got no usable answer. The task may exist and be billed, so
+ * its credits stay reserved and the create must not be sent again.
+ */
+export class MeshyNoAnswerError extends ForgeError {
+  constructor(message: string) {
+    super("upstream_no_answer", message, 502);
+  }
+}
+
+const V2_KINDS: readonly MeshyV2Kind[] = ["text-to-3d", "image-to-3d", "multi-image-to-3d", "retexture", "remesh"];
+const TASK_ID = /^[0-9a-f-]{8,64}$/i;
+/** Meshy's recommended client timeouts (docs.meshy.ai/api/task-lifecycle). */
+const CREATE_TIMEOUT_MS = 60_000;
+const READ_TIMEOUT_MS = 30_000;
+
+/** Maps a v2 error answer ({type, code, message}) to the error a job type acts on. */
+function v2Error(status: number, data: unknown): ForgeError {
+  const body = (typeof data === "object" && data !== null ? data : {}) as { code?: unknown; message?: unknown };
+  const code = typeof body.code === "string" ? body.code : "";
+  const message = `Meshy: ${typeof body.message === "string" && body.message ? body.message : `HTTP ${status}`}`.slice(0, 300);
+  // The input must change: the item fails, the job goes on.
+  if (code.startsWith("moderation_blocked")) return new ForgeError("invalid", message, 400, { meshy_code: code });
+  // Out of Meshy credits (or, on an unlimited plan, of credit-free tasks): stop spending.
+  if (status === 402 || code === "concurrent_task_limit_reached") return new CreditError(`${message} (out of Meshy credits)`);
+  if (status === 429 || status >= 500) return new MeshyBusyError(message, code || `http_${status}`);
+  // Key, IP, scope or team problems: no retry fixes these.
+  if (status === 401 || status === 403) return new ForgeError("not_configured", `${message} (check the Meshy key and its permissions)`, 503, { meshy_code: code });
+  return new ForgeError("upstream", message, 502, { meshy_code: code });
+}
+
 export function parseCreditCap(raw: string | undefined): number {
   const n = Number(raw);
   return raw !== undefined && raw.trim() !== "" && Number.isInteger(n) && n >= 0 && n <= 1_000_000 ? n : 0;
@@ -114,6 +163,24 @@ export class MeshyGateway {
    * The reservation is removed again if Meshy refuses the request.
    */
   async create(jobId: string, jobCapCredits: number, kind: MeshyKind, body: Record<string, unknown>, credits: number): Promise<string> {
+    const hold = await this.reserve(jobId, jobCapCredits, kind, credits);
+    try {
+      const data = (await this.request("POST", `/openapi/v1/${kind}`, body)) as { result?: string };
+      if (typeof data?.result !== "string") throw new ForgeError("upstream", "Meshy returned no task id", 502);
+      await this.deps.db.prepare("UPDATE meshy_ledger SET task_id = ?1 WHERE task_id = ?2").bind(data.result, hold).run();
+      return data.result;
+    } catch (e) {
+      await this.release(hold);
+      throw e;
+    }
+  }
+
+  /**
+   * Checks the kill switch, then reserves `credits` for a job against both
+   * ceilings in one statement. Returns the hold's row id, or throws without
+   * reserving anything.
+   */
+  private async reserve(jobId: string, jobCapCredits: number, kind: string, credits: number): Promise<string> {
     if ((await getSettings(this.deps.db)).kill_switch) {
       throw new ForgeError("kill_switch", "the owner's stop-all switch is on; no Meshy calls are made", 409);
     }
@@ -136,15 +203,11 @@ export class MeshyGateway {
           : `this job's credit cap is reached (${job} of ${jobCapCredits} used, this step needs ${credits})`,
       );
     }
-    try {
-      const data = (await this.request("POST", `/openapi/v1/${kind}`, body)) as { result?: string };
-      if (typeof data?.result !== "string") throw new ForgeError("upstream", "Meshy returned no task id", 502);
-      await this.deps.db.prepare("UPDATE meshy_ledger SET task_id = ?1 WHERE task_id = ?2").bind(data.result, hold).run();
-      return data.result;
-    } catch (e) {
-      await this.deps.db.prepare("DELETE FROM meshy_ledger WHERE task_id = ?1").bind(hold).run();
-      throw e;
-    }
+    return hold;
+  }
+
+  private async release(hold: string): Promise<void> {
+    await this.deps.db.prepare("DELETE FROM meshy_ledger WHERE task_id = ?1").bind(hold).run();
   }
 
   async get(kind: MeshyKind, taskId: string): Promise<MeshyTask> {
@@ -172,16 +235,92 @@ export class MeshyGateway {
     return res.arrayBuffer();
   }
 
-  /** Meshy API v2 create. STUB: the prop.model builder fills this in. */
-  async createTask(jobId: string, jobCapCredits: number, kind: MeshyV2Kind, body: Record<string, unknown>, credits: number): Promise<string> {
-    void jobId; void jobCapCredits; void kind; void body; void credits;
-    throw new ForgeError("not_configured", "Meshy v2 is not implemented yet", 503);
+  /** One Meshy API v2 request. Throws only when no HTTP answer arrived (network error or timeout). */
+  private async requestV2(method: "GET" | "POST", path: string, body: unknown, timeoutMs: number): Promise<{ ok: boolean; status: number; data: unknown }> {
+    const res = await this.deps.fetch(`${this.base}${path}`, {
+      method,
+      headers: { authorization: `Bearer ${this.deps.apiKey}`, ...(body === undefined ? {} : { "content-type": "application/json" }) },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    const text = await res.text();
+    let data: unknown = null;
+    try {
+      data = JSON.parse(text);
+    } catch {
+      // keep null
+    }
+    return { ok: res.ok, status: res.status, data };
   }
 
-  /** Meshy API v2 read. STUB: the prop.model builder fills this in. */
+  /**
+   * Meshy API v2 create (POST /openapi/v2/{kind}). Reserves `credits` against
+   * the job's cap and the monthly cap first, exactly as create() does, then
+   * swaps the hold row's id to the task id and settles it at once to what
+   * Meshy says it charged. A refusal with an HTTP answer releases the hold; a
+   * request that got no answer keeps it, because the task may exist and be
+   * billed, and must not be sent again (MeshyNoAnswerError).
+   */
+  async createTask(jobId: string, jobCapCredits: number, kind: MeshyV2Kind, body: Record<string, unknown>, credits: number): Promise<string> {
+    if (!this.deps.apiKey) throw new ForgeError("not_configured", "MESHY_API_KEY is not set on the Worker", 503);
+    if (!V2_KINDS.includes(kind)) throw new ForgeError("invalid", `unknown Meshy v2 task kind ${String(kind)}`, 400);
+    if (!Number.isInteger(credits) || credits <= 0) throw new ForgeError("internal", "a Meshy reservation must be a positive integer", 500);
+    const hold = await this.reserve(jobId, jobCapCredits, kind, credits);
+    let res: { ok: boolean; status: number; data: unknown };
+    try {
+      res = await this.requestV2("POST", `/openapi/v2/${kind}`, body, CREATE_TIMEOUT_MS);
+    } catch {
+      throw new MeshyNoAnswerError(`Meshy ${kind}: no answer to the create request; its ${credits} credits stay reserved in case the task was made`);
+    }
+    if (!res.ok) {
+      await this.release(hold);
+      throw v2Error(res.status, res.data);
+    }
+    const data = (res.data ?? {}) as { id?: unknown; result?: unknown; consumed_credits?: unknown };
+    const id = typeof data.id === "string" ? data.id : typeof data.result === "string" ? data.result : null;
+    if (id === null || !TASK_ID.test(id)) {
+      // Meshy accepted the request, so a task probably exists: keep the hold.
+      throw new MeshyNoAnswerError(`Meshy ${kind}: accepted but returned no usable task id; its ${credits} credits stay reserved`);
+    }
+    await this.deps.db.prepare("UPDATE meshy_ledger SET task_id = ?1 WHERE task_id = ?2").bind(id, hold).run();
+    // Settle to the charge Meshy already reports. A 0 here is not trusted: a
+    // task that later fails is settled to 0 when read, and one that succeeds
+    // would otherwise stay under-recorded, since settling never raises a row.
+    if (typeof data.consumed_credits === "number" && data.consumed_credits > 0) await this.settle(id, data.consumed_credits);
+    return id;
+  }
+
+  /**
+   * Meshy API v2 read (GET /openapi/v2/tasks/{id}). Settles the task's hold to
+   * consumed_credits when it succeeded (left as reserved while Meshy reports
+   * null, so the next read settles it) and to 0 when it failed. An unknown,
+   * expired or malformed id throws MeshyTaskGoneError; a missing answer, 429
+   * or 5xx throws MeshyBusyError, to be read again later.
+   */
   async getTask(taskId: string): Promise<MeshyTaskV2> {
-    void taskId;
-    throw new ForgeError("not_configured", "Meshy v2 is not implemented yet", 503);
+    if (!TASK_ID.test(taskId)) throw new MeshyTaskGoneError("bad Meshy task id");
+    if (!this.deps.apiKey) throw new ForgeError("not_configured", "MESHY_API_KEY is not set on the Worker", 503);
+    let res: { ok: boolean; status: number; data: unknown };
+    try {
+      res = await this.requestV2("GET", `/openapi/v2/tasks/${taskId}`, undefined, READ_TIMEOUT_MS);
+    } catch {
+      throw new MeshyBusyError("Meshy did not answer a task read", "no_answer");
+    }
+    if (!res.ok) {
+      if (res.status === 404 || res.status === 400) {
+        const message = (res.data as { message?: unknown } | null)?.message;
+        throw new MeshyTaskGoneError(`Meshy task ${taskId} is gone: ${typeof message === "string" ? message : `HTTP ${res.status}`}`.slice(0, 300));
+      }
+      throw v2Error(res.status, res.data);
+    }
+    const task = res.data as MeshyTaskV2 | null;
+    if (typeof task !== "object" || task === null || typeof task.status !== "string") throw new MeshyBusyError("Meshy returned an unreadable task", "bad_body");
+    if (task.status === "SUCCEEDED" && typeof task.consumed_credits === "number") {
+      await this.settle(taskId, task.consumed_credits);
+    } else if (task.status === "FAILED" || task.status === "CANCELED") {
+      await this.settle(taskId, 0);
+    }
+    return task;
   }
 
   async library(): Promise<Map<string, string>> {
