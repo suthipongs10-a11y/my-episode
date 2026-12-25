@@ -638,6 +638,22 @@ describe("image.generate survives being cut off", () => {
     expect((await outputs(id)).items[0]!.files![0]).toMatchObject({ key: imageKey(id, "pic-001", 1, "jpg"), mime: "image/jpeg", width: 800, height: 600 });
   });
 
+  it("never buys a picture again after its calls were interrupted MAX_ATTEMPTS times", async () => {
+    const f = fakeServices();
+    const { id } = await approvedImage({ items: items(2) });
+    const svc = services(f);
+    await startJob(svc.runner, id);
+    const state = await stateOf(id);
+    state.units[0]!.a = 3; // three invocations were killed during this unit's call, none stored a file
+    await db.prepare("UPDATE jobs SET state_json = ? WHERE id = ?").bind(JSON.stringify(state), id).run();
+    await tick(svc.runner);
+    expect(f.gemini()).toHaveLength(1);
+    expect(f.gemini().some((c) => JSON.stringify(c.body).includes("scene 1"))).toBe(false);
+    const out = await outputs(id);
+    expect(out.items[0]).toMatchObject({ status: "errored" });
+    expect(out.items[0]!.note).toContain("interrupted 3 times");
+  });
+
   it("records the attempt before each call and checkpoints each paid picture right after it is stored", async () => {
     let id = "";
     const seen: { units: { s: string; a: number }[] }[] = [];

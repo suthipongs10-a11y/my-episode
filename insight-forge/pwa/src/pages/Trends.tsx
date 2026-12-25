@@ -158,11 +158,12 @@ function OrderForm({ repo, onCreated, onScheduled }: { repo: string; onCreated: 
   };
 
   const submit = async () => {
-    if (blocked) return;
+    if (blocked || worst === null) return;
     setBusy(true);
     setError(null);
     try {
-      await call<{ job: Job }>("POST", "/orders/run", { order, cap_usd: 0 });
+      // The job's ceiling is the worst case shown; a 0 ceiling would refuse every Claude call.
+      await call<{ job: Job }>("POST", "/orders/run", { order, cap_usd: worst! / 1_000_000 });
       setConfirming(false);
       onCreated();
     } catch (e) {

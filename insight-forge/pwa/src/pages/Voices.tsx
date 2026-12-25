@@ -323,7 +323,7 @@ function OrderForm({ repo, onCreated }: { repo: string; onCreated: () => void })
         <div className="row"><dt><strong>ราคาสูงสุดจากเซิร์ฟเวอร์</strong></dt><dd><strong>{ext ? externalCost(ext) : estimating ? "กำลังคำนวณ…" : "-"}</strong></dd></div>
         <div className="row"><dt>เครดิต Cartesia เดือนนี้</dt><dd>{usage ? `ใช้ ${usage.spent.toLocaleString("th-TH")} จาก ${usage.cap.toLocaleString("th-TH")} เหลือ ${left!.toLocaleString("th-TH")}` : "-"}</dd></div>
       </dl>
-      <p className="hint">ราคาสูงสุดคือเพดานของงานนี้ด้วย บทที่ล้มเหลวไม่คิดเครดิต</p>
+      <p className="hint">ราคาสูงสุดคือเพดานของงานนี้ด้วย บทที่ล้มเหลวส่วนใหญ่ไม่คิดเครดิต ยกเว้นบทที่ Cartesia คิดเงินไปแล้ว (เสียงว่างหรือขาดกลางทาง การเชื่อมต่อหลุด หรือเก็บไฟล์ไม่สำเร็จ)</p>
       {error && <Notice tone="bad">{error}</Notice>}
       {blocked && lines.length > 0 && <p className="field-error">{blocked}</p>}
 

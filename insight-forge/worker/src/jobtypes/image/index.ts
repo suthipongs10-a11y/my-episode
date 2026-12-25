@@ -561,11 +561,11 @@ async function makeRound(job: JobRow, ctx: JobContext, p: ImageParams, state: Im
   const progress = () => progressOf(state.units, "making pictures");
 
   // Checkpoints run one after another, each saving the state as it is when it runs.
-  let chain: Promise<void> = Promise.resolve();
+  // save() resolves to whether this checkpoint was stored.
+  let chain: Promise<boolean> = Promise.resolve(true);
   const save = () => {
-    chain = chain.then(() => ctx.checkpoint({ state, progress: progress() })).catch(() => {
-      // The end of the step saves again; a failed checkpoint only widens the window.
-    });
+    chain = chain.then(() => ctx.checkpoint({ state, progress: progress() })).then(() => true, () => false);
+    // The end of the step saves again; a failed checkpoint after a result only widens the window.
     return chain;
   };
 
@@ -598,7 +598,8 @@ async function makeRound(job: JobRow, ctx: JobContext, p: ImageParams, state: Im
     refBytes[`upload:${key}`] = head ? head.size : 0;
   }
   const bytesOf = (r: RefSpec) => (r.upload ? refBytes[`upload:${r.upload}`] ?? 0 : refBytes[refKey(r)] ?? REF_MAX_BYTES);
-  const capacity = state.slow ? 1 : CONCURRENCY[size] ?? 1;
+  // A transparent 4K answer is a large PNG held whole in memory: one at a time.
+  const capacity = state.slow || (size === "4K" && p.transparent) ? 1 : CONCURRENCY[size] ?? 1;
   const heavyCost = capacity >= 4 ? 2 : capacity;
   const slots = new Slots(capacity);
   const slotsOf = (u: Unit) => (refsOf(u).reduce((n, r) => n + bytesOf(r), 0) > HEAVY_REF_BYTES ? heavyCost : 1);
@@ -649,9 +650,18 @@ async function makeRound(job: JobRow, ctx: JobContext, p: ImageParams, state: Im
     if (total > CALL_REF_MAX_BYTES) return void Object.assign(u, { s: "errored", note: "reference pictures of one call total more than 10 MB; use smaller pictures" });
     if (stop || pause) return;
 
+    // An attempt count at the limit here means earlier invocations were killed
+    // during this unit's call, each possibly paid: do not buy it again.
+    if (u.a >= MAX_ATTEMPTS) {
+      return void Object.assign(u, { s: "errored", note: `interrupted ${u.a} times while being made (Gemini may have billed those calls); not tried again` });
+    }
     // The attempt is on record before the call, so a killed invocation still counts it (and the next tick looks in R2 first).
     u.a += 1;
-    await save();
+    if (!(await save())) {
+      // Without the record a kill would lose track of a paid call: skip it this tick.
+      u.a -= 1;
+      return;
+    }
     let result;
     try {
       result = await ctx.gemini.generateImage({

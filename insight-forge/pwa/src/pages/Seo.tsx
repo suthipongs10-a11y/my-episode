@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, api, call } from "../api";
-import { timeAgo, usdRange } from "../format";
+import { timeAgo, usd, usdRange } from "../format";
 import { usePolling } from "../hooks";
 import type { Estimate, FieldErrorView, Job } from "../types";
 import { Empty, Loading, Notice, PageTitle, Progress, StatusChip } from "../ui";
@@ -94,7 +94,8 @@ function OrderForm({ repo, onCreated }: { repo: string; onCreated: () => void })
     setBusy(true);
     setError(null);
     try {
-      await call<{ job: Job }>("POST", "/orders/run", { order, cap_usd: 0 });
+      // The job's ceiling is the worst case shown; a 0 ceiling would refuse every Claude call.
+      await call<{ job: Job }>("POST", "/orders/run", { order, cap_usd: est!.estimate!.max_micro / 1_000_000 });
       setConfirming(false);
       onCreated();
     } catch (e) {
@@ -180,7 +181,7 @@ function OrderForm({ repo, onCreated }: { repo: string; onCreated: () => void })
       ) : (
         <div className="actions">
           <button type="button" className="btn btn-primary" disabled={!!blocked} onClick={() => setConfirming(true)}>
-            {worst && !blocked ? `สั่งตรวจ (สูงสุด ${usdRange(0, est!.estimate!.max_micro).replace(/^\$0 – /, "")})` : "สั่งตรวจ"}
+            {worst && !blocked ? `สั่งตรวจ (สูงสุด ${usd(est!.estimate!.max_micro)})` : "สั่งตรวจ"}
           </button>
         </div>
       )}

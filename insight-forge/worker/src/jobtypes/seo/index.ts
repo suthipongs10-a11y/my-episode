@@ -279,7 +279,7 @@ async function tickJob(job: JobRow, ctx: JobContext): Promise<JobStep> {
   const st = stateOf(job);
   if (st.submitting) {
     return failStep(
-      `The ${st.submitting} batch was being submitted to Claude when the Worker was stopped, before its id was saved. The job stops here rather than risk paying for the same batch twice; any batch that did start is cancelled and settled automatically. Order the audit again to retry.`,
+      `The ${st.submitting} batch was being submitted to Claude when the Worker was stopped, before its id was saved. The job stops here rather than risk paying for the same batch twice; a batch that was recorded before the stop is cancelled and settled automatically. Order the audit again to retry.`,
     );
   }
   if (st.engine === undefined) {
