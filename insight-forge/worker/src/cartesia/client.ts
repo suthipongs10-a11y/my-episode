@@ -10,8 +10,10 @@ import type { CartesiaModel, JobCartesia, SpeechRequest, SpeechResult } from "./
  * an admin key Forge does not hold, so the service ledger is the only count:
  * before each call the line's credits (1 per character on Sonic 3.x, counted
  * as Unicode code points, plus 1 per <break/> tag) are reserved against the
- * job's ceiling and the monthly ceiling in one statement; a 200 settles the
- * row to that amount and anything else releases it.
+ * job's ceiling and the monthly ceiling in one statement. A 200 settles the
+ * row to that amount, even when its body is empty or cut off, and so does a
+ * connection that failed after the request may have been sent; an error
+ * status or a timeout before any header releases it.
  */
 
 export const CARTESIA_VERSION = "2026-08-14";
@@ -189,9 +191,16 @@ export class CartesiaGateway {
         signal: AbortSignal.timeout(TTS_TIMEOUT_MS),
       });
     } catch (e) {
-      await this.ledger.release(hold);
-      const timeout = e instanceof Error && (e.name === "TimeoutError" || e.name === "AbortError");
-      return { ok: false, retry: true, reason: timeout ? "Cartesia did not answer in time" : "could not reach Cartesia" };
+      if (e instanceof Error && e.name === "TimeoutError") {
+        // No headers in 90 s. /tts/bytes streams from its first chunk, so a
+        // line that was being generated would have answered long before.
+        await this.ledger.release(hold);
+        return { ok: false, retry: true, reason: "Cartesia did not answer in time" };
+      }
+      // The request may have reached Cartesia and been billed: count it, as
+      // the Gemini module does, so neither ceiling can be crossed unseen.
+      await this.ledger.settle(hold, credits);
+      return { ok: false, retry: false, charged: credits, reason: "the connection to Cartesia failed after the request was sent; counted as charged" };
     }
 
     if (res.ok) {
@@ -201,10 +210,10 @@ export class CartesiaGateway {
       } catch {
         // The line was generated and billed; only the download broke.
         await this.ledger.settle(hold, credits);
-        return { ok: false, retry: true, reason: "the audio download was cut off" };
+        return { ok: false, retry: false, charged: credits, reason: "the audio download was cut off after Cartesia charged for the line" };
       }
       await this.ledger.settle(hold, credits);
-      if (bytes.byteLength === 0) return { ok: false, retry: true, reason: "Cartesia returned empty audio" };
+      if (bytes.byteLength === 0) return { ok: false, retry: false, charged: credits, reason: "Cartesia charged for the line but returned empty audio" };
       const mime = (res.headers.get("content-type") ?? "").split(";")[0]!.trim();
       return { ok: true, bytes, mime: mime.startsWith("audio/") ? mime : AUDIO_MIME[req.format], credits };
     }

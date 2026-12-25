@@ -24,8 +24,13 @@ export interface SpeechRequest {
 export type SpeechResult =
   /** 200: the audio, and the credits it was settled at. */
   | { ok: true; bytes: Uint8Array; mime: string; credits: number }
-  /** The call was refused or failed; nothing is charged. `retry` = worth trying again on a later round. */
-  | { ok: false; reason: string; retry: boolean };
+  /**
+   * The call was refused or failed. `retry` = worth trying again on a later
+   * round. `charged` is set when the line was billed (and settled in the
+   * ledger) without usable audio: never retried, because the job's ceiling
+   * covers each line exactly once and a second call would be refused anyway.
+   */
+  | { ok: false; reason: string; retry: boolean; charged?: number };
 
 export interface JobCartesia {
   /**
