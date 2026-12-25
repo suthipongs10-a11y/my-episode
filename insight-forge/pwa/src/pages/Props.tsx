@@ -319,6 +319,7 @@ function CreateForm({ repo, onCreated }: { repo: string; onCreated: () => void }
         <input type="checkbox" checked={save} onChange={(e) => setSave(e.target.checked)} />
         <span>บันทึกไฟล์ลง repo ของเกม (กิ่ง forge/…)</span>
       </label>
+      {save && <p className="hint">ไฟล์ GLB ที่ใหญ่เกิน 10 MB จะเก็บไว้ใน Forge เท่านั้น ไม่ส่งเข้า repo ดาวน์โหลดได้จากหน้าผลลัพธ์</p>}
 
       <dl className="rows">
         <div className="row"><dt>ต่อชิ้น</dt><dd>{perProp} เครดิต</dd></div>
@@ -357,13 +358,15 @@ function PropJob({ job }: { job: Job }) {
     [outputs],
   );
   const count = ((job.params as { items?: unknown[] }).items ?? []).length;
+  // Nothing is sent to Meshy when the order starts: the first cron round (every 5 minutes) sends it.
+  const waiting = job.status === "approved" || (job.status === "running" && !job.progress?.done && !job.progress?.note);
   return (
     <article className="card">
       <div className="card-head">
         <h2>{job.title}</h2>
         <StatusChip status={job.status} />
       </div>
-      <p className="hint">{count} ชิ้น · สั่งเมื่อ{timeAgo(job.proposed_at)}{job.progress?.note ? ` · ${job.progress.note}` : ""}</p>
+      <p className="hint">{count} ชิ้น · สั่งเมื่อ{timeAgo(job.proposed_at)}{job.progress?.note ? ` · ${job.progress.note}` : waiting ? " · รอรอบถัดไป Meshy เริ่มภายใน 5 นาที" : ""}</p>
       {job.status === "running" && <Progress job={job} />}
       {job.error && <Notice tone="bad">{job.error}</Notice>}
       {job.result?.summary && <p className="summary">{job.result.summary}</p>}

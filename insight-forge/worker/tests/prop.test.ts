@@ -1,12 +1,13 @@
 import { env } from "cloudflare:test";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildServices } from "../src/context";
 import { updateSettings } from "../src/core/budget";
-import { approve, getJob, propose } from "../src/core/jobs";
+import { approve, getJob, LEASE_MS, propose } from "../src/core/jobs";
 import { validateOrder } from "../src/core/order";
-import { outputsKey, type Estimate, type JobOutputs, type JobResult } from "../src/core/registry";
+import { outputsKey, type Estimate, type JobContext, type JobOutputs, type JobResult } from "../src/core/registry";
 import { startJob, tick } from "../src/core/runner";
 import { buildRegistry } from "../src/jobtypes";
+import { modelKey, propJobType, ROUND_BUDGET_MS } from "../src/jobtypes/prop";
 import { pictureSize } from "../src/jobtypes/prop/media";
 import { MeshyGateway } from "../src/meshy/client";
 import { allowRepo, fakeFetch, MCP, OWNER, PRICING, REPO, T0, type FakeCall } from "./helpers";
@@ -44,6 +45,8 @@ interface FakeMeshy {
   /** Scripted answers for the next creates; undefined falls through to success. */
   onCreate: Create[];
   glbBytes: Uint8Array;
+  /** GLB downloads still to answer with a 500. */
+  glbFails: number;
   github: FakeCall[];
   githubFails: boolean;
 }
@@ -56,7 +59,7 @@ function listPrice(kind: string, body: Record<string, unknown>): number {
 
 function fakeMeshy(): FakeMeshy {
   const m: Omit<FakeMeshy, "fetch" | "calls" | "posts"> = {
-    status: new Map(), taskError: new Map(), charged: new Map(), ids: [], onCreate: [], glbBytes: GLB, github: [], githubFails: false,
+    status: new Map(), taskError: new Map(), charged: new Map(), ids: [], onCreate: [], glbBytes: GLB, glbFails: 0, github: [], githubFails: false,
   };
   const prices = new Map<string, number>();
   let n = 0;
@@ -71,7 +74,13 @@ function fakeMeshy(): FakeMeshy {
       if (call.method === "GET") return Response.json({ sha: "base000", commit: { tree: { sha: "tree000" } } });
       return Response.json({ sha: "sha111", ref: "ok" }, { status: call.method === "PATCH" ? 200 : 201 });
     }
-    if (call.url.startsWith(ASSET)) return new Response(call.url.endsWith(".png") ? png(512, 512) : m.glbBytes);
+    if (call.url.startsWith(ASSET)) {
+      if (call.url.endsWith(".glb") && m.glbFails > 0) {
+        m.glbFails--;
+        return new Response("asset host down", { status: 500 });
+      }
+      return new Response(call.url.endsWith(".png") ? png(512, 512) : m.glbBytes);
+    }
     const create = /^\/openapi\/v2\/(text-to-3d|image-to-3d|retexture)$/.exec(u.pathname);
     if (call.method === "POST" && create) {
       const scripted = m.onCreate.shift()?.(call, create[1]!);
@@ -134,11 +143,19 @@ const ledger = async (jobId: string) =>
 const credits = async (jobId: string) => (await ledger(jobId)).reduce((s, r) => s + r.credits, 0);
 const outputs = async (jobId: string) => (await (await env.RESULTS.get(outputsKey(jobId)))!.json()) as JobOutputs;
 const resultOf = async (jobId: string) => JSON.parse((await getJob(db, jobId)).result_json!) as JobResult;
+/** start() only queues; the first cron round makes the first paid calls. */
+async function begin(runner: Parameters<typeof startJob>[0], id: string) {
+  await startJob(runner, id);
+  await tick(runner);
+}
 const fieldsOf = (params: Record<string, unknown>) => validateOrder(input(params), buildRegistry(), [REPO]).errors.map((e) => e.field);
 
 beforeEach(async () => {
   clock = T0;
   await allowRepo();
+});
+afterEach(() => {
+  vi.restoreAllMocks();
 });
 
 describe("prop.model params", () => {
@@ -212,7 +229,7 @@ describe("prop.model run", () => {
     const meshy = fakeMeshy();
     const svc = services(meshy);
 
-    await startJob(svc.runner, id);
+    await begin(svc.runner, id);
     expect(meshy.posts().map((c) => c.url)).toEqual([`${V2}/text-to-3d`, `${V2}/image-to-3d`, `${V2}/text-to-3d`]);
     const [sword, lantern, table] = meshy.posts().map((c) => c.body as Record<string, unknown>);
     expect(sword).toEqual({
@@ -264,7 +281,7 @@ describe("prop.model run", () => {
       return meshy.fetch(call.url, { method: call.method, body: call.body === undefined ? undefined : JSON.stringify(call.body) });
     });
     const svc = buildServices(env, { fetch: github.fetch, now: () => clock, pricing: PRICING });
-    await startJob(svc.runner, id);
+    await begin(svc.runner, id);
     expect(meshy.posts("image-to-3d")[0]!.body).toMatchObject({
       ai_model: "meshy-7.5", texture_model: "meshy-7", should_remesh: true, topology: "triangle", target_polycount: 50000, texture_resolution: "4k", enable_pbr: true,
     });
@@ -279,7 +296,7 @@ describe("prop.model run", () => {
     const busy = (code: string) => () => Response.json({ type: "rate_limited", code, message: "slow down" }, { status: 429 });
     meshy.onCreate.push(busy("rate_limit_exceeded"), busy("pending_task_limit_reached"), busy("pending_task_limit_reached"), busy("pending_task_limit_reached"), busy("rate_limit_exceeded"));
     const svc = services(meshy);
-    await startJob(svc.runner, id);
+    await begin(svc.runner, id);
     for (let i = 0; i < 4; i++) {
       expect(await ledger(id)).toEqual([]); // every refused hold was released
       await tick(svc.runner);
@@ -298,7 +315,7 @@ describe("prop.model run", () => {
     const down = () => Response.json({ type: "server_error", code: "internal", message: "down" }, { status: 503 });
     meshy.onCreate.push(down, down, down, down);
     const svc = services(meshy);
-    await startJob(svc.runner, id);
+    await begin(svc.runner, id);
     await tick(svc.runner);
     expect((await getJob(db, id)).status).toBe("running");
     await tick(svc.runner);
@@ -318,7 +335,7 @@ describe("prop.model run", () => {
       () => Response.json({ type: "forbidden", code: "moderation_blocked_text", message: "Blocked by moderation" }, { status: 403 }),
     );
     const svc = services(meshy);
-    await startJob(svc.runner, id);
+    await begin(svc.runner, id);
     const [taskA, taskD] = meshy.ids;
     meshy.status.set(taskA!, "FAILED");
     meshy.taskError.set(taskA!, { type: "server_error", message: "worker crashed" });
@@ -339,7 +356,7 @@ describe("prop.model run", () => {
     const { id } = await approvedProp({ items: [{ id: "a", prompt: "x", retexture: { prompt: "gold" } }] });
     const meshy = fakeMeshy();
     const svc = services(meshy);
-    await startJob(svc.runner, id);
+    await begin(svc.runner, id);
     await tick(svc.runner); // generated, retexture created
     meshy.status.set(meshy.ids[1]!, "FAILED");
     await tick(svc.runner); // retexture failed -> fall back
@@ -356,7 +373,7 @@ describe("prop.model run", () => {
     const meshy = fakeMeshy();
     meshy.onCreate.push(() => "throw");
     const svc = services(meshy);
-    await startJob(svc.runner, id);
+    await begin(svc.runner, id);
     await tick(svc.runner);
     expect(meshy.posts()).toHaveLength(2);
     const rows = await ledger(id);
@@ -371,7 +388,7 @@ describe("prop.model run", () => {
     await db.prepare("INSERT INTO meshy_ledger (task_id, job_id, kind, credits, created_at) VALUES ('old', 'j0', 'image-to-3d', 490, ?)").bind(T0 - 1000).run();
     const { id } = await approvedProp({ items: [{ id: "a", prompt: "x" }] });
     const meshy = fakeMeshy();
-    await startJob(services(meshy).runner, id);
+    await begin(services(meshy).runner, id);
     const job = await getJob(db, id);
     expect(job.status).toBe("failed");
     expect(job.error).toContain("monthly credit cap");
@@ -386,7 +403,7 @@ describe("prop.model run", () => {
     const meshy = fakeMeshy();
     meshy.status.set("00000001-aaaa-bbbb-cccc-dddddddddddd", "IN_PROGRESS");
     const svc = services(meshy);
-    await startJob(svc.runner, id);
+    await begin(svc.runner, id);
     expect(meshy.posts()).toHaveLength(1);
     expect((await getJob(db, id)).status).toBe("running");
     meshy.status.delete(meshy.ids[0]!);
@@ -404,7 +421,7 @@ describe("prop.model run", () => {
     await db.prepare("UPDATE jobs SET estimate_json = ? WHERE id = ?").bind(JSON.stringify(est), id).run();
     const meshy = fakeMeshy();
     const svc = services(meshy);
-    await startJob(svc.runner, id);
+    await begin(svc.runner, id);
     expect(meshy.posts()).toHaveLength(1);
     await tick(svc.runner);
     expect((await outputs(id)).items[1]).toMatchObject({ id: "b", status: "skipped", note: expect.stringContaining("this job's credit cap") });
@@ -416,7 +433,7 @@ describe("prop.model run", () => {
     const { id } = await approvedProp({ items });
     const meshy = fakeMeshy();
     const svc = services(meshy);
-    await startJob(svc.runner, id);
+    await begin(svc.runner, id);
     expect(meshy.posts()).toHaveLength(5); // five in flight at most
     await updateSettings(db, { kill_switch: true }, OWNER, T0);
     await tick(svc.runner);
@@ -432,7 +449,7 @@ describe("prop.model run", () => {
     const meshy = fakeMeshy();
     meshy.status.set("00000001-aaaa-bbbb-cccc-dddddddddddd", "IN_PROGRESS");
     const svc = services(meshy);
-    await startJob(svc.runner, id);
+    await begin(svc.runner, id);
     clock = T0 + 89 * 60_000;
     await tick(svc.runner);
     expect((await getJob(db, id)).status).toBe("running");
@@ -449,7 +466,7 @@ describe("prop.model run", () => {
     const meshy = fakeMeshy();
     meshy.glbBytes = new Uint8Array(20_000_001);
     const svc = services(meshy);
-    await startJob(svc.runner, id);
+    await begin(svc.runner, id);
     await tick(svc.runner);
     expect((await outputs(id)).items[0]).toMatchObject({ status: "skipped", note: expect.stringContaining("20 MB") });
     expect(await env.RESULTS.get(`results/${id}/models/a.glb`)).toBeNull();
@@ -459,7 +476,7 @@ describe("prop.model run", () => {
     const { id } = await approvedProp({ items: [{ id: "a", prompt: "x" }, { id: "b", prompt: "y" }] });
     const meshy = fakeMeshy();
     const svc = services(meshy);
-    await startJob(svc.runner, id);
+    await begin(svc.runner, id);
     meshy.charged.set(meshy.ids[0]!, 15);
     meshy.charged.set(meshy.ids[1]!, null); // charge not readable yet
     await tick(svc.runner);
@@ -470,7 +487,7 @@ describe("prop.model run", () => {
     const { id } = await approvedProp({ save_to_repo: true, items: [{ id: "a", prompt: "x" }, { id: "b", prompt: "y" }] });
     const meshy = fakeMeshy();
     const svc = services(meshy);
-    await startJob(svc.runner, id);
+    await begin(svc.runner, id);
     await tick(svc.runner);
     const result = await resultOf(id);
     expect(result.branch).toBe(`forge/${id}`);
@@ -486,11 +503,229 @@ describe("prop.model run", () => {
     const meshy = fakeMeshy();
     meshy.githubFails = true;
     const svc = services(meshy);
-    await startJob(svc.runner, id);
+    await begin(svc.runner, id);
     await tick(svc.runner);
     const job = await getJob(db, id);
     expect(job.status).toBe("succeeded");
     expect((await resultOf(id)).summary).toContain("Saving to the repo failed");
+  });
+});
+
+const taskId = (n: number) => `${String(n).padStart(8, "0")}-aaaa-bbbb-cccc-dddddddddddd`;
+interface SavedItem { id: string; phase: string; task?: string; credits: number }
+const savedItems = async (jobId: string) => (JSON.parse((await getJob(db, jobId)).state_json!) as { items: SavedItem[] }).items;
+const promptsSent = (meshy: FakeMeshy) => meshy.posts().map((c) => (c.body as { prompt?: string }).prompt);
+
+describe("prop.model under killed invocations", () => {
+  it("start() only queues: it calls nothing and touches no service", async () => {
+    const image = await upload();
+    const { id } = await approvedProp({ items: [{ id: "a", prompt: "x" }, { id: "b", image: { upload: image } }] });
+    const meshy = fakeMeshy();
+    const svc = services(meshy);
+
+    // Called directly with a context that throws on any use.
+    const untouchable = new Proxy({}, { get: (_t, key) => { throw new Error(`start() used ctx.${String(key)}`); } }) as JobContext;
+    const step = await propJobType.start(await getJob(db, id), untouchable);
+    expect(step.finish).toBeUndefined();
+    expect(step.progress).toEqual({ done: 0, total: 2 });
+
+    await startJob(svc.runner, id);
+    expect(meshy.calls).toHaveLength(0);
+    expect(await ledger(id)).toEqual([]);
+    expect(await env.RESULTS.get(outputsKey(id))).toBeNull();
+    const job = await getJob(db, id);
+    expect(job.status).toBe("running");
+    expect((await savedItems(id)).map((i) => i.phase)).toEqual(["queued", "queued"]);
+
+    await tick(svc.runner); // the first paid calls happen in the cron round
+    expect(meshy.posts()).toHaveLength(2);
+  });
+
+  it("checkpoints every new task id at once, so a round killed mid-create never creates it again", async () => {
+    const items = ["a", "b", "c", "d"].map((x) => ({ id: x, prompt: `prop ${x}` }));
+    const { id } = await approvedProp({ items });
+    const meshy = fakeMeshy();
+    for (let n = 1; n <= 6; n++) meshy.status.set(taskId(n), "IN_PROGRESS");
+    const svc = services(meshy);
+    await startJob(svc.runner, id);
+
+    const job = await getJob(db, id);
+    const ctx = await svc.makeContext(job, propJobType);
+    const realCheckpoint = ctx.checkpoint;
+    const realCreate = ctx.meshy.createTask;
+    const saved: (string | undefined)[][] = [];
+    let creates = 0;
+    ctx.checkpoint = async (step) => {
+      saved.push((step.state as { items: SavedItem[] }).items.map((i) => i.task));
+      await realCheckpoint(step);
+    };
+    // The third create never returns: the invocation is killed while it waits.
+    ctx.meshy = { ...ctx.meshy, createTask: (...a) => (++creates === 3 ? new Promise<string>(() => {}) : realCreate(...a)) };
+    void propJobType.onTick(job, ctx);
+    await new Promise((r) => setTimeout(r, 100));
+
+    expect(meshy.posts()).toHaveLength(2);
+    expect(saved).toEqual([[taskId(1), undefined, undefined, undefined], [taskId(1), taskId(2), undefined, undefined]]);
+    expect((await savedItems(id)).map((i) => i.task)).toEqual([taskId(1), taskId(2), undefined, undefined]);
+
+    // The next invocation, once the killed one's lease has run out, reads the
+    // saved tasks and creates only c and d.
+    clock = T0 + LEASE_MS + 1;
+    await tick(svc.runner);
+    expect(promptsSent(meshy)).toEqual(["prop a", "prop b", "prop c", "prop d"]);
+    expect(meshy.calls.filter((c) => c.method === "GET" && c.url.includes("/tasks/")).map((c) => c.url.split("/").pop())).toEqual([taskId(1), taskId(2)]);
+  });
+
+  it("checkpoints after every stored model and after a generate step that chains a retexture", async () => {
+    const { id } = await approvedProp({ items: [{ id: "a", prompt: "x" }, { id: "b", prompt: "y", retexture: { prompt: "gold" } }] });
+    const meshy = fakeMeshy();
+    const svc = services(meshy);
+    await begin(svc.runner, id);
+
+    const job = await getJob(db, id);
+    const ctx = await svc.makeContext(job, propJobType);
+    const realCheckpoint = ctx.checkpoint;
+    const saved: { phases: string[]; credits: number[]; glbs: number }[] = [];
+    ctx.checkpoint = async (step) => {
+      const items = (step.state as { items: SavedItem[] }).items;
+      const glbs = meshy.calls.filter((c) => c.url.endsWith(".glb")).length;
+      saved.push({ phases: items.map((i) => i.phase), credits: items.map((i) => i.credits), glbs });
+      await realCheckpoint(step);
+    };
+    const step = await propJobType.onTick(job, ctx);
+    expect(saved).toEqual([
+      { phases: ["done", "running"], credits: [20, 0], glbs: 1 }, // a stored
+      { phases: ["done", "queued"], credits: [20, 20], glbs: 1 }, // b generated, retexture queued
+      { phases: ["done", "running"], credits: [20, 20], glbs: 1 }, // b's retexture created
+    ]);
+    expect(step.state).toBeDefined();
+  });
+
+  it("rebuilds a lost state from outputs.json, and never pays past the ceiling for a task id lost with it", async () => {
+    const { id } = await approvedProp({ items: [{ id: "a", prompt: "x" }, { id: "b", prompt: "y" }, { id: "c", prompt: "z" }] });
+    const meshy = fakeMeshy();
+    meshy.status.set(taskId(2), "IN_PROGRESS");
+    const svc = services(meshy);
+    await begin(svc.runner, id);
+    await tick(svc.runner); // a and c stored, b still being made
+    expect((await outputs(id)).items.map((i) => i.id)).toEqual(["a", "c"]);
+
+    await db.prepare("UPDATE jobs SET state_json = NULL WHERE id = ?").bind(id).run();
+    await tick(svc.runner);
+    // a and c keep their results. b's task id was lost with the state; its
+    // credits stay reserved (the task may still be billed), so the job's exact
+    // ceiling refuses to pay for b a second time.
+    expect(promptsSent(meshy)).toEqual(["x", "y", "z"]);
+    const job = await getJob(db, id);
+    expect(job.status).toBe("succeeded");
+    const out = await outputs(id);
+    expect(out.items.map((i) => [i.id, i.status])).toEqual([["a", "ok"], ["b", "skipped"], ["c", "ok"]]);
+    expect(out.items[0]!.text).toContain("Credits: 20");
+    expect(out.items[1]!.note).toContain("this job's credit cap");
+    expect(await credits(id)).toBe(60);
+  });
+
+  it("recovers models stored in R2 when outputs.json was never written, and starts from scratch with nothing", async () => {
+    const { id } = await approvedProp({ items: [{ id: "a", prompt: "x" }, { id: "b", prompt: "y" }] });
+    const meshy = fakeMeshy();
+    const svc = services(meshy);
+    await startJob(svc.runner, id);
+    await db.prepare("UPDATE jobs SET state_json = NULL WHERE id = ?").bind(id).run();
+    await env.RESULTS.put(modelKey(id, "a"), GLB);
+    await env.RESULTS.put(`results/${id}/models/a.png`, png(512, 512));
+
+    await tick(svc.runner);
+    expect(promptsSent(meshy)).toEqual(["y"]);
+    const a = (await outputs(id)).items.find((i) => i.id === "a")!;
+    expect(a).toMatchObject({ status: "ok", note: expect.stringContaining("recovered") });
+    expect(a.files!.map((f) => [f.kind, f.key])).toEqual([["model", modelKey(id, "a")], ["thumbnail", `results/${id}/models/a.png`]]);
+    await tick(svc.runner);
+    expect((await getJob(db, id)).status).toBe("succeeded");
+
+    // Nothing stored and no state at all: the job is queued again rather than failed.
+    const fresh = await approvedProp({ items: [{ id: "c", prompt: "w" }] });
+    await startJob(svc.runner, fresh.id);
+    await db.prepare("UPDATE jobs SET state_json = NULL WHERE id = ?").bind(fresh.id).run();
+    await tick(svc.runner);
+    expect((await getJob(db, fresh.id)).status).toBe("running");
+    expect(promptsSent(meshy)).toEqual(["y", "w"]);
+  });
+
+  it("counts a task's credits once when its download is retried, across the retexture chain", async () => {
+    const { id } = await approvedProp({ items: [{ id: "a", prompt: "x", retexture: { prompt: "gold" } }] });
+    const meshy = fakeMeshy();
+    const svc = services(meshy);
+    await begin(svc.runner, id); // generate created
+    await tick(svc.runner); // generated (20), retexture created
+    meshy.glbFails = 2;
+    await tick(svc.runner); // retexture done (10), download fails
+    await tick(svc.runner); // read again, download fails again
+    expect((await savedItems(id))[0]!.credits).toBe(30);
+    await tick(svc.runner); // stored
+    expect((await getJob(db, id)).status).toBe("succeeded");
+    expect((await outputs(id)).items[0]!.text).toContain("Credits: 30");
+    expect(await credits(id)).toBe(30);
+  });
+
+  it("starts no new create, read or download once a round has used its time", async () => {
+    const items = ["a", "b", "c", "d", "e"].map((x) => ({ id: x, prompt: x }));
+    const { id } = await approvedProp({ items });
+    const meshy = fakeMeshy();
+    let wall = 1_000_000;
+    vi.spyOn(Date, "now").mockImplementation(() => wall);
+    // Every Meshy call takes a little over a minute.
+    const slow: typeof fetch = (input, init) => {
+      wall += 61_000;
+      return meshy.fetch(input, init);
+    };
+    const svc = buildServices(env, { fetch: slow, now: () => clock, pricing: PRICING });
+    await begin(svc.runner, id);
+    expect(ROUND_BUDGET_MS).toBe(180_000);
+    expect(meshy.posts()).toHaveLength(3); // 0, 61 and 122 s in; the fourth would start at 183 s
+    expect((await savedItems(id)).map((i) => i.phase)).toEqual(["running", "running", "running", "queued", "queued"]);
+
+    await tick(svc.runner); // one read and its two downloads use the round
+    expect(meshy.posts()).toHaveLength(3);
+    expect((await outputs(id)).items.map((i) => i.id)).toEqual(["a"]);
+    expect(meshy.calls.filter((c) => c.method === "GET" && c.url.includes("/tasks/"))).toHaveLength(1);
+
+    for (let i = 0; i < 20 && (await getJob(db, id)).status === "running"; i++) await tick(svc.runner);
+    expect((await getJob(db, id)).status).toBe("succeeded");
+    expect(promptsSent(meshy)).toEqual(["a", "b", "c", "d", "e"]);
+    expect(await credits(id)).toBe(100);
+  });
+
+  it("keeps GLBs over 10 MB in R2 and commits the rest", async () => {
+    const { id } = await approvedProp({ save_to_repo: true, items: [{ id: "a", prompt: "x" }, { id: "b", prompt: "y" }] });
+    const meshy = fakeMeshy();
+    meshy.glbBytes = new Uint8Array(10_000_001);
+    const svc = services(meshy);
+    await begin(svc.runner, id);
+    await tick(svc.runner);
+    const result = await resultOf(id);
+    expect((await getJob(db, id)).status).toBe("succeeded");
+    expect(result.files).toEqual([`forge/props/${id}/a.png`, `forge/props/${id}/b.png`]);
+    expect(result.summary).toContain("Not committed, over 10 MB (kept in Forge storage");
+    expect(result.summary).toContain("a.glb, b.glb");
+    expect(meshy.github.filter((c) => c.url.endsWith("/git/blobs"))).toHaveLength(2);
+    expect((await env.RESULTS.head(modelKey(id, "a")))!.size).toBe(10_000_001);
+  });
+
+  it("refuses a repo reference picture over 10 MB from GitHub's reported size, without fetching it", async () => {
+    const { id } = await approvedProp({ items: [{ id: "gate", image: { repo_path: "art/gate.png" } }] });
+    const meshy = fakeMeshy();
+    const github = fakeFetch(async (call) => {
+      if (call.url.includes("/contents/art/gate.png")) return Response.json({ type: "file", encoding: "none", content: "", size: 11_000_000, sha: "a".repeat(40) });
+      if (call.url.includes("/git/blobs/")) throw new Error("the blob must not be fetched");
+      return meshy.fetch(call.url, { method: call.method, body: call.body === undefined ? undefined : JSON.stringify(call.body) });
+    });
+    const svc = buildServices(env, { fetch: github.fetch, now: () => clock, pricing: PRICING });
+    await begin(svc.runner, id);
+    const job = await getJob(db, id);
+    expect(job.status).toBe("failed");
+    expect(job.error).toContain("larger than");
+    expect(meshy.posts()).toHaveLength(0);
+    expect(github.calls.some((c) => c.url.includes("/git/blobs/"))).toBe(false);
   });
 });
 
@@ -521,6 +756,23 @@ describe("Meshy v2 gateway", () => {
     await expect(create()).rejects.toMatchObject({ code: "upstream" });
     await expect(create()).rejects.toMatchObject({ code: "upstream_busy", meshyCode: "pending_task_limit_reached" });
     expect(await ledger("j2")).toEqual([]);
+  });
+
+  it("bounds v2 downloads with a timeout and leaves v1 downloads as they were", async () => {
+    const signals: (AbortSignal | null | undefined)[] = [];
+    const g = gateway((async (_input: RequestInfo | URL, init?: RequestInit) => {
+      signals.push(init?.signal);
+      return new Response(GLB);
+    }) as typeof fetch);
+    expect(new Uint8Array(await g.download(`${ASSET}/x.glb`, 1_000_000))).toEqual(GLB);
+    expect(signals[0]).toBeInstanceOf(AbortSignal);
+    await g.download(`${ASSET}/x.glb`);
+    expect(signals[1]).toBeUndefined();
+
+    const stalled = gateway((async () => {
+      throw new DOMException("The operation timed out.", "TimeoutError");
+    }) as typeof fetch);
+    await expect(stalled.download(`${ASSET}/x.glb`, 1_000_000)).rejects.toMatchObject({ code: "upstream", message: expect.stringContaining("did not finish within 120 s") });
   });
 
   it("takes the task id from result when id is missing, and treats unknown tasks as gone", async () => {
