@@ -77,9 +77,16 @@ function cutBytes(s: string, max: number): string {
   return new TextDecoder().decode(bytes.slice(0, max - marker.length)).replace(/\uFFFD+$/, "") + marker;
 }
 
+/**
+ * Answers are model output, often built from web pages, and sit between
+ * <answers> markers: angle brackets become look-alike quotes (as seo's clean()
+ * does) so no answer can close the block or open a tag of its own.
+ */
+const neutral = (s: string) => s.replace(/</g, "\u2039").replace(/>/g, "\u203a");
+
 function summaryBlock(id: string, text: string, sources: string[]): string {
-  const src = sources.length > 0 ? `\nSources: ${sources.slice(0, 8).join(" ")}` : "";
-  return cutBytes(`### ${id}\n${text}${src}`, SUMMARY_BLOCK_BYTES);
+  const src = sources.length > 0 ? `\nSources: ${sources.slice(0, 8).map(neutral).join(" ")}` : "";
+  return cutBytes(`### ${id}\n${neutral(text)}${src}`, SUMMARY_BLOCK_BYTES);
 }
 
 const SUMMARY_SYSTEM = `You combine the answers of a batch job into one summary for the owner of a game studio.

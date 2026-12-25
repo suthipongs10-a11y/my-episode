@@ -16,6 +16,12 @@ export interface RobotsInfo {
   allow: string[];
   disallow: string[];
   blocks_all: boolean;
+  /**
+   * robots.txt answered 5xx or could not be fetched at all. RFC 9309 asks a
+   * crawler to treat that as a complete disallow, so the record holds
+   * found: true with "Disallow: /" and the crawl goes no further.
+   */
+  unreadable?: boolean;
 }
 
 export interface SitemapFile {
@@ -164,20 +170,67 @@ export function robotsFor(parsed: ReturnType<typeof parseRobots>): Rule[] {
   return chosen.flatMap((g) => g.rules);
 }
 
-function patternRe(path: string): RegExp {
-  const anchored = path.endsWith("$");
-  const body = (anchored ? path.slice(0, -1) : path).replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*");
-  return new RegExp(`^${body}${anchored ? "$" : ""}`);
+/**
+ * A robots.txt rule ready to match: its literal pieces between '*', and
+ * whether a trailing '$' anchors it at the end. Rules come from the audited
+ * site, so they are never turned into a regular expression: a rule such as
+ * "/*a*a*a*a*a*a*a*a*b" makes a backtracking regex take minutes on one URL.
+ */
+interface CompiledRule {
+  type: "allow" | "disallow";
+  /** The rule's length as written, for "longest rule wins". */
+  len: number;
+  segs: string[];
+  anchored: boolean;
+}
+
+function compileRule(r: Rule): CompiledRule {
+  const anchored = r.path.endsWith("$");
+  const body = anchored ? r.path.slice(0, -1) : r.path;
+  return { type: r.type, len: r.path.length, segs: body.split("*"), anchored };
+}
+
+/**
+ * Whether a compiled rule matches the path. Each literal piece is found once,
+ * leftmost first, with indexOf: for '*'-only wildcards the leftmost match of
+ * each piece is always a safe choice, so nothing is ever retried and the work
+ * is one forward scan of the path per piece.
+ */
+function ruleMatches(c: CompiledRule, path: string): boolean {
+  const { segs, anchored } = c;
+  const first = segs[0]!;
+  if (segs.length === 1) return anchored ? path === first : path.startsWith(first);
+  if (!path.startsWith(first)) return false;
+  let pos = first.length;
+  for (let i = 1; i < segs.length - 1; i++) {
+    const seg = segs[i]!;
+    if (seg === "") continue;
+    const at = path.indexOf(seg, pos);
+    if (at < 0) return false;
+    pos = at + seg.length;
+  }
+  const last = segs[segs.length - 1]!;
+  if (anchored) return path.length - last.length >= pos && path.endsWith(last);
+  return last === "" || path.indexOf(last, pos) >= 0;
+}
+
+/** Whether one robots.txt path pattern ('*' wildcards, '$' end anchor) matches a path and query. */
+export function robotsPatternMatches(pattern: string, pathAndQuery: string): boolean {
+  return ruleMatches(compileRule({ type: "disallow", path: pattern }), pathAndQuery);
+}
+
+function allowsCompiled(rules: CompiledRule[], pathAndQuery: string): boolean {
+  let best: CompiledRule | null = null;
+  for (const r of rules) {
+    if (!ruleMatches(r, pathAndQuery)) continue;
+    if (!best || r.len > best.len || (r.len === best.len && r.type === "allow")) best = r;
+  }
+  return best === null || best.type === "allow";
 }
 
 /** Longest matching rule wins; Allow wins a tie; no match means allowed. */
 export function robotsAllows(rules: Rule[], pathAndQuery: string): boolean {
-  let best: Rule | null = null;
-  for (const r of rules) {
-    if (!patternRe(r.path).test(pathAndQuery)) continue;
-    if (!best || r.path.length > best.path.length || (r.path.length === best.path.length && r.type === "allow")) best = r;
-  }
-  return best === null || best.type === "allow";
+  return allowsCompiled(rules.map(compileRule), pathAndQuery);
 }
 
 const pathOf = (url: string): string => {
@@ -189,10 +242,18 @@ const pathOf = (url: string): string => {
   }
 };
 
+/** Rules compiled once per robots record, not once per queued URL. */
+const compiled = new WeakMap<RobotsInfo, CompiledRule[]>();
+
 function allowed(st: CrawlState, url: string): boolean {
-  if (!st.robots?.found) return true;
-  const rules: Rule[] = [...st.robots.disallow.map((path) => ({ type: "disallow" as const, path })), ...st.robots.allow.map((path) => ({ type: "allow" as const, path }))];
-  return robotsAllows(rules, pathOf(url));
+  const robots = st.robots;
+  if (!robots?.found) return true;
+  let rules = compiled.get(robots);
+  if (!rules) {
+    rules = [...robots.disallow.map((path) => ({ type: "disallow" as const, path })), ...robots.allow.map((path) => ({ type: "allow" as const, path }))].map(compileRule);
+    compiled.set(robots, rules);
+  }
+  return allowsCompiled(rules, pathOf(url));
 }
 
 // ---------- sitemaps ----------
@@ -232,13 +293,32 @@ export function newCrawl(startUrl: string, maxPages: number): CrawlState {
 
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e)).slice(0, 200);
 
+/**
+ * The site's origin as the start page was actually served: its scheme after
+ * redirects, on the canonical host. robots.txt and the default sitemap are read
+ * from here, so an http-only site is not asked over https.
+ */
+function siteOrigin(st: CrawlState): string {
+  try {
+    return `${new URL(st.pages[0]?.final_url ?? st.start_url).protocol}//${st.site_host}`;
+  } catch {
+    return `https://${st.site_host}`;
+  }
+}
+
+/** Longest final URL kept: the start URL may be up to 2000 characters. */
+const MAX_FINAL_URL_CHARS = 2000;
+/** Longest redirect target kept in a page's or response's chain. */
+const MAX_HOP_CHARS = 500;
+const hops = (chain: { status: number; to: string }[]) => chain.slice(0, 6).map((h) => ({ status: h.status, to: h.to.slice(0, MAX_HOP_CHARS) }));
+
 function pageFactsOf(url: string, r: WebPage, parsed: Awaited<ReturnType<typeof parseHtml>>): PageFacts {
   const h = r.headers;
   return {
-    url,
-    final_url: r.final_url,
+    url: url.slice(0, MAX_FINAL_URL_CHARS),
+    final_url: r.final_url.slice(0, MAX_FINAL_URL_CHARS),
     status: r.status,
-    redirects: r.redirects.slice(0, 6),
+    redirects: hops(r.redirects),
     ms: r.ms,
     bytes: r.bytes,
     truncated: r.truncated,
@@ -256,7 +336,7 @@ function pageFactsOf(url: string, r: WebPage, parsed: Awaited<ReturnType<typeof 
 
 /** Reads one fetched page into the state: a page, or a recorded response. Queues the page's links. */
 async function absorb(st: CrawlState, url: string, depth: number, r: WebPage): Promise<void> {
-  const chain = r.redirects.slice(0, 6);
+  const chain = hops(r.redirects);
   const finalSite = toSite(r.final_url, st);
   if (r.status >= 300 && r.status < 400 && (finalSite === null || r.text === "")) {
     st.responses[url] = { status: r.status, to: r.final_url.slice(0, 500), chain };
@@ -271,10 +351,10 @@ async function absorb(st: CrawlState, url: string, depth: number, r: WebPage): P
   if (r.status >= 400) return;
   if (ct !== "" && !/html|xml/i.test(ct)) return;
   if (st.pages.some((p) => toSite(p.final_url, st) === finalSite)) {
-    st.responses[url] = { status: r.status, to: finalSite, ...(chain.length > 0 ? { chain } : {}) };
+    st.responses[url] = { status: r.status, to: finalSite.slice(0, MAX_HOP_CHARS), ...(chain.length > 0 ? { chain } : {}) };
     return;
   }
-  if (finalSite !== url && st.seen.length < MAX_SEEN && !st.seen.includes(finalSite)) st.seen.push(finalSite);
+  if (finalSite !== url && finalSite.length <= MAX_URL_CHARS && st.seen.length < MAX_SEEN && !st.seen.includes(finalSite)) st.seen.push(finalSite);
   const parsed = await parseHtml(r.text, r.final_url, (href) => {
     const raw = href.trim();
     if (/^(mailto:|tel:|javascript:|data:|sms:|whatsapp:)/i.test(raw)) return { internal: null, external: false };
@@ -336,10 +416,16 @@ export async function crawlStep(st: CrawlState, web: Web, budget: Budget): Promi
     if (!left()) return;
     budget.fetches--;
     st.fetches++;
-    const origin = `https://${st.site_host}`;
+    const origin = siteOrigin(st);
     const r = await getSafe(web, `${origin}/robots.txt`, { maxBytes: ROBOTS_BYTES, timeoutMs: PAGE_TIMEOUT_MS, sameHosts: st.hosts });
-    if ("error" in r || r.status !== 200 || r.text === "" || /html/i.test(r.headers["content-type"] ?? "") || /^\s*</.test(r.text)) {
-      st.robots = { found: false, status: "error" in r ? 0 : r.status, sitemaps: [], allow: [], disallow: [], blocks_all: false };
+    // RFC 9309: a server error or no answer at all means "assume complete
+    // disallow"; only a 4xx (or no robots.txt to read) means "no rules".
+    if ("error" in r || r.status >= 500) {
+      const why = "error" in r ? r.error : `HTTP ${r.status}`;
+      st.robots = { found: true, unreadable: true, status: "error" in r ? 0 : r.status, sitemaps: [], allow: [], disallow: ["/"], blocks_all: true };
+      st.notes.push(`robots.txt could not be read (${why}). As RFC 9309 asks, the audit treated the whole site as disallowed and fetched nothing beyond the start page.`);
+    } else if (r.status !== 200 || r.text === "" || /html/i.test(r.headers["content-type"] ?? "") || /^\s*</.test(r.text)) {
+      st.robots = { found: false, status: r.status, sitemaps: [], allow: [], disallow: [], blocks_all: false };
     } else {
       const parsed = parseRobots(r.text);
       const rules = robotsFor(parsed);
@@ -353,7 +439,7 @@ export async function crawlStep(st: CrawlState, web: Web, budget: Budget): Promi
       };
     }
     const fromRobots = st.robots.sitemaps.map((s) => normalizeUrl(s)).filter((s): s is string => s !== null && toSite(s, st) !== null);
-    st.sitemap.pending = fromRobots.length > 0 ? fromRobots.slice(0, MAX_SITEMAP_FILES) : [`https://${st.site_host}/sitemap.xml`];
+    st.sitemap.pending = st.robots.unreadable ? [] : fromRobots.length > 0 ? fromRobots.slice(0, MAX_SITEMAP_FILES) : [`${origin}/sitemap.xml`];
     st.stage = "sitemap";
   }
 
