@@ -237,3 +237,29 @@ textarea:focus-visible, select:focus-visible { outline: 3px solid var(--info); o
 .voice-line-head code { font-size: 0.75rem; }
 .voice-count { align-self: flex-end; font-size: 0.75rem; }
 .voice-confirm { display: flex; flex-direction: column; gap: 10px; }
+/* 3D props page */
+.props-quality { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.props-q { display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font: inherit; text-align: left; cursor: pointer; min-height: 52px; touch-action: manipulation; }
+.props-q span { font-size: 0.8rem; color: var(--mute); }
+.props-q .props-q-hint { font-size: 0.75rem; }
+.props-q-on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.props-q:focus-visible { outline: 3px solid var(--info); outline-offset: 2px; }
+.props-items { display: flex; flex-direction: column; gap: 12px; list-style: none; padding: 0; margin: 0; }
+.props-item { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); }
+.props-item-head { display: flex; gap: 8px; align-items: center; }
+.props-item-head input { min-height: 44px; }
+.props-num { flex: none; width: 28px; height: 28px; border-radius: 999px; background: var(--surface-2); display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700; }
+.props-mode { margin: 0; padding: 0; }
+.props-preview { max-height: 160px; width: auto; max-width: 100%; align-self: flex-start; border-radius: 10px; background: var(--surface-2); margin-top: 6px; }
+.props-more { display: flex; flex-direction: column; gap: 8px; }
+.props-more summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--mute); font-size: 0.9rem; }
+.props-more[open] > .field, .props-more[open] > .btn, .props-more[open] > .props-check { margin-top: 8px; }
+.props-check { display: flex; gap: 10px; align-items: center; min-height: 44px; font-size: 0.9rem; }
+.props-check input { width: 22px; min-height: 22px; height: 22px; flex: none; }
+.props-confirm { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 14px; border: 2px solid var(--accent); background: var(--surface-2); }
+.props-confirm p { margin: 0; }
+.props-thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; list-style: none; padding: 0; margin: 0; }
+.props-thumbs li { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.props-thumbs img { width: 100%; aspect-ratio: 1; object-fit: contain; border-radius: 10px; background: #eeece8; }
+.props-thumbs span { font-size: 0.7rem; color: var(--mute); overflow-wrap: anywhere; }
+@media (max-width: 380px) { .props-quality { grid-template-columns: 1fr; } }
