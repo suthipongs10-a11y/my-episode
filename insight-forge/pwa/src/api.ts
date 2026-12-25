@@ -10,7 +10,7 @@ export class ApiError extends Error {
 
 const THAI_ERRORS: Record<string, string> = {
   unauthorized: "ยังไม่ได้เข้าสู่ระบบ หรือเซสชันหมดอายุ ลองโหลดหน้านี้ใหม่",
-  not_configured: "เซิร์ฟเวอร์ยังตั้งค่าไม่ครบ (Cloudflare Access หรือคีย์ Meshy ของ Worker)",
+  not_configured: "เซิร์ฟเวอร์ยังตั้งค่าไม่ครบ (Cloudflare Access หรือคีย์ของบริการภายนอกบน Worker)",
   conflict: "สถานะของงานเปลี่ยนไปแล้ว ลองรีเฟรชแล้วทำใหม่",
   forbidden: "ไม่มีสิทธิ์ทำรายการนี้",
   invalid: "ข้อมูลที่กรอกไม่ถูกต้อง",
@@ -21,10 +21,11 @@ const THAI_ERRORS: Record<string, string> = {
   kill_switch: "สวิตช์หยุดทั้งหมดเปิดอยู่",
   pricing_missing: "ตารางราคายังไม่ครบ",
   not_found: "ไม่พบรายการนี้",
-  upstream: "บริการภายนอก (Meshy) ตอบกลับผิดพลาด ลองใหม่อีกครั้ง",
+  upstream: "บริการภายนอก (Meshy, Gemini หรือ Cartesia) ตอบกลับผิดพลาด ลองใหม่อีกครั้ง",
 };
 
-async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+/** A call to the owner API, for pages that need routes not listed in `api`. */
+export async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   let res: Response;
   try {
     res = await fetch(`${BASE}/api${path}`, {

@@ -25,14 +25,25 @@ export interface Estimate {
   models: string[];
   min_micro: number;
   max_micro: number;
-  /** Most Meshy credits the job can spend, for job types that use Meshy. */
-  credits?: number;
+  /**
+   * Worst-case spending on outside services, for job types that use them. The
+   * approved estimate is also the job's ceiling with that service: a service
+   * module never lets a job spend more than its entry here.
+   */
+  external?: ExternalCost[];
 }
 
-export interface FileWrite {
-  path: string;
-  content: string;
+export type ExternalService = "meshy" | "gemini" | "cartesia";
+
+export interface ExternalCost {
+  service: ExternalService;
+  /** Integer, in `unit`. */
+  amount: number;
+  unit: "credits" | "usd_micro";
 }
+
+/** A file to commit: text in `content`, or binary (pictures, audio, models) in `bytes`. */
+export type FileWrite = { path: string; content: string; bytes?: never } | { path: string; bytes: Uint8Array; content?: never };
 
 export interface WriteResult {
   branch: string;
@@ -44,6 +55,8 @@ export interface WriteResult {
 /** GitHub access already scoped to one job: its repo, ref, branch and allowedPaths. */
 export interface JobGitHub {
   readFile(path: string): Promise<string>;
+  /** A binary file, up to 20 MB (reference pictures kept in the game repo). */
+  readFileBytes(path: string): Promise<Uint8Array>;
   listDir(path: string): Promise<string[]>;
   writeFiles(files: FileWrite[], message: string, pr?: { title: string; body: string }): Promise<WriteResult>;
   dispatchWorkflow(workflow: string, inputs: Record<string, string>): Promise<void>;
@@ -81,8 +94,25 @@ export interface JobClaude {
  * one R2 object at results/<job_id>/outputs.json holding this shape.
  */
 export interface JobOutputs {
-  items: { id: string; status: string; text: string; note?: string; sources?: string[]; search_errors?: string[]; format?: "html" | "sprite"; shots?: string[] }[];
+  items: { id: string; status: string; text: string; note?: string; sources?: string[]; search_errors?: string[]; format?: "html" | "sprite" | "image" | "audio" | "model"; shots?: string[]; files?: MediaFile[] }[];
 }
+/**
+ * A stored media file of a job (picture, voice line, 3D model or its
+ * thumbnail), served to the owner by GET /api/files/<key>. Keys live under
+ * results/<job_id>/(images|audio|models)/.
+ */
+export interface MediaFile {
+  key: string;
+  kind: "image" | "audio" | "model" | "thumbnail";
+  mime: string;
+  bytes: number;
+  /** Pixel size of pictures and thumbnails. */
+  width?: number;
+  height?: number;
+  /** Length of voice lines in seconds, when known. */
+  seconds?: number;
+}
+
 export const outputsKey = (jobId: string) => `results/${jobId}/outputs.json`;
 
 /** A screenshot of an HTML page, or why there is none. */
@@ -108,7 +138,24 @@ export interface MeshyTaskView {
  * (order params.max_credits) and the deploy-time monthly cap before a task is
  * created.
  */
+/** A Meshy API v2 task (GET /openapi/v2/tasks/{id}); results sit under `output`. */
+export interface MeshyTaskV2 {
+  id: string;
+  type?: string;
+  status: string;
+  progress: number;
+  consumed_credits?: number | null;
+  task_error?: { type?: string; code?: string; message?: string } | null;
+  output?: Record<string, unknown> | null;
+  expires_at?: number | null;
+}
+
+export type MeshyV2Kind = "text-to-3d" | "image-to-3d" | "multi-image-to-3d" | "retexture" | "remesh";
+
 export interface JobMeshy {
+  /** Meshy API v2 (props). Reserves `credits` against both ceilings first. */
+  createTask(kind: MeshyV2Kind, body: Record<string, unknown>, credits: number): Promise<string>;
+  getTask(taskId: string): Promise<MeshyTaskV2>;
   create(kind: "image-to-3d" | "rigging" | "animations", body: Record<string, unknown>, credits: number): Promise<string>;
   get(kind: "image-to-3d" | "rigging" | "animations", taskId: string): Promise<MeshyTaskView>;
   download(url: string): Promise<ArrayBuffer>;
@@ -129,6 +176,8 @@ export interface JobContext extends EstimateContext {
   claude: JobClaude;
   browser: JobBrowser;
   meshy: JobMeshy;
+  gemini: import("../gemini/port").JobGemini;
+  cartesia: import("../cartesia/port").JobCartesia;
 }
 
 export interface JobResult {

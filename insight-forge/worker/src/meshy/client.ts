@@ -1,5 +1,6 @@
 import { getSettings } from "../core/budget";
 import { ForgeError } from "../core/errors";
+import type { MeshyTaskV2, MeshyV2Kind } from "../core/registry";
 
 /**
  * The only module that talks to the Meshy API (CLAUDE.md rule 2).
@@ -169,6 +170,18 @@ export class MeshyGateway {
     const res = await this.deps.fetch(url);
     if (!res.ok) throw new ForgeError("upstream", `Meshy file download failed: HTTP ${res.status}`, 502);
     return res.arrayBuffer();
+  }
+
+  /** Meshy API v2 create. STUB: the prop.model builder fills this in. */
+  async createTask(jobId: string, jobCapCredits: number, kind: MeshyV2Kind, body: Record<string, unknown>, credits: number): Promise<string> {
+    void jobId; void jobCapCredits; void kind; void body; void credits;
+    throw new ForgeError("not_configured", "Meshy v2 is not implemented yet", 503);
+  }
+
+  /** Meshy API v2 read. STUB: the prop.model builder fills this in. */
+  async getTask(taskId: string): Promise<MeshyTaskV2> {
+    void taskId;
+    throw new ForgeError("not_configured", "Meshy v2 is not implemented yet", 503);
   }
 
   async library(): Promise<Map<string, string>> {

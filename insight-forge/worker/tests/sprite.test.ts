@@ -122,7 +122,7 @@ describe("sprite.character", () => {
   it("builds, rigs and animates, keeps free clips, and stores a manifest", async () => {
     const image = await upload();
     const { id, estimate } = await approvedSprite({ image_key: image, name: "อัศวิน", actions: [{ id: 4, name: "Attack" }, { id: 97, name: "Left Slash" }], max_credits: 41 });
-    expect(estimate.credits).toBe(41);
+    expect(estimate.external).toEqual([{ service: "meshy", amount: 41, unit: "credits" }]);
     expect(estimate.max_micro).toBe(0);
     const meshy = fakeMeshy();
     const svc = buildServices(env, { fetch: meshy.fetch, now: () => T0, pricing: PRICING });

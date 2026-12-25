@@ -11,6 +11,16 @@ import type { FileWrite, WriteResult } from "../core/registry";
 export const BRANCH_PREFIX = "forge/";
 const MAX_FILES = 200;
 const MAX_FILE_BYTES = 1_000_000;
+/** Binary files (pictures, audio, models) may be larger than text files. */
+export const MAX_BINARY_BYTES = 20_000_000;
+
+function toBase64(bytes: Uint8Array): string {
+  let s = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
+const fromBase64 = (b64: string) => Uint8Array.from(atob(b64.replace(/\s/g, "")), (c) => c.charCodeAt(0));
 
 export function assertRepoAllowed(repo: string, allowedRepos: readonly string[]): void {
   if (!allowedRepos.some((r) => r.toLowerCase() === repo.toLowerCase())) {
@@ -95,6 +105,20 @@ export class GitHubConnector {
     return new TextDecoder().decode(bytes);
   }
 
+  async readFileBytes(repo: string, path: string, ref: string): Promise<Uint8Array> {
+    const data = await this.api<{ type?: string; content?: string; encoding?: string; sha?: string; size?: number }>(
+      "GET", repo, `/contents/${GitHubConnector.encodePath(path)}?ref=${encodeURIComponent(ref)}`,
+    );
+    if (data.type !== "file") throw new ForgeError("github_error", `${path} is not a readable file`, 502);
+    if ((data.size ?? 0) > MAX_BINARY_BYTES) throw invalid(`${path} is larger than ${MAX_BINARY_BYTES} bytes`);
+    if (data.encoding === "base64" && typeof data.content === "string" && data.content !== "") return fromBase64(data.content);
+    // Files over 1 MB come back without content; fetch the blob by its sha.
+    if (typeof data.sha !== "string" || !/^[0-9a-f]{40}$/.test(data.sha)) throw new ForgeError("github_error", `${path} is not a readable file`, 502);
+    const blob = await this.api<{ content?: string; encoding?: string }>("GET", repo, `/git/blobs/${data.sha}`);
+    if (blob.encoding !== "base64" || typeof blob.content !== "string") throw new ForgeError("github_error", `${path} is not a readable file`, 502);
+    return fromBase64(blob.content);
+  }
+
   async listDir(repo: string, path: string, ref: string): Promise<string[]> {
     const data = await this.api<unknown>("GET", repo, `/contents/${GitHubConnector.encodePath(path)}?ref=${encodeURIComponent(ref)}`);
     if (!Array.isArray(data)) throw new ForgeError("github_error", `${path} is not a directory`, 502);
@@ -124,7 +148,11 @@ export class GitHubConnector {
       assertWritablePath(f.path, input.allowedPaths);
       if (seen.has(f.path)) throw invalid(`duplicate path ${f.path}`);
       seen.add(f.path);
-      if (new TextEncoder().encode(f.content).byteLength > MAX_FILE_BYTES) throw invalid(`${f.path} is larger than ${MAX_FILE_BYTES} bytes`);
+      if (f.bytes !== undefined) {
+        if (f.bytes.byteLength > MAX_BINARY_BYTES) throw invalid(`${f.path} is larger than ${MAX_BINARY_BYTES} bytes`);
+      } else if (new TextEncoder().encode(f.content).byteLength > MAX_FILE_BYTES) {
+        throw invalid(`${f.path} is larger than ${MAX_FILE_BYTES} bytes`);
+      }
     }
 
     // Continue on the job branch if it exists, otherwise branch from the base ref.
@@ -135,10 +163,17 @@ export class GitHubConnector {
     const parent = await this.api<{ sha: string; commit: { tree: { sha: string } } }>(
       "GET", repo, `/commits/${encodeURIComponent(existingSha ?? input.baseRef)}`,
     );
-    const tree = await this.api<{ sha: string }>("POST", repo, "/git/trees", {
-      base_tree: parent.commit.tree.sha,
-      tree: files.map((f) => ({ path: f.path, mode: "100644", type: "blob", content: f.content })),
-    });
+    // Binary files go up as base64 blobs first; text goes inline in the tree.
+    const entries = [];
+    for (const f of files) {
+      if (f.bytes !== undefined) {
+        const blob = await this.api<{ sha: string }>("POST", repo, "/git/blobs", { content: toBase64(f.bytes), encoding: "base64" }, [201]);
+        entries.push({ path: f.path, mode: "100644", type: "blob", sha: blob.sha });
+      } else {
+        entries.push({ path: f.path, mode: "100644", type: "blob", content: f.content });
+      }
+    }
+    const tree = await this.api<{ sha: string }>("POST", repo, "/git/trees", { base_tree: parent.commit.tree.sha, tree: entries });
     const commit = await this.api<{ sha: string }>("POST", repo, "/git/commits", {
       message: input.message.slice(0, 500),
       tree: tree.sha,

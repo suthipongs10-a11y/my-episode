@@ -135,7 +135,7 @@ export const spriteJobType: JobType = {
   estimate(order) {
     const p = order.params as unknown as SpriteParams;
     // No Claude calls: the dollar estimate is zero and the credit bound is the job's own cap.
-    return { requests: 0, input_tokens: 0, output_tokens: 0, models: [], min_micro: 0, max_micro: 0, credits: Math.min(p.max_credits, maxCredits(p)) };
+    return { requests: 0, input_tokens: 0, output_tokens: 0, models: [], min_micro: 0, max_micro: 0, external: [{ service: "meshy", amount: Math.min(p.max_credits, maxCredits(p)), unit: "credits" }] };
   },
 
   allowedPaths: ["forge/"],

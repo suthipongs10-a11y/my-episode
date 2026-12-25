@@ -41,3 +41,11 @@ export function timeAgo(ms: number, now = Date.now()): string {
 export function hoursLeft(proposedAt: number, now = Date.now()): number {
   return Math.max(0, Math.ceil((proposedAt + 72 * 3_600_000 - now) / 3_600_000));
 }
+
+const SERVICE_LABEL: Record<string, string> = { meshy: "Meshy (3 มิติ)", gemini: "Gemini (ภาพ)", cartesia: "Cartesia (เสียง)" };
+
+/** One outside-service cost, e.g. "Gemini (ภาพ): สูงสุด $1.20". */
+export function externalCost(e: { service: string; amount: number; unit: string }): string {
+  const label = SERVICE_LABEL[e.service] ?? e.service;
+  return `${label}: สูงสุด ${e.unit === "usd_micro" ? usd(e.amount) : `${e.amount.toLocaleString("th-TH")} เครดิต`}`;
+}

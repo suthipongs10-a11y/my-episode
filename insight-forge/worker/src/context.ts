@@ -5,13 +5,16 @@ import { revokeJobTokens } from "./claude/tokens";
 import { getSettings, parseHardCapMicro } from "./core/budget";
 import type { Pricing } from "./core/estimator";
 import type { JobRow } from "./core/jobs";
-import type { JobContext, JobType, Registry } from "./core/registry";
+import type { Estimate, ExternalService, JobContext, JobType, Registry } from "./core/registry";
 import type { RunnerDeps } from "./core/runner";
 import type { Env } from "./env";
 import { GitHubConnector } from "./github/client";
 import { screenshotHtml } from "./browser/screenshot";
 import { buildRegistry } from "./jobtypes";
 import { MeshyGateway, parseCreditCap } from "./meshy/client";
+import { GeminiGateway } from "./gemini/client";
+import { CartesiaGateway } from "./cartesia/client";
+import { parseCap, parseUsdCap } from "./meter/ledger";
 import { notifyFinished, recallOrigin } from "./notify/email";
 
 /** Wiring: turns the Worker's bindings into the services core is given. */
@@ -24,6 +27,8 @@ export interface Services {
   gateway: ClaudeGateway;
   batches: BatchManager;
   meshy: MeshyGateway;
+  gemini: GeminiGateway;
+  cartesia: CartesiaGateway;
   now: () => number;
   fetch: typeof fetch;
   runner: RunnerDeps;
@@ -64,6 +69,22 @@ export function buildServices(env: Env, overrides: Overrides = {}, origin = env.
     now,
     baseURL: env.MESHY_BASE_URL || undefined,
   });
+  const gemini = new GeminiGateway({
+    db,
+    apiKey: env.GEMINI_API_KEY,
+    monthlyCapMicro: parseUsdCap(env.GEMINI_MONTHLY_CAP_USD),
+    fetch: fetchImpl,
+    now,
+    baseURL: env.GEMINI_BASE_URL || undefined,
+  });
+  const cartesia = new CartesiaGateway({
+    db,
+    apiKey: env.CARTESIA_API_KEY,
+    monthlyCapCredits: parseCap(env.CARTESIA_MONTHLY_CREDIT_CAP, 1_000_000_000),
+    fetch: fetchImpl,
+    now,
+    baseURL: env.CARTESIA_BASE_URL || undefined,
+  });
 
   const makeContext = async (job: JobRow, type: JobType): Promise<JobContext> => {
     const settings = await getSettings(db);
@@ -81,6 +102,7 @@ export function buildServices(env: Env, overrides: Overrides = {}, origin = env.
       // branch, writable paths and budget.
       github: {
         readFile: (path) => github.readFile(job.repo, path, job.ref),
+        readFileBytes: (path) => github.readFileBytes(job.repo, path, job.ref),
         listDir: (path) => github.listDir(job.repo, path, job.ref),
         writeFiles: (files, message, pr) =>
           github.writeFiles({ repo: job.repo, baseRef: job.ref, jobId: job.id, allowedPaths: type.allowedPaths, files, message, pr }),
@@ -88,12 +110,16 @@ export function buildServices(env: Env, overrides: Overrides = {}, origin = env.
       },
       meshy: {
         create: (kind, body, credits) => meshy.create(job.id, creditCapOf(job), kind, body, credits),
+        createTask: (kind, body, credits) => meshy.createTask(job.id, creditCapOf(job), kind, body, credits),
+        getTask: (taskId) => meshy.getTask(taskId),
         get: (kind, taskId) => meshy.get(kind, taskId),
         download: (url) => meshy.download(url),
         spent: () => meshy.jobSpent(job.id),
         library: () => meshy.library(),
         addToLibrary: (entry) => meshy.addToLibrary(job.id, entry),
       },
+      gemini: gemini.forJob(job.id, externalCapOf(job, "gemini")),
+      cartesia: cartesia.forJob(job.id, externalCapOf(job, "cartesia")),
       browser: { screenshot: (html) => screenshotHtml(env.BROWSER, html), spacingMs: overrides.shotSpacingMs ?? 11_000 },
       claude: {
         // Job types may use web search; the per-job proxy (claude/proxy.ts) may not.
@@ -115,11 +141,23 @@ export function buildServices(env: Env, overrides: Overrides = {}, origin = env.
       await notifyFinished(env, job, origin || (await recallOrigin(db)));
     },
   };
-  return { env, db, registry, pricing, gateway, batches, meshy, now, fetch: fetchImpl, runner, makeContext };
+  return { env, db, registry, pricing, gateway, batches, meshy, gemini, cartesia, now, fetch: fetchImpl, runner, makeContext };
 }
 
-/** A job's Meshy credit cap: the order's params.max_credits, 0 when absent. */
+/**
+ * A job's ceiling with an outside service: the worst case in its approved
+ * estimate (estimate.external), computed by the job type from validated params
+ * when the job was proposed. 0 when the estimate names no such service.
+ */
+export function externalCapOf(job: JobRow, service: ExternalService): number {
+  const est = JSON.parse(job.estimate_json) as Estimate;
+  const entry = (est.external ?? []).find((e) => e.service === service);
+  return entry && Number.isInteger(entry.amount) && entry.amount > 0 ? entry.amount : 0;
+}
+
+/** A job's Meshy credit cap: its estimate's Meshy entry, lowered further by params.max_credits when set. */
 function creditCapOf(job: JobRow): number {
+  const fromEstimate = externalCapOf(job, "meshy");
   const v = (JSON.parse(job.order_json) as { params?: { max_credits?: unknown } }).params?.max_credits;
-  return typeof v === "number" && Number.isInteger(v) && v > 0 ? v : 0;
+  return typeof v === "number" && Number.isInteger(v) && v > 0 ? Math.min(v, fromEstimate) : fromEstimate;
 }

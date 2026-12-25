@@ -44,6 +44,9 @@ bucket_name = "forge-results"
 MONTHLY_HARD_CAP_USD = "100"
 # Monthly ceiling on Meshy credits (the Meshy plan has 1,000 a month). Changeable only by a deploy.
 MESHY_MONTHLY_CREDIT_CAP = "500"
+# Monthly ceilings on the picture and voice services. Changed only by a deploy.
+GEMINI_MONTHLY_CAP_USD = "20"
+CARTESIA_MONTHLY_CREDIT_CAP = "100000"
 # Origin used in approval links. Leave empty to use the origin the request
 # arrived on, which is right when this Worker also serves the PWA.
 PWA_ORIGIN = ""

@@ -9,6 +9,8 @@ export interface Estimate {
   models: string[];
   min_micro: number;
   max_micro: number;
+  /** Worst-case spending on outside services; also the job's ceiling with each. */
+  external?: { service: "meshy" | "gemini" | "cartesia"; amount: number; unit: "credits" | "usd_micro" }[];
 }
 
 export interface Finding {
@@ -44,8 +46,19 @@ export interface Job {
   finished_at: number | null;
 }
 
+/** A stored picture, voice line, 3D model or thumbnail of a job; read with fileUrl(key). */
+export interface MediaFile {
+  key: string;
+  kind: "image" | "audio" | "model" | "thumbnail";
+  mime: string;
+  bytes: number;
+  width?: number;
+  height?: number;
+  seconds?: number;
+}
+
 export interface JobOutputs {
-  items: { id: string; status: string; text: string; note?: string; sources?: string[]; search_errors?: string[]; format?: "html" | "sprite"; shots?: string[] }[];
+  items: { id: string; status: string; text: string; note?: string; sources?: string[]; search_errors?: string[]; format?: "html" | "sprite" | "image" | "audio" | "model"; shots?: string[]; files?: MediaFile[] }[];
 }
 
 export interface OrderParams {

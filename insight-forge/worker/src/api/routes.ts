@@ -42,6 +42,15 @@ export interface ApiDeps {
     monthSpent(): Promise<number>;
     monthlyCap: number;
   };
+  /**
+   * Outside-service reads for the media pages: this month's spending against
+   * each service's ceiling, and the voices a voice job can use. Optional so
+   * tests that do not need them can leave them out.
+   */
+  media?: {
+    usage(): Promise<{ service: string; unit: "credits" | "usd_micro"; spent: number; cap: number }[]>;
+    voices(language: string): Promise<unknown[]>;
+  };
   preparePlan(request: unknown): Promise<{ order: JobOrder; estimate: Estimate; capMicro: number; execute(jobId: string): Promise<unknown> }>;
 }
 
@@ -128,6 +137,8 @@ const FILE_KEYS = [
   { re: /^uploads\/[0-9a-f-]{36}\.(png|jpg|webp)$/, type: "application/octet-stream" },
   { re: /^results\/j\d{8}-[0-9a-f]{10}\/(character\.glb|sprite\.json)$/, type: "application/octet-stream" },
   { re: /^library\/anims\/[a-z0-9]{1,12}\.glb$/, type: "model/gltf-binary" },
+  // Media job outputs: pictures, voice lines, 3D models and their thumbnails.
+  { re: /^results\/j\d{8}-[0-9a-f]{10}\/(images|audio|models)\/[a-z0-9][a-z0-9_-]{0,39}(-\d{1,2})?\.(png|jpg|webp|mp3|wav|glb)$/, type: "application/octet-stream" },
 ];
 
 function looksLike(b: Uint8Array, ext: "png" | "jpg" | "webp"): boolean {
@@ -352,6 +363,27 @@ export async function handleApi(request: Request, path: string, owner: Caller, d
       credits: MESHY_CREDITS,
       month: { spent, cap: deps.sprites.monthlyCap },
     });
+  }
+
+  if (method === "GET" && path === "/services/usage") {
+    if (!deps.media) throw notFound("route");
+    return Response.json({ services: await deps.media.usage() });
+  }
+
+  if (method === "GET" && path === "/voices") {
+    if (!deps.media) throw notFound("route");
+    const language = url.searchParams.get("language") ?? "th";
+    if (!/^[a-z]{2}$/.test(language)) throw invalid("language must be a two-letter code such as th");
+    // Voices change rarely and listing them is free, but keep a day's copy anyway.
+    const cacheKey = `library/voices-${language}.json`;
+    const cached = await deps.results.get(cacheKey);
+    if (cached) {
+      const entry = (await cached.json()) as { fetched_at: number; voices: unknown[] };
+      if (now - entry.fetched_at < 86_400_000) return Response.json({ voices: entry.voices });
+    }
+    const voices = await deps.media.voices(language);
+    await deps.results.put(cacheKey, JSON.stringify({ fetched_at: now, voices }), { httpMetadata: { contentType: "application/json" } });
+    return Response.json({ voices });
   }
 
   if (method === "GET" && path.startsWith("/files/")) {

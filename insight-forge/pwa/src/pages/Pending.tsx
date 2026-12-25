@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { ApiError, api } from "../api";
-import { hoursLeft, MODEL_LABEL, timeAgo, usd, usdRange } from "../format";
+import { externalCost, hoursLeft, MODEL_LABEL, timeAgo, usd, usdRange } from "../format";
 import { usePolling } from "../hooks";
 import type { Job } from "../types";
 import { Empty, Loading, Notice, PageTitle, Row } from "../ui";
@@ -37,6 +37,12 @@ function PendingCard({ job, focused, onDone }: { job: Job; focused: boolean; onD
         <Row label="โมเดล">{models}</Row>
         <Row label="จำนวนคำขอ">{job.estimate.requests.toLocaleString("th-TH")}</Row>
         <Row label="ราคาประเมิน">{usdRange(job.est_min_micro, job.est_max_micro)}</Row>
+        {(job.estimate.external ?? []).length > 0 && (
+          <Row label="บริการภายนอก">
+            {job.estimate.external!.map((e) => <span key={e.service} className="ext-cost">{externalCost(e)}</span>)}
+            <span className="hint"> เป็นเพดานของงานนี้ด้วย ไม่นับในงบ Claude</span>
+          </Row>
+        )}
         <Row label="เพดานที่ผู้เสนอขอ">{usd(job.requested_cap_micro)}</Row>
         <Row label="repo">{job.repo} @ {job.ref}</Row>
         <Row label="ไฟล์ที่จะเขียน">

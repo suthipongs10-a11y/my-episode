@@ -84,6 +84,17 @@ export function createHandler(overrides: Overrides = {}): ExportedHandler<Env> {
               monthSpent: () => svc.meshy.monthSpent(),
               monthlyCap: parseCreditCap(env.MESHY_MONTHLY_CREDIT_CAP),
             },
+            media: {
+              usage: async () => {
+                const [meshy, gemini, cartesia] = await Promise.all([svc.meshy.monthSpent(), svc.gemini.ledger.monthSpent(), svc.cartesia.ledger.monthSpent()]);
+                return [
+                  { service: "meshy", unit: "credits" as const, spent: meshy, cap: parseCreditCap(env.MESHY_MONTHLY_CREDIT_CAP) },
+                  { service: "gemini", unit: "usd_micro" as const, spent: gemini, cap: svc.gemini.ledger.cap },
+                  { service: "cartesia", unit: "credits" as const, spent: cartesia, cap: svc.cartesia.ledger.cap },
+                ];
+              },
+              voices: (language) => svc.cartesia.voices(language),
+            },
           });
         }
 
