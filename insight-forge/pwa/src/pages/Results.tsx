@@ -5,6 +5,7 @@ import { usePolling } from "../hooks";
 import type { Job, JobOutputs } from "../types";
 import { Empty, Loading, Notice, PageTitle, Row } from "../ui";
 import { DownloadAll, MediaItem } from "../media/Gallery";
+import { Markdown } from "../media/Markdown";
 
 const ITEM_STATUS: Record<string, string> = {
   ok: "สมบูรณ์",
@@ -93,6 +94,7 @@ function Outputs({ jobId }: { jobId: string }) {
               ? <div className="actions"><a className="btn btn-primary" href={`#/studio/${jobId}`}>เปิดสตูดิโอสไปรต์</a></div>
               : item.format === "html" && item.text
               ? <ScenePreview jobId={jobId} id={item.id} html={item.text} shots={item.shots ?? []} />
+              : item.text && item.format === "markdown" ? <Markdown text={item.text} />
               : item.text ? <pre>{item.text}</pre> : <p className="hint">ไม่มีข้อความ{item.note ? ` (${item.note})` : ""}</p>}
             {item.format === "html" && item.note && <p className="hint">{item.note}</p>}
             {item.search_errors && item.search_errors.length > 0 && (

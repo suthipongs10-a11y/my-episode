@@ -94,7 +94,7 @@ export interface JobClaude {
  * one R2 object at results/<job_id>/outputs.json holding this shape.
  */
 export interface JobOutputs {
-  items: { id: string; status: string; text: string; note?: string; sources?: string[]; search_errors?: string[]; format?: "html" | "sprite" | "image" | "audio" | "model"; shots?: string[]; files?: MediaFile[] }[];
+  items: { id: string; status: string; text: string; note?: string; sources?: string[]; search_errors?: string[]; format?: "html" | "sprite" | "image" | "audio" | "model" | "markdown"; shots?: string[]; files?: MediaFile[] }[];
 }
 /**
  * A stored media file of a job (picture, voice line, 3D model or its

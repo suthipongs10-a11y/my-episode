@@ -58,7 +58,7 @@ export interface MediaFile {
 }
 
 export interface JobOutputs {
-  items: { id: string; status: string; text: string; note?: string; sources?: string[]; search_errors?: string[]; format?: "html" | "sprite" | "image" | "audio" | "model"; shots?: string[]; files?: MediaFile[] }[];
+  items: { id: string; status: string; text: string; note?: string; sources?: string[]; search_errors?: string[]; format?: "html" | "sprite" | "image" | "audio" | "model" | "markdown"; shots?: string[]; files?: MediaFile[] }[];
 }
 
 export interface OrderParams {
