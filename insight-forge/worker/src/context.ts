@@ -15,6 +15,8 @@ import { MeshyGateway, parseCreditCap } from "./meshy/client";
 import { GeminiGateway } from "./gemini/client";
 import { CartesiaGateway } from "./cartesia/client";
 import { parseCap, parseUsdCap } from "./meter/ledger";
+import { WebFetcher } from "./web/fetcher";
+import { PageSpeedGateway } from "./pagespeed/client";
 import { notifyFinished, recallOrigin } from "./notify/email";
 
 /** Wiring: turns the Worker's bindings into the services core is given. */
@@ -85,6 +87,8 @@ export function buildServices(env: Env, overrides: Overrides = {}, origin = env.
     now,
     baseURL: env.CARTESIA_BASE_URL || undefined,
   });
+  const web = new WebFetcher(fetchImpl);
+  const pagespeed = new PageSpeedGateway({ apiKey: env.PAGESPEED_API_KEY, fetch: fetchImpl, baseURL: env.PAGESPEED_BASE_URL || undefined });
 
   const makeContext = async (job: JobRow, type: JobType): Promise<JobContext> => {
     const settings = await getSettings(db);
@@ -120,6 +124,8 @@ export function buildServices(env: Env, overrides: Overrides = {}, origin = env.
       },
       gemini: gemini.forJob(job.id, externalCapOf(job, "gemini")),
       cartesia: cartesia.forJob(job.id, externalCapOf(job, "cartesia")),
+      web: { get: (url, opts) => web.get(url, opts) },
+      pagespeed: pagespeed.forJob(job.id),
       browser: { screenshot: (html) => screenshotHtml(env.BROWSER, html), spacingMs: overrides.shotSpacingMs ?? 11_000 },
       claude: {
         // Job types may use web search; the per-job proxy (claude/proxy.ts) may not.

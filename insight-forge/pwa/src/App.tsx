@@ -12,6 +12,8 @@ import { Media } from "./pages/Media";
 import { Images } from "./pages/Images";
 import { Voices } from "./pages/Voices";
 import { Props } from "./pages/Props";
+import { Seo } from "./pages/Seo";
+import { Trends } from "./pages/Trends";
 import { Loading } from "./ui";
 
 // three.js is large: load the studio only when it is opened.
@@ -22,12 +24,12 @@ const TABS = [
   { key: "order", label: "สั่งงาน", icon: "M4 4h12v2H4zm0 4h12v2H4zm0 4h7v2H4zm11.5-1L21 16.5 15.5 22l-2-2 3.5-3.5-3.5-3.5z" },
   { key: "pending", label: "รออนุมัติ", icon: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm1 4v5l4 2-1 2-5-3V7z" },
   { key: "jobs", label: "งาน", icon: "M4 5h16v3H4zm0 5.5h16v3H4zM4 16h16v3H4z" },
-  { key: "media", label: "สร้างสื่อ", icon: "M9 2h6v3h3v3h3v6h-3v3h-3v5h-2v-5h-2v5H9v-5H6v-3H3V8h3V5h3zm0 7v2h2V9zm4 0v2h2V9z" },
+  { key: "media", label: "เครื่องมือ", icon: "M9 2h6v3h3v3h3v6h-3v3h-3v5h-2v-5h-2v5H9v-5H6v-3H3V8h3V5h3zm0 7v2h2V9zm4 0v2h2V9z" },
   { key: "results", label: "ผลลัพธ์", icon: "M6 3h9l4 4v14H6zm2 9v2h8v-2zm0 4v2h6v-2z" },
   { key: "settings", label: "ตั้งค่า", icon: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm9 5v-2l-2.3-.5-.7-1.6 1.3-2-1.4-1.4-2 1.3-1.6-.7L14 3h-4l-.5 2.3-1.6.7-2-1.3-1.4 1.4 1.3 2-.7 1.6L3 11v2l2.3.5.7 1.6-1.3 2 1.4 1.4 2-1.3 1.6.7.3 2.1h4l.5-2.3 1.6-.7 2 1.3 1.4-1.4-1.3-2 .7-1.6z" },
 ] as const;
 
-const MEDIA_PAGES = ["sprites", "studio", "images", "voices", "props"];
+const MEDIA_PAGES = ["sprites", "studio", "images", "voices", "props", "seo", "trends"];
 
 export function App() {
   const [page = "", id] = useHashRoute();
@@ -47,6 +49,8 @@ export function App() {
           : page === "images" ? <Images />
           : page === "voices" ? <Voices />
           : page === "props" ? <Props />
+          : page === "seo" ? <Seo />
+          : page === "trends" ? <Trends />
           : page === "studio" && id ? <Suspense fallback={<Loading />}><Studio jobId={id} /></Suspense>
           : <Home />}
       </main>

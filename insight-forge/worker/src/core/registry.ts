@@ -179,6 +179,9 @@ export interface JobContext extends EstimateContext {
   meshy: JobMeshy;
   gemini: import("../gemini/port").JobGemini;
   cartesia: import("../cartesia/port").JobCartesia;
+  /** Public web pages, through the guarded fetcher (worker/src/web/fetcher.ts). */
+  web: { get(url: string, opts?: import("../web/fetcher").WebFetchOptions): Promise<import("../web/fetcher").WebPage> };
+  pagespeed: import("../pagespeed/port").JobPageSpeed;
 }
 
 export interface JobResult {

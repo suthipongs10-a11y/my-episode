@@ -35,6 +35,8 @@ export interface Env {
   MESHY_API_KEY?: string;
   GEMINI_API_KEY?: string;
   CARTESIA_API_KEY?: string;
+  /** Optional: PageSpeed Insights works without a key at a low shared quota. */
+  PAGESPEED_API_KEY?: string;
 
   // Optional endpoint overrides.
   ANTHROPIC_BASE_URL?: string;
@@ -42,4 +44,5 @@ export interface Env {
   MESHY_BASE_URL?: string;
   GEMINI_BASE_URL?: string;
   CARTESIA_BASE_URL?: string;
+  PAGESPEED_BASE_URL?: string;
 }

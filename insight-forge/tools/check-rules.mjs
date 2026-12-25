@@ -30,6 +30,10 @@ for (const { rel, text } of files) {
   if (/GEMINI_API_KEY/.test(text) && !["env.ts", "context.ts", "gemini/client.ts"].includes(rel)) fail(2, rel, "touches GEMINI_API_KEY");
   if (/api\.cartesia\.ai/.test(text) && dir !== "cartesia") fail(2, rel, "reaches the Cartesia API outside cartesia/");
   if (/CARTESIA_API_KEY/.test(text) && !["env.ts", "context.ts", "cartesia/client.ts"].includes(rel)) fail(2, rel, "touches CARTESIA_API_KEY");
+  if (/pagespeedonline|googleapis\.com\/pagespeed/.test(text) && dir !== "pagespeed") fail(2, rel, "reaches PageSpeed Insights outside pagespeed/");
+  if (/PAGESPEED_API_KEY/.test(text) && !["env.ts", "context.ts", "pagespeed/client.ts"].includes(rel)) fail(2, rel, "touches PAGESPEED_API_KEY");
+  // Only the guarded fetcher fetches arbitrary web pages for job types.
+  if (dir === "jobtypes" && /\bfetch\s*\(/.test(text)) fail(2, rel, "a job type calls fetch() directly; use ctx.web or its service port");
   // Rule 2: outside-service spending is written only by the service modules' ledger.
   if (/(INSERT INTO|UPDATE|DELETE FROM)\s+service_ledger/.test(text) && !["meter/ledger.ts"].includes(rel)) fail(2, rel, "writes service_ledger outside meter/ledger.ts");
   // Rule 3: the API key is read in exactly one place and never logged.

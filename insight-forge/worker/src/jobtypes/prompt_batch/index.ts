@@ -27,6 +27,13 @@ interface WebSearch {
 interface Summary {
   instructions?: string;
   model?: string;
+  /** Longest summary, in tokens; default 8000. Long reports (Thai uses many tokens) need more. */
+  max_tokens?: number;
+  /**
+   * Internal only (never accepted in an order): a job type that runs this
+   * engine with its own params may replace the summary's system prompt.
+   */
+  system?: string;
 }
 
 interface Params {
@@ -54,6 +61,8 @@ const DOMAIN_RE = /^[a-z0-9.-]{1,253}$/i;
 /** The summary is stored as an output whose id no item can have. */
 export const SUMMARY_ID = "_summary";
 const SUMMARY_MAX_TOKENS = 8000;
+const SUMMARY_MAX_TOKENS_LIMIT = 32_000;
+const summaryMaxTokens = (p: Params) => p.summary?.max_tokens ?? SUMMARY_MAX_TOKENS;
 const SUMMARY_DEFAULT_MODEL = "sonnet";
 const MAX_SUMMARY_INSTRUCTIONS = 4000;
 /** Each answer enters the summary cut to this many bytes, so its cost is known in advance. */
@@ -85,8 +94,8 @@ function summaryRequest(p: Params, blocks: string[]): BatchRequest {
     custom_id: "summary",
     params: {
       model: p.summary?.model ?? SUMMARY_DEFAULT_MODEL,
-      max_tokens: SUMMARY_MAX_TOKENS,
-      system: SUMMARY_SYSTEM,
+      max_tokens: summaryMaxTokens(p),
+      system: p.summary?.system ?? SUMMARY_SYSTEM,
       messages: [{
         role: "user",
         content: `What the owner wants from the summary: ${instructions}\n\nThe ${blocks.length} answers:\n<answers>\n${blocks.join("\n\n")}\n</answers>`,
@@ -209,6 +218,7 @@ export const promptBatchJobType: JobType = {
             properties: {
               instructions: { type: "string", maxLength: MAX_SUMMARY_INSTRUCTIONS, description: "What the summary should contain, e.g. '10-20 ranked points with evidence'." },
               model: { type: "string", enum: MODELS, description: "Defaults to sonnet." },
+              max_tokens: { type: "integer", minimum: 1000, maximum: SUMMARY_MAX_TOKENS_LIMIT, description: "Longest summary in tokens, default 8000. Thai reports use many tokens: 16000 or more for a long report." },
             },
           },
           save_to_repo: { type: "boolean", description: "Also commit answers to forge/outputs/<job_id>/<id>.md on branch forge/<job_id> and open a PR." },
@@ -252,12 +262,15 @@ export const promptBatchJobType: JobType = {
       if (typeof s !== "object" || s === null || Array.isArray(s)) {
         errors.push({ field: "params.summary", message: "must be an object" });
       } else {
-        for (const k of Object.keys(s)) if (k !== "instructions" && k !== "model") errors.push({ field: `params.summary.${k}`, message: "unknown field" });
+        for (const k of Object.keys(s)) if (k !== "instructions" && k !== "model" && k !== "max_tokens") errors.push({ field: `params.summary.${k}`, message: "unknown field" });
         if (s.instructions !== undefined && (typeof s.instructions !== "string" || s.instructions.length > MAX_SUMMARY_INSTRUCTIONS)) {
           errors.push({ field: "params.summary.instructions", message: `must be a string of at most ${MAX_SUMMARY_INSTRUCTIONS} characters` });
         }
         if (s.model !== undefined && (typeof s.model !== "string" || !MODELS.includes(s.model))) {
           errors.push({ field: "params.summary.model", message: `must be one of: ${MODELS.join(", ")}` });
+        }
+        if (s.max_tokens !== undefined && (typeof s.max_tokens !== "number" || !Number.isInteger(s.max_tokens) || s.max_tokens < 1000 || s.max_tokens > SUMMARY_MAX_TOKENS_LIMIT)) {
+          errors.push({ field: "params.summary.max_tokens", message: `must be an integer from 1000 to ${SUMMARY_MAX_TOKENS_LIMIT}` });
         }
       }
     }
@@ -325,10 +338,10 @@ export const promptBatchJobType: JobType = {
           [{ field: "params.summary.model", message: "too many answers for this model" }]);
       }
       input += bound;
-      max += maxRequestCostMicro(ctx.pricing, s.key, bound, SUMMARY_MAX_TOKENS, true);
+      max += maxRequestCostMicro(ctx.pricing, s.key, bound, summaryMaxTokens(p), true);
       min += costMicro(ctx.pricing, s.key, { input_tokens: p.items.length * 1500, output_tokens: 2000, cache_write_tokens: 0, cache_read_tokens: 0 }, true);
     }
-    return { requests: p.items.length + (p.summary ? 1 : 0), input_tokens: input, output_tokens: p.items.length * p.max_tokens + (p.summary ? SUMMARY_MAX_TOKENS : 0), models: [...new Set([key, ...(p.summary ? [resolveModel(ctx.pricing, p.summary.model ?? SUMMARY_DEFAULT_MODEL).key] : [])])], min_micro: ceilMicro(Math.min(min, max)), max_micro: max };
+    return { requests: p.items.length + (p.summary ? 1 : 0), input_tokens: input, output_tokens: p.items.length * p.max_tokens + (p.summary ? summaryMaxTokens(p) : 0), models: [...new Set([key, ...(p.summary ? [resolveModel(ctx.pricing, p.summary.model ?? SUMMARY_DEFAULT_MODEL).key] : [])])], min_micro: ceilMicro(Math.min(min, max)), max_micro: max };
   },
 
   allowedPaths: ["forge/"],
@@ -410,5 +423,32 @@ export const promptBatchJobType: JobType = {
 
   async summarize(job) {
     return job.result_json ? (JSON.parse(job.result_json) as JobResult).summary : "";
+  },
+};
+
+/**
+ * The batch engine for job types that build prompt.batch params themselves
+ * (research reports, audits): they validate and price their own order, then
+ * run these params through the same tested path, ceilings and ledger.
+ */
+const withParams = (job: JobRow, params: Record<string, unknown>): JobRow => ({
+  ...job,
+  order_json: JSON.stringify({ ...(JSON.parse(job.order_json) as JobOrder), params }),
+});
+
+export const batchEngine = {
+  validate(order: JobOrder, params: Record<string, unknown>): FieldError[] {
+    const { system: _internal, ...summary } = ((params.summary ?? undefined) as Summary | undefined) ?? {};
+    const checked = params.summary ? { ...params, summary } : params;
+    return promptBatchJobType.validate({ ...order, params: checked });
+  },
+  estimate(order: JobOrder, params: Record<string, unknown>, ctx: { pricing: Pricing }) {
+    return promptBatchJobType.estimate({ ...order, params }, ctx);
+  },
+  start(job: JobRow, params: Record<string, unknown>, ctx: JobContext): Promise<JobStep> {
+    return promptBatchJobType.start(withParams(job, params), ctx);
+  },
+  onTick(job: JobRow, params: Record<string, unknown>, ctx: JobContext): Promise<JobStep> {
+    return promptBatchJobType.onTick(withParams(job, params), ctx);
   },
 };

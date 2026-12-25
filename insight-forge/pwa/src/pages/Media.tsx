@@ -7,19 +7,33 @@ const TOOLS = [
   { href: "#/sprites", title: "สไปรต์ตัวละคร", sub: "อัปโหลดรูปตัวละคร เลือกท่า ได้สไปรต์ 8 ทิศแบบเกม", tag: "Meshy" },
 ];
 
-/** The hub for the media tools: pictures, voice, 3D models and sprites. */
+const ANALYSIS = [
+  { href: "#/seo", title: "วิเคราะห์ SEO", sub: "ไล่ตรวจเว็บทุกหน้าแบบละเอียด (On-page และเทคนิค) แล้วทำรายงานการแก้ไขเรียงตามความสำคัญ พร้อมแผน Backlink และ Off-page", tag: "Claude + ค้นเว็บ" },
+  { href: "#/trends", title: "รายงานเทรนด์", sub: "ค้นเทรนด์เกมและแอปตอนนี้และอนาคต ตลาดไหนมีช่องว่างที่พอทำได้ สรุปเป็นรายงานพร้อมคะแนนโอกาส", tag: "Claude + ค้นเว็บ" },
+];
+
+function Tools({ list }: { list: typeof TOOLS }) {
+  return (
+    <div className="media-hub">
+      {list.map((t) => (
+        <a key={t.href} className="card media-tool" href={t.href}>
+          <h2>{t.title} <span className="chip">{t.tag}</span></h2>
+          <p className="hint">{t.sub}</p>
+        </a>
+      ))}
+    </div>
+  );
+}
+
+/** The hub for the tools: media (pictures, voice, 3D, sprites) and analysis (SEO, trends). */
 export function Media() {
   return (
     <>
-      <PageTitle title="สร้างสื่อ" sub="ทุกงานต้องอนุมัติก่อน และมีเพดานเงินของแต่ละบริการ" />
-      <div className="media-hub">
-        {TOOLS.map((t) => (
-          <a key={t.href} className="card media-tool" href={t.href}>
-            <h2>{t.title} <span className="chip">{t.tag}</span></h2>
-            <p className="hint">{t.sub}</p>
-          </a>
-        ))}
-      </div>
+      <PageTitle title="เครื่องมือ" sub="ทุกงานต้องอนุมัติก่อน และมีเพดานเงินของแต่ละบริการ" />
+      <h2 className="hub-section">วิเคราะห์และรายงาน</h2>
+      <Tools list={ANALYSIS} />
+      <h2 className="hub-section">สร้างสื่อ</h2>
+      <Tools list={TOOLS} />
     </>
   );
 }
