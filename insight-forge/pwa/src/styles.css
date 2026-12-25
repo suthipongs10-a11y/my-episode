@@ -280,3 +280,8 @@ textarea:focus-visible, select:focus-visible { outline: 3px solid var(--info); o
 .md-table table { border-collapse: collapse; min-width: 100%; font-size: 0.92rem; }
 .md-table th, .md-table td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
 .md-table th { background: var(--bg); }
+
+/* SEO audit page */
+.seo-rows { margin-top: 8px; }
+.seo-confirm { display: flex; flex-direction: column; gap: 10px; }
+.seo-rows dd { text-align: right; }
