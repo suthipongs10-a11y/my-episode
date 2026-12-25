@@ -95,6 +95,8 @@ const TASK_ID = /^[0-9a-f-]{8,64}$/i;
 /** Meshy's recommended client timeouts (docs.meshy.ai/api/task-lifecycle). */
 const CREATE_TIMEOUT_MS = 60_000;
 const READ_TIMEOUT_MS = 30_000;
+/** A whole v2 file download, body included (GLBs are at most 20 MB). */
+const DOWNLOAD_TIMEOUT_MS = 120_000;
 
 /** Maps a v2 error answer ({type, code, message}) to the error a job type acts on. */
 function v2Error(status: number, data: unknown): ForgeError {
@@ -234,17 +236,35 @@ export class MeshyGateway {
     await this.deps.db.prepare("UPDATE meshy_ledger SET credits = MIN(credits, ?1) WHERE task_id = ?2").bind(Math.max(0, Math.round(credits)), taskId).run();
   }
 
-  /** Downloads a file a finished task produced. */
   /**
-   * Downloads a file a finished task produced. With maxBytes, a larger file
-   * throws FileTooLargeError before it is buffered whole (the Worker has
-   * 128 MB of memory).
+   * Downloads a file a finished task produced. With maxBytes (the v2 path), a
+   * larger file throws FileTooLargeError before it is buffered whole (the
+   * Worker has 128 MB of memory), and the whole download, body included, is
+   * aborted after DOWNLOAD_TIMEOUT_MS so a stalled file cannot hold a round.
+   * Without maxBytes (v1 sprites) it behaves as before.
    */
   async download(url: string, maxBytes?: number): Promise<ArrayBuffer> {
     if (!ASSET_HOST.test(url)) throw new ForgeError("upstream", "Meshy returned a file outside its asset hosts", 502);
-    const res = await this.deps.fetch(url);
+    if (maxBytes === undefined) {
+      const res = await this.deps.fetch(url);
+      if (!res.ok) throw new ForgeError("upstream", `Meshy file download failed: HTTP ${res.status}`, 502);
+      return res.arrayBuffer();
+    }
+    try {
+      return await this.downloadBounded(url, maxBytes);
+    } catch (e) {
+      if (e instanceof ForgeError) throw e;
+      const name = (e as { name?: unknown } | null)?.name;
+      if (name === "TimeoutError" || name === "AbortError") {
+        throw new ForgeError("upstream", `Meshy file download did not finish within ${DOWNLOAD_TIMEOUT_MS / 1000} s`, 504);
+      }
+      throw new ForgeError("upstream", `Meshy file download failed: ${e instanceof Error ? e.message : String(e)}`.slice(0, 300), 502);
+    }
+  }
+
+  private async downloadBounded(url: string, maxBytes: number): Promise<ArrayBuffer> {
+    const res = await this.deps.fetch(url, { signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS) });
     if (!res.ok) throw new ForgeError("upstream", `Meshy file download failed: HTTP ${res.status}`, 502);
-    if (maxBytes === undefined) return res.arrayBuffer();
     const declared = Number(res.headers.get("content-length"));
     if (Number.isFinite(declared) && declared > maxBytes) {
       await res.body?.cancel();
