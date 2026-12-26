@@ -1,11 +1,16 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ApiError, api, call } from "../api";
-import { timeAgo, usd, usdRange } from "../format";
+import { timeAgo, usd } from "../format";
 import { usePolling } from "../hooks";
 import type { Estimate, FieldErrorView, Job } from "../types";
 import { Empty, Loading, Notice, PageTitle, Progress, StatusChip } from "../ui";
 import { jobState } from "./Seo";
 import { takeHandoff } from "../media/handoff";
+import {
+  buildPromoParams, CALENDAR_DAYS, CHANNELS, DEFAULT_FORM, defaultStores, DELIVERABLES, isRepoPath, known, label, LANGUAGES, lines,
+  MAX_FEATURE_CHARS, MAX_FEATURES, MAX_LANGUAGES, MAX_LINK_CHARS, MAX_LINKS, MAX_PATH_CHARS, MAX_PATHS, MAX_PITCH, MAX_REGIONS,
+  PLATFORMS, promoItemCounts, REGIONS, STORES, type Option, type PromoForm,
+} from "../media/promoOrder";
 
 /**
  * Game promotion kit: optional web research, then ready-to-use promotion
@@ -14,70 +19,15 @@ import { takeHandoff } from "../media/handoff";
  */
 
 const TYPE = "promo.kit";
-const MAX_FEATURES = 12;
-const MAX_FEATURE_CHARS = 200;
-const MAX_LINKS = 5;
-const MAX_LINK_CHARS = 500;
-const MAX_PATHS = 3;
-const MAX_PATH_CHARS = 200;
-const MAX_PITCH = 3000;
-const MAX_LANGUAGES = 4;
-const MAX_REGIONS = 3;
-
-type Option = [value: string, label: string, hint?: string];
-
-const PLATFORMS: Option[] = [["mobile", "มือถือ"], ["pc", "พีซี"], ["console", "คอนโซล"], ["web", "เว็บ"]];
-const LANGUAGES: Option[] = [
-  ["th", "ไทย"], ["en", "อังกฤษ"], ["zh-Hans", "จีน (ตัวย่อ)"], ["zh-Hant", "จีน (ตัวเต็ม)"], ["ja", "ญี่ปุ่น"], ["ko", "เกาหลี"],
-  ["vi", "เวียดนาม"], ["id", "อินโดนีเซีย"], ["ms", "มลายู"], ["es", "สเปน"], ["pt-BR", "โปรตุเกส (บราซิล)"],
-];
-const DELIVERABLES: Option[] = [
-  ["store_listing", "หน้าร้านค้า", "ชื่อ คำอธิบาย คีย์เวิร์ด และคำบรรยายภาพหน้าจอ ตามจำนวนตัวอักษรของแต่ละร้าน"],
-  ["press_kit", "ชุดสื่อมวลชน", "ข้อมูลสรุปเกม คำอธิบายสั้นและยาว และข่าวประชาสัมพันธ์วันเปิดตัว"],
-  ["social_calendar", "ปฏิทินโซเชียล", "โพสต์รายวันพร้อมแคปชัน แฮชแท็ก และไอเดียภาพ ตั้งแต่ก่อนเปิดตัวถึงวันเปิดตัว"],
-  ["video_scripts", "สคริปต์วิดีโอสั้น", "วิดีโอแนวตั้ง มีประโยคเปิดใน 2 วินาทีแรก ช็อต ข้อความบนจอ และบทพูด"],
-  ["ad_copy", "ข้อความโฆษณา", "พาดหัวและข้อความสำหรับ Meta, Google และ TikTok หลายมุมไว้ทดสอบ"],
-  ["trailer_script", "สคริปต์เทรลเลอร์", "ลำดับช็อต 60-90 วินาที พร้อมเวลา บทพากย์ และจังหวะดนตรี (ภาษาแรกภาษาเดียว)"],
-  ["community", "ชุดดูแลคอมมูนิตี้", "กติกากลุ่ม ประกาศเปิดตัว คำถามที่พบบ่อย และแม่แบบโพสต์กิจกรรม"],
-  ["creator_outreach", "ติดต่อครีเอเตอร์", "รายชื่อครีเอเตอร์และสื่อจากการค้นเว็บ พร้อมแม่แบบข้อความติดต่อ (ภาษาแรกภาษาเดียว)"],
-];
-const STORES: Option[] = [["google_play", "Google Play"], ["app_store", "App Store"], ["steam", "Steam"], ["itch", "itch.io"], ["web", "เว็บไซต์"]];
-const CHANNELS: Option[] = [["facebook", "Facebook"], ["tiktok", "TikTok"], ["instagram", "Instagram"], ["youtube", "YouTube"], ["x", "X"], ["discord", "Discord"], ["line", "LINE"]];
-const REGIONS: Option[] = [
-  ["TH", "ไทย"], ["SEA", "เอเชียตะวันออกเฉียงใต้"], ["global", "ทั่วโลก"], ["JP", "ญี่ปุ่น"], ["KR", "เกาหลีใต้"], ["CN", "จีน"], ["US", "สหรัฐฯ"], ["EU", "ยุโรป"],
-];
-const CALENDAR_DAYS = [7, 14, 30];
-const DEFAULT_LANGUAGES = ["th", "en"];
-const DEFAULT_DELIVERABLES = ["store_listing", "press_kit", "social_calendar", "video_scripts"];
-const DEFAULT_CHANNELS = ["facebook", "tiktok", "youtube"];
-const DEFAULT_REGIONS = ["TH", "global"];
 
 interface EstimateResult { valid: boolean; errors: FieldErrorView[]; estimate: Estimate | null }
 
-const lines = (s: string) => s.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
 /** Micro-dollars rounded up to whole cents: the ceiling shown is the ceiling sent. */
 const upToCent = (micro: number) => Math.ceil(micro / 10_000) * 10_000;
 /** Hand-off params are untyped sessionStorage content: keep only what has the expected shape. */
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
 const lineList = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").map((x) => x.trim()).filter(Boolean).join("\n") : str(v, 4000));
 const record = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
-/** The known values of a drafted list, without repeats; null when the draft names none. */
-function known(v: unknown, options: Option[], max = options.length): string[] | null {
-  if (!Array.isArray(v)) return null;
-  const list = [...new Set(v.filter((x): x is string => typeof x === "string" && options.some(([o]) => o === x)))].slice(0, max);
-  return list.length ? list : null;
-}
-const label = (options: Option[], value: string) => options.find(([v]) => v === value)?.[1] ?? value;
-
-/** The stores a listing is written for when none are chosen, from the platforms. */
-function defaultStores(platforms: string[]): string[] {
-  return [
-    ...(platforms.includes("mobile") ? ["google_play", "app_store"] : []),
-    ...(platforms.includes("pc") ? ["steam"] : []),
-    ...(platforms.includes("web") ? ["web"] : []),
-  ];
-}
-
 function toggle(list: string[], value: string): string[] {
   return list.includes(value) ? list.filter((x) => x !== value) : [...list, value];
 }
@@ -106,23 +56,23 @@ function OrderForm({ repo, onCreated }: { repo: string; onCreated: () => void })
   const [genre, setGenre] = useState(() => str(game.genre, 200));
   const [features, setFeatures] = useState(() => lineList(game.features));
   const [audience, setAudience] = useState(() => str(game.audience, 1000));
-  const [platforms, setPlatforms] = useState(() => known(game.platforms, PLATFORMS) ?? ["mobile"]);
+  const [platforms, setPlatforms] = useState(() => known(game.platforms, PLATFORMS) ?? DEFAULT_FORM.platforms);
   const [business, setBusiness] = useState(() => str(game.business_model, 200));
   const [release, setRelease] = useState(() => str(game.release, 100));
   const [links, setLinks] = useState(() => lineList(game.links));
   const [tone, setTone] = useState(() => str(game.tone, 500));
   const [paths, setPaths] = useState(() => lineList(draft.context_paths));
-  const [languages, setLanguages] = useState(() => known(draft.languages, LANGUAGES, MAX_LANGUAGES) ?? DEFAULT_LANGUAGES);
-  const [deliverables, setDeliverables] = useState(() => known(draft.deliverables, DELIVERABLES) ?? DEFAULT_DELIVERABLES);
+  const [languages, setLanguages] = useState(() => known(draft.languages, LANGUAGES, MAX_LANGUAGES) ?? DEFAULT_FORM.languages);
+  const [deliverables, setDeliverables] = useState(() => known(draft.deliverables, DELIVERABLES) ?? DEFAULT_FORM.deliverables);
   // null follows the platforms; a list is the owner's own choice.
   const [stores, setStores] = useState(() => known(draft.stores, STORES));
-  const [channels, setChannels] = useState(() => known(draft.channels, CHANNELS) ?? DEFAULT_CHANNELS);
-  const [days, setDays] = useState(() => CALENDAR_DAYS.find((d) => d === draft.calendar_days) ?? 30);
+  const [channels, setChannels] = useState(() => known(draft.channels, CHANNELS) ?? DEFAULT_FORM.channels);
+  const [days, setDays] = useState(() => CALENDAR_DAYS.find((d) => d === draft.calendar_days) ?? DEFAULT_FORM.calendarDays);
   const [videos, setVideos] = useState(() => {
     const n = draft.video_count;
-    return typeof n === "number" && Number.isInteger(n) && n >= 3 && n <= 10 ? n : 5;
+    return typeof n === "number" && Number.isInteger(n) && n >= 3 && n <= 10 ? n : DEFAULT_FORM.videoCount;
   });
-  const [regions, setRegions] = useState(() => known(draft.regions, REGIONS, MAX_REGIONS) ?? DEFAULT_REGIONS);
+  const [regions, setRegions] = useState(() => known(draft.regions, REGIONS, MAX_REGIONS) ?? DEFAULT_FORM.regions);
   const [research, setResearch] = useState(() => draft.research !== false);
   const [depth, setDepth] = useState<"standard" | "deep">(() => (draft.depth === "deep" ? "deep" : "standard"));
   const [save, setSave] = useState(() => draft.save_to_repo === true);
@@ -140,46 +90,19 @@ function OrderForm({ repo, onCreated }: { repo: string; onCreated: () => void })
   const outreach = has("creator_outreach");
   const effectiveStores = stores ?? defaultStores(platforms);
 
-  const order = useMemo(() => {
-    const featureList = lines(features);
-    const linkList = lines(links);
-    const pathList = lines(paths);
-    // Canonical order, whatever order the boxes were ticked in. Languages keep the ticked order: the first is the main one.
-    const chosen = DELIVERABLES.map(([v]) => v).filter((v) => deliverables.includes(v));
-    return {
-      type: TYPE,
-      title: title.trim() || `ชุดโปรโมท ${name.trim() || "เกม"}`,
-      repo,
-      ref: "main",
-      requested_by: "forge-app",
-      max_cost_usd: 0,
-      params: {
-        game: {
-          name: name.trim(),
-          pitch: pitch.trim(),
-          platforms,
-          ...(genre.trim() ? { genre: genre.trim() } : {}),
-          ...(featureList.length ? { features: featureList } : {}),
-          ...(audience.trim() ? { audience: audience.trim() } : {}),
-          ...(business.trim() ? { business_model: business.trim() } : {}),
-          ...(release.trim() ? { release: release.trim() } : {}),
-          ...(linkList.length ? { links: linkList } : {}),
-          ...(tone.trim() ? { tone: tone.trim() } : {}),
-        },
-        ...(pathList.length ? { context_paths: pathList } : {}),
-        languages,
-        deliverables: chosen,
-        ...(chosen.includes("store_listing") && stores ? { stores } : {}),
-        ...(chosen.includes("social_calendar") || chosen.includes("community") ? { channels } : {}),
-        ...(chosen.includes("social_calendar") ? { calendar_days: days } : {}),
-        ...(chosen.includes("video_scripts") ? { video_count: videos } : {}),
-        ...(chosen.includes("creator_outreach") ? { regions } : {}),
-        research,
-        depth,
-        ...(save ? { save_to_repo: true } : {}),
-      },
-    };
-  }, [name, pitch, genre, features, audience, platforms, business, release, links, tone, paths, languages, deliverables, stores, channels, days, videos, regions, research, depth, save, title, repo]);
+  const form: PromoForm = {
+    name, pitch, genre, features, audience, platforms, businessModel: business, release, links, tone, contextPaths: paths,
+    languages, deliverables, stores, channels, calendarDays: days, videoCount: videos, regions, research, depth, saveToRepo: save,
+  };
+  const order = {
+    type: TYPE,
+    title: title.trim() || `ชุดโปรโมท ${name.trim() || "เกม"}`,
+    repo,
+    ref: "main",
+    requested_by: "forge-app",
+    max_cost_usd: 0,
+    params: buildPromoParams(form),
+  };
 
   const featureList = lines(features);
   const linkList = lines(links);
@@ -193,7 +116,7 @@ function OrderForm({ repo, onCreated }: { repo: string; onCreated: () => void })
     : linkList.length > MAX_LINKS ? `ลิงก์ได้ไม่เกิน ${MAX_LINKS} รายการ`
     : linkList.some((l) => !/^https?:\/\//i.test(l) || l.length > MAX_LINK_CHARS) ? `ลิงก์ต้องขึ้นต้นด้วย http:// หรือ https:// และยาวไม่เกิน ${MAX_LINK_CHARS} ตัวอักษร`
     : pathList.length > MAX_PATHS ? `ไฟล์ข้อมูลเกมได้ไม่เกิน ${MAX_PATHS} ไฟล์`
-    : pathList.some((p) => p.startsWith("/") || p.includes("..") || p.includes("\\") || p.length > MAX_PATH_CHARS) ? `เส้นทางไฟล์ต้องเป็นแบบภายใน repo เช่น docs/GDD.md (ไม่ขึ้นต้นด้วย / ไม่มี .. หรือ \\ และยาวไม่เกิน ${MAX_PATH_CHARS} ตัวอักษร)`
+    : pathList.some((p) => !isRepoPath(p)) ? `เส้นทางไฟล์ต้องเป็นแบบภายใน repo เช่น docs/GDD.md (ไม่ขึ้นต้นด้วย / ไม่มี \\ หรือส่วนที่ว่าง . หรือ .. และยาวไม่เกิน ${MAX_PATH_CHARS} ตัวอักษร)`
     : languages.length === 0 ? "เลือกภาษาอย่างน้อยหนึ่งภาษา"
     : deliverables.length === 0 ? "เลือกสิ่งที่ต้องการอย่างน้อยหนึ่งอย่าง"
     : listing && effectiveStores.length === 0 ? "เลือกร้านค้าอย่างน้อยหนึ่งแห่ง"
@@ -202,18 +125,14 @@ function OrderForm({ repo, onCreated }: { repo: string; onCreated: () => void })
     : outreach && regions.length === 0 ? "เลือกตลาดอย่างน้อยหนึ่งแห่ง"
     : null;
 
-  // How many pieces the job makes; a hint only, the server's estimate is what is charged against.
-  const researchItems = (research ? 1 : 0)
-    + (research && (listing || has("ad_copy")) ? languages.length : 0)
-    + (outreach ? regions.length : 0);
-  const writingItems = deliverables.reduce((n, d) => n + (d === "trailer_script" ? 1 : d === "creator_outreach" ? regions.length : languages.length), 0);
+  const counts = promoItemCounts(form);
 
   const orderJson = JSON.stringify(order);
   useEffect(() => {
     setConfirming(false);
     // A newer order makes any estimate still in flight stale.
     const mine = ++seq.current;
-    if (problem) { setEst(null); setEstimating(false); return; }
+    if (problem) { setEst(null); setEstimating(false); setError(null); return; }
     setEstimating(true);
     const t = setTimeout(() => {
       call<EstimateResult>("POST", "/orders/estimate", { order }).then(
@@ -229,7 +148,6 @@ function OrderForm({ repo, onCreated }: { repo: string; onCreated: () => void })
     : !est.estimate ? "คำนวณราคาไม่ได้" : null);
   // The ceiling is the worst case rounded up to whole cents, so what the owner confirms is exactly what is sent.
   const ceiling = !problem && est?.estimate ? upToCent(est.estimate.max_micro) : null;
-  const worst = est?.estimate && ceiling !== null ? usdRange(Math.min(est.estimate.min_micro, ceiling), ceiling) : null;
 
   const submit = async () => {
     if (blocked || ceiling === null) return;
@@ -302,7 +220,7 @@ function OrderForm({ repo, onCreated }: { repo: string; onCreated: () => void })
         <span>ไฟล์ข้อมูลเกมใน repo บรรทัดละหนึ่งไฟล์ ({pathList.length}/{MAX_PATHS})</span>
         <textarea rows={2} value={paths} onChange={(e) => setPaths(e.target.value)} placeholder="docs/GDD.md" autoCapitalize="off" spellCheck={false} />
       </label>
-      <p className="hint">อ่านจาก {repo} (กิ่ง main) เป็นข้อมูลประกอบเท่านั้น ไฟล์ละไม่เกิน 40,000 ตัวอักษร</p>
+      <p className="hint">อ่านจาก {repo} (ไฟล์ต้องมีอยู่บนกิ่ง main) เป็นข้อมูลประกอบเท่านั้น ไฟล์ละไม่เกิน 40,000 ตัวอักษร</p>
 
       <h3 className="sub">ภาษา (เลือกได้สูงสุด {MAX_LANGUAGES}) · เลือกแล้ว {languages.length}</h3>
       <Checks options={LANGUAGES} value={languages} onChange={setLanguages} max={MAX_LANGUAGES} />
@@ -373,8 +291,8 @@ function OrderForm({ repo, onCreated }: { repo: string; onCreated: () => void })
       </label>
 
       <dl className="rows">
-        <div className="row"><dt>จำนวนชิ้นงาน</dt><dd>ค้นคว้า {researchItems} + เขียน {writingItems} + แผน 1</dd></div>
-        <div className="row"><dt><strong>ราคาสูงสุดจากเซิร์ฟเวอร์</strong></dt><dd><strong>{worst ?? (estimating ? "กำลังคำนวณ…" : "-")}</strong></dd></div>
+        <div className="row"><dt>จำนวนชิ้นงาน</dt><dd>ค้นคว้า {counts.research} + เขียน {counts.writing} + แผน {counts.plan}</dd></div>
+        <div className="row"><dt><strong>ราคาสูงสุดจากเซิร์ฟเวอร์</strong></dt><dd><strong>{ceiling !== null ? usd(ceiling) : estimating ? "กำลังคำนวณ…" : "-"}</strong></dd></div>
       </dl>
       <p className="hint">ราคาสูงสุดคือเพดานของงานนี้ด้วย งานจะไม่ใช้เกินนี้</p>
       {error && <Notice tone="bad">{error}</Notice>}
