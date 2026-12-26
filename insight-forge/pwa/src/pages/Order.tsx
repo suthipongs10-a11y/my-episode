@@ -10,6 +10,7 @@ const MEDIA_PAGE: Record<string, { label: string; href: string }> = {
   "prop.model": { label: "โมเดล 3 มิติ", href: "#/props" },
   "seo.audit": { label: "วิเคราะห์ SEO", href: "#/seo" },
   "trend.report": { label: "รายงานเทรนด์", href: "#/trends" },
+  "promo.kit": { label: "ชุดโปรโมทเกม", href: "#/promo" },
 };
 import { Notice, PageTitle } from "../ui";
 import { Schedules } from "./Schedules";
@@ -60,8 +61,8 @@ function Preview({ lines }: { lines: { key: string; head?: string; text: string 
 
 /**
  * What a media draft holds, read by its type: an SEO audit has a site and
- * keywords, a trend report a focus and topics, image and prop jobs a list of
- * items. Params come from the planner or from localStorage, so every field is
+ * keywords, a trend report a focus and topics, a promo kit a game, languages
+ * and deliverables, image and prop jobs a list of items. Params come from the planner or from localStorage, so every field is
  * checked before it is read.
  */
 function MediaDraftSummary({ draft, label }: { draft: OrderDraft; label: string }) {
@@ -84,6 +85,14 @@ function MediaDraftSummary({ draft, label }: { draft: OrderDraft; label: string 
         {focus && <p className="hint">สถานการณ์ของทีม: {clip(focus, 300)}</p>}
         <Preview lines={topics.map((t, i) => ({ key: `t${i}`, text: t }))} />
       </>
+    );
+  }
+  if (draft.type === "promo.kit") {
+    const game = (raw.game && typeof raw.game === "object" ? raw.game : {}) as Record<string, unknown>;
+    const languages = strList(raw.languages);
+    const deliverables = strList(raw.deliverables);
+    return (
+      <p>ร่างเป็นงาน{label} เกม <strong>{str(game.name) || "-"}</strong> ภาษา {languages.length ? languages.join(", ") : "ค่าเริ่มต้น (th, en)"} สื่อ {deliverables.length ? `${deliverables.length} อย่าง` : "ชุดเริ่มต้น 4 อย่าง"} ตรวจข้อมูลเกมและดูราคาต่อในหน้า{label}</p>
     );
   }
   const items = (Array.isArray(raw.items) ? raw.items : []) as { id?: unknown; prompt?: unknown }[];

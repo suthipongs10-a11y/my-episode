@@ -295,3 +295,10 @@ textarea:focus-visible, select:focus-visible { outline: 3px solid var(--info); o
 .result-summary-md { margin: 8px 0; }
 .job-state { margin-top: 8px; }
 .error-boundary { border-color: var(--bad); }
+/* Game promotion kit page */
+.promo-checks { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.promo-checks .promo-check { min-width: 120px; }
+.promo-list { display: flex; flex-direction: column; gap: 4px; }
+.promo-desc { display: block; font-weight: 400; }
+.promo-headline { font-weight: 700; }
+.promo-confirm { display: flex; flex-direction: column; gap: 8px; }

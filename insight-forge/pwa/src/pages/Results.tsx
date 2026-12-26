@@ -127,7 +127,7 @@ function Outputs({ jobId }: { jobId: string }) {
 }
 
 /** Job types whose report is a Markdown output: the card shows only its headline, the report renders below. */
-const REPORT_TYPES = new Set(["trend.report", "seo.audit"]);
+const REPORT_TYPES = new Set(["trend.report", "seo.audit", "promo.kit"]);
 /** Job types whose summary is model-written Markdown (the batch summary), rendered rather than shown raw. */
 const MARKDOWN_SUMMARY_TYPES = new Set(["prompt.batch"]);
 

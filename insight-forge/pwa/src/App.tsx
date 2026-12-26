@@ -14,6 +14,7 @@ import { Voices } from "./pages/Voices";
 import { Props } from "./pages/Props";
 import { Seo } from "./pages/Seo";
 import { Trends } from "./pages/Trends";
+import { Promo } from "./pages/Promo";
 import { Loading } from "./ui";
 
 // three.js is large: load the studio only when it is opened.
@@ -59,7 +60,7 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean
   }
 }
 
-const MEDIA_PAGES = ["sprites", "studio", "images", "voices", "props", "seo", "trends"];
+const MEDIA_PAGES = ["sprites", "studio", "images", "voices", "props", "seo", "trends", "promo"];
 
 export function App() {
   const [page = "", id] = useHashRoute();
@@ -82,6 +83,7 @@ export function App() {
           : page === "props" ? <Props />
           : page === "seo" ? <Seo />
           : page === "trends" ? <Trends />
+          : page === "promo" ? <Promo />
           : page === "studio" && id ? <Suspense fallback={<Loading />}><Studio jobId={id} /></Suspense>
           : <Home />}
         </ErrorBoundary>
