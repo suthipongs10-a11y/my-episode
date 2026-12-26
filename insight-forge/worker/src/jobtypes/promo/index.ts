@@ -1,0 +1,308 @@
+import type { JobRow } from "../../core/jobs";
+import { outputsKey, type Estimate, type FileWrite, type JobContext, type JobOrder, type JobOutputs, type JobResult, type JobStep, type JobType } from "../../core/registry";
+import { batchEngine, SUMMARY_ID } from "../prompt_batch";
+import { headlineOf } from "../seo/outputs";
+import {
+  CALENDAR_DAYS, CHANNELS, checkParams, DEFAULT_CALENDAR_DAYS, DEFAULT_CHANNELS, DEFAULT_DELIVERABLES, DEFAULT_LANGUAGES, DEFAULT_REGIONS, DEFAULT_VIDEO_COUNT,
+  DELIVERABLES, DEPTHS, LANGUAGES, LIMITS, PLATFORMS, REGIONS, STORES, type PromoParams,
+} from "./params";
+import {
+  buildPassA, buildPassB, contextText, needsResearch, researchIds, researchItems, widestPassB, writingItems, type ContextFile, type ResearchNote,
+} from "./prompts";
+
+export const PROMO_TYPE_ID = "promo.kit";
+export { buildPassA, buildPassB, researchItems, writingItems, widestPassB } from "./prompts";
+export { checkParams } from "./params";
+
+const key = (jobId: string, name: string) => `results/${jobId}/${name}`;
+/** The repo files, read once in the first tick: the source of truth for every later tick. */
+const CONTEXT = "context.json";
+/** Pass A's answers, kept apart because pass B's engine overwrites outputs.json. */
+const RESEARCH = "research-outputs.json";
+const PARAMS_B = "params-b.json";
+
+type Phase = "start" | "research" | "writing";
+type Submission = "research" | "writing" | "summary";
+
+/**
+ * The job's own state. The engine's state ({ stage, batch_id }) for the pass
+ * that is running, and a marker saved just before each Claude batch is
+ * submitted and cleared once its id is saved: a later tick that finds the
+ * marker knows the invocation died in between and does not pay twice.
+ */
+interface State {
+  v: 1;
+  phase: Phase;
+  engine?: unknown;
+  submitting?: Submission;
+}
+
+const FRESH: State = { v: 1, phase: "start" };
+const orderOf = (job: JobRow) => JSON.parse(job.order_json) as JobOrder;
+
+function stateOf(job: JobRow): State {
+  if (!job.state_json) return FRESH;
+  const parsed = JSON.parse(job.state_json) as State | null;
+  return parsed && typeof parsed === "object" && typeof parsed.phase === "string" ? parsed : FRESH;
+}
+
+/** The order's params, checked. Orders that reach start/onTick were validated, so a failure here is a bug. */
+function paramsOf(order: JobOrder): PromoParams {
+  const { params, errors } = checkParams(order.params);
+  if (!params) throw new Error(`invalid promo.kit params: ${errors.map((e) => `${e.field} ${e.message}`).join("; ")}`);
+  return params;
+}
+
+async function readJson<T>(ctx: JobContext, jobId: string, name: string): Promise<T | null> {
+  const obj = await ctx.results.get(key(jobId, name));
+  return obj ? ((await obj.json()) as T) : null;
+}
+const writeJson = (ctx: JobContext, jobId: string, name: string, value: unknown) => ctx.results.put(key(jobId, name), JSON.stringify(value));
+
+const failStep = (error: string): JobStep => ({ finish: { status: "failed", error } });
+
+const totalOf = (p: PromoParams) => researchItems(p).length + writingItems(p).length + 1;
+
+/** Both passes, pass B at its widest. Exact: the gateway reserves the same bounds. */
+function estimateFor(order: JobOrder, ctx: { pricing: JobContext["pricing"] }): Estimate {
+  const p = paramsOf(order);
+  const parts = [...(needsResearch(p) ? [batchEngine.estimate(order, buildPassA(p), ctx)] : []), batchEngine.estimate(order, widestPassB(p), ctx)];
+  return {
+    requests: parts.reduce((n, e) => n + e.requests, 0),
+    input_tokens: parts.reduce((n, e) => n + e.input_tokens, 0),
+    output_tokens: parts.reduce((n, e) => n + e.output_tokens, 0),
+    models: [...new Set(parts.flatMap((e) => e.models))],
+    min_micro: parts.reduce((n, e) => n + e.min_micro, 0),
+    max_micro: parts.reduce((n, e) => n + e.max_micro, 0),
+  };
+}
+
+/** A context whose batch submissions are checkpoint-safe (marker before, batch id right after). */
+function guardSubmits(ctx: JobContext, base: State, label: Submission): JobContext {
+  const submitBatch: JobContext["claude"]["submitBatch"] = async (stage, requests) => {
+    await ctx.checkpoint({ state: { ...base, submitting: label } });
+    const r = await ctx.claude.submitBatch(stage, requests);
+    const { submitting: _done, ...rest } = base;
+    await ctx.checkpoint({ state: { ...rest, engine: { stage, batch_id: r.batchId } }, progress: { done: 0, total: requests.length, note: `${label} batch submitted` } });
+    return r;
+  };
+  return { ...ctx, claude: { ...ctx.claude, submitBatch } };
+}
+
+/**
+ * The repo files the order names, read from its repo@ref once and kept in R2.
+ * Read in a tick, never in start(): start() runs in the approving request's
+ * waitUntil, which may be cut off.
+ */
+async function loadContext(job: JobRow, ctx: JobContext, p: PromoParams): Promise<{ files: ContextFile[] } | { error: string }> {
+  if (p.context_paths.length === 0) return { files: [] };
+  const stored = await readJson<ContextFile[]>(ctx, job.id, CONTEXT);
+  if (stored) return { files: stored };
+  const files: ContextFile[] = [];
+  for (const path of p.context_paths) {
+    try {
+      files.push({ path, text: contextText(await ctx.github.readFile(path)) });
+    } catch (e) {
+      const why = e instanceof Error ? e.message.slice(0, 200) : "unreadable";
+      return { error: `The context file ${path} could not be read from ${job.repo}@${job.ref} (${why}). The job stopped before any paid call; fix params.context_paths and order again.` };
+    }
+  }
+  await writeJson(ctx, job.id, CONTEXT, files);
+  return { files };
+}
+
+const usable = (status: string) => status === "ok" || status === "truncated" || status === "paused";
+
+function notesFrom(outputs: JobOutputs | null): Map<string, ResearchNote> {
+  return new Map(
+    (outputs?.items ?? []).map((i) => [i.id, { id: i.id, status: i.status, text: usable(i.status) ? i.text : "", sources: i.sources ?? [] }]),
+  );
+}
+
+/** First tick: read the repo files, then submit pass A, or pass B straight away when there is nothing to research. */
+async function begin(job: JobRow, ctx: JobContext, p: PromoParams): Promise<JobStep> {
+  const loaded = await loadContext(job, ctx, p);
+  if ("error" in loaded) return failStep(loaded.error);
+  if (!needsResearch(p)) return startWriting(job, ctx, p);
+  const base: State = { v: 1, phase: "research" };
+  const step = await batchEngine.start(job, buildPassA(p), guardSubmits(ctx, base, "research"));
+  return { progress: { done: 0, total: totalOf(p), note: "researching competitors, keywords and creators" }, state: { ...base, engine: step.state } };
+}
+
+/** Pass A is done (or not needed): keep its answers and submit the writing pass, whose summary is the launch plan. */
+async function startWriting(job: JobRow, ctx: JobContext, p: PromoParams): Promise<JobStep> {
+  let research: JobOutputs = { items: [] };
+  if (needsResearch(p)) {
+    const outputs = (await (await ctx.results.get(outputsKey(job.id)))?.json()) as JobOutputs | null;
+    if (!outputs) return failStep("the research answers were lost before the writing started");
+    research = outputs;
+    await writeJson(ctx, job.id, RESEARCH, research);
+    // The research was paid for: save progress, and stop here if the job was cancelled meanwhile.
+    await ctx.checkpoint({ progress: { done: researchItems(p).length, total: totalOf(p), note: "research done" } });
+  }
+  const files = p.context_paths.length > 0 ? await readJson<ContextFile[]>(ctx, job.id, CONTEXT) : [];
+  if (!files) return failStep("the context files were lost before the writing started");
+  const params = buildPassB(p, files, notesFrom(research));
+  await writeJson(ctx, job.id, PARAMS_B, params);
+  const base: State = { v: 1, phase: "writing" };
+  const step = await batchEngine.start(job, params, guardSubmits(ctx, base, "writing"));
+  return { progress: { done: researchItems(p).length, total: totalOf(p), note: "writing the promotion pieces" }, state: { ...base, engine: step.state } };
+}
+
+type Item = JobOutputs["items"][number];
+const missing = (id: string, note: string): Item => ({ id, status: "missing", text: "", note });
+
+/**
+ * Pass B is done: the launch plan first, then the writing pieces (deliverable
+ * order, then language order), then the research notes, every text as
+ * Markdown. Safe to run again: each piece is picked by id from its own store.
+ */
+async function finishKit(job: JobRow, ctx: JobContext, p: PromoParams, writingFailed: string | null): Promise<JobStep> {
+  const order = orderOf(job);
+  const research = (await readJson<JobOutputs>(ctx, job.id, RESEARCH)) ?? { items: [] };
+  const written = ((await (await ctx.results.get(outputsKey(job.id)))?.json()) as JobOutputs | null) ?? { items: [] };
+  const pick = (from: JobOutputs, id: string) => from.items.find((i) => i.id === id);
+  const plan = pick(written, SUMMARY_ID) ?? missing(SUMMARY_ID, writingFailed ?? "the launch plan could not be written; read the pieces");
+  const pieces = writingItems(p).map((w) => pick(written, w.id) ?? missing(w.id, "no result came back for this piece"));
+  const notes = researchIds(p).map((id) => pick(research, id) ?? missing(id, "no result came back for this research item"));
+  const outputs: JobOutputs = { items: [plan, ...pieces, ...notes].map((i) => (i.text !== "" ? { ...i, format: "markdown" as const } : i)) };
+  await ctx.results.put(outputsKey(job.id), JSON.stringify(outputs));
+
+  const answered = pieces.filter((i) => i.text !== "").length;
+  const clean = pieces.filter((i) => i.status === "ok").length;
+  if (answered === 0) return failStep(writingFailed ?? "no promotion piece was written");
+  const headline = headlineOf(plan.text);
+  const result: JobResult = {
+    summary: [
+      `Promotion kit for ${p.game.name}.`,
+      headline ? `Launch plan: ${headline}` : "The launch plan could not be written; read the pieces.",
+      `${clean} of ${pieces.length} pieces written cleanly${answered > clean ? ` (${answered - clean} flagged)` : ""}; ${notes.filter((i) => i.text !== "").length} of ${notes.length} research items answered.`,
+      `Read the plan with forge_read_output (item ${SUMMARY_ID}).`,
+    ].join(" ").slice(0, 1500),
+    files: [],
+  };
+  if (p.save_to_repo) {
+    const files: FileWrite[] = [
+      ...outputs.items.filter((i) => i.text !== "").map((i) => ({
+        path: `forge/outputs/${job.id}/${i.id === SUMMARY_ID ? "summary" : i.id}.md`,
+        content: `${i.text}\n${i.sources && i.sources.length > 0 ? `\n## Sources\n\n${i.sources.map((u) => `- ${u}`).join("\n")}\n` : ""}`,
+      })),
+      { path: `forge/jobs/${job.id}.json`, content: `${JSON.stringify(order, null, 2)}\n` },
+    ];
+    const w = await ctx.github.writeFiles(files, `forge: promotion kit ${job.id}`, { title: `Forge: ${job.title}`.slice(0, 200), body: `Job \`${job.id}\`. ${result.summary}` });
+    result.branch = w.branch;
+    result.pr_url = w.pr_url;
+    result.files = w.files;
+  }
+  return { progress: { done: totalOf(p), total: totalOf(p), note: "done" }, finish: { status: "succeeded", result } };
+}
+
+async function tickJob(job: JobRow, ctx: JobContext): Promise<JobStep> {
+  const p = paramsOf(orderOf(job));
+  const st = stateOf(job);
+  if (st.submitting) {
+    return failStep(
+      `The ${st.submitting} batch was being submitted to Claude when the Worker was stopped, before its id was saved. The job stops here rather than risk paying for the same batch twice; a batch that was recorded before the stop is cancelled and settled automatically. Order the kit again to retry.`,
+    );
+  }
+  if (st.engine === undefined) {
+    // A pass is always saved together with its batch: never guess, stop.
+    if (st.phase !== "start") return failStep(`the ${st.phase} batch was lost from the job state`);
+    return begin(job, ctx, p);
+  }
+
+  const params = st.phase === "research" ? buildPassA(p) : await readJson<Record<string, unknown>>(ctx, job.id, PARAMS_B);
+  if (!params) return failStep("the stored writing params were lost");
+  const step = await batchEngine.onTick({ ...job, state_json: JSON.stringify(st.engine) }, params, guardSubmits(ctx, st, "summary"));
+  if (!step.finish) {
+    const before = st.phase === "writing" ? researchItems(p).length : 0;
+    const progress = { done: before + (step.progress?.done ?? 0), total: totalOf(p), note: step.progress?.note };
+    return { progress, ...(step.state !== undefined ? { state: { ...st, engine: step.state } } : {}) };
+  }
+  // Pass A ended, even with every item failed: the writing still works from the game data.
+  if (st.phase === "research") return startWriting(job, ctx, p);
+  return finishKit(job, ctx, p, step.finish.status === "failed" ? step.finish.error : null);
+}
+
+const codeOf = (e: unknown) => (e as { code?: unknown } | null)?.code;
+
+export const promoJobType: JobType = {
+  id: PROMO_TYPE_ID,
+
+  describe() {
+    const list = (values: readonly (string | number)[]) => ({ type: "array", uniqueItems: true, items: { enum: [...values] } });
+    return {
+      summary:
+        "Game promotion kit, written with Claude only, in two Batch passes. Pass A researches with web search: 5 to 8 similar games and their positioning, store keywords per language (when store_listing or ad_copy is chosen), and creators, media and communities per region (when creator_outreach is chosen). Pass B writes each chosen piece natively in each language: store listings within each store's character limits, press kit, social media calendar, short vertical-video scripts, ad copy for Meta, Google and TikTok, a launch trailer script, community posts, and a creator outreach list with DM and email templates. Finally a Thai launch plan (positioning, 8 weeks before to 4 weeks after launch, checklist, how to use each piece, what to measure). The estimate is an exact worst case. Read the plan with forge_read_output item _summary, pieces by id (e.g. store_listing-th). Repo files in context_paths are read as data.",
+      params_schema: {
+        type: "object",
+        additionalProperties: false,
+        required: ["game"],
+        properties: {
+          game: {
+            type: "object",
+            additionalProperties: false,
+            required: ["name", "pitch"],
+            properties: {
+              name: { type: "string", minLength: 1, maxLength: LIMITS.name },
+              pitch: { type: "string", minLength: 1, maxLength: LIMITS.pitch, description: "What the game is: setting and story, core loop, what makes it special." },
+              genre: { type: "string", maxLength: LIMITS.genre },
+              features: { type: "array", maxItems: LIMITS.features, items: { type: "string", minLength: 1, maxLength: LIMITS.feature } },
+              audience: { type: "string", maxLength: LIMITS.audience },
+              platforms: { ...list(PLATFORMS), minItems: 1, description: "Default mobile." },
+              business_model: { type: "string", maxLength: LIMITS.business_model, description: "e.g. free-to-play with cosmetics, premium $9.99." },
+              release: { type: "string", maxLength: LIMITS.release, description: "Release date or window, if known." },
+              links: { type: "array", maxItems: LIMITS.links, items: { type: "string", format: "uri", maxLength: LIMITS.link }, description: "http(s) links, given to the writers as text; never fetched." },
+              tone: { type: "string", maxLength: LIMITS.tone, description: "Brand voice." },
+            },
+          },
+          context_paths: { type: "array", maxItems: LIMITS.context_paths, items: { type: "string", maxLength: LIMITS.context_path }, description: "Relative paths of up to 3 text files in the order's repo (design doc, lore), read at run time, each cut to 40,000 characters, given to the writers as data. A missing file fails the job before any paid call." },
+          languages: { ...list(LANGUAGES), minItems: 1, maxItems: LIMITS.languages, default: DEFAULT_LANGUAGES, description: "The first is the primary language (trailer script and creator outreach use it)." },
+          deliverables: { ...list(DELIVERABLES), minItems: 1, default: DEFAULT_DELIVERABLES },
+          stores: { ...list(STORES), minItems: 1, description: "Default from platforms: mobile gives google_play and app_store, pc gives steam, web gives web." },
+          channels: { ...list(CHANNELS), minItems: 1, default: DEFAULT_CHANNELS },
+          calendar_days: { type: "integer", enum: [...CALENDAR_DAYS], default: DEFAULT_CALENDAR_DAYS },
+          video_count: { type: "integer", minimum: LIMITS.video_min, maximum: LIMITS.video_max, default: DEFAULT_VIDEO_COUNT },
+          regions: { ...list(REGIONS), minItems: 1, maxItems: LIMITS.regions, default: DEFAULT_REGIONS, description: "Markets for research and creator outreach." },
+          research: { type: "boolean", default: true, description: "Research competitors and keywords first. Creator research runs whenever creator_outreach is chosen." },
+          depth: { type: "string", enum: [...DEPTHS], default: "standard", description: "deep: more web searches per research item and a stronger model writes the launch plan." },
+          save_to_repo: { type: "boolean", description: "Also commit every piece to forge/outputs/<job_id>/ on branch forge/<job_id> and open a PR." },
+        },
+      },
+    };
+  },
+
+  validate(order) {
+    return checkParams(order.params).errors;
+  },
+
+  estimate: estimateFor,
+
+  allowedPaths: ["forge/outputs/", "forge/jobs/"],
+
+  // No outside call here: start() runs inside the approving request's
+  // waitUntil, which Cloudflare may cut off about 30 s after the response.
+  // The repo files and every paid call come in onTick.
+  async start(job): Promise<JobStep> {
+    const p = paramsOf(orderOf(job));
+    return { progress: { done: 0, total: totalOf(p), note: "queued: work starts within a few minutes" }, state: FRESH };
+  },
+
+  async onTick(job, ctx): Promise<JobStep> {
+    try {
+      return await tickJob(job, ctx);
+    } catch (e) {
+      // Cancelled or stopped while the step ran: nothing more is paid for, and nothing more to save.
+      if (codeOf(e) === "job_not_running") return {};
+      throw e;
+    }
+  },
+
+  async onCallback(): Promise<JobStep> {
+    return {};
+  },
+
+  async summarize(job) {
+    return job.result_json ? (JSON.parse(job.result_json) as JobResult).summary : "";
+  },
+};

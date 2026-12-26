@@ -153,7 +153,7 @@ describe("order page", () => {
     const svc = buildServices(env, { now: () => T0, pricing: PRICING });
     const deps = { db: env.DB, registry: svc.registry, pricing: PRICING, pwaOrigin: "https://forge.test", results: env.RESULTS, now: () => T0, makeContext: svc.makeContext };
     const list = (await TOOLS.find((t) => t.name === "forge_list_job_types")!.run({}, deps, MCP)) as { job_types: { type: string }[] };
-    expect(list.job_types.map((t) => t.type)).toEqual(["echo", "prompt.batch", "scene.threejs", "image.generate", "voice.lines", "prop.model", "seo.audit", "trend.report"]);
+    expect(list.job_types.map((t) => t.type)).toEqual(["echo", "prompt.batch", "scene.threejs", "image.generate", "voice.lines", "prop.model", "seo.audit", "trend.report", "promo.kit"]);
     const propose = TOOLS.find((t) => t.name === "forge_propose_job")!;
     await expect(propose.run({ order: { ...order(), type: "forge.plan", params: { request: "x" } } }, deps, MCP)).rejects.toMatchObject({ code: "invalid" });
   });
@@ -177,5 +177,36 @@ describe("plan draft parsing", () => {
     const trend = parseDraft(JSON.stringify({ job_type: "trend.report", system: "indie studio, wuxia", items: [] }));
     expect(draftParams(trend)).toEqual({ focus: "indie studio, wuxia" });
     expect(svc.registry.get("trend.report")!.validate({ ...order(), type: "trend.report", params: draftParams(trend) })).toEqual([]);
+  });
+
+  it("turns a promotion-kit draft into params promo.kit accepts, dropping what it does not know", async () => {
+    const { parseDraft, draftParams, promoDraftComplete } = await import("../src/jobtypes/plan");
+    const svc = buildServices(env, { now: () => T0, pricing: PRICING });
+    const promo = parseDraft(JSON.stringify({
+      job_type: "promo.kit",
+      system: "เกมแอ็กชันกำลังภายในบนมือถือ",
+      items: [
+        { id: "name", prompt: "ดาบพเนจร" }, { id: "genre", prompt: "wuxia RPG" }, { id: "tone", prompt: "ขรึม ลึกลับ" },
+        { id: "platforms", prompt: "Mobile, PC, vr" }, { id: "languages", prompt: "th, EN, zh-hans, ja, ko" },
+        { id: "deliverables", prompt: "store_listing, ad_copy, posters" }, { id: "regions", prompt: "th sea global jp" },
+        { id: "feature-1", prompt: "ต่อสู้แบบคอมโบ" }, { id: "feature-2", prompt: "  " }, { id: "link-1", prompt: "https://example.com/game" }, { id: "link-2", prompt: "javascript:alert(1)" },
+      ],
+    }));
+    expect(promoDraftComplete(promo)).toBe(true);
+    expect(draftParams(promo)).toEqual({
+      game: { name: "ดาบพเนจร", pitch: "เกมแอ็กชันกำลังภายในบนมือถือ", genre: "wuxia RPG", tone: "ขรึม ลึกลับ", features: ["ต่อสู้แบบคอมโบ"], links: ["https://example.com/game"], platforms: ["mobile", "pc"] },
+      languages: ["th", "en", "zh-Hans", "ja"],
+      deliverables: ["store_listing", "ad_copy"],
+      regions: ["TH", "SEA", "global"],
+    });
+    expect(svc.registry.get("promo.kit")!.validate({ ...order(), type: "promo.kit", params: draftParams(promo) })).toEqual([]);
+    // A console-only game implies no store: the draft leaves store listings out and stays valid.
+    const consoleOnly = parseDraft(JSON.stringify({ job_type: "promo.kit", system: "x", items: [{ id: "name", prompt: "N" }, { id: "platforms", prompt: "console" }] }));
+    expect(draftParams(consoleOnly)).toMatchObject({ deliverables: ["press_kit", "social_calendar", "video_scripts"] });
+    expect(svc.registry.get("promo.kit")!.validate({ ...order(), type: "promo.kit", params: draftParams(consoleOnly) })).toEqual([]);
+    // Without a name the draft is not feasible and its params say why.
+    const noName = parseDraft(JSON.stringify({ job_type: "promo.kit", system: "a game", items: [{ id: "genre", prompt: "rpg" }] }));
+    expect(promoDraftComplete(noName)).toBe(false);
+    expect(svc.registry.get("promo.kit")!.validate({ ...order(), type: "promo.kit", params: draftParams(noName) }).map((e) => e.field)).toEqual(["params.game.name"]);
   });
 });

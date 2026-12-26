@@ -23,8 +23,11 @@ export const PROP_TYPE = "prop.model";
 /** Draft types the owner finishes on their own page (model, references, cost). */
 export const SEO_TYPE = "seo.audit";
 export const TREND_TYPE = "trend.report";
+export const PROMO_TYPE = "promo.kit";
 /** Types the order page hands to their own page instead of editing in place. */
-export const MEDIA_TYPES = [IMAGE_TYPE, PROP_TYPE, SEO_TYPE, TREND_TYPE];
+export const MEDIA_TYPES = [IMAGE_TYPE, PROP_TYPE, SEO_TYPE, TREND_TYPE, PROMO_TYPE];
+/** Types whose draft is fully described by the planning rules (draftParams builds their params). */
+const RULE_DRAFTED = [SEO_TYPE, TREND_TYPE, PROMO_TYPE];
 
 export interface PlanDraft {
   feasible: boolean;
@@ -86,7 +89,10 @@ function priceLines(pricing: Pricing): string {
 
 /** The planning request. The owner's text is data inside delimiters (CLAUDE.md rule 7). */
 export function planRequestParams(request: string, targets: JobType[], pricing: Pricing): Record<string, unknown> {
-  const types = targets.map((t) => `- "${t.id}": ${t.describe().summary}\n  params schema: ${JSON.stringify(t.describe().params_schema)}`).join("\n");
+  // Report types are drafted through the rules below into system and items, never into their own params: their schema would only lengthen the prompt.
+  const types = targets
+    .map((t) => `- "${t.id}": ${t.describe().summary}${RULE_DRAFTED.includes(t.id) ? "" : `\n  params schema: ${JSON.stringify(t.describe().params_schema)}`}`)
+    .join("\n");
   const system = `You turn a request from the owner of a game studio into a job for Forge, a batch runner.
 
 Job types you can choose (job_type):
@@ -101,6 +107,7 @@ Rules for the draft:
 - For "${IMAGE_TYPE}": "system" is the art direction shared by every picture (style, medium, palette, era, line quality, lighting, what to avoid); each item prompt describes one picture concretely (subject, pose, composition, framing, background, mood) in English; one item per picture the owner needs, never fewer than asked; at most 200 items. Leave model, max_tokens and web_search_max_uses at their defaults; summarize false. The owner picks the image model, size and reference pictures on the next page.
 - "${SEO_TYPE}" when the owner wants a website's SEO analysed or improved (on-page, technical, backlinks, off-page): "system" is what the site and business are, who the audience is, the market and goals, in the owner's language (under 2000 characters); items: one item {"id": "site", "prompt": "<the site's URL exactly as the owner gave it>"}, then up to 20 items with id "kw-<n>" whose prompt is one target keyword or phrase the owner named or clearly implied; summarize false. If the owner gave no URL, set feasible false and ask for it in warnings (Thai).
 - "${TREND_TYPE}" when the owner wants trend research or a market-opportunity report about games or apps: "system" is the owner's situation and focus (team, skills, products, genres, budget, which markets interest them; under 2000 characters); items: up to 10 extra research topics the owner asked about, one per item (under 200 characters each), or none; summarize false.
+- "${PROMO_TYPE}" when the owner wants promotion or marketing material for one game (store listing, press kit, social media posts or calendar, short video or trailer scripts, ad copy, community posts, creator or influencer outreach, a launch plan): "system" is the game's pitch in the owner's language (what the game is, setting and story, core loop; under 3000 characters); items, each a short value (under 200 characters) with one of these ids: "name" (the game's name, required), "genre", "audience", "tone" (brand voice), "business_model", "release", "platforms" (comma-separated from mobile, pc, console, web), "languages" (comma-separated from th, en, zh-Hans, zh-Hant, ja, ko, vi, id, ms, es, pt-BR; at most 4, the primary one first), "deliverables" (comma-separated from store_listing, press_kit, social_calendar, video_scripts, ad_copy, trailer_script, community, creator_outreach), "regions" (comma-separated from TH, SEA, global, JP, KR, CN, US, EU; at most 3), up to 12 "feature-<n>" (one key feature each) and up to 5 "link-<n>" (one http(s) URL each); leave out what the owner did not say; summarize false. If the owner gave neither the game's name nor what the game is, set feasible false and ask for them in warnings (Thai).
 - For "${PROP_TYPE}": "system" is a short shared style (under 200 characters, e.g. "stylized low-poly wuxia game asset, hand-painted texture"); each item prompt describes one object's shape and materials in English in under 500 characters; at most 30 items; summarize false.
 - For "${SCENE_TYPE}": "system" is the art direction shared by every scene (palette, era, mood, level of detail); each item prompt describes one scene in concrete visual detail; model sonnet unless the owner asks otherwise (opus for complex characters); max_tokens 32000, or 48000 for very detailed scenes (it includes thinking); review_rounds 1 by default, 2 when the owner stresses quality, 0 when the owner stresses cost; set web_search_max_uses 0 and summarize false. At most 30 items.
 - Split the work into independent items. Each item is run alone and cannot see other items, so every item prompt must be self-contained. Aim for as many items as the request needs, up to 100.
@@ -116,7 +123,7 @@ Rules for the draft:
 - feasible: false if the request cannot be done by this job type at all; then explain why in warnings and leave items empty.
 
 Answer with one JSON object and nothing else:
-{"feasible": true, "job_type": "${BATCH_TYPE}|${SCENE_TYPE}|${IMAGE_TYPE}|${PROP_TYPE}|${SEO_TYPE}|${TREND_TYPE}", "review_rounds": 1, "title": "...", "model": "haiku|sonnet|opus|fable", "max_tokens": 4000, "web_search_max_uses": 0, "system": "...", "items": [{"id": "...", "prompt": "..."}], "summarize": false, "summary_instructions": "", "warnings": ["..."]}`;
+{"feasible": true, "job_type": "${BATCH_TYPE}|${SCENE_TYPE}|${IMAGE_TYPE}|${PROP_TYPE}|${SEO_TYPE}|${TREND_TYPE}|${PROMO_TYPE}", "review_rounds": 1, "title": "...", "model": "haiku|sonnet|opus|fable", "max_tokens": 4000, "web_search_max_uses": 0, "system": "...", "items": [{"id": "...", "prompt": "..."}], "summarize": false, "summary_instructions": "", "warnings": ["..."]}`;
 
   return {
     model: PLAN_MODEL,
@@ -162,7 +169,7 @@ export function parseDraft(text: string): PlanDraft {
 
   return {
     feasible: raw.feasible !== false,
-    job_type: [SCENE_TYPE, IMAGE_TYPE, PROP_TYPE, SEO_TYPE, TREND_TYPE].includes(raw.job_type as string) ? (raw.job_type as string) : BATCH_TYPE,
+    job_type: [SCENE_TYPE, IMAGE_TYPE, PROP_TYPE, SEO_TYPE, TREND_TYPE, PROMO_TYPE].includes(raw.job_type as string) ? (raw.job_type as string) : BATCH_TYPE,
     review_rounds: int(raw.review_rounds, 0, 2, 1),
     title: str(raw.title, 200).trim() || "งานจากหน้าสั่งงาน",
     model: ["haiku", "sonnet", "opus", "fable"].includes(raw.model as string) ? (raw.model as string) : "sonnet",
@@ -201,6 +208,7 @@ export function draftParams(d: PlanDraft): Record<string, unknown> {
       ...(topics.length > 0 ? { topics } : {}),
     };
   }
+  if (d.job_type === PROMO_TYPE) return promoDraftParams(d);
   if (d.job_type === PROP_TYPE) {
     const style = d.system.trim().slice(0, 200);
     return {
@@ -225,4 +233,68 @@ export function draftParams(d: PlanDraft): Record<string, unknown> {
     ...(d.summarize ? { summary: d.summary_instructions.trim() !== "" ? { instructions: d.summary_instructions } : {} } : {}),
     items: d.items,
   };
+}
+
+const PROMO_LISTS = {
+  platforms: ["mobile", "pc", "console", "web"],
+  languages: ["th", "en", "zh-Hans", "zh-Hant", "ja", "ko", "vi", "id", "ms", "es", "pt-BR"],
+  deliverables: ["store_listing", "press_kit", "social_calendar", "video_scripts", "ad_copy", "trailer_script", "community", "creator_outreach"],
+  regions: ["TH", "SEA", "global", "JP", "KR", "CN", "US", "EU"],
+} as const;
+const PROMO_MAX = { platforms: 4, languages: 4, deliverables: 8, regions: 3 } as const;
+const PROMO_TEXT = { genre: 200, audience: 1000, tone: 500, business_model: 200, release: 100 } as const;
+
+/** A promo.kit draft names the game and says what it is. */
+export function promoDraftComplete(d: PlanDraft): boolean {
+  return d.system.trim() !== "" && (d.items.find((it) => it.id === "name")?.prompt.trim() ?? "") !== "";
+}
+
+/**
+ * A promo.kit draft as params the job type accepts: known values only, each
+ * cut to its limit, lists matched case-insensitively and de-duplicated.
+ * Without a name or a pitch the params stay invalid on purpose, so the order
+ * page asks the owner for them.
+ */
+function promoDraftParams(d: PlanDraft): Record<string, unknown> {
+  const value = (id: string) => d.items.find((it) => it.id === id)?.prompt.trim().replace(/\s+/g, " ") ?? "";
+  const pickList = (id: keyof typeof PROMO_LISTS): string[] => {
+    const allowed: readonly string[] = PROMO_LISTS[id];
+    const out: string[] = [];
+    for (const raw of value(id).split(/[,;\s]+/)) {
+      const hit = allowed.find((a) => a.toLowerCase() === raw.toLowerCase());
+      if (hit && !out.includes(hit)) out.push(hit);
+    }
+    return out.slice(0, PROMO_MAX[id]);
+  };
+  const numbered = (prefix: string, max: number, len: number) =>
+    d.items.filter((it) => it.id.startsWith(prefix)).map((it) => it.prompt.trim().replace(/\s+/g, " ").slice(0, len)).filter((v) => v !== "").slice(0, max);
+  const links = numbered("link-", 5, 500).filter((l) => {
+    try {
+      const u = new URL(l);
+      return u.protocol === "http:" || u.protocol === "https:";
+    } catch {
+      return false;
+    }
+  });
+  const features = numbered("feature-", 12, 200);
+  const platforms = pickList("platforms");
+  const game: Record<string, unknown> = { name: value("name").slice(0, 100), pitch: d.system.trim().slice(0, 3000) };
+  for (const [k, max] of Object.entries(PROMO_TEXT)) {
+    const v = value(k).slice(0, max);
+    if (v !== "") game[k] = v;
+  }
+  if (features.length > 0) game.features = features;
+  if (links.length > 0) game.links = links;
+  if (platforms.length > 0) game.platforms = platforms;
+  const out: Record<string, unknown> = { game };
+  for (const k of ["languages", "deliverables", "regions"] as const) {
+    const list = pickList(k);
+    if (list.length > 0) out[k] = list;
+  }
+  // A console-only game implies no store: leave store listings out rather than draft an invalid order.
+  if (platforms.length > 0 && platforms.every((x) => x === "console")) {
+    const chosen = ((out.deliverables as string[] | undefined) ?? ["store_listing", "press_kit", "social_calendar", "video_scripts"]).filter((x) => x !== "store_listing");
+    out.deliverables = chosen.length > 0 ? chosen : ["press_kit", "social_calendar", "video_scripts"];
+  }
+  return out;
 }
