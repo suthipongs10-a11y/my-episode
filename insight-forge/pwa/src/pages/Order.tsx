@@ -3,6 +3,7 @@ import { ApiError, api } from "../api";
 import { MODEL_LABEL, usd, usdRange } from "../format";
 import type { FieldErrorView, OrderDraft, OrderEstimate } from "../types";
 import { handOff } from "../media/handoff";
+import { DEFAULT_FORM, DELIVERABLES, known, label as optionLabel, LANGUAGES, MAX_LANGUAGES } from "../media/promoOrder";
 
 /** Drafts the owner finishes on a media page, where the model, references and service cost are chosen. */
 const MEDIA_PAGE: Record<string, { label: string; href: string }> = {
@@ -89,10 +90,11 @@ function MediaDraftSummary({ draft, label }: { draft: OrderDraft; label: string 
   }
   if (draft.type === "promo.kit") {
     const game = (raw.game && typeof raw.game === "object" ? raw.game : {}) as Record<string, unknown>;
-    const languages = strList(raw.languages);
-    const deliverables = strList(raw.deliverables);
+    // Read the draft as the promo page will, so the names and the count match what gets ordered there.
+    const languages = known(raw.languages, LANGUAGES, MAX_LANGUAGES) ?? DEFAULT_FORM.languages;
+    const deliverables = known(raw.deliverables, DELIVERABLES);
     return (
-      <p>ร่างเป็นงาน{label} เกม <strong>{str(game.name) || "-"}</strong> ภาษา {languages.length ? languages.join(", ") : "ค่าเริ่มต้น (th, en)"} สื่อ {deliverables.length ? `${deliverables.length} อย่าง` : "ชุดเริ่มต้น 4 อย่าง"} ตรวจข้อมูลเกมและดูราคาต่อในหน้า{label}</p>
+      <p>ร่างเป็นงาน{label} เกม <strong>{str(game.name) || "-"}</strong> ภาษา {languages.map((l) => optionLabel(LANGUAGES, l)).join(", ")} สื่อ {deliverables ? `${deliverables.length} อย่าง` : `ชุดเริ่มต้น ${DEFAULT_FORM.deliverables.length} อย่าง`} ตรวจข้อมูลเกมและดูราคาต่อในหน้า{label}</p>
     );
   }
   const items = (Array.isArray(raw.items) ? raw.items : []) as { id?: unknown; prompt?: unknown }[];
