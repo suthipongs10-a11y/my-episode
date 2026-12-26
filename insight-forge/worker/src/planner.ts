@@ -71,15 +71,29 @@ export async function preparePlan(svc: Services, request: unknown): Promise<Plan
       }
       await finish(svc.db, jobId, { status: "succeeded", result: { summary: `${draft.items.length} items drafted for ${draft.job_type} with ${draft.model}` } }, svc.now());
       const done = await getJob(svc.db, jobId);
+      const promoIncomplete = draft.job_type === PROMO_TYPE && !promoDraftComplete(draft);
       return {
         plan_job_id: jobId,
         plan_cost_usd: microToUsd(done.spent_micro),
-        feasible: draft.feasible && (draft.items.length > 0 || draft.job_type === TREND_TYPE) && (draft.job_type !== PROMO_TYPE || promoDraftComplete(draft)),
-        warnings: draft.warnings,
+        feasible: draft.feasible && (draft.items.length > 0 || draft.job_type === TREND_TYPE) && !promoIncomplete,
+        warnings: promoIncomplete ? withPromoWarning(draft) : draft.warnings,
         order: { type: draft.job_type, title: draft.title, repo, ref: "main", requested_by: "forge-app", max_cost_usd: 0, params: draftParams(draft) },
       };
     },
   };
+}
+
+/** Shown when a promo.kit draft lacks the game's name or pitch, so the owner sees why it cannot run. */
+export const PROMO_INCOMPLETE_WARNING = "ระบุชื่อเกมและเล่าว่าเกมคืออะไร";
+
+/**
+ * The draft's warnings with PROMO_INCOMPLETE_WARNING added, unless it is
+ * there already, or the model itself judged the draft infeasible and said why.
+ */
+export function withPromoWarning(draft: PlanDraft): string[] {
+  if (draft.warnings.includes(PROMO_INCOMPLETE_WARNING)) return draft.warnings;
+  if (!draft.feasible && draft.warnings.length > 0) return draft.warnings;
+  return [...draft.warnings, PROMO_INCOMPLETE_WARNING];
 }
 
 /** Bytes of the previous report carried into the next daily run. */

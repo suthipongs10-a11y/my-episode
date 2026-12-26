@@ -15,7 +15,30 @@ import type { Channel, Deliverable, Depth, Language, PromoParams, Region, Store 
 
 export const RESEARCH_TOKENS: Record<Depth, number> = { standard: 6000, deep: 8000 };
 export const SEARCHES: Record<Depth, number> = { standard: 5, deep: 10 };
-export const WRITING_TOKENS = 16_000;
+/**
+ * Longest answer per writing piece, in tokens, scaled to what the piece asks
+ * for (Thai and other non-Latin scripts take many tokens). A flat limit cut the
+ * big pieces off mid-document and overpaid for the small ones.
+ */
+export const WRITING_TOKENS = {
+  /** A full listing per store: titles, descriptions, captions, character counts. */
+  store_listing_base: 4_000,
+  store_listing_per_store: 6_000,
+  /** One table row per post: about days x channels rows. */
+  social_calendar_base: 2_000,
+  social_calendar_per_post: 200,
+  social_calendar_min: 8_000,
+  /** One script per video: hook, shot list, on-screen text, voice-over. */
+  video_scripts_base: 2_000,
+  video_scripts_per_video: 3_000,
+  press_kit: 12_000,
+  ad_copy: 14_000,
+  trailer_script: 10_000,
+  community: 14_000,
+  creator_outreach: 14_000,
+  /** Below the gateway's own per-request limit (64,000). */
+  max: 48_000,
+} as const;
 export const SUMMARY_MODEL: Record<Depth, "sonnet" | "opus"> = { standard: "sonnet", deep: "opus" };
 export const SUMMARY_TOKENS: Record<Depth, number> = { standard: 16_000, deep: 24_000 };
 /** Each research answer enters a writing prompt cut to this many JSON bytes. */
@@ -101,6 +124,27 @@ export function writingItems(p: PromoParams): WritingItem[] {
   return out;
 }
 
+/** The longest answer one writing piece may have: what pass B asks for it and what the estimate prices. */
+export function writingTokens(p: PromoParams, d: Deliverable): number {
+  const t = WRITING_TOKENS;
+  const n = (() => {
+    switch (d) {
+      case "store_listing":
+        return t.store_listing_base + t.store_listing_per_store * p.stores.length;
+      case "social_calendar":
+        return Math.max(t.social_calendar_min, t.social_calendar_base + t.social_calendar_per_post * p.calendar_days * p.channels.length);
+      case "video_scripts":
+        return t.video_scripts_base + t.video_scripts_per_video * p.video_count;
+      default:
+        return t[d];
+    }
+  })();
+  return Math.min(t.max, n);
+}
+
+/** Every writing piece's token limit, by id. */
+export const writingTokenMap = (p: PromoParams): Map<string, number> => new Map(writingItems(p).map((w) => [w.id, writingTokens(p, w.deliverable)]));
+
 // ---------------------------------------------------------------- the game, as data
 
 /** The order's description of the game, cleaned so it cannot close its markers. Depends on the order alone. */
@@ -125,6 +169,14 @@ export function gameBlock(p: PromoParams): string {
 
 /** A repo file as the prompt sees it: cleaned, cut to its character and byte limits. */
 export const contextText = (raw: string): string => safe(raw.slice(0, CONTEXT_FILE_CHARS), CONTEXT_FILE_BYTES, true);
+
+/**
+ * The same, from the file's bytes. Only the start is decoded: a UTF-16 unit
+ * takes at most 3 UTF-8 bytes, so this prefix always holds more than the
+ * characters kept, and a character split at its end falls beyond the cut.
+ */
+export const CONTEXT_DECODE_BYTES = CONTEXT_FILE_CHARS * 4;
+export const contextFromBytes = (bytes: Uint8Array): string => contextText(new TextDecoder().decode(bytes.subarray(0, CONTEXT_DECODE_BYTES)));
 
 export interface ContextFile {
   path: string;
@@ -274,10 +326,15 @@ export function summarySystem(p: PromoParams, notes: Map<string, ResearchNote>):
   return `${SUMMARY_SYSTEM}\n\n${DATA_RULE}\n\nThe game:\n${gameBlock(p)}${competitors}`;
 }
 
+/**
+ * Pass B as engine params. The engine gives every item one max_tokens, so this
+ * is the largest piece's limit; each request is then sent with its own piece's
+ * limit (writingTokenMap), and the estimate prices each piece at that limit.
+ */
 export function buildPassB(p: PromoParams, files: ContextFile[], notes: Map<string, ResearchNote>): Record<string, unknown> {
   return {
     model: "sonnet",
-    max_tokens: WRITING_TOKENS,
+    max_tokens: Math.max(...writingTokenMap(p).values()),
     system: writingSystem(p, files),
     items: writingPrompts(p, notes),
     summary: {

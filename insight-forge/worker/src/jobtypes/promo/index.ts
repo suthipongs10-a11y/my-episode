@@ -1,5 +1,6 @@
+import { ForgeError } from "../../core/errors";
 import type { JobRow } from "../../core/jobs";
-import { outputsKey, type Estimate, type FileWrite, type JobContext, type JobOrder, type JobOutputs, type JobResult, type JobStep, type JobType } from "../../core/registry";
+import { outputsKey, type BatchRequest, type Estimate, type FileWrite, type JobContext, type JobOrder, type JobOutputs, type JobResult, type JobStep, type JobType } from "../../core/registry";
 import { batchEngine, SUMMARY_ID } from "../prompt_batch";
 import { headlineOf } from "../seo/outputs";
 import {
@@ -7,7 +8,7 @@ import {
   DELIVERABLES, DEPTHS, LANGUAGES, LIMITS, PLATFORMS, REGIONS, STORES, type PromoParams,
 } from "./params";
 import {
-  buildPassA, buildPassB, contextText, needsResearch, researchIds, researchItems, widestPassB, writingItems, type ContextFile, type ResearchNote,
+  buildPassA, buildPassB, contextFromBytes, needsResearch, researchIds, researchItems, widestPassB, writingItems, writingTokenMap, type ContextFile, type ResearchNote,
 } from "./prompts";
 
 export const PROMO_TYPE_ID = "promo.kit";
@@ -35,7 +36,12 @@ interface State {
   phase: Phase;
   engine?: unknown;
   submitting?: Submission;
+  /** Ticks whose repo-file read failed for a reason that may pass (GitHub 5xx, rate limit). */
+  reads?: number;
 }
+
+/** Ticks a passing repo-file error is retried before the job gives up. Nothing is paid before the files are read. */
+const MAX_READS = 5;
 
 const FRESH: State = { v: 1, phase: "start" };
 const orderOf = (job: JobRow) => JSON.parse(job.order_json) as JobOrder;
@@ -63,23 +69,65 @@ const failStep = (error: string): JobStep => ({ finish: { status: "failed", erro
 
 const totalOf = (p: PromoParams) => researchItems(p).length + writingItems(p).length + 1;
 
+type Priced = Omit<Estimate, "models"> & { models: string[] };
+const NUMBERS = ["requests", "input_tokens", "output_tokens", "min_micro", "max_micro"] as const;
+
+function combine(parts: Priced[], sign: (i: number) => 1 | -1 = () => 1): Priced {
+  const out: Priced = { requests: 0, input_tokens: 0, output_tokens: 0, models: [], min_micro: 0, max_micro: 0 };
+  parts.forEach((e, i) => {
+    for (const k of NUMBERS) out[k] += sign(i) * e[k];
+  });
+  out.models = [...new Set(parts.flatMap((e) => e.models))];
+  return out;
+}
+
+/**
+ * Pass B priced the way it is sent: each piece at its own max_tokens (the
+ * engine prices one max_tokens per call, so pieces are priced in groups that
+ * share one), plus the launch plan, which is what the engine adds for the
+ * summary on top of the same items.
+ */
+function estimatePassB(order: JobOrder, params: Record<string, unknown>, tokens: Map<string, number>, ctx: { pricing: JobContext["pricing"] }): Priced {
+  const { summary: _plan, ...plain } = params;
+  const items = params.items as { id: string; prompt: string }[];
+  const groups = new Map<number, typeof items>();
+  for (const it of items) {
+    const t = tokens.get(it.id);
+    if (t === undefined) throw new Error(`no max_tokens for promo.kit piece ${it.id}`);
+    groups.set(t, [...(groups.get(t) ?? []), it]);
+  }
+  const pieces = [...groups].map(([max_tokens, group]) => batchEngine.estimate(order, { ...plain, max_tokens, items: group }, ctx));
+  const withPlan = batchEngine.estimate(order, params, ctx);
+  const withoutPlan = batchEngine.estimate(order, plain, ctx);
+  const plan = combine([withPlan, withoutPlan], (i) => (i === 0 ? 1 : -1));
+  return combine([...pieces, { ...plan, models: withPlan.models }]);
+}
+
 /** Both passes, pass B at its widest. Exact: the gateway reserves the same bounds. */
 function estimateFor(order: JobOrder, ctx: { pricing: JobContext["pricing"] }): Estimate {
   const p = paramsOf(order);
-  const parts = [...(needsResearch(p) ? [batchEngine.estimate(order, buildPassA(p), ctx)] : []), batchEngine.estimate(order, widestPassB(p), ctx)];
-  return {
-    requests: parts.reduce((n, e) => n + e.requests, 0),
-    input_tokens: parts.reduce((n, e) => n + e.input_tokens, 0),
-    output_tokens: parts.reduce((n, e) => n + e.output_tokens, 0),
-    models: [...new Set(parts.flatMap((e) => e.models))],
-    min_micro: parts.reduce((n, e) => n + e.min_micro, 0),
-    max_micro: parts.reduce((n, e) => n + e.max_micro, 0),
-  };
+  const parts = [...(needsResearch(p) ? [batchEngine.estimate(order, buildPassA(p), ctx)] : []), estimatePassB(order, widestPassB(p), writingTokenMap(p), ctx)];
+  return combine(parts);
 }
 
-/** A context whose batch submissions are checkpoint-safe (marker before, batch id right after). */
-function guardSubmits(ctx: JobContext, base: State, label: Submission): JobContext {
-  const submitBatch: JobContext["claude"]["submitBatch"] = async (stage, requests) => {
+/**
+ * Each writing request with its own piece's max_tokens (the engine sends one
+ * for all). Requests that are not pieces, such as the launch plan, pass as they are.
+ */
+export function withPieceTokens(requests: BatchRequest[], tokens: Map<string, number>): BatchRequest[] {
+  return requests.map((r) => {
+    const t = tokens.get(r.custom_id);
+    return t === undefined ? r : { ...r, params: { ...r.params, max_tokens: t } };
+  });
+}
+
+/**
+ * A context whose batch submissions are checkpoint-safe (marker before, batch
+ * id right after), and whose writing requests carry their own max_tokens.
+ */
+function guardSubmits(ctx: JobContext, base: State, label: Submission, tokens?: Map<string, number>): JobContext {
+  const submitBatch: JobContext["claude"]["submitBatch"] = async (stage, input) => {
+    const requests = tokens ? withPieceTokens(input, tokens) : input;
     await ctx.checkpoint({ state: { ...base, submitting: label } });
     const r = await ctx.claude.submitBatch(stage, requests);
     const { submitting: _done, ...rest } = base;
@@ -94,16 +142,31 @@ function guardSubmits(ctx: JobContext, base: State, label: Submission): JobConte
  * Read in a tick, never in start(): start() runs in the approving request's
  * waitUntil, which may be cut off.
  */
-async function loadContext(job: JobRow, ctx: JobContext, p: PromoParams): Promise<{ files: ContextFile[] } | { error: string }> {
+type Loaded = { files: ContextFile[] } | { error: string } | { retry: string };
+
+/**
+ * A read error that will not pass by waiting: the path is missing or not a
+ * file, or the file is past what GitHub serves (10 MB). Anything else (GitHub
+ * 5xx, a rate limit, a network error) is retried on a later tick.
+ */
+function permanent(e: unknown): boolean {
+  const message = e instanceof Error ? e.message : String(e);
+  return /returned 404\b/.test(message) || /is not a readable file/.test(message) || (e instanceof ForgeError && e.code === "invalid");
+}
+
+async function loadContext(job: JobRow, ctx: JobContext, p: PromoParams): Promise<Loaded> {
   if (p.context_paths.length === 0) return { files: [] };
   const stored = await readJson<ContextFile[]>(ctx, job.id, CONTEXT);
   if (stored) return { files: stored };
   const files: ContextFile[] = [];
   for (const path of p.context_paths) {
     try {
-      files.push({ path, text: contextText(await ctx.github.readFile(path)) });
+      // Bytes, not readFile: files over 1 MB come back from the contents API
+      // without content, and only the first 40,000 characters are kept anyway.
+      files.push({ path, text: contextFromBytes(await ctx.github.readFileBytes(path)) });
     } catch (e) {
       const why = e instanceof Error ? e.message.slice(0, 200) : "unreadable";
+      if (!permanent(e)) return { retry: `${path}: ${why}` };
       return { error: `The context file ${path} could not be read from ${job.repo}@${job.ref} (${why}). The job stopped before any paid call; fix params.context_paths and order again.` };
     }
   }
@@ -120,9 +183,16 @@ function notesFrom(outputs: JobOutputs | null): Map<string, ResearchNote> {
 }
 
 /** First tick: read the repo files, then submit pass A, or pass B straight away when there is nothing to research. */
-async function begin(job: JobRow, ctx: JobContext, p: PromoParams): Promise<JobStep> {
+async function begin(job: JobRow, ctx: JobContext, p: PromoParams, st: State): Promise<JobStep> {
   const loaded = await loadContext(job, ctx, p);
   if ("error" in loaded) return failStep(loaded.error);
+  if ("retry" in loaded) {
+    const reads = (st.reads ?? 0) + 1;
+    if (reads >= MAX_READS) {
+      return failStep(`The context files could not be read from ${job.repo}@${job.ref} after ${reads} tries (${loaded.retry}). The job stopped before any paid call; order the kit again.`);
+    }
+    return { progress: { done: 0, total: totalOf(p), note: `could not read the repo files yet, will retry: ${loaded.retry}`.slice(0, 300) }, state: { ...FRESH, reads } };
+  }
   if (!needsResearch(p)) return startWriting(job, ctx, p);
   const base: State = { v: 1, phase: "research" };
   const step = await batchEngine.start(job, buildPassA(p), guardSubmits(ctx, base, "research"));
@@ -145,28 +215,70 @@ async function startWriting(job: JobRow, ctx: JobContext, p: PromoParams): Promi
   const params = buildPassB(p, files, notesFrom(research));
   await writeJson(ctx, job.id, PARAMS_B, params);
   const base: State = { v: 1, phase: "writing" };
-  const step = await batchEngine.start(job, params, guardSubmits(ctx, base, "writing"));
+  const step = await batchEngine.start(job, params, guardSubmits(ctx, base, "writing", writingTokenMap(p)));
   return { progress: { done: researchItems(p).length, total: totalOf(p), note: "writing the promotion pieces" }, state: { ...base, engine: step.state } };
 }
 
 type Item = JobOutputs["items"][number];
 const missing = (id: string, note: string): Item => ({ id, status: "missing", text: "", note });
 
+interface Kit {
+  outputs: JobOutputs;
+  plan: Item;
+  pieces: Item[];
+  notes: Item[];
+}
+
 /**
- * Pass B is done: the launch plan first, then the writing pieces (deliverable
- * order, then language order), then the research notes, every text as
- * Markdown. Safe to run again: each piece is picked by id from its own store.
+ * The kit's outputs.json: the launch plan first, then the writing pieces
+ * (deliverable order, then language order), then the research notes, every
+ * text as Markdown, and a placeholder saying why for anything not there.
+ * Safe to run again: each piece is picked by id from its own store. Research
+ * is read from its own copy, or, when the job stopped before that copy was
+ * made, from outputs.json, where pass A left it.
  */
-async function finishKit(job: JobRow, ctx: JobContext, p: PromoParams, writingFailed: string | null): Promise<JobStep> {
-  const order = orderOf(job);
-  const research = (await readJson<JobOutputs>(ctx, job.id, RESEARCH)) ?? { items: [] };
-  const written = ((await (await ctx.results.get(outputsKey(job.id)))?.json()) as JobOutputs | null) ?? { items: [] };
-  const pick = (from: JobOutputs, id: string) => from.items.find((i) => i.id === id);
-  const plan = pick(written, SUMMARY_ID) ?? missing(SUMMARY_ID, writingFailed ?? "the launch plan could not be written; read the pieces");
-  const pieces = writingItems(p).map((w) => pick(written, w.id) ?? missing(w.id, "no result came back for this piece"));
-  const notes = researchIds(p).map((id) => pick(research, id) ?? missing(id, "no result came back for this research item"));
+async function mergeKit(job: JobRow, ctx: JobContext, p: PromoParams, why: { plan: string; piece: string; note: string }): Promise<Kit | null> {
+  const kept = await readJson<JobOutputs>(ctx, job.id, RESEARCH);
+  const current = (await (await ctx.results.get(outputsKey(job.id)))?.json()) as JobOutputs | null;
+  if (!kept && !current) return null;
+  const research = kept ?? current ?? { items: [] };
+  const written = current ?? { items: [] };
+  const pick = (from: JobOutputs, id: string) => from.items.find((i) => i.id === id && (i.status !== "missing" || i.text !== ""));
+  const plan = pick(written, SUMMARY_ID) ?? missing(SUMMARY_ID, why.plan);
+  const pieces = writingItems(p).map((w) => pick(written, w.id) ?? missing(w.id, why.piece));
+  const notes = researchIds(p).map((id) => pick(research, id) ?? missing(id, why.note));
   const outputs: JobOutputs = { items: [plan, ...pieces, ...notes].map((i) => (i.text !== "" ? { ...i, format: "markdown" as const } : i)) };
   await ctx.results.put(outputsKey(job.id), JSON.stringify(outputs));
+  return { outputs, plan, pieces, notes };
+}
+
+/**
+ * The job is stopping without finishing (cancelled, a ceiling, an error):
+ * whatever was paid for still lands in outputs.json, research included, which
+ * otherwise sits only in its own copy that forge_read_output does not read.
+ * Never throws: the stop itself is what the caller reports.
+ */
+async function mergeOnStop(job: JobRow, ctx: JobContext, reason: string): Promise<void> {
+  try {
+    const p = paramsOf(orderOf(job));
+    if (stateOf(job).phase === "start") return; // nothing was paid for yet
+    const stopped = `the job stopped before this was written (${reason.slice(0, 200)})`;
+    await mergeKit(job, ctx, p, { plan: stopped, piece: stopped, note: stopped });
+  } catch {
+    // Best effort: the outputs keep what the engine last stored.
+  }
+}
+
+/** Pass B is done: merge the kit, then commit it when asked. */
+async function finishKit(job: JobRow, ctx: JobContext, p: PromoParams, writingFailed: string | null): Promise<JobStep> {
+  const order = orderOf(job);
+  const kit = await mergeKit(job, ctx, p, {
+    plan: writingFailed ?? "the launch plan could not be written; read the pieces",
+    piece: "no result came back for this piece",
+    note: "no result came back for this research item",
+  });
+  if (!kit) return failStep(writingFailed ?? "the written pieces were lost");
+  const { outputs, plan, pieces, notes } = kit;
 
   const answered = pieces.filter((i) => i.text !== "").length;
   const clean = pieces.filter((i) => i.status === "ok").length;
@@ -208,7 +320,7 @@ async function tickJob(job: JobRow, ctx: JobContext): Promise<JobStep> {
   if (st.engine === undefined) {
     // A pass is always saved together with its batch: never guess, stop.
     if (st.phase !== "start") return failStep(`the ${st.phase} batch was lost from the job state`);
-    return begin(job, ctx, p);
+    return begin(job, ctx, p, st);
   }
 
   const params = st.phase === "research" ? buildPassA(p) : await readJson<Record<string, unknown>>(ctx, job.id, PARAMS_B);
@@ -292,8 +404,11 @@ export const promoJobType: JobType = {
     try {
       return await tickJob(job, ctx);
     } catch (e) {
-      // Cancelled or stopped while the step ran: nothing more is paid for, and nothing more to save.
-      if (codeOf(e) === "job_not_running") return {};
+      // Cancelled, stopped at a ceiling, or failed while the step ran: keep
+      // what was paid for readable, then stop. Nothing more is paid for.
+      const code = codeOf(e);
+      await mergeOnStop(job, ctx, code === "job_not_running" ? "cancelled or stopped" : e instanceof Error ? e.message : String(e));
+      if (code === "job_not_running") return {};
       throw e;
     }
   },

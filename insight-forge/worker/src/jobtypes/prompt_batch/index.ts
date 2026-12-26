@@ -5,6 +5,7 @@ import type { JobRow } from "../../core/jobs";
 import {
   outputsKey, type BatchRequest, type FieldError, type JobContext, type JobOrder, type JobOutputs, type JobResult, type JobStep, type JobType,
 } from "../../core/registry";
+import { cutJson } from "../seo/text";
 
 /**
  * General-purpose job type: run one prompt per item through the Batch API,
@@ -65,17 +66,13 @@ const SUMMARY_MAX_TOKENS_LIMIT = 32_000;
 const summaryMaxTokens = (p: Params) => p.summary?.max_tokens ?? SUMMARY_MAX_TOKENS;
 const SUMMARY_DEFAULT_MODEL = "sonnet";
 const MAX_SUMMARY_INSTRUCTIONS = 4000;
-/** Each answer enters the summary cut to this many bytes, so its cost is known in advance. */
+/**
+ * Each answer enters the summary cut to this many bytes, measured as the
+ * request is measured (inside JSON, where a newline or a quote takes two
+ * bytes), so its cost is known in advance: the widest summary the estimate
+ * prices has every block at exactly this many bytes.
+ */
 const SUMMARY_BLOCK_BYTES = 12_000;
-
-const enc = new TextEncoder();
-
-function cutBytes(s: string, max: number): string {
-  const bytes = enc.encode(s);
-  if (bytes.byteLength <= max) return s;
-  const marker = " [cut]";
-  return new TextDecoder().decode(bytes.slice(0, max - marker.length)).replace(/\uFFFD+$/, "") + marker;
-}
 
 /**
  * Answers are model output, often built from web pages, and sit between
@@ -86,7 +83,7 @@ const neutral = (s: string) => s.replace(/</g, "\u2039").replace(/>/g, "\u203a")
 
 function summaryBlock(id: string, text: string, sources: string[]): string {
   const src = sources.length > 0 ? `\nSources: ${sources.slice(0, 8).map(neutral).join(" ")}` : "";
-  return cutBytes(`### ${id}\n${neutral(text)}${src}`, SUMMARY_BLOCK_BYTES);
+  return cutJson(`### ${id}\n${neutral(text)}${src}`, SUMMARY_BLOCK_BYTES);
 }
 
 const SUMMARY_SYSTEM = `You combine the answers of a batch job into one summary for the owner of a game studio.
