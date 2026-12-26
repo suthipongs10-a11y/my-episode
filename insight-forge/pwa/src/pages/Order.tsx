@@ -91,10 +91,11 @@ function MediaDraftSummary({ draft, label }: { draft: OrderDraft; label: string 
   if (draft.type === "promo.kit") {
     const game = (raw.game && typeof raw.game === "object" ? raw.game : {}) as Record<string, unknown>;
     // Read the draft as the promo page will, so the names and the count match what gets ordered there.
-    const languages = known(raw.languages, LANGUAGES, MAX_LANGUAGES) ?? DEFAULT_FORM.languages;
+    const languages = known(raw.languages, LANGUAGES, MAX_LANGUAGES);
     const deliverables = known(raw.deliverables, DELIVERABLES);
+    const langText = (languages ?? DEFAULT_FORM.languages).map((l) => optionLabel(LANGUAGES, l)).join(", ");
     return (
-      <p>ร่างเป็นงาน{label} เกม <strong>{str(game.name) || "-"}</strong> ภาษา {languages.map((l) => optionLabel(LANGUAGES, l)).join(", ")} สื่อ {deliverables ? `${deliverables.length} อย่าง` : `ชุดเริ่มต้น ${DEFAULT_FORM.deliverables.length} อย่าง`} ตรวจข้อมูลเกมและดูราคาต่อในหน้า{label}</p>
+      <p>ร่างเป็นงาน{label} เกม <strong>{str(game.name) || "-"}</strong> ภาษา {languages ? langText : `ค่าเริ่มต้น (${langText})`} สื่อ {deliverables ? `${deliverables.length} อย่าง` : `ชุดเริ่มต้น ${DEFAULT_FORM.deliverables.length} อย่าง`} ตรวจข้อมูลเกมและดูราคาต่อในหน้า{label}</p>
     );
   }
   const items = (Array.isArray(raw.items) ? raw.items : []) as { id?: unknown; prompt?: unknown }[];
